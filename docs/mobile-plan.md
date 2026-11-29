@@ -609,6 +609,11 @@ Kaba toplam: tek geliştiriciyle F0–F7 ~10–14 hafta, F8'de inceleme ve kapal
 
 ## 9. Sizden gereken kararlar ve hesaplar
 
+**Verilen kararlar (30.11.2026)**
+- **K-01 → A** kabul edildi: v1 yalnız mevcut hesaba giriş, uygulamada kayıt ve satış yok. Ek: web'deki ödeme ve satış kurgusu da Apple kurallarıyla uyumlu olacak şekilde değiştirilebilir. Kapsamı ayrıca konuşulacak.
+- **AI bildirimi** (Risk 2): web için hemen düzeltilecek (ayrı PR).
+- **K-03 → React 19** yükseltmesi yapılacak (ayrı PR). İkisi bitince F0 başlar.
+
 **Kararlar**
 - **K-01 (en önemli): Apple'da ödeme stratejisi.**
   - A: yalnız giriş, 3.1.3(c) gerekçesi (öneri).
