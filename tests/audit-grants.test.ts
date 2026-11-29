@@ -142,3 +142,23 @@ describe('O-01 · fail_billing_order yalnız servis rolüne açık', () => {
     expect(grepApp(/rpc\('fail_billing_order'/)).toEqual(['app/api/billing/callback/route.ts'])
   })
 })
+
+describe('K-02 · workspaces istemciden güncellenemez', () => {
+  const idx = MIGRATIONS.findIndex(m => m.name.startsWith('163_'))
+  it('163 politikayı kaldırıyor ve UPDATE yetkisini geri alıyor', () => {
+    const sql = MIGRATIONS[idx].sql
+    expect(sql).toMatch(/DROP POLICY IF EXISTS "workspaces_update_owner" ON public\.workspaces;/)
+    expect(sql).toMatch(/REVOKE UPDATE ON public\.workspaces FROM anon, authenticated;/)
+  })
+  it('sonraki migration\'lar UPDATE yolunu yeniden açmıyor', () => {
+    const later = MIGRATIONS.slice(idx + 1)
+    const ihlal = later.filter(m =>
+      /CREATE\s+POLICY[^;]*ON\s+(?:public\.)?workspaces\s+(?:AS\s+\w+\s+)?FOR\s+(UPDATE|ALL)/i.test(m.sql) ||
+      /GRANT\s+[^;]*\b(UPDATE|ALL)\b[^;]*ON\s+(?:TABLE\s+)?(?:public\.)?workspaces\b[^;]*TO\s+[^;]*\b(authenticated|anon|public)\b/i.test(m.sql)
+    )
+    expect(ihlal.map(m => m.name)).toEqual([])
+  })
+  it('uygulama workspaces satırını doğrudan güncellemiyor', () => {
+    expect(grepApp(/from\('workspaces'\)\s*\.(update|upsert)/)).toEqual([])
+  })
+})
