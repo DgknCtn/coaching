@@ -2,11 +2,11 @@
 
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
-import { Copy, Loader2, Sparkles } from 'lucide-react'
+import { Copy, Loader2, ShieldCheck, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
-import { generateStudentSummaryAction } from './ai-actions'
+import { acceptAiDisclosureAction, generateStudentSummaryAction } from './ai-actions'
 import type { SummaryKind } from '@/lib/ai/student-week'
 
 // AI HAFTALIK ÖZET PANELİ (Faz 6). Yalnız AI_SUMMARIES_ENABLED açıkken
@@ -18,7 +18,8 @@ const LABEL: Record<SummaryKind, string> = {
   parent: 'Veli mesajı taslağı',
 }
 
-export function AiSummaryPanel({ studentId }: { studentId: string }) {
+export function AiSummaryPanel({ studentId, consented }: { studentId: string; consented: boolean }) {
+  const [accepted, setAccepted] = useState(consented)
   const [kind, setKind] = useState<SummaryKind | null>(null)
   const [text, setText] = useState('')
   const [remaining, setRemaining] = useState<number | null>(null)
@@ -29,11 +30,23 @@ export function AiSummaryPanel({ studentId }: { studentId: string }) {
     startTransition(async () => {
       const res = await generateStudentSummaryAction(studentId, k)
       if ('error' in res) {
+        if (res.needsConsent) setAccepted(false)
         toast.error(res.error)
         return
       }
       setText(res.text)
       setRemaining(res.remaining)
+    })
+  }
+
+  function accept() {
+    startTransition(async () => {
+      const res = await acceptAiDisclosureAction()
+      if (res.error) {
+        toast.error(res.error)
+        return
+      }
+      setAccepted(true)
     })
   }
 
@@ -55,6 +68,31 @@ export function AiSummaryPanel({ studentId }: { studentId: string }) {
         adları gider. Taslağı kontrol edip düzenledikten sonra kullanın.
       </p>
 
+      {/* AÇIK ONAY (167 · Apple 5.1.2(i)): sağlayıcı adı ve giden veri
+          ilk kullanımdan önce gösterilir; onaylanmadan düğmeler kapalı. */}
+      {!accepted && (
+        <div className="space-y-3 rounded-md border bg-muted/40 p-3 text-sm">
+          <p className="font-medium text-foreground">Üçüncü taraf yapay zekâ kullanımı</p>
+          <p className="text-muted-foreground">
+            Özet oluşturduğunuzda öğrencinin son haftasına ait sayılar (ödev, teslim, onay, durum
+            bildirimi), sınav türü, sınıf düzeyi ve kitap adları{' '}
+            <span className="font-medium text-foreground">
+              Vercel AI Gateway aracılığıyla Anthropic (Claude) modeline
+            </span>{' '}
+            gönderilir. Öğrencinin adı, mesajları ve notlarınız gönderilmez. Üretilen metin
+            kaydedilmez. Ayrıntı için{' '}
+            <a href="/gizlilik" className="underline underline-offset-4">
+              Gizlilik Politikası
+            </a>
+            .
+          </p>
+          <Button type="button" size="sm" disabled={pending} onClick={accept}>
+            {pending ? <Loader2 className="animate-spin" /> : <ShieldCheck />}
+            Anladım, onaylıyorum
+          </Button>
+        </div>
+      )}
+
       <div className="flex flex-wrap gap-2">
         {(['coach', 'parent'] as const).map((k) => (
           <Button
@@ -62,7 +100,7 @@ export function AiSummaryPanel({ studentId }: { studentId: string }) {
             type="button"
             size="sm"
             variant={k === 'coach' ? 'default' : 'outline'}
-            disabled={pending}
+            disabled={pending || !accepted}
             onClick={() => generate(k)}
           >
             {pending && kind === k ? <Loader2 className="animate-spin" /> : <Sparkles />}
