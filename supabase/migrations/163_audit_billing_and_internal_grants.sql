@@ -140,3 +140,24 @@ BEGIN
   RAISE NOTICE '163 Y-01: _copy_book_tree yalnız service_role ve definer çağıranlar.';
 END;
 $dogrula_y01$;
+
+-- ------------------------------------------------------------
+-- O-01 · fail_billing_order: yetki denetimi yok
+--
+-- Oturum açmış herkes kimliğini bildiği bekleyen bir siparişi 'failed'
+-- yapabiliyordu. Meşru çağıranlar callback (service_role) ve
+-- admin_resolve_order (definer). Kullanıcının kendi siparişini kapatma
+-- ihtiyacı abandon_own_billing_order'a taşındı (K-01).
+-- ------------------------------------------------------------
+REVOKE ALL ON FUNCTION public.fail_billing_order(UUID, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.fail_billing_order(UUID, TEXT) TO service_role;
+
+DO $dogrula_o01$
+BEGIN
+  IF has_function_privilege('authenticated', 'public.fail_billing_order(uuid,text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.fail_billing_order(uuid,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION '163 DOĞRULAMA (O-01): fail_billing_order istemci rollerine hâlâ açık.';
+  END IF;
+  RAISE NOTICE '163 O-01: fail_billing_order yalnız service_role.';
+END;
+$dogrula_o01$;

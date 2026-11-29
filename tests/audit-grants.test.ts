@@ -131,3 +131,14 @@ describe('Y-01 · _copy_book_tree yalnız servis rolüne açık', () => {
     expect(grepApp(/rpc\('_copy_book_tree'/)).toEqual([])
   })
 })
+
+describe('O-01 · fail_billing_order yalnız servis rolüne açık', () => {
+  it('istemci rolleri kapalı', () => {
+    const s = finalClientState('fail_billing_order')
+    expect(s.open, `Açık roller: ${s.open.join(', ')}`).toEqual([])
+    expect(s.service).toBe(true)
+  })
+  it('uygulamada yalnız servis istemcisi kullanan callback çağırıyor', () => {
+    expect(grepApp(/rpc\('fail_billing_order'/)).toEqual(['app/api/billing/callback/route.ts'])
+  })
+})
