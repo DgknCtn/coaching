@@ -93,7 +93,7 @@ export const FAQS: Faq[] = [
   },
   {
     q: 'Hesabımı ve verilerimi silebilir miyim?',
-    a: 'Evet. Ayarlar > Veri bölümünden çalışma alanınızın ya da tek bir öğrencinin silinmesini talep edebilirsiniz. Kitap havuzunuzu dilediğiniz zaman CSV veya JSON olarak dışa aktarabilirsiniz.',
+    a: 'Evet. Çalışma alanınızın tamamı için Ayarlar > Hesap ve veri > Veri işlemleri’nden silme talebi açarsınız; talep 30 gün bekler ve bu sürede iptal edilebilir. Tek bir öğrenciyi silmek için öğrenciyi düzenleme sayfasından arşivler, ardından Öğrenciler > Arşiv sekmesinden adını yazarak kalıcı olarak silersiniz; fotoğrafları dahil verisi silinir. Kitap havuzunuzu dilediğiniz zaman CSV veya JSON olarak dışa aktarabilirsiniz.',
   },
   {
     q: 'Öğrenciler telefondan kullanabilir mi?',

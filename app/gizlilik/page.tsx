@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalShell title="Gizlilik ve KVKK Aydınlatma Metni" updatedAt="28 Kasım 2026">
+    <LegalShell title="Gizlilik ve KVKK Aydınlatma Metni" updatedAt="30 Kasım 2026">
       <p>
         Bu metin, {BRAND.name} platformunda kişisel verilerin nasıl işlendiğini açıklar.
         Platform; öğretmenlerin, öğrencilerin ve velilerin akademik takip verilerini
@@ -59,7 +59,9 @@ export default function PrivacyPage() {
           herkese kapalı bir depolama alanında saklanır ve yalnız öğrenci ile öğretmeni
           tarafından, kısa süreli bağlantıyla görüntülenir. Veli yalnız toplu sayıları
           görür, fotoğrafı göremez. Fotoğrafta yalnız soru bulunmalı; yüz, isim ya da
-          başka kişisel bilgi çekilmemelidir. Kayıt silinince fotoğraf da silinir.
+          başka kişisel bilgi çekilmemelidir. Kayıt, öğrenci ya da çalışma alanı
+          silindiğinde fotoğraflar da depolama alanından silinir; bu, günlük temizlik
+          işiyle genellikle 24 saat içinde tamamlanır.
         </li>
         <li>
           <strong className="text-foreground">Kullanım kayıtları:</strong> oturum
@@ -159,6 +161,16 @@ export default function PrivacyPage() {
         başlar. Bu süre, yanlışlıkla ya da yetkisiz açılmış bir talebin geri
         alınabilmesi içindir; talebinizi bu süre boyunca iptal edebilirsiniz.
         Pencere dolduktan sonra silme yürütülür ve size bildirilir.
+      </p>
+      <p>
+        <strong className="text-foreground">Yedekler:</strong> veri kaybına karşı
+        veritabanının her gece şifrelenmiş bir kopyası alınır ve erişimi kısıtlı,
+        herkese kapalı ayrı bir depolama alanında saklanır. Her yedek{' '}
+        <strong className="text-foreground">30 gün</strong> sonra kendiliğinden
+        silinir. Bu yüzden silinen veriler, silmeden sonra en fazla 30 gün daha
+        yedeklerde bulunabilir; bu kopyalar yalnız bir arıza ya da veri kaybı
+        durumunda platformu geri yüklemek için kullanılır ve başka bir amaçla
+        açılmaz.
       </p>
       <p>
         Denetim kayıtları ve yasal saklama yükümlülüğü bulunan ödeme kayıtları,
