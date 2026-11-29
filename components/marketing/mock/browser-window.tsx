@@ -4,6 +4,9 @@ import { cn } from '@/lib/utils'
 // çubuğu kartın bir "ekran" olduğunu okutur. İçerik etkileşimsizdir
 // (aria-hidden): bu bir ürün görüntüsü, kullanılabilir bir form değil.
 
+/** React 18'de `inert` özniteliğini HTML'e yazdırmanın yolu. */
+const INERT = { inert: 'true' } as unknown as { inert: boolean }
+
 export function BrowserWindow({
   title,
   label,
@@ -27,7 +30,12 @@ export function BrowserWindow({
       </div>
       {/* @container: içerik EKRAN değil PENCERE genişliğine göre düzenlenir.
           Lightbox'ın "mobil" görünümü (390 px) gerçek dar düzeni gösterir. */}
-      <div aria-hidden className="pointer-events-none select-none @container">
+      {/* inert: maket gerçek bileşenlerden kurulu; düğme ve bağlantıları
+          aria-hidden'a rağmen klavyeyle odaklanabiliyordu (axe
+          aria-hidden-focus, /demo). inert odaklanmayı da kapatır. React 18
+          `inert`'i tanımıyor ve boş dizeyi HTML'e yazmıyor; "true" dizesi
+          yazılır (tarayıcı için değerin varlığı yeterli). */}
+      <div aria-hidden className="pointer-events-none select-none @container" {...INERT}>
         {children}
       </div>
       <figcaption className="sr-only">{label}</figcaption>

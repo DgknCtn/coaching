@@ -49,7 +49,7 @@ export function StickyCta() {
       // Görünmezken klavye ve ekran okuyucudan da çıkmalı; aksi hâlde
       // kullanıcı göremediği bir düğmeye odaklanır.
       aria-hidden={!visible}
-      {...(!visible ? { inert: '' as unknown as boolean } : {})}
+      {...(!visible ? ({ inert: 'true' } as unknown as { inert: boolean }) : {})}
     >
       <Link href={registerHref('mobil')} className={buttonVariants({ className: 'w-full' })}>
         {TRIAL_CTA_LABEL}

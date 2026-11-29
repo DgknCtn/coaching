@@ -27,6 +27,15 @@ import AxeBuilder from '@axe-core/playwright'
 // karışınca ciddi ihlaller gürültüde kaybolur.
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 
+// HAREKET AZALTILMIŞ ölçüm: tanıtım sayfasındaki bölümler giriş
+// animasyonuyla (motion-safe:animate-in) belirir. Axe animasyon sürerken
+// ölçerse yarı saydam metni düşük kontrastlı sayar; sonuç zamanlamaya
+// bağlı olarak geçip kalıyordu (Denetim 2026-11 · Y-04: açık tema şans
+// eseri geçiyor, koyu tema 31 ihlal veriyordu). Kullanıcının gördüğü
+// nihai renkleri denetlemek için animasyonlar kapalı ölçülür; site
+// prefers-reduced-motion'a zaten uyuyor.
+test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
 const PUBLIC_ROUTES = [
   { path: '/', name: 'Tanıtım sayfası' },
   { path: '/demo', name: 'Demo' },

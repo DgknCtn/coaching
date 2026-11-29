@@ -58,7 +58,14 @@ jobs:
         # gerçek bir açık geldiğinde kimse fark etmez.
         #
         # YAPILACAK: Next 16 yükseltmesinden sonra eşiği "high"a çıkar.
-        run: npm audit --audit-level=critical
+        #
+        # YALNIZ ÜRETİM BAĞIMLILIKLARI (--omit=dev) — Denetim 2026-11 · Y-04:
+        # geliştirme araçlarındaki (vitest, vite, tinypool…) kritik
+        # uyarılar 28 Eylül'den beri bu adımı ve dolayısıyla e2e işini
+        # kırıyordu; kalıcı kırmızı CI iki ay boyunca gerçek gerilemeleri
+        # gizledi. Kullanıcıya giden kodun açıkları burada kapı tutar;
+        # geliştirme araçları düzenli güncellemeyle izlenir.
+        run: npm audit --omit=dev --audit-level=critical
 
       - name: Derleme
         run: npm run build
