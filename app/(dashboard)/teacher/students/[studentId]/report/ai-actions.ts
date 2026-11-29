@@ -3,6 +3,7 @@
 import { getTeacherContext } from '@/lib/workspace'
 import { firstIssue, uuidSchema } from '@/lib/validation'
 import { aiSummariesEnabled, generateText } from '@/lib/ai/gateway'
+import { hasAiConsent } from '@/lib/ai/consent'
 import {
   buildSummaryPrompt,
   buildWeekFacts,
@@ -19,7 +20,7 @@ import {
 // kopyalayıp kendisi iletir. Modele giden veride ad ve serbest metin yok
 // (lib/ai/student-week.ts). Kota: alan başına ayda 100 (146).
 
-type Result = { text: string; remaining: number } | { error: string }
+type Result = { text: string; remaining: number } | { error: string; needsConsent?: true }
 
 const DAY = 86_400_000
 
@@ -33,6 +34,13 @@ export async function generateStudentSummaryAction(
   if (kind !== 'coach' && kind !== 'parent') return { error: 'Geçersiz özet türü.' }
 
   const { supabase, workspaceId } = await getTeacherContext()
+
+  // AÇIK ONAY (167 · Apple 5.1.2(i)): veri üçüncü taraf bir yapay zekâ
+  // sağlayıcısına gider. Onay yoksa hiçbir veri okunmaz, kota düşmez,
+  // dış istek yapılmaz.
+  if (!(await hasAiConsent(supabase))) {
+    return { error: 'Önce yapay zekâ bilgilendirmesini onaylayın.', needsConsent: true }
+  }
 
   const { data: student } = await supabase
     .from('students')
@@ -104,4 +112,11 @@ export async function generateStudentSummaryAction(
   if ('error' in result) return result
 
   return { text: personalize(result.text, student.full_name as string), remaining: Number(remaining) }
+}
+
+export async function acceptAiDisclosureAction(): Promise<{ error?: string }> {
+  const { supabase } = await getTeacherContext()
+  const { error } = await supabase.rpc('accept_ai_disclosure')
+  if (error) return { error: 'Onay kaydedilemedi; tekrar deneyin.' }
+  return {}
 }

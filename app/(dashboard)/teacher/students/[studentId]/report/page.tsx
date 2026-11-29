@@ -11,6 +11,7 @@ import { listResult } from '@/lib/data-result'
 import { PrintButton } from './print-button'
 import { AiSummaryPanel } from './ai-summary-panel'
 import { aiSummariesEnabled } from '@/lib/ai/gateway'
+import { hasAiConsent } from '@/lib/ai/consent'
 import { bookLevelLabel } from '@/lib/book-taxonomy'
 
 export const dynamic = 'force-dynamic'
@@ -128,7 +129,7 @@ export default async function StudentReportPage({
       {aiSummariesEnabled() && (
         <div className="print:hidden">
           <Section title="Yapay zekâ ile haftalık özet">
-            <AiSummaryPanel studentId={studentId} />
+            <AiSummaryPanel studentId={studentId} consented={await hasAiConsent(supabase)} />
           </Section>
         </div>
       )}
