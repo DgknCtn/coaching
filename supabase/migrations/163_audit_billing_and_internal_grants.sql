@@ -118,3 +118,25 @@ BEGIN
   RAISE NOTICE '163 K-01: settle_billing_order yalnız service_role.';
 END;
 $dogrula_k01$;
+
+-- ------------------------------------------------------------
+-- Y-01 · _copy_book_tree: iç yardımcı yetkisiz çağrılabiliyordu
+--
+-- Fonksiyon yalnız kitabın varlığını denetliyor; kaynak kitap ve hedef
+-- çalışma alanı parametreden geliyor. Doğrudan çağrılınca kimliği bilinen
+-- herhangi bir alanın kitabı okunup herhangi bir alana kitap
+-- yazılabiliyordu. Meşru çağıranların hepsi yetki denetleyen postgres
+-- sahipli definer fonksiyonlar (başlığa bakın).
+-- ------------------------------------------------------------
+REVOKE ALL ON FUNCTION public._copy_book_tree(UUID, UUID, UUID, TEXT, INTEGER, UUID, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public._copy_book_tree(UUID, UUID, UUID, TEXT, INTEGER, UUID, TEXT) TO service_role;
+
+DO $dogrula_y01$
+BEGIN
+  IF has_function_privilege('authenticated', 'public._copy_book_tree(uuid,uuid,uuid,text,integer,uuid,text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public._copy_book_tree(uuid,uuid,uuid,text,integer,uuid,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION '163 DOĞRULAMA (Y-01): _copy_book_tree istemci rollerine hâlâ açık.';
+  END IF;
+  RAISE NOTICE '163 Y-01: _copy_book_tree yalnız service_role ve definer çağıranlar.';
+END;
+$dogrula_y01$;

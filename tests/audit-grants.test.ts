@@ -120,3 +120,14 @@ function grepApp(pattern: RegExp): string[] {
   walk('lib')
   return hits.sort()
 }
+
+describe('Y-01 · _copy_book_tree yalnız servis rolüne açık', () => {
+  it('istemci rolleri kapalı', () => {
+    const s = finalClientState('_copy_book_tree')
+    expect(s.open, `Açık roller: ${s.open.join(', ')}`).toEqual([])
+    expect(s.service).toBe(true)
+  })
+  it('uygulama kodu doğrudan çağırmıyor (yalnız definer fonksiyonlar)', () => {
+    expect(grepApp(/rpc\('_copy_book_tree'/)).toEqual([])
+  })
+})
