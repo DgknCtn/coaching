@@ -632,3 +632,18 @@ Satır tahmini düzelince planlayıcı iki alt sorguda Memoize'lu iç içe döng
 | 42501 (yetki) | 0 | 0 |
 
 Kabul kapısı (`tenant-isolation`, `cross-tenant`, `anon-endpoint-probe`, `invite-live`) koşum sonrası 116/116 yeşil. Koşum sırasında aynı veritabanına canlı testler de gönderildi; 10 zaman aşımının bir kısmı bu eşzamanlı yükten olabilir, ayrıştırılmadı. Panel adımı hâlâ en yavaş uç ve filtresiz `teacher_student_overview_view` okuyor (uygulamanın gerçek sorgusu değil — senaryo düzeltmesi açık iş).
+
+## Authenticated'a açık SECURITY DEFINER fonksiyonlar (Denetim 2026-11 · Y-02)
+
+Canlı katalogdaki liste `tests/fixtures/authenticated-definer-allowlist.ts` ile
+aynı olmalı. Fark çıkarsa ya listede olmayan bir fonksiyon panelden açılmıştır
+ya da liste güncellenmemiştir.
+
+```sql
+SELECT DISTINCT p.proname
+FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+WHERE n.nspname = 'public' AND p.prosecdef
+  AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+  AND p.prorettype <> 'trigger'::regtype
+ORDER BY 1;
+```
