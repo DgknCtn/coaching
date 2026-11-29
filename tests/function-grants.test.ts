@@ -52,7 +52,7 @@ const ANON_IZINLI = [
   // 1) Oturumsuz akışlar
   // check_rate_limit 165'te anon'dan alındı (O-02): sunucu servis istemcisiyle çağırır.
   'get_invitation_by_token', // app/invite/[token]/page.tsx:37 — oturumsuz sayfa
-  'log_auth_event', // lib/auth-audit.ts:73 — başarısız girişte de yazar
+  // log_auth_event 165'te anon'dan alındı (O-04): sunucu servis istemcisiyle yazar.
   // app/giris/ogrenci/actions.ts — kullanıcı adı + PIN girişi oturumsuz.
   // Yalnız true/false döner; 5 hatada 15 dk kilit VERİTABANINDA (119).
   'verify_student_pin',

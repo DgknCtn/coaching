@@ -23,7 +23,6 @@ export const INCELENMIS: Record<string, string> = {
   get_invitation_by_token: 'token özeti bilinmeden sonuç yok',
   is_library_workspace: 'RLS yardımcısı (bool)',
   library_workspace_id: 'kütüphane alan kimliği (herkese açık bilgi)',
-  log_auth_event: 'oturumsuz akış (O-04 ile servis rolüne taşınacak)',
   mark_calendar_missing: '_calendar_caller_ok',
   mark_homework_item_completed: 'submit_homework_item_for_approval sarmalayıcısı',
   my_pending_invitations: 'yalnız çağıranın e-postası',
