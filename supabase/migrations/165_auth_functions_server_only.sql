@@ -55,3 +55,25 @@ BEGIN
   RAISE NOTICE '165 O-03: verify_member_pin yalnız service_role.';
 END;
 $dogrula_o03$;
+
+-- ------------------------------------------------------------
+-- O-04 · log_auth_event: sahte giriş olayı yazılabiliyordu
+--
+-- Profil, IP, ülke ve şehir parametreden alınıyordu; anon REST'ten
+-- herhangi bir profile sahte "başarısız giriş" yazılıp yönetim
+-- panelindeki şüpheli giriş ve ülke verisi kirletilebiliyordu. Artık
+-- yalnız sunucu yazar ve bağlamı isteğin kendisinden alır
+-- (lib/auth-audit.ts · requestContext).
+-- ------------------------------------------------------------
+REVOKE ALL ON FUNCTION public.log_auth_event(TEXT, UUID, UUID, TEXT, TEXT, TEXT, TEXT, JSONB) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.log_auth_event(TEXT, UUID, UUID, TEXT, TEXT, TEXT, TEXT, JSONB) TO service_role;
+
+DO $dogrula_o04$
+BEGIN
+  IF has_function_privilege('anon', 'public.log_auth_event(text,uuid,uuid,text,text,text,text,jsonb)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.log_auth_event(text,uuid,uuid,text,text,text,text,jsonb)', 'EXECUTE') THEN
+    RAISE EXCEPTION '165 DOĞRULAMA (O-04): log_auth_event istemci rollerine hâlâ açık.';
+  END IF;
+  RAISE NOTICE '165 O-04: log_auth_event yalnız service_role.';
+END;
+$dogrula_o04$;

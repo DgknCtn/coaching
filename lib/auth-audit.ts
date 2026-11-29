@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 import { requestContext } from '@/lib/request-ip'
 
 // GİRİŞ/ÇIKIŞ DENETİM KAYDI (089).
@@ -62,12 +62,13 @@ export interface AuthEventInput {
  * bittiği için beklenmeyen bir söz (promise) yarıda kesilir ve kayıt
  * kaybolur.
  */
-export async function logAuthEvent(
-  { type, profileId, workspaceId, detail }: AuthEventInput,
-  client?: SupabaseClient
-): Promise<void> {
+export async function logAuthEvent({ type, profileId, workspaceId, detail }: AuthEventInput): Promise<void> {
   try {
-    const supabase = client ?? (await createClient())
+    // SERVİS İSTEMCİSİ (Denetim 2026-11 · O-04): log_auth_event yalnız
+    // service_role'e açık (165). Anon'a açıkken herkes herhangi bir
+    // profile sahte giriş olayı, IP ve ülke yazabiliyordu. Bağlam
+    // (IP, tarayıcı, ülke) yalnız isteğin kendisinden okunur.
+    const supabase = createServiceClient()
     const ctx = await requestContext()
 
     await supabase.rpc('log_auth_event', {

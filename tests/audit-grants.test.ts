@@ -192,3 +192,18 @@ describe('O-03 · verify_member_pin yalnız servis rolüne açık', () => {
     expect(fn.indexOf("checkRateLimit('login'")).toBeLessThan(fn.indexOf("rpc('verify_member_pin'"))
   })
 })
+
+describe('O-04 · log_auth_event yalnız servis rolüne açık', () => {
+  it('istemci rolleri kapalı', () => {
+    const s = finalClientState('log_auth_event')
+    expect(s.open, `Açık roller: ${s.open.join(', ')}`).toEqual([])
+    expect(s.service).toBe(true)
+  })
+  it('yazan tek yer servis istemcisi ve bağlam istekten', () => {
+    expect(grepApp(/rpc\('log_auth_event'/)).toEqual(['lib/auth-audit.ts'])
+    const src = readFileSync(join(process.cwd(), 'lib/auth-audit.ts'), 'utf8')
+    expect(src).toMatch(/const supabase = createServiceClient\(\)/)
+    expect(src).toMatch(/p_ip: ctx\.ip/)
+    expect(src).not.toMatch(/from '@\/lib\/supabase\/server'/)
+  })
+})
