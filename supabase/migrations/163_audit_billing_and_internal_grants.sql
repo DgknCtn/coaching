@@ -161,3 +161,36 @@ BEGIN
   RAISE NOTICE '163 O-01: fail_billing_order yalnız service_role.';
 END;
 $dogrula_o01$;
+
+-- ------------------------------------------------------------
+-- K-02 · workspaces: sahip plan, deneme ve limit sütunlarını yazabiliyordu
+--
+-- workspaces_update_owner politikası (092) ve tablo düzeyindeki UPDATE
+-- yetkisi sahibe satırın TÜM sütunlarını açıyordu: plan, trial_ends_at,
+-- student_limit, status, is_library, referred_by_partner_id. Bir deneme
+-- hesabı tek bir REST isteğiyle planını yükseltip öğrenci limitini
+-- kaldırabiliyordu; koruyan bir tetikleyici yoktu.
+--
+-- Uygulama bu tabloyu doğrudan GÜNCELLEMİYOR: ad değişikliği
+-- rename_workspace (postgres sahipli definer) ile; plan ve lisans
+-- değişiklikleri settle_billing_order ve admin_* fonksiyonlarıyla.
+-- Bu yüzden istemci rollerinin UPDATE yetkisi tamamen kaldırılıyor.
+-- ------------------------------------------------------------
+DROP POLICY IF EXISTS "workspaces_update_owner" ON public.workspaces;
+REVOKE UPDATE ON public.workspaces FROM anon, authenticated;
+
+DO $dogrula_k02$
+BEGIN
+  IF has_table_privilege('authenticated', 'public.workspaces', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.workspaces', 'plan', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.workspaces', 'trial_ends_at', 'UPDATE')
+     OR has_column_privilege('authenticated', 'public.workspaces', 'student_limit', 'UPDATE') THEN
+    RAISE EXCEPTION '163 DOĞRULAMA (K-02): workspaces istemci tarafından güncellenebiliyor.';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = 'workspaces'
+             AND cmd IN ('UPDATE', 'ALL')) THEN
+    RAISE EXCEPTION '163 DOĞRULAMA (K-02): workspaces üzerinde UPDATE politikası duruyor.';
+  END IF;
+  RAISE NOTICE '163 K-02: workspaces yalnız definer fonksiyonlarla güncellenir.';
+END;
+$dogrula_k02$;
