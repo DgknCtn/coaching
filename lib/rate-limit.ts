@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 import { clientIp } from '@/lib/request-ip'
 import { reportError } from '@/lib/observability'
 
@@ -78,7 +78,22 @@ export async function checkRateLimit(
   action: RateLimitAction,
   subject?: string
 ): Promise<RateLimitResult> {
-  const supabase = await createClient()
+  // SERVİS İSTEMCİSİ (Denetim 2026-11 · O-02): check_rate_limit yalnız
+  // service_role'e açık (165). Kova anahtarı burada, isteğin kendi
+  // IP'sinden kurulur; istemci kovayı seçemez. Anahtar tanımlı değilse
+  // (CI/e2e) aşağıdaki açık kalma kuralı geçerli: istek geçirilir ve
+  // merkezî hata kaydına düşer.
+  let supabase: ReturnType<typeof createServiceClient>
+  try {
+    supabase = createServiceClient()
+  } catch (error) {
+    reportError(error, {
+      scope: 'rate-limit',
+      message: 'Hız sınırı için servis istemcisi kurulamadı; istek geçirildi.',
+      action,
+    })
+    return { allowed: true, retryAfterSeconds: 0 }
+  }
 
   // İki kova: kaynak (IP) ve hedef (e-posta). Ön ek, iki kovanın aynı
   // özete düşmemesi için.

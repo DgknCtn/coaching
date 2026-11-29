@@ -36,6 +36,15 @@ import type { Database } from '@/types/database'
 //    (student_member_logins) doğrulanır; servis istemcisi yalnız o tek
 //    hesabın auth satırına ve profil adresine dokunur.
 //
+//    İSTİSNA 3 (kimlik akışı, Denetim 2026-11 · O-02/O-03/O-04): hız
+//    sınırı (lib/rate-limit.ts), PIN doğrulama (app/(auth)/actions.ts)
+//    ve giriş olayı kaydı (lib/auth-audit.ts). Bu fonksiyonlar yalnız
+//    service_role'e açık (165); anahtarları (IP, kullanıcı adı) sunucu
+//    kurar. Tarayıcıdan çağrılamamaları korumanın kendisi.
+//
+//    Kullanan dosyaların tam listesi tests/service-client-usage.test.ts
+//    içinde; yeni bir kullanım o listeye gerekçesiyle eklenmeden geçmez.
+//
 // 2. Çağıran taraf kiracıyı KENDİ doğrular. Bu istemcide `workspace_id`
 //    filtresi otomatik değildir; unutulan bir filtre, tüm kiracıların
 //    verisine dokunmak demektir.

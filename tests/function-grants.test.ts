@@ -50,7 +50,7 @@ const FIRST_ENFORCED = 110
  */
 const ANON_IZINLI = [
   // 1) Oturumsuz akışlar
-  'check_rate_limit', // lib/rate-limit.ts:91 — giriş/kayıt öncesi
+  // check_rate_limit 165'te anon'dan alındı (O-02): sunucu servis istemcisiyle çağırır.
   'get_invitation_by_token', // app/invite/[token]/page.tsx:37 — oturumsuz sayfa
   'log_auth_event', // lib/auth-audit.ts:73 — başarısız girişte de yazar
   // app/giris/ogrenci/actions.ts — kullanıcı adı + PIN girişi oturumsuz.

@@ -15,7 +15,6 @@ export const INCELENMIS: Record<string, string> = {
   blog_list_published: 'herkese açık blog',
   blog_published_slugs: 'herkese açık blog',
   book_has_progress: 'has_workspace_role',
-  check_rate_limit: 'oturumsuz akış (O-02 ile servis rolüne taşınacak)',
   delete_academic_task: 'academic_task_actor',
   delete_calendar_connection: '_calendar_caller_ok',
   disable_member_login_code: 'member_login_teacher_workspace',

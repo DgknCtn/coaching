@@ -162,3 +162,18 @@ describe('K-02 · workspaces istemciden güncellenemez', () => {
     expect(grepApp(/from\('workspaces'\)\s*\.(update|upsert)/)).toEqual([])
   })
 })
+
+describe('O-02 · check_rate_limit yalnız servis rolüne açık', () => {
+  it('istemci rolleri kapalı', () => {
+    const s = finalClientState('check_rate_limit')
+    expect(s.open, `Açık roller: ${s.open.join(', ')}`).toEqual([])
+    expect(s.service).toBe(true)
+  })
+  it('çağıran servis istemcisi kullanıyor ve kovayı sunucuda kuruyor', () => {
+    expect(grepApp(/rpc\('check_rate_limit'/)).toEqual(['lib/rate-limit.ts'])
+    const src = readFileSync(join(process.cwd(), 'lib/rate-limit.ts'), 'utf8')
+    expect(src).toMatch(/createServiceClient\(\)/)
+    expect(src).not.toMatch(/from '@\/lib\/supabase\/server'/)
+    expect(src).toMatch(/`ip:\$\{await clientIp\(\)\}`/)
+  })
+})
