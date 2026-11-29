@@ -193,12 +193,24 @@ const itemIdsSchema = z.object({
   itemIds: z.array(uuidSchema).min(1, 'En az bir çalışma seçilmeli.').max(500),
 })
 
-export async function approveItemsAction(studentId: string, itemIds: string[]) {
+export async function approveItemsAction(studentId: string, itemIds: string[], studiedOn?: string) {
   const parsed = itemIdsSchema.safeParse({ studentId, itemIds })
   if (!parsed.success) return { error: firstIssue(parsed.error) }
+  const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().safeParse(studiedOn || undefined)
+  if (!day.success) return { error: 'Geçersiz çalışma günü.' }
 
   const { workspaceId } = await getTeacherContext()
   const supabase = await createClient()
+
+  // Revize 2.0.1 §2: öğretmen günü düzelttiyse onaydan ÖNCE kalemlere
+  // yazılır; onay fonksiyonları kalemin gününü tamamlamaya taşır (037).
+  if (day.data) {
+    const { error: dayError } = await supabase.rpc('set_homework_items_studied_on', {
+      p_item_ids: parsed.data.itemIds,
+      p_date: day.data,
+    })
+    if (dayError) return { error: dbErrorToTr(dayError.message) }
+  }
 
   const { data, error } = await supabase.rpc('approve_selected_homework_items', {
     p_homework_item_ids: parsed.data.itemIds,

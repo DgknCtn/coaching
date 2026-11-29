@@ -24,6 +24,7 @@ import {
   type BulkDrawerAction,
   type BulkDrawerItem,
 } from '@/components/shared/bulk-item-drawer'
+import { studiedDay, studiedDayLabel } from '@/lib/studied-day'
 import type { HomeworkDetailBook } from '@/lib/homework-detail'
 import { formatDueDateTime } from '@/lib/homework-load'
 import { formatSelectedUnits } from '@/lib/book-map'
@@ -79,6 +80,8 @@ export interface PublishedItem {
   unitTitle: string | null
   unitNumber: number | null
   submittedAt: string | null
+  /** Öğrencinin bildirdiği çalışma günü (Revize 2.0.1 §2). */
+  studiedOn?: string | null
 }
 
 export interface PublishedBatch {
@@ -511,7 +514,10 @@ function BatchActionPanel({
       i.status === 'pending_approval'
         ? { label: 'Teslim edildi', variant: 'info' }
         : { label: 'Bekliyor', variant: 'neutral' },
-    meta: i.submittedAt ? formatRelativeTime(i.submittedAt) : null,
+    // Onay bekleyen çalışmada kaydedilecek gün görünür (Revize 2.0.1 §2).
+    meta:
+      (i.status === 'pending_approval' ? studiedDayLabel(studiedDay(i.studiedOn, i.submittedAt)) : null) ??
+      (i.submittedAt ? formatRelativeTime(i.submittedAt) : null),
   }))
 
   return (
@@ -528,6 +534,9 @@ function BatchActionPanel({
                 ? `${completedCount} çalışma zaten tamamlandı; listede gösterilmiyor.`
                 : null,
               carryTargetNote(activeFlow),
+              open.some(i => i.status === 'pending')
+                ? 'Tamamlandı işaretlenen çalışma işaretlendiği günle kaydedilir; teslim günü geçtiyse teslim günüyle.'
+                : null,
             ]
               .filter(Boolean)
               .join(' ')
@@ -538,8 +547,9 @@ function BatchActionPanel({
           label: n => `${n} çalışmayı onayla`,
           icon: Check,
           eligible: id => statusById.get(id) === 'pending_approval',
-          run: async ids => {
-            const res = await approveItemsAction(studentId, ids)
+          dateLabel: 'Çalışma gününü düzelt',
+          run: async (ids, _reason, date) => {
+            const res = await approveItemsAction(studentId, ids, date)
             if (res.error) return { error: res.error }
             return { message: `${res.count ?? ids.length} çalışma onaylandı.` }
           },

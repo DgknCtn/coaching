@@ -163,7 +163,7 @@ export default async function StudentDetailPage({
           .select(`
             id, title, description, due_date, due_at, status, weekly_flow_id, plan_id,
             homework_items(
-              id, status, book_id, section_id, submitted_at, carried_to_item_id,
+              id, status, book_id, section_id, submitted_at, studied_on, carried_to_item_id,
               books(title, tracking_mode),
               book_sections(title, order_index),
               book_tests(order_index, title)
@@ -1165,6 +1165,7 @@ export default async function StudentDetailPage({
                         book_id: string | null
                         section_id: string | null
                         submitted_at: string | null
+                        studied_on: string | null
                         carried_to_item_id: string | null
                         books: Nested<{ title: string; tracking_mode: string }>
                         book_sections: Nested<{ title: string; order_index: number | null }>
@@ -1268,6 +1269,7 @@ export default async function StudentDetailPage({
                           unitTitle: one(i.book_tests)?.title ?? null,
                           unitNumber: one(i.book_tests)?.order_index ?? null,
                           submittedAt: i.submitted_at,
+                          studiedOn: i.studied_on ?? null,
                         })),
                     }
                   })}

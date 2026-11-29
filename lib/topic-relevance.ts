@@ -148,8 +148,14 @@ export function suggestTopics<T extends SuggestCandidate>(
 ): TopicSuggestion<T>[] {
   const title = contentWords(sectionTitle)
   if (title.length === 0) return []
+  // Revize 2.0.1 §3: kitabın dersi biliniyorsa (en az bir birincil/ilgili
+  // kapsam varsa) "diğer" kademeden ÖNERİ YAPILMAZ. Ergi AYT Matematik'in
+  // "Diziler" bölümüne "Elektron Dizilimi" (Kimya) önerilmişti. Diğer
+  // kapsamlar seçicide elle açılmaya devam eder.
+  const subjectKnown = topics.some(t => t.tier === 'primary' || t.tier === 'related')
   const scored: TopicSuggestion<T>[] = []
   topics.forEach(topic => {
+    if (subjectKnown && topic.tier === 'other') return
     const tw = contentWords(topic.name)
     if (tw.length === 0) return
     const covered = title.filter(w => tw.some(t => sameStem(w, t))).length
@@ -178,8 +184,17 @@ export function suggestTopics<T extends SuggestCandidate>(
   // "Üçgenin Yardımcı Elemanları ve Alan"ın önüne geçiyordu. Yanlış
   // kapsama eşleme öğrencinin o dersteki koruma havuzunu doldurmaz.
   // Kararlı sıralama: eşitlikte giriş sırası (kapsam/konu sırası) korunur.
+  // Aynı ADLI konu (farklı kapsamlarda aynı ad) bir bölüme bir kez
+  // önerilir; sıralamada önde olan (kademe, skor, kapsam sırası) kalır.
+  const seen = new Set<string>()
   return scored
     .sort((a, b) => TIER_ORDER[a.topic.tier ?? 'related'] - TIER_ORDER[b.topic.tier ?? 'related'] || b.score - a.score)
+    .filter(x => {
+      const key = contentWords(x.topic.name).join(' ') || x.topic.name.toLocaleLowerCase('tr')
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
     .slice(0, limit)
 }
 
