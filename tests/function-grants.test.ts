@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { AUTHENTICATED_DEFINER_IZINLI } from './fixtures/authenticated-definer-allowlist'
 
 // ANON'A AÇILAN FONKSİYONLAR — KAPIYI AÇIK UNUTMA BEKÇİSİ (109)
 //
@@ -153,5 +154,90 @@ describe('fonksiyon yetkileri · anon yüzeyi kapalı kalır', () => {
       ihlaller,
       `Toplu anon EXECUTE geri verilmiş: ${ihlaller.join(', ')}`
     ).toEqual([])
+  })
+})
+
+// ============================================================
+// DENETİM 2026-11 · Y-02 — authenticated yüzeyi
+//
+// 164'ten itibaren yeni fonksiyonlar istemci rollerine KAPALI doğar
+// (varsayılan yetki kapandı). Bu yüzden authenticated'a erişim yalnız
+// açık bir GRANT ile gelebilir ve bu bölüm her böyle GRANT'i denetler:
+// SECURITY DEFINER bir fonksiyon authenticated'a açılıyorsa izin
+// listesinde olmalı. Dinamik (EXECUTE format) GRANT ve varsayılan
+// yetkiyi geri açmak yasak — bu test onları göremez.
+//
+// Mevcut durumun anlık görüntüsü izin listesinin kendisi: canlı
+// katalogdan alındı. Canlıyı doğrulamak için
+// docs/production-readiness/baseline.md'deki "authenticated definer"
+// sorgusu kullanılır.
+// ============================================================
+
+
+const FIRST_AUTH_ENFORCED = 164
+
+function migrationsFrom(n: number) {
+  return readdirSync(MIGRATIONS_DIR)
+    .filter(f => /^\d{3}_.*\.sql$/.test(f) && Number.parseInt(f.slice(0, 3), 10) >= n)
+    .sort()
+    .map(name => ({ name, sql: withoutComments(readFileSync(join(MIGRATIONS_DIR, name), 'utf8')) }))
+}
+
+/** Herhangi bir migration'da SECURITY DEFINER olarak tanımlanmış fonksiyon adları. */
+function definerFunctions(): Set<string> {
+  const out = new Set<string>()
+  for (const f of readdirSync(MIGRATIONS_DIR).filter(f => f.endsWith('.sql'))) {
+    const sql = withoutComments(readFileSync(join(MIGRATIONS_DIR, f), 'utf8'))
+    for (const m of sql.matchAll(/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:public\.)?([a-z0-9_]+)\s*\(([\s\S]*?)\$(fn|\$|[a-z_]*)\$/gi)) {
+      if (/SECURITY\s+DEFINER/i.test(m[2])) out.add(m[1])
+    }
+  }
+  return out
+}
+
+describe('fonksiyon yetkileri · authenticated yüzeyi izin listesinde (Y-02)', () => {
+  const definers = definerFunctions()
+
+  it('164 varsayılan yetkiyi istemci rollerine kapatıyor', () => {
+    const sql = migrationsFrom(164).find(m => m.name.startsWith('164_'))?.sql ?? ''
+    expect(sql).toMatch(/ALTER\s+DEFAULT\s+PRIVILEGES\s+FOR\s+ROLE\s+postgres\s+IN\s+SCHEMA\s+public\s+REVOKE\s+EXECUTE\s+ON\s+FUNCTIONS\s+FROM\s+PUBLIC,\s*anon,\s*authenticated/i)
+  })
+
+  it('izin listesi gerçek fonksiyonları içeriyor ve kapatılanları içermiyor', () => {
+    expect(AUTHENTICATED_DEFINER_IZINLI.size).toBeGreaterThan(200)
+    for (const kapali of ['settle_billing_order', 'fail_billing_order', '_copy_book_tree']) {
+      expect(AUTHENTICATED_DEFINER_IZINLI.has(kapali), kapali).toBe(false)
+    }
+    // Eski adlar birikmesin: listedeki her ad bir migration'da tanımlı olmalı.
+    const tanimsiz = [...AUTHENTICATED_DEFINER_IZINLI].filter(n => !definers.has(n))
+    expect(tanimsiz, `Migration'larda SECURITY DEFINER tanımı bulunamadı: ${tanimsiz.join(', ')}`).toEqual([])
+  })
+
+  it.each(migrationsFrom(FIRST_AUTH_ENFORCED).map(m => m.name))(
+    '%s · authenticated\'a açılan her SECURITY DEFINER izin listesinde',
+    name => {
+      const sql = migrationsFrom(FIRST_AUTH_ENFORCED).find(m => m.name === name)!.sql
+      const grants = [...sql.matchAll(/GRANT\s+EXECUTE\s+ON\s+FUNCTION\s+(?:public\.)?([a-z0-9_]+)\s*\([^)]*\)\s*TO\s+([^;]+);/gi)]
+      const ihlaller = grants
+        .filter(m => /\b(authenticated|public)\b/i.test(m[2]))
+        .map(m => m[1])
+        .filter(fn => definers.has(fn) && !AUTHENTICATED_DEFINER_IZINLI.has(fn))
+      expect(
+        ihlaller,
+        `${name}: authenticated'a açılan SECURITY DEFINER izin listesinde değil -> ${ihlaller.join(', ')}. ` +
+          'Gövde çağıranı denetliyorsa tests/fixtures/authenticated-definer-allowlist.ts listesine ekleyin; ' +
+          'yalnız sunucudan çağrılıyorsa GRANT ... TO service_role yazın.'
+      ).toEqual([])
+    }
+  )
+
+  it('164 ve sonrası: dinamik GRANT ve varsayılan yetkiyi geri açma yok', () => {
+    const ihlaller: string[] = []
+    for (const { name, sql } of migrationsFrom(FIRST_AUTH_ENFORCED)) {
+      if (/EXECUTE\s+format\(\s*'GRANT[^']*\b(authenticated|anon|PUBLIC)\b/i.test(sql)) ihlaller.push(`${name} (dinamik GRANT)`)
+      if (/GRANT\s+EXECUTE\s+ON\s+ALL\s+FUNCTIONS[^;]*\b(authenticated|anon|PUBLIC)\b/i.test(sql)) ihlaller.push(`${name} (ALL FUNCTIONS)`)
+      if (/ALTER\s+DEFAULT\s+PRIVILEGES[^;]*GRANT\s+EXECUTE[^;]*\b(authenticated|anon|PUBLIC)\b/i.test(sql)) ihlaller.push(`${name} (varsayılan yetki)`)
+    }
+    expect(ihlaller).toEqual([])
   })
 })
