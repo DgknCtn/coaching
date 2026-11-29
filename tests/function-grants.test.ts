@@ -56,8 +56,7 @@ const ANON_IZINLI = [
   // app/giris/ogrenci/actions.ts — kullanıcı adı + PIN girişi oturumsuz.
   // Yalnız true/false döner; 5 hatada 15 dk kilit VERİTABANINDA (119).
   'verify_student_pin',
-  // app/(auth)/actions.ts — tek giriş ekranında öğrenci VE veli girişi (138).
-  'verify_member_pin',
+  // verify_member_pin 165'te anon'dan alındı (O-03): giriş eylemi servis istemcisiyle çağırır.
   // app/(auth)/actions.ts — "PIN'imi unuttum" oturumsuz (143). Hiçbir şey
   // döndürmez; kullanıcı adının varlığını sızdırmaz.
   'request_pin_reset',
@@ -74,6 +73,15 @@ const ANON_IZINLI = [
   'my_workspace_ids',
   'student_workspace_matches',
 ] as const
+
+/**
+ * Geçmişte anon'a açılmış, Denetim 2026-11'de 165 ile KAPATILMIŞ
+ * fonksiyonlar. 165'ten önceki GRANT'leri tarihî kayıttır; 165 ve
+ * sonrasında anon'a yeniden açılmaları ihlaldir (ANON_IZINLI'de değiller).
+ * Son durumu tests/audit-grants.test.ts de ayrıca doğrular.
+ */
+const ANON_KAPATILAN_165 = ['check_rate_limit', 'verify_member_pin', 'log_auth_event']
+const KAPATMA_MIGRATION = 165
 
 function enforcedMigrations(): { name: string; sql: string }[] {
   return readdirSync(MIGRATIONS_DIR)
@@ -123,6 +131,7 @@ describe('fonksiyon yetkileri · anon yüzeyi kapalı kalır', () => {
         .filter(m => /\banon\b/i.test(m[2]))
         .map(m => m[1])
         .filter(fn => !ANON_IZINLI.includes(fn as (typeof ANON_IZINLI)[number]))
+        .filter(fn => !(ANON_KAPATILAN_165.includes(fn) && Number.parseInt(name.slice(0, 3), 10) < KAPATMA_MIGRATION))
 
       expect(
         ihlaller,

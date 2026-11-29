@@ -177,3 +177,18 @@ describe('O-02 · check_rate_limit yalnız servis rolüne açık', () => {
     expect(src).toMatch(/`ip:\$\{await clientIp\(\)\}`/)
   })
 })
+
+describe('O-03 · verify_member_pin yalnız servis rolüne açık', () => {
+  it('istemci rolleri kapalı', () => {
+    const s = finalClientState('verify_member_pin')
+    expect(s.open, `Açık roller: ${s.open.join(', ')}`).toEqual([])
+    expect(s.service).toBe(true)
+  })
+  it('giriş eylemi servis istemcisiyle ve hız sınırından SONRA doğruluyor', () => {
+    expect(grepApp(/rpc\('verify_member_pin'/)).toEqual(['app/(auth)/actions.ts'])
+    const src = readFileSync(join(process.cwd(), 'app/(auth)/actions.ts'), 'utf8')
+    const fn = src.slice(src.indexOf('async function memberCodeLogin'))
+    expect(fn).toMatch(/createServiceClient\(\)\.rpc\('verify_member_pin'/)
+    expect(fn.indexOf("checkRateLimit('login'")).toBeLessThan(fn.indexOf("rpc('verify_member_pin'"))
+  })
+})

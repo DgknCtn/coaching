@@ -16,6 +16,7 @@ const IZINLI: Record<string, string> = {
   'lib/email.ts': 'e-posta günlüğü',
   'app/(dashboard)/teacher/students/[studentId]/student-login-actions.ts': 'İSTİSNA 2: hesabı PIN girişine çevirme',
   'lib/rate-limit.ts': 'İSTİSNA 3: hız sınırı (O-02)',
+  'app/(auth)/actions.ts': 'İSTİSNA 3: PIN doğrulama (O-03)',
 }
 
 function filesUsingServiceClient(): string[] {

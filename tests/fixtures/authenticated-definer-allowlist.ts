@@ -38,7 +38,6 @@ export const INCELENMIS: Record<string, string> = {
   student_workspace_matches: 'RLS yardımcısı (bool)',
   update_academic_task: 'academic_task_actor',
   update_student_service: 'has_workspace_role',
-  verify_member_pin: 'oturumsuz akış (O-03 ile servis rolüne taşınacak)',
   workspace_access_ok: 'RLS yardımcısı (bool)',
 }
 
