@@ -1,7 +1,11 @@
-import { describe, it, expect } from 'vitest'
+import { describe, vi, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { RATE_LIMITS } from '@/lib/rate-limit'
+
+// lib/rate-limit servis istemcisini içe aktarıyor (165 · O-02); `server-only`
+// Next'in içinden gelir, testte boş modül.
+vi.mock('server-only', () => ({}))
 
 // HIZ SINIRI: SQL ↔ TYPESCRIPT PARİTESİ
 //

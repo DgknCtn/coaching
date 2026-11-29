@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, vi, expect, it } from 'vitest'
 import { RATE_LIMITS, rateLimitMessage } from '@/lib/rate-limit'
+
+// lib/rate-limit servis istemcisini içe aktarıyor (165 · O-02); `server-only`
+// Next'in içinden gelir, testte boş modül.
+vi.mock('server-only', () => ({}))
 
 // Hız sınırı yapılandırması ve kullanıcı mesajı (050).
 //

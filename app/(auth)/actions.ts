@@ -21,6 +21,7 @@ import {
   USERNAME_PATTERN,
 } from '@/lib/student-login'
 import { normalizeSignupSource } from '@/lib/signup-source'
+import { createServiceClient } from '@/lib/supabase/service'
 
 /** Açık yönlendirme koruması: yalnız kendi sitemiz içindeki yollar. */
 function safeInternalPath(next: string | undefined): string {
@@ -108,10 +109,25 @@ async function memberCodeLogin(username: string, pin: string) {
   const supabase = await createClient()
   // Öğrenci ve veli aynı tabloda (138); girişten sonra `/` hesabın
   // üyeliğine göre panele yönlendiriyor.
-  const { data: ok, error } = await supabase.rpc('verify_member_pin', {
-    p_username: parsed.data.username,
-    p_pin: parsed.data.pin,
-  })
+  //
+  // SERVİS İSTEMCİSİ (Denetim 2026-11 · O-03): verify_member_pin yalnız
+  // service_role'e açık (165). Anon'a açıkken yukarıdaki IP sınırı
+  // doğrudan REST çağrısıyla atlanabiliyordu. Oturum açma (aşağıda)
+  // çerezlere yazması gerektiği için kullanıcı istemcisinde kalır.
+  let ok: unknown = null
+  let error: unknown = null
+  try {
+    const result = await createServiceClient().rpc('verify_member_pin', {
+      p_username: parsed.data.username,
+      p_pin: parsed.data.pin,
+    })
+    ok = result.data
+    error = result.error
+  } catch (e) {
+    // Servis anahtarı yoksa giriş AÇILMAZ (hız sınırının aksine): PIN
+    // doğrulanamadan oturum verilemez.
+    error = e
+  }
   if (error || ok !== true) {
     // Kullanıcı adı KAYDA YAZILMAZ (girilen metin kişisel veri olabilir).
     await logAuthEvent({ type: 'login.failed', detail: { method: 'pin' } })
