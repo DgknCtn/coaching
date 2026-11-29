@@ -5,6 +5,7 @@ import { Check } from 'lucide-react'
 import { approveSelectedItemsAction } from './actions'
 import { Button } from '@/components/ui/button'
 import { BulkItemDrawer } from '@/components/shared/bulk-item-drawer'
+import { studiedDay, studiedDayLabel } from '@/lib/studied-day'
 import { formatDueDateTime } from '@/lib/homework-load'
 import { formatUnitCount } from '@/lib/unit-labels'
 import { formatRelativeTime } from '@/lib/student-attention'
@@ -26,6 +27,8 @@ export interface ApprovalGroupItem {
   sectionTitle: string | null
   unitTitle: string | null
   submittedAt: string | null
+  /** Öğrencinin bildirdiği çalışma günü (Revize 2.0.1 §2). */
+  studiedOn?: string | null
 }
 
 export interface ApprovalGroup {
@@ -112,15 +115,18 @@ function ApprovalDrawer({
         id: item.id,
         primary: item.unitTitle ?? 'Çalışma',
         secondary: item.sectionTitle,
-        meta: item.submittedAt ? formatRelativeTime(item.submittedAt) : null,
+        meta:
+          studiedDayLabel(studiedDay(item.studiedOn, item.submittedAt)) ??
+          (item.submittedAt ? formatRelativeTime(item.submittedAt) : null),
       }))}
       actions={[
         {
           key: 'approve',
           label: n => `${n} çalışmayı onayla`,
           icon: Check,
-          run: async ids => {
-            const result = await approveSelectedItemsAction(ids)
+          dateLabel: 'Çalışma gününü düzelt',
+          run: async (ids, _reason, date) => {
+            const result = await approveSelectedItemsAction(ids, date)
             if (result.error) return { error: result.error }
             return {
               message:

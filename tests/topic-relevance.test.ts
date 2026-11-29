@@ -53,7 +53,9 @@ describe('konu önerisi (2b)', () => {
     expect(suggestTopics('Karma Test 4', topics)).toEqual([])
     expect(suggestTopics('Olasılık', topics)).toEqual([])
     expect(suggestTopics('Osmanlı Kültür ve Medeniyeti', topics)).toEqual([])
-    expect(suggestTopics('Osmanlı Devleti', topics)[0]?.topic.id).toBe('e')
+    // Revize 2.0.1 §3: dersi bilinen kitapta (birincil kapsam var) diğer kademe hiç önerilmez
+    expect(suggestTopics('Osmanlı Devleti', topics)).toEqual([])
+    expect(suggestTopics('Osmanlı Devleti', topics.filter(t => t.tier === 'other'))[0]?.topic.id).toBe('e')
   })
   it('bölüm kodları ve kısaltmalar sayılmaz (Parkur 10 canlı verisi)', () => {
     const real = [
@@ -89,8 +91,25 @@ describe('konu önerisi (2b)', () => {
     )
     expect(rows.map(r => r.preselect)).toEqual(['ten-alan', null])
   })
+  it('Revize 2.0.1: dersi bilinen kitapta başka dersten öneri yok; aynı ad bir kez', () => {
+    const ergi = [
+      { id: 'dizi', name: 'Diziler', tier: 'primary' as const },
+      { id: 'k1', name: 'Elektron Dizilimi', tier: 'other' as const },
+      { id: 'k2', name: 'Elektron Dizilimi', tier: 'other' as const },
+    ]
+    expect(suggestTopics('Diziler', ergi).map(x => x.topic.id)).toEqual(['dizi'])
+    const onlyOther = ergi.slice(1)
+    // dersi bilinmeyen kitapta (hiç birincil/ilgili kapsam yok) eski davranış; ama tekrar yok
+    expect(suggestTopics('Elektron Dizilimi', onlyOther).map(x => x.topic.id)).toEqual(['k1'])
+    const dup = [
+      { id: 'a', name: 'Türev', tier: 'primary' as const },
+      { id: 'b', name: 'Türev', tier: 'related' as const },
+    ]
+    expect(suggestTopics('Türev', dup).map(x => x.topic.id)).toEqual(['a'])
+  })
   it('en fazla 3 öneri', () => {
-    const many = Array.from({ length: 6 }, (_, i) => ({ id: String(i), name: `Fonksiyonlar ${i}`, tier: 'primary' as const }))
+    const kinds = ['Doğrusal', 'Karesel', 'Üstel', 'Logaritmik', 'Rasyonel', 'Parçalı']
+    const many = kinds.map((k, i) => ({ id: String(i), name: `${k} Fonksiyonlar`, tier: 'primary' as const }))
     expect(suggestTopics('Fonksiyonlar', many)).toHaveLength(3)
   })
 })

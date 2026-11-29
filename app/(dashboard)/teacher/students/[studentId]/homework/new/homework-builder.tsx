@@ -586,7 +586,14 @@ export function HomeworkBuilder({
       for (const id of unitIds) next.add(id)
       return next
     })
-    clearMapSelection()
+    // Revize 2.0.1 §1: yalnız EKLENEN birimler seçimden çıkar. Bütün
+    // seçimi silmek, başka bölümde yapılmış seçimi uyarısız kaybettiriyordu.
+    // Üst çubuktaki "Ödeve Ekle (N)" tüm seçimi eklediği için sonuç aynı.
+    setMapSelection(prev => {
+      const next = new Set(prev)
+      for (const id of unitIds) next.delete(id)
+      return next
+    })
   }
 
   /**
