@@ -149,6 +149,22 @@ export default function PrivacyPage() {
         başka bir amaçla kullanılmaz ve üçüncü taraflarla paylaşılmaz.
       </p>
 
+      <LegalHeading>Yapay zekâ özetleri (isteğe bağlı)</LegalHeading>
+      <p>
+        Öğretmen dilerse bir öğrenci için haftalık özet ya da veli mesajı taslağı
+        oluşturabilir. Bu özellik ilk kullanımdan önce öğretmenin{' '}
+        <strong className="text-foreground">açık onayını</strong> ister. Özet
+        oluşturulurken öğrencinin son haftasına ait sayılar (ödev, teslim, onay,
+        durum bildirimi), sınav türü, sınıf düzeyi ve kitap adları{' '}
+        <strong className="text-foreground">
+          Vercel AI Gateway aracılığıyla Anthropic (Claude) modeline
+        </strong>{' '}
+        gönderilir. Öğrencinin adı, mesajları ve öğretmenin notları{' '}
+        <strong className="text-foreground">gönderilmez</strong>. Üretilen metin
+        platformda saklanmaz ve kimseye otomatik gönderilmez; öğretmen okur, düzenler
+        ve isterse kendisi iletir.
+      </p>
+
       <LegalHeading>Saklama süresi ve silme</LegalHeading>
       <p>
         Veriler, hesap aktif olduğu sürece saklanır. Silme talebinizi{' '}

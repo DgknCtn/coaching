@@ -10,6 +10,7 @@
 
 /** Gövdesinde ad bazlı rol yardımcısı görünmeyen, denetimde TEK TEK incelenenler. */
 export const INCELENMIS: Record<string, string> = {
+  accept_ai_disclosure: 'yalnız auth.uid()\'nin kendi profili (167)',
   apply_calendar_event: '_calendar_caller_ok',
   blog_get_published: 'herkese açık blog',
   blog_list_published: 'herkese açık blog',
