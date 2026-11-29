@@ -111,14 +111,20 @@ export async function purchaseLicenseAction(
   // Sipariş 'failed' işaretlenir ki mutabakatta "açık kalmış" gibi
   // görünmesin — henüz hiçbir ödeme başlamadı.
   // ============================================================
-  const { error: tokenError } = await supabase
-    .from('billing_orders')
-    .update({ provider_token: session.token })
-    .eq('id', created.order_id)
+  // Denetim K-01: belirteç sahibin dar fonksiyonuyla yazılır. Önceden
+  // doğrudan UPDATE yapılıyordu; billing_orders'ta UPDATE politikası
+  // olmadığı için RLS satırı HATA VERMEDEN eliyor, belirteç hiç
+  // kaydedilmiyordu (callback her ödemede yedek yoldan eşleşiyordu).
+  const { error: tokenError } = await supabase.rpc('attach_checkout_token', {
+    p_order_id: created.order_id,
+    p_token: session.token,
+  })
 
   if (tokenError) {
     console.error('[billing] belirteç siparişe yazılamadı', tokenError)
-    await supabase.rpc('fail_billing_order', {
+    // fail_billing_order artık yalnız servis rolüne açık (163); sahip
+    // ödemeye hiç gitmemiş kendi siparişini bu fonksiyonla kapatır.
+    await supabase.rpc('abandon_own_billing_order', {
       p_order_id: created.order_id,
       p_reason: 'Ödeme belirteci kaydedilemedi',
     })
