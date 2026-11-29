@@ -204,7 +204,9 @@ export function BulkItemDrawer({
 
           {footnote && <p className="mt-2 text-xs text-muted-foreground">{footnote}</p>}
 
-          {dateAction && (
+          {/* Gün alanı yalnız işlemin uygulanacağı çalışma varken (ör. onay
+              bekleyen yoksa "onayla"nın günü anlamsız). */}
+          {dateAction && eligibleIds(dateAction).length > 0 && (
             <div className="mt-4 space-y-1.5">
               <Label htmlFor="bulk-date" className="text-xs">
                 {dateAction.dateLabel} <span className="text-muted-foreground">(isteğe bağlı)</span>
