@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createServiceClient } from '@/lib/supabase/service'
+import { processStorageCleanup } from '@/lib/storage-cleanup'
 import { checkCronAuth } from '@/lib/cron-auth'
 import { reminderFor, type Reminder } from '@/lib/reminders'
 import { reminderEmail } from '@/lib/email-templates'
@@ -143,6 +144,13 @@ export async function GET(request: NextRequest) {
     .lt('created_at', new Date(now.getTime() - 180 * 86_400_000).toISOString())
   if (eventsPurgeError) console.error('[cron/hatirlatmalar] marketing_events temizliği başarısız:', eventsPurgeError.code)
 
+  // 166'nın KVKK taahhüdü: silinen öğrenci ve hata kayıtlarının
+  // fotoğrafları depodan da silinir. Hata hatırlatma işini durdurmaz.
+  const storageCleanup = await processStorageCleanup(supabase).catch(error => {
+    console.error('[cron/hatirlatmalar] depo temizliği başarısız:', (error as Error)?.message)
+    return null
+  })
+
   const ok = counts.failed === 0
   const { error: logError } = await supabase.from('cron_runs').insert({
     job: 'hatirlatmalar',
@@ -161,8 +169,8 @@ export async function GET(request: NextRequest) {
   // işini etkilemez; bağlantıya yazılır.
   const calendar = await syncAllCalendars(supabase)
 
-  console.log(`[cron/hatirlatmalar] ${JSON.stringify(counts)} calendar=${JSON.stringify(calendar)}`)
-  return NextResponse.json({ ok, ...counts, calendar, time: new Date().toISOString() })
+  console.log(`[cron/hatirlatmalar] ${JSON.stringify(counts)} calendar=${JSON.stringify(calendar)} storage=${JSON.stringify(storageCleanup)}`)
+  return NextResponse.json({ ok, ...counts, calendar, storageCleanup, time: new Date().toISOString() })
 }
 
 /** Etkin bağlantıları sırayla, süre bütçesiyle eşitler (service_role, CRON_SECRET arkasında). */

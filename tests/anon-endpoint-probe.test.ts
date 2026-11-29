@@ -296,87 +296,67 @@ describe.skipIf(!hasLiveCredentials)('SEC-01 · oturumsuz akışlar', () => {
     expect(status).toBe(200)
   })
 
-  it('log_auth_event anon çağrıda yetki hatası vermez', async () => {
-    // Başarısız giriş denemesi de kaydedilir, yani bu fonksiyon oturum
-    // KURULAMADIĞINDA çağrılır (lib/auth-audit.ts).
-    //
-    // GEÇERSİZ OLAY TİPİYLE çağrılıyor: `auth_events.event_type`'ın
-    // CHECK kısıtı tutmaz, satır YAZILMAZ (servis anahtarıyla
-    // doğrulandı: `event_type LIKE 'probe%'` → 0 satır). Yetki denetimi
-    // gövdeden önce olduğu için "çağırabiliyorum" kanıtı bozulmaz —
-    // canlıya çöp kayıt bırakmadan aynı şey ölçülür.
-    //
-    // FONKSİYON FAIL-OPEN: gövdesi `EXCEPTION WHEN OTHERS THEN RAISE
-    // WARNING` ile bitiyor (093:111), yani CHECK ihlali dahil her hata
-    // yutuluyor ve çağrı BAŞARILI görünüyor. Bu bilinçli bir karar
-    // (denetim kaydı yazılamadı diye giriş engellenmemeli) ama sonucu
-    // şu: bu prob'un ölçebildiği tek şey EXECUTE yetkisidir. 42501
-    // gövdeden ÖNCE, yetki katmanında döner ve yutulamaz — testin
-    // iddiası tam olarak o.
-    const { code } = await anonRpc('log_auth_event', {
-      p_event_type: 'probe_sec_01_gecersiz',
-      p_profile_id: null,
-      p_workspace_id: null,
-    })
-
-    expect(
-      code,
-      `log_auth_event anon çağrıda ${code} döndü — başarısız giriş ` +
-        'denemeleri kaydedilemez demektir.'
-    ).not.toBe(KUSUR)
-
-    // Yutulan hata yüzünden çağrı hatasız döner; 23514 BEKLENMEZ.
-    // Beklenen tam olarak bu: hata kodu yok, satır yok.
-    expect(code, 'log_auth_event: beklenmeyen hata kodu').toBeNull()
+  // DENETİM 2026-11 · O-02/O-03/O-04: bu üç fonksiyon önceden anon'a
+  // açıktı ve burada "çağrılabiliyor" diye doğrulanıyordu. 165 ile yalnız
+  // service_role'e açıldı; sunucu eylemleri servis istemcisiyle çağırır.
+  // Artık BEKLENEN cevap tam olarak 42501: anon REST'ten çağıramaz.
+  it.each([
+    ['log_auth_event', { p_event_type: 'probe_sec_01_gecersiz', p_profile_id: null, p_workspace_id: null }],
+    ['check_rate_limit', { p_action: 'probe_sec_01_bilinmeyen', p_subject: 'probe:sec-01' }],
+    ['verify_member_pin', { p_username: 'probe-sec-01-yok', p_pin: '000000' }],
+  ])('%s anon çağrıda yetki hatası verir (165)', async (ad, govde) => {
+    const { code } = await anonRpc(ad, govde)
+    expect(code, `${ad} anon'a yeniden açılmış (165 geri alınmış olabilir)`).toBe(KUSUR)
   })
+})
 
-  it('check_rate_limit geçersiz eylemde yetki hatası değil iş hatası verir', async () => {
-    // Hız sınırı giriş/kayıt/şifre sıfırlamada OTURUMSUZ çağrılır
-    // (lib/rate-limit.ts:91). Bilinmeyen eylem adı fonksiyonun CASE
-    // bloğunda EXCEPTION'a düşer: hiçbir sayaç artmaz.
-    const { code } = await anonRpc('check_rate_limit', {
+/**
+ * 110'UN KUSURUNUN BEKÇİSİ, servis rolüyle. O kusurda fonksiyon
+ * çağrılabiliyordu ama gövdesi `digest`'i bulamıyordu (42883) ve fail-open
+ * tasarım yüzünden hız sınırı iki ay SESSİZCE çalışmadı. Gövdenin
+ * SONUCUNU okumak gerekir. 165'ten beri tek meşru çağıran servis rolü
+ * olduğu için ölçüm onunla yapılır; anahtar yoksa atlanır.
+ *
+ * vitest.config anahtarı BİLİNÇLİ olarak aktarmaz (başlığa bakın); bu
+ * blok yalnız kabuktan açıkça verildiğinde koşar:
+ *   SUPABASE_SERVICE_ROLE_KEY=… npx vitest run tests/anon-endpoint-probe.test.ts
+ *
+ * KOVA HER KOŞUDA FARKLI: gerçek kullanıcının kovasına dokunmaz ve
+ * `login` sınırı yüzünden üst üste koşularda kendi kendini kırmaz.
+ */
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
+
+async function serviceRpc(ad: string, govde: Record<string, unknown>): Promise<Yanit> {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${ad}`, {
+    method: 'POST',
+    headers: {
+      apikey: SERVICE_KEY as string,
+      Authorization: `Bearer ${SERVICE_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(govde),
+  })
+  return oku(response)
+}
+
+describe.skipIf(!hasLiveCredentials || !SERVICE_KEY)('SEC-01 · hız sınırı gövdesi (servis rolü)', () => {
+  it('bilinmeyen eylem iş hatasıyla reddedilir', async () => {
+    const { code } = await serviceRpc('check_rate_limit', {
       p_action: 'probe_sec_01_bilinmeyen',
       p_subject: 'probe:sec-01',
     })
-
-    expect(
-      code,
-      `check_rate_limit anon çağrıda ${code} döndü — giriş ve kayıtta ` +
-        'kaba kuvvet koruması çalışmıyor demektir.'
-    ).not.toBe(KUSUR)
-
-    // P0001 = plpgsql RAISE EXCEPTION. Gelmemesi, CASE bloğunun artık
-    // bilinmeyen eylemi sessizce geçirdiği anlamına gelir; o durumda
-    // saldırgan kendi eylem adını uydurup sınırsız deneme yapabilir.
+    // P0001 = plpgsql RAISE EXCEPTION; gelmemesi uydurma eylem adıyla
+    // sınırsız deneme demek.
     expect(code, 'check_rate_limit: bilinmeyen eylem reddedilmedi').toBe('P0001')
   })
 
-  it('check_rate_limit gövdesi sonuna kadar çalışıyor', async () => {
-    // 110'UN KUSURUNUN BEKÇİSİ. O kusurda fonksiyon çağrılabiliyordu,
-    // yetkiler doğruydu, tablo yerindeydi — yalnız gövdesi `digest`'i
-    // bulamıyordu (42883) ve fail-open tasarım yüzünden hız sınırı iki
-    // ay boyunca SESSİZCE çalışmadı. Yalnız yetkiyi yoklayan bir test o
-    // kusuru göremez; gövdenin SONUCUNU okumak gerekir.
-    //
-    // KOVA HER KOŞUDA FARKLI. İki sebepten:
-    //
-    //   1. Gerçek kullanıcının IP/e-posta kovasına dokunmaz.
-    //   2. Kendi kendini kırmaz. Sabit kova kullanılsaydı `login`
-    //      sınırı (15 dakikada 10 deneme) yüzünden testi 15 dakika
-    //      içinde 10 kez koşan geliştirici ya da üst üste tetiklenen
-    //      CI, `allowed: false` alıp kırmızıya düşerdi — ölçtüğü şeyle
-    //      ilgisi olmayan bir sebeple.
-    //
-    // Maliyeti koşu başına bir satır; fonksiyonun fırsatçı temizliği
-    // bir günden eski pencereleri siliyor (050).
-    const { status, body, code } = await anonRpc('check_rate_limit', {
+  it('gövde sonuna kadar çalışıp karar döndürür', async () => {
+    const { status, body, code } = await serviceRpc('check_rate_limit', {
       p_action: 'login',
       p_subject: `probe:sec-01:${crypto.randomUUID()}`,
     })
-
     expect(code, `check_rate_limit çalışmadı: ${code}`).toBeNull()
     expect(status).toBe(200)
-
     const sonuc = body as { allowed?: boolean; remaining?: number } | null
     expect(
       sonuc?.allowed,
