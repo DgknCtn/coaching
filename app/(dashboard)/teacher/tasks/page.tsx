@@ -37,6 +37,7 @@ function one<T>(value: Nested<T>): T | null {
 type ItemRow = {
   id: string
   submitted_at: string | null
+  studied_on: string | null
   homework_batch_id: string
   book_id: string | null
   homework_batches: Nested<{
@@ -58,7 +59,7 @@ type CheckInRow = {
 }
 
 const ITEM_SELECT = `
-  id, submitted_at, homework_batch_id, book_id,
+  id, submitted_at, studied_on, homework_batch_id, book_id,
   homework_batches!inner(due_date, title, student_id, status, students!inner(full_name, status)),
   books(title, tracking_mode),
   book_sections(title),
@@ -150,6 +151,7 @@ export default async function TeacherTasksPage({
         sectionTitle: one(row.book_sections)?.title ?? null,
         unitTitle: one(row.book_tests)?.title ?? null,
         submittedAt: row.submitted_at,
+        studiedOn: row.studied_on,
       }
       const existing = map.get(key)
       if (existing) {

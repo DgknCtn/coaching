@@ -29,6 +29,7 @@ import { Input } from '@/components/ui/input'
 import { ProgressBar } from '@/components/shared/progress-bar'
 import { SectionRowMenu } from '@/components/shared/section-row-menu'
 import { cn } from '@/lib/utils'
+import { selectedInSection } from '@/lib/section-selection'
 
 interface Props {
   book: BookMapBook
@@ -351,6 +352,7 @@ function SectionRow({
               <RangePicker
                 book={book}
                 section={section}
+                selectedTestIds={selectedTestIds}
                 onToggleSection={onToggleSection}
                 onAddToHomework={onAddToHomework}
                 mode={mode}
@@ -406,12 +408,14 @@ function SectionStateSelect({
 function RangePicker({
   book,
   section,
+  selectedTestIds,
   onToggleSection,
   onAddToHomework,
   mode,
 }: {
   book: BookMapBook
   section: BookMapSection
+  selectedTestIds: Set<string>
   onToggleSection?: (bookId: string, testIds: string[]) => void
   onAddToHomework?: (bookId: string, testIds: string[]) => void
   mode: BookMapMode
@@ -460,8 +464,18 @@ function RangePicker({
   // "Ödeve ekle" (26.11.2026 §3): en sık iş tek tık — aralık doğrudan
   // ödev sepetine. Uygunluk seçim çubuğundaki "Ödeve Ekle" ile AYNI kural
   // (lib/bulk-actions.ts); uygun olmayanların sebebi gizlenmez.
+  const sectionSelected = selectedInSection(section, selectedTestIds)
+
   const addToHomework = () => {
-    const units = unitsInRange()
+    // Revize 2.0.1 §1: kutu BOŞKEN bölümdeki seçim eklenir. "Tümünü seç"
+    // ya da "Henüz verilmeyenleri seç" sonrası bu düğme kırmızı örnek
+    // uyarısı veriyordu; seçim yalnız ekranın tepesindeki çubuktan
+    // ekleniyordu.
+    const fromSelection = value.trim() === '' && sectionSelected.length > 0
+    if (fromSelection) setNotice(null)
+    const units = fromSelection
+      ? section.tests.filter((t) => selectedTestIds.has(t.id))
+      : unitsInRange()
     if (!units) return
     const ids = filterApplicable('assign', units)
     if (ids.length === 0) {
@@ -473,7 +487,16 @@ function RangePicker({
     }
     setError(null)
     setValue('')
-    setNotice(describeAssignEligibility(units.map((t) => t.state), 'sayfa'))
+    // Aralıkla eklerken bölümdeki AYRI seçim korunur; görünür kılınır.
+    const keptSelection = fromSelection ? 0 : sectionSelected.filter((id) => !ids.includes(id)).length
+    setNotice(
+      [
+        describeAssignEligibility(units.map((t) => t.state), 'sayfa'),
+        keptSelection > 0 ? `Bu bölümde ${keptSelection} seçili sayfa duruyor.` : null,
+      ]
+        .filter(Boolean)
+        .join(' ') || null
+    )
     onAddToHomework?.(book.bookId, ids)
   }
 
@@ -500,7 +523,9 @@ function RangePicker({
         {onAddToHomework && (
           <Button type="button" size="sm" onClick={addToHomework}>
             <Plus className="size-3.5" />
-            Ödeve ekle
+            {value.trim() === '' && sectionSelected.length > 0
+              ? `Ödeve ekle (${sectionSelected.length})`
+              : 'Ödeve ekle'}
           </Button>
         )}
         <Button type="button" size="sm" variant="outline" onClick={select}>

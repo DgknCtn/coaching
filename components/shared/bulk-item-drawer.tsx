@@ -48,9 +48,16 @@ export interface BulkDrawerAction {
   eligible?: (itemId: string) => boolean
   /** Verilirse panelde isteğe bağlı bir "neden" alanı açılır. */
   reasonLabel?: string
+  /**
+   * Verilirse panelde isteğe bağlı bir gün alanı açılır (Revize 2.0.1 §2:
+   * onay ekranında çalışma günü düzeltilebilir). Boşsa her kalemin kendi
+   * günü kullanılır.
+   */
+  dateLabel?: string
   run: (
     ids: string[],
-    reason?: string
+    reason?: string,
+    date?: string
   ) => Promise<{ error?: string; message?: string } | undefined>
 }
 
@@ -75,6 +82,7 @@ export function BulkItemDrawer({
 }) {
   const [excluded, setExcluded] = useState<Set<string>>(new Set())
   const [reason, setReason] = useState('')
+  const [date, setDate] = useState('')
   const [running, setRunning] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
@@ -84,6 +92,8 @@ export function BulkItemDrawer({
   )
 
   const reasonAction = actions.find(a => a.reasonLabel)
+  const dateAction = actions.find(a => a.dateLabel)
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' })
 
   function toggle(id: string) {
     setExcluded(prev => {
@@ -103,7 +113,11 @@ export function BulkItemDrawer({
     if (ids.length === 0) return
     setRunning(action.key)
     startTransition(async () => {
-      const result = await action.run(ids, action.reasonLabel ? reason.trim() || undefined : undefined)
+      const result = await action.run(
+        ids,
+        action.reasonLabel ? reason.trim() || undefined : undefined,
+        action.dateLabel ? date || undefined : undefined
+      )
       setRunning(null)
       if (result?.error) {
         toast.error(result.error)
@@ -189,6 +203,26 @@ export function BulkItemDrawer({
           </ul>
 
           {footnote && <p className="mt-2 text-xs text-muted-foreground">{footnote}</p>}
+
+          {dateAction && (
+            <div className="mt-4 space-y-1.5">
+              <Label htmlFor="bulk-date" className="text-xs">
+                {dateAction.dateLabel} <span className="text-muted-foreground">(isteğe bağlı)</span>
+              </Label>
+              <Input
+                id="bulk-date"
+                type="date"
+                max={today}
+                value={date}
+                disabled={isPending}
+                onChange={e => setDate(e.target.value)}
+                className="w-44"
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Boş bırakırsanız her çalışma öğrencinin bildirdiği günle kaydedilir. Koruma havuzunda son temas bu gündür.
+              </p>
+            </div>
+          )}
 
           {reasonAction && (
             <div className="mt-4 space-y-1.5">
