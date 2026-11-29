@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+// DENETİM 2026-11 · fonksiyon yetkilerinin geri açılmadığının kanıtı.
+//
+// Bu fonksiyonlar oturum açmış her kullanıcıya açıktı (163'ün başlığı).
+// Test, migration'ları sırayla okuyup her fonksiyon için istemci
+// rollerine (anon, authenticated, PUBLIC) verilen son durumu hesaplar:
+// son REVOKE'tan sonra bu rollere yeni bir GRANT gelmemiş olmalı ve
+// servis rolü yetkisini korumalı. Kimlik bilgisi gerektirmez; CI'da
+// her koşuda çalışır.
+
+const DIR = join(process.cwd(), 'supabase/migrations')
+
+const MIGRATIONS = readdirSync(DIR)
+  .filter(f => /^\d{3}_.*\.sql$/.test(f))
+  .sort()
+  .map(name => ({
+    name,
+    sql: readFileSync(join(DIR, name), 'utf8')
+      .split(/\r?\n/)
+      .filter(l => !l.trimStart().startsWith('--'))
+      .join('\n'),
+  }))
+
+const CLIENT_ROLES = ['anon', 'authenticated', 'public']
+
+type GrantEvent = { file: string; kind: 'grant' | 'revoke'; roles: string[] }
+
+/** Bir fonksiyona dair GRANT/REVOKE EXECUTE olayları, migration sırasıyla. */
+export function grantEvents(fn: string): GrantEvent[] {
+  const re = new RegExp(
+    String.raw`\b(GRANT|REVOKE)\s+(?:ALL|EXECUTE)\s+ON\s+FUNCTION\s+(?:public\.)?${fn}\s*\([^)]*\)\s*(TO|FROM)\s+([^;]+);`,
+    'gi'
+  )
+  const out: GrantEvent[] = []
+  for (const { name, sql } of MIGRATIONS) {
+    for (const m of sql.matchAll(re)) {
+      out.push({
+        file: name,
+        kind: m[1].toUpperCase() === 'GRANT' ? 'grant' : 'revoke',
+        roles: m[3].split(',').map(r => r.trim().toLowerCase()),
+      })
+    }
+  }
+  return out
+}
+
+/** Son durum: istemci rollerinden hangisi hâlâ açık, servis rolü açık mı. */
+export function finalClientState(fn: string) {
+  const events = grantEvents(fn)
+  const open = new Set<string>()
+  let service = false
+  for (const e of events) {
+    for (const r of e.roles) {
+      if (e.kind === 'grant') {
+        if (CLIENT_ROLES.includes(r)) open.add(r)
+        if (r === 'service_role') service = true
+      } else {
+        open.delete(r)
+        if (r === 'service_role') service = false
+      }
+    }
+  }
+  // Varsayılan yetki authenticated'a verildiği için (109), istemci
+  // rollerinden açıkça REVOKE edilmemiş bir rol açık sayılır.
+  const revokedOnce = (role: string) => events.some(e => e.kind === 'revoke' && e.roles.includes(role))
+  for (const r of ['anon', 'authenticated']) if (!revokedOnce(r)) open.add(r)
+  return { open: [...open].sort(), service, events }
+}
+
+describe('K-01 · settle_billing_order yalnız servis rolüne açık', () => {
+  it('istemci rolleri kapalı, servis rolü açık', () => {
+    const s = finalClientState('settle_billing_order')
+    expect(s.open, `Açık roller: ${s.open.join(', ')}`).toEqual([])
+    expect(s.service).toBe(true)
+  })
+
+  it('uygulamada yalnız servis istemcisi kullanan callback çağırıyor', () => {
+    const callers = grepApp(/rpc\('settle_billing_order'/)
+    expect(callers).toEqual(['app/api/billing/callback/route.ts'])
+    const callback = readFileSync(join(process.cwd(), 'app/api/billing/callback/route.ts'), 'utf8')
+    expect(callback).toMatch(/createServiceClient/)
+  })
+
+  it('ödeme başlatma sipariş satırını doğrudan güncellemiyor', () => {
+    const src = readFileSync(join(process.cwd(), 'app/(dashboard)/teacher/ayarlar/abonelik/actions.ts'), 'utf8')
+    expect(src).not.toMatch(/from\('billing_orders'\)\s*\.update/)
+    expect(src).toMatch(/rpc\('attach_checkout_token'/)
+  })
+
+  it('sahibe açılan dar fonksiyonlar sahiplik ve durum denetliyor', () => {
+    const sql = MIGRATIONS.find(m => m.name.startsWith('163_'))!.sql
+    for (const fn of ['attach_checkout_token', 'abandon_own_billing_order']) {
+      const body = sql.slice(sql.indexOf(`FUNCTION public.${fn}(`))
+      const end = body.indexOf('$fn$;')
+      const def = body.slice(0, end)
+      expect(def, fn).toMatch(/has_workspace_role\(v_order\.workspace_id, ARRAY\['owner'\]\)/)
+      expect(def, fn).toMatch(/v_order\.status <> 'pending' OR v_order\.provider_token IS NOT NULL/)
+    }
+  })
+})
+
+/** Uygulama kodunda deseni içeren dosyalar (testler hariç). */
+function grepApp(pattern: RegExp): string[] {
+  const hits: string[] = []
+  const walk = (dir: string) => {
+    for (const ent of readdirSync(join(process.cwd(), dir), { withFileTypes: true })) {
+      const rel = `${dir}/${ent.name}`
+      if (ent.isDirectory()) {
+        if (ent.name === 'node_modules' || ent.name.startsWith('.')) continue
+        walk(rel)
+      } else if (/\.(ts|tsx)$/.test(ent.name) && pattern.test(readFileSync(join(process.cwd(), rel), 'utf8'))) {
+        hits.push(rel)
+      }
+    }
+  }
+  walk('app')
+  walk('lib')
+  return hits.sort()
+}
