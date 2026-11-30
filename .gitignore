@@ -4,7 +4,7 @@
 .claude/
 
 # dependencies
-/node_modules
+node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -14,18 +14,19 @@
 !.yarn/versions
 
 # testing
-/coverage
-/test-results
-/playwright-report
-/blob-report
-/.playwright
+coverage/
+test-results/
+playwright-report/
+blob-report/
+.playwright/
 
 # next.js
-/.next/
-/out/
+.next/
+out/
 
 # production
 /build
+apps/*/build/
 
 # misc
 .DS_Store
@@ -88,3 +89,13 @@ WhatsApp Image *.jpg
 
 # Google OAuth istemci dosyası (Client Secret içerir) — asla commit edilmez
 client_secret_*.json
+
+# Expo / React Native (apps/mobile) — yerel klasörler prebuild ile üretilir (CNG)
+.expo/
+apps/mobile/ios/
+apps/mobile/android/
+apps/mobile/dist/
+*.jks
+*.p8
+*.p12
+*.mobileprovision
