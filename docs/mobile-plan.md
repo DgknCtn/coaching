@@ -224,6 +224,8 @@ Hepsi `Bearer` ister. Tarayıcı çağrısı reddedilir: `Origin` başlığı va
 
 ### 3.5 Migration'lar (öneri; her biri doğrulama bloklu ve testli, uygulamayı siz yaparsınız)
 
+> Not (30.11.2026): 167 numarası AI onayına verildi (`167_ai_disclosure_consent.sql`, M-172'nin karşılığı, uygulandı). Aşağıdaki numaralar uygulama sırasında birer kayar; M-172 artık gerekmez.
+
 | No | İçerik | Yetki ve gerekçe |
 |---|---|---|
 | 167 `push_tokens` | `id, profile_id, workspace_id?, role, platform, expo_token UNIQUE, app_version, created_at, last_seen_at` | RLS: `profile_id = current_profile_id()` için SELECT / INSERT / DELETE, UPDATE yok. Anon yok. Gönderici service_role. Başkasının token'ı görülemez. |
@@ -593,7 +595,7 @@ Her faz sonunda çalışan ve test edilebilir bir çıktı olur.
 
 | Faz | İçerik | Çıktı | Efor |
 |---|---|---|---|
-| **F0** Hazırlık | React 19 (web) · monorepo taşıma · `packages/shared` iskeleti · CI yolları · sır bekçileri · staging Supabase | Web canlıda aynen çalışıyor; `apps/mobile` dev build'de "merhaba" ekranı | M |
+| **F0** Hazırlık ✅ (30.11.2026) | React 19 (web) · monorepo taşıma · `packages/shared` iskeleti · CI yolları · sır bekçileri · staging Supabase | Web canlıda aynen çalışıyor; `apps/mobile` dev build'de "merhaba" ekranı | M |
 | **F1** Kimlik ve iskelet | `/api/mobile/auth/*` + `lib/auth/member-login.ts` ortaklaştırma · Supabase istemcisi ve SecureStore · rol yönlendirmesi ve sekmeler · tasarım token'ları ve temel bileşenler · onboarding · biyometrik kilit · zorunlu güncelleme · Sentry · erişim kapalı ekranı · hukuki bağlantılar | Üç rol de giriş ve çıkış yapıyor, boş sekmeler; TestFlight ve Play dahili | M |
 | **F2** Öğrenci | Ödevler, Haftam (çevrimdışı kuyruk), Hata Defteri (kamera, yükleme), tekrar, soru sayacı, kitaplar, müfredat, check-in · servis taşımaları | Öğrenci tam eşlik | L |
 | **F3** Veli | Özet, kitap ilerlemesi, ödeme bildirimi | Veli tam eşlik | S |

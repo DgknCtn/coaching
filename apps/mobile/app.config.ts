@@ -1,0 +1,77 @@
+import type { ExpoConfig } from 'expo/config'
+
+// İZ MOBİL — Expo yapılandırması (docs/mobile-plan.md §3, §7.3).
+//
+// YALNIZ PUBLIC DEĞERLER. Mobil pakete giren her şey telefona iner; servis
+// anahtarı, HMAC sırrı, AI ya da ödeme anahtarı buraya ve uygulama koduna
+// asla girmez (apps/web/tests/mobile-no-secrets.test.ts). İstemci yalnız
+// EXPO_PUBLIC_* değişkenlerini okur.
+//
+// Ortam: APP_VARIANT = development | preview | production. Bundle kimliği ve
+// uygulama adı K-13 kararına kadar geçici.
+
+type Variant = 'development' | 'preview' | 'production'
+const variant = (process.env.APP_VARIANT ?? 'development') as Variant
+
+const BASE_ID = 'com.matematiginmuhendisi.iz'
+const ID: Record<Variant, string> = {
+  development: `${BASE_ID}.dev`,
+  preview: `${BASE_ID}.preview`,
+  production: BASE_ID,
+}
+const NAME: Record<Variant, string> = {
+  development: 'İZ (dev)',
+  preview: 'İZ (önizleme)',
+  production: 'İZ',
+}
+
+const config: ExpoConfig = {
+  name: NAME[variant],
+  slug: 'iz',
+  version: '0.1.0',
+  orientation: 'portrait',
+  icon: './assets/images/icon.png',
+  scheme: 'iz',
+  userInterfaceStyle: 'automatic',
+  platforms: ['ios', 'android'],
+  ios: {
+    bundleIdentifier: ID[variant],
+    // K-06 önerisi: v1'de yalnız iPhone (iPad'de uyumluluk modu).
+    supportsTablet: false,
+    infoPlist: {
+      // Yalnız HTTPS ve işletim sisteminin şifrelemesi (V-06).
+      ITSAppUsesNonExemptEncryption: false,
+    },
+  },
+  android: {
+    package: ID[variant],
+    adaptiveIcon: {
+      backgroundColor: '#F6EFE8',
+      foregroundImage: './assets/images/android-icon-foreground.png',
+      backgroundImage: './assets/images/android-icon-background.png',
+      monochromeImage: './assets/images/android-icon-monochrome.png',
+    },
+    predictiveBackGestureEnabled: false,
+  },
+  plugins: [
+    'expo-router',
+    [
+      'expo-splash-screen',
+      {
+        backgroundColor: '#F6EFE8',
+        image: './assets/images/splash-icon.png',
+        imageWidth: 160,
+        dark: { backgroundColor: '#0C0D10' },
+      },
+    ],
+  ],
+  experiments: {
+    typedRoutes: true,
+    reactCompiler: true,
+  },
+  extra: {
+    variant,
+  },
+}
+
+export default config
