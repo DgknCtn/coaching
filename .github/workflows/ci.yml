@@ -121,5 +121,33 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: playwright-report/
+          path: apps/web/playwright-report/
           retention-days: 7
+
+  # MOBİL (docs/mobile-plan.md §7.6). Web'den bağımsız koşar. EAS Build
+  # burada yok (kota, K-14); paketin derlendiğini `expo export` kanıtlar ve
+  # derlenmiş paket sır için taranır.
+  mobile:
+    name: Mobil
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Bağımlılıkları kur
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck -w @iz/mobile
+      - name: Expo doctor
+        run: npx expo-doctor
+        working-directory: apps/mobile
+      - name: Paketi derle (iOS + Android)
+        run: npx expo export --platform ios --platform android --output-dir dist
+        working-directory: apps/mobile
+        env:
+          CI: '1'
+      - name: Derlenmiş pakette sır taraması
+        run: node scripts/check-bundle.mjs dist
+        working-directory: apps/mobile
