@@ -153,3 +153,25 @@ export function DeletionPanel({
     </div>
   )
 }
+
+/** Öğrencinin kendi açtığı silme talebini sahip iptal eder (172). */
+export function CancelStudentRequest({ requestId }: { requestId: string }) {
+  const [isPending, startTransition] = useTransition()
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      disabled={isPending}
+      onClick={() =>
+        startTransition(async () => {
+          const res = await cancelDeletionAction(requestId)
+          if (res.error) toast.error(res.error)
+          else toast.success('Silme talebi iptal edildi.')
+        })
+      }
+    >
+      {isPending ? 'İptal ediliyor…' : 'Talebi iptal et'}
+    </Button>
+  )
+}

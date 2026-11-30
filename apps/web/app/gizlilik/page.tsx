@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { LegalShell, LegalHeading } from '@/components/marketing/legal-shell'
 import { BRAND } from '@/lib/brand'
 
@@ -165,11 +166,49 @@ export default function PrivacyPage() {
         ve isterse kendisi iletir.
       </p>
 
+      <LegalHeading>Mobil uygulama</LegalHeading>
+      <p>
+        {BRAND.name}&apos;in iOS ve Android uygulaması web ile aynı verileri işler.
+        Uygulamada satın alma, reklam ve izleme (tracking) yoktur. Ek olarak:
+      </p>
+      <ul className="list-disc space-y-1 pl-5">
+        <li>
+          <strong className="text-foreground">Bildirimler:</strong> bildirimlere izin
+          verirseniz cihazınıza özel bir bildirim anahtarı, mesajları Expo ve
+          Apple/Google bildirim servisleri üzerinden iletmek için saklanır.
+          Bildirimde öğrencinin yalnız adı yer alır; soyadı, not ve tutar yer almaz.
+          Çıkış yaptığınızda anahtar silinir.
+        </li>
+        <li>
+          <strong className="text-foreground">Kamera ve fotoğraflar:</strong> yalnız
+          Hata Defteri&apos;ne soru fotoğrafı eklerken, sizin izninizle kullanılır.
+          Galeriden yalnız seçtiğiniz görsele erişilir.
+        </li>
+        <li>
+          <strong className="text-foreground">Cihaz bilgisi:</strong> uygulama sürümü
+          ve işletim sistemi sürümü, giriş güvenliği kaydı ve hata ayıklama için.
+        </li>
+        <li>
+          <strong className="text-foreground">Biyometrik kilit:</strong> Face ID ya da
+          parmak izi verisi cihazınızdan çıkmaz; {BRAND.name} bu veriye erişemez.
+        </li>
+        <li>
+          <strong className="text-foreground">Oturum:</strong> oturum anahtarı
+          cihazın güvenli anahtar deposunda şifreli tutulur.
+        </li>
+      </ul>
+
       <LegalHeading>Saklama süresi ve silme</LegalHeading>
       <p>
-        Veriler, hesap aktif olduğu sürece saklanır. Silme talebinizi{' '}
-        <strong className="text-foreground">Hesap ve Veri</strong> ekranından
-        açabilirsiniz.
+        Veriler, hesap aktif olduğu sürece saklanır. Çalışma alanı sahibi silme
+        talebini <strong className="text-foreground">Hesap ve Veri</strong>{' '}
+        ekranından; öğrenci, veli ve öğretmenler mobil uygulamada{' '}
+        <strong className="text-foreground">Hesap › Hesabımı sil</strong>{' '}
+        bölümünden açabilir. Adımlar ve giriş yapamayanlar için yol{' '}
+        <Link href="/hesap-silme" className="underline underline-offset-4">
+          hesap silme sayfasında
+        </Link>
+        .
       </p>
       <p>
         Talep açıldığı anda hiçbir veri silinmez:{' '}

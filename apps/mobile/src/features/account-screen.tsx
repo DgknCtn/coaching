@@ -34,6 +34,8 @@ export function AccountScreen() {
 
   if (state.status !== 'signedIn') return null
   const area = state.access.kind === 'ok' ? state.access.area : null
+  // Sahip çalışma alanı silme talebini Daha › Hesap ve veri'den açar.
+  const canSelfDelete = state.access.kind === 'ok' && !state.access.roles.includes('owner')
 
   async function toggleBiometric(next: boolean) {
     // Açarken önce bir kez doğrulanır: kilidi kuran gerçekten cihaz sahibi.
@@ -81,6 +83,17 @@ export function AccountScreen() {
             trackColor={{ true: c.primary }}
           />
         </View>
+        {canSelfDelete ? (
+          <Pressable accessibilityRole="link" onPress={() => router.push('/hesabimi-sil' as never)} style={[styles.row, { borderColor: c.border }]}>
+            <View style={styles.flex}>
+              <Text style={{ color: c.destructive }}>Hesabımı sil</Text>
+              <Text variant="small" tone="muted">
+                Hesabınızın ve verinizin silinmesini talep edin.
+              </Text>
+            </View>
+            <Text tone="muted">›</Text>
+          </Pressable>
+        ) : null}
         {area && area !== 'parent' ? (
           <Pressable accessibilityRole="link" onPress={() => router.push('/bildirimler' as never)} style={[styles.row, { borderColor: c.border }]}>
             <View style={styles.flex}>

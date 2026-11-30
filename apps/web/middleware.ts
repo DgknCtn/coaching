@@ -69,6 +69,9 @@ function isPublicPath(pathname: string): boolean {
     pathname === '/mesafeli-satis' ||
     pathname === '/on-bilgilendirme' ||
     pathname === '/iade' ||
+    // Mağaza zorunlu adresleri (Play hesap silme URL'si, destek URL'si).
+    pathname === '/hesap-silme' ||
+    pathname === '/destek-mobil' ||
     // ÖDEME UÇLARI: sağlayıcı OTURUMSUZ POST atar. Buraya oturum şartı
     // koymak, callback'i /login'e yönlendirip hiçbir ödemenin
     // kapanmaması demekti. Kimlik doğrulaması bu uçların İÇİNDE
