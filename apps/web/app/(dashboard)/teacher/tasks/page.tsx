@@ -16,6 +16,7 @@ import { DataTable, type Column } from '@/components/shared/data-table'
 import { ApprovalActions } from './approval-actions'
 import { BulkApprovalBar, type ApprovalGroup } from './bulk-approval-bar'
 import { cn } from '@/lib/utils'
+import { APPROVAL_ITEM_SELECT } from '@iz/shared/loaders/teacher-approvals'
 
 export const dynamic = 'force-dynamic'
 
@@ -58,13 +59,8 @@ type CheckInRow = {
   pending_check_in_since: string | null
 }
 
-const ITEM_SELECT = `
-  id, submitted_at, studied_on, homework_batch_id, book_id,
-  homework_batches!inner(due_date, title, student_id, status, students!inner(full_name, status)),
-  books(title, tracking_mode),
-  book_sections(title),
-  book_tests(title)
-`
+// Sorgu mobil ile ortak (@iz/shared/loaders/teacher-approvals).
+const ITEM_SELECT = APPROVAL_ITEM_SELECT
 
 function daysBetween(from: string, to = new Date()): number {
   const ms = to.getTime() - new Date(from).getTime()
