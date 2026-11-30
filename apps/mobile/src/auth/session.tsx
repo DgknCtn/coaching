@@ -11,6 +11,7 @@ import {
 import { api } from '@/lib/api'
 import { prefs } from '@/lib/prefs'
 import { supabase } from '@/lib/supabase'
+import { registerPushIfPermitted, unregisterPush } from '@/lib/push'
 
 // OTURUM VE ROL (docs/mobile-plan.md §3.3, §5.2).
 //
@@ -105,7 +106,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
     try {
-      setState(await resolveAccess(session))
+      const next = await resolveAccess(session)
+      setState(next)
+      // İzin daha önce verildiyse anahtar bu hesaba bağlanır (istem yok).
+      if (next.status === 'signedIn' && next.access.kind === 'ok') void registerPushIfPermitted()
     } catch {
       // Ağ hatası: oturum geçerli ama rol çözülemedi. "Erişim yok" demek
       // yanlış olurdu; ekran tekrar denemeyi sunar (refresh).
@@ -133,7 +137,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signOut = useCallback(async () => {
-    // Önce sunucuya çıkış kaydı (O-04), sonra bu cihazın oturumu kapanır.
+    // Önce bu cihazın bildirim anahtarı hesaptan ayrılır (oturum hâlâ açık),
+    // sonra sunucuya çıkış kaydı (O-04), en son bu cihazın oturumu kapanır.
+    await unregisterPush()
     await api('/api/mobile/auth/logout', { method: 'POST', body: {}, auth: true })
     await supabase.auth.signOut({ scope: 'local' })
     await prefs.setActiveWorkspace(null)

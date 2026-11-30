@@ -10,6 +10,7 @@ import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { EmptyState } from '@/ui/empty-state'
 import { Text } from '@/ui/text'
+import { NotificationPrompt } from '@/features/notification-prompt'
 
 // BUGÜN — web /teacher ile aynı kaynaklar (@iz/shared/loaders/teacher-today):
 // bugünün görüşmeleri, onay bekleyenler, dikkat isteyen öğrenciler ve
@@ -44,6 +45,7 @@ export default function Today() {
           {first ? `Merhaba ${first}` : 'Bugün'}
         </Text>
         <Text tone="muted">{dateLabel}</Text>
+        <NotificationPrompt />
 
         {q.isError ? (
           <View style={styles.block}>
