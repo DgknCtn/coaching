@@ -22,6 +22,7 @@ import { shouldAskToMoveDue } from '@/lib/weekly-flow'
 import { sessionPaymentStates } from '@/lib/finance-ledger'
 import { localDateString } from '@/lib/homework-status'
 import { ACCRUAL_SELECT, PAYMENT_SELECT, mapAccrual, mapPayment } from '../../../finans/data'
+import { setSessionOutcome, type OutcomeDetails } from '@iz/shared/services/teacher-sessions'
 
 function revalidate(studentId: string) {
   revalidatePath(`/teacher/students/${studentId}/gorusmeler`)
@@ -376,14 +377,7 @@ export async function generateSessionsAction(
   return { success: true }
 }
 
-const outcomeDetailsSchema = z.object({
-  actualAtIso: z.string().optional().nullable(),
-  durationMinutes: z.coerce.number().int().min(5).max(600).optional().nullable(),
-  unitCount: unitSchema.optional().nullable(),
-  cancelReason: z.string().trim().max(300).optional().nullable(),
-})
-
-export type OutcomeDetails = z.input<typeof outcomeDetailsSchema>
+export type { OutcomeDetails }
 
 /**
  * "Yapıldı + Tahsil Edildi" — Finans TEST 01 hızlı akışı.
@@ -469,50 +463,11 @@ export async function setSessionOutcomeAction(
   note?: string,
   details?: OutcomeDetails
 ) {
-  const parsed = z
-    .object({
-      studentId: uuidSchema,
-      sessionId: uuidSchema,
-      status: z.enum(['yapildi', 'yapilmadi', 'iptal', 'planlandi']),
-      note: z.string().trim().max(500).optional().or(z.literal('')),
-      details: outcomeDetailsSchema.optional(),
-    })
-    .safeParse({ studentId, sessionId, status, note, details })
-  if (!parsed.success) return { error: firstIssue(parsed.error) }
-  const d = parsed.data.details
-
-  let actualAt: string | null = null
-  if (d?.actualAtIso) {
-    const when = new Date(d.actualAtIso)
-    if (Number.isNaN(when.getTime())) return { error: 'Geçerli bir tarih ve saat girin.' }
-    actualAt = when.toISOString()
-  }
-
-  // M1.0-02 §4 Yapıldı paneli: gerçek tarih/saat, süre, ders birimi,
-  // not. Hepsi isteğe bağlı — tek tık "Yapıldı" güncel planı ve
-  // varsayılan birimi kullanır (RPC'de COALESCE).
+  // Mantık @iz/shared/services/teacher-sessions'ta; mobil aynısını kullanır.
   const { supabase, workspaceId } = await getTeacherContext()
-  const { error } = await supabase.rpc('set_session_outcome_v2', {
-    p_session_id: sessionId,
-    p_status: status,
-    p_actual_at: actualAt,
-    p_duration_minutes: d?.durationMinutes ?? null,
-    p_unit_count: d?.unitCount ?? null,
-    p_note: parsed.data.note || null,
-    p_cancel_reason: d?.cancelReason || null,
-  })
-
-  if (error) return { error: dbErrorToTr(error.message) }
-
-  await logAudit(supabase, {
-    workspaceId,
-    action: 'session.outcome',
-    entityType: 'student',
-    entityId: studentId,
-    detail: { sessionId, status },
-  })
-  revalidate(studentId)
-  return { success: true }
+  const r = await setSessionOutcome(supabase, workspaceId, { studentId, sessionId, status, note, details })
+  if (r.success) revalidate(studentId)
+  return r
 }
 
 /**
