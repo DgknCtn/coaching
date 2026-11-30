@@ -27,6 +27,10 @@ const post = (url: string, body: unknown, headers: Record<string, string> = {}) 
   })
 
 beforeEach(() => {
+  // Uçlar geçici Supabase istemcisi kurar; test gerçek projeye bağlanmaz
+  // ve ortamdaki .env.local'e bağlı kalmaz (CI'da yok).
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://test.supabase.co')
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'test-anon-key')
   unifiedLogin.mockReset()
   pinResetRequest.mockReset()
 })
