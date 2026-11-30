@@ -18,6 +18,12 @@ vi.mock('@/lib/auth/login-core', () => ({
   pinResetRequest: (...a: unknown[]) => pinResetRequest(...a),
 }))
 vi.mock('@/lib/auth-audit', () => ({ logAuthEvent: vi.fn() }))
+const issueStudentLogin = vi.fn()
+vi.mock('@/lib/member-logins-core', () => ({
+  issueStudentLogin: (...a: unknown[]) => issueStudentLogin(...a),
+  memberLogins: vi.fn(),
+}))
+vi.mock('@/lib/invites-core', () => ({ createInvite: vi.fn(), revokeInvite: vi.fn() }))
 
 const post = (url: string, body: unknown, headers: Record<string, string> = {}) =>
   new Request(`http://localhost${url}`, {
@@ -116,5 +122,21 @@ describe('mobil uçların statik kuralları', () => {
 
   it('hiçbir uç servis istemcisini doğrudan kullanmıyor', () => {
     for (const f of all) expect(readFileSync(f, 'utf8'), f).not.toMatch(/createServiceClient|supabase\/service/)
+  })
+})
+
+describe('POST /api/mobile/member-logins', () => {
+  const WS = '11111111-1111-4111-8111-111111111111'
+  const ST = '22222222-2222-4222-8222-222222222222'
+  it('tarayıcı isteği 403, bozuk işlem 400', async () => {
+    const { POST } = await import('@/app/api/mobile/member-logins/route')
+    expect((await POST(post('/api/mobile/member-logins', { op: 'list', workspaceId: WS, studentId: ST }, { origin: 'https://x.example' }))).status).toBe(403)
+    expect((await POST(post('/api/mobile/member-logins', { op: 'hepsini-sil', workspaceId: WS }))).status).toBe(400)
+  })
+  it('öğretmen olmayan (Bearer yok) hiçbir işlem yapamaz; PIN üretilmez', async () => {
+    const { POST } = await import('@/app/api/mobile/member-logins/route')
+    const res = await POST(post('/api/mobile/member-logins', { op: 'issueStudent', workspaceId: WS, studentId: ST }))
+    expect(res.status).toBe(403)
+    expect(issueStudentLogin).not.toHaveBeenCalled()
   })
 })

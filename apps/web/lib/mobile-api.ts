@@ -80,3 +80,29 @@ export async function bearerClient(request: Request): Promise<{ supabase: Supaba
   if (error || !data.user) return null
   return { supabase, user: data.user }
 }
+
+/**
+ * Bearer kullanıcısının bu çalışma alanında ÖĞRETMEN ya da SAHİP olduğunu
+ * doğrular. Çalışma alanı istekten gelir ama ona güvenilmez: üyelik
+ * kullanıcının kendi belirteciyle (RLS altında) okunur.
+ */
+export async function teacherFromBearer(
+  request: Request,
+  workspaceId: string
+): Promise<{ supabase: SupabaseClient; user: User; profileId: string } | null> {
+  const auth = await bearerClient(request)
+  if (!auth) return null
+  const { data: profile } = await auth.supabase.from('profiles').select('id').eq('auth_user_id', auth.user.id).maybeSingle()
+  if (!profile) return null
+  const { data: member } = await auth.supabase
+    .from('workspace_members')
+    .select('role')
+    .eq('profile_id', profile.id)
+    .eq('workspace_id', workspaceId)
+    .eq('status', 'active')
+    .in('role', ['owner', 'teacher'])
+    .limit(1)
+    .maybeSingle()
+  if (!member) return null
+  return { supabase: auth.supabase, user: auth.user, profileId: profile.id as string }
+}

@@ -14,7 +14,7 @@ const IZINLI: Record<string, string> = {
   'app/api/cron/purge-auth-events/route.ts': 'CRON_SECRET korumalı iş',
   'app/api/m/route.ts': 'oturumsuz pazarlama olayı',
   'lib/email.ts': 'e-posta günlüğü',
-  'app/(dashboard)/teacher/students/[studentId]/student-login-actions.ts': 'İSTİSNA 2: hesabı PIN girişine çevirme',
+  'lib/member-logins-core.ts': 'İSTİSNA 2: hesabı PIN girişine çevirme (web eylemleri ve /api/mobile/member-logins ortak)',
   'lib/rate-limit.ts': 'İSTİSNA 3: hız sınırı (O-02)',
   'lib/auth/login-core.ts': 'İSTİSNA 3: PIN doğrulama (O-03), web ve mobil girişin ortak çekirdeği',
   'lib/auth-audit.ts': 'İSTİSNA 3: giriş olayı kaydı (O-04)',
