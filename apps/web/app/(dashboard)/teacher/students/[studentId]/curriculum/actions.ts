@@ -13,6 +13,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getTeacherContext } from '@/lib/workspace'
 import { uuidSchema, firstIssue } from '@/lib/validation'
 import { dbErrorToTr } from '@/lib/auth-errors'
+import { assignCurriculumTemplate, setCurriculumItemPassed } from '@iz/shared/services/teacher-books'
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Geçersiz tarih.')
 
@@ -83,67 +84,29 @@ export async function saveCurriculumFlowAction(
   return { success: true }
 }
 
-/**
- * Şablondan akış kurar (snapshot).
- *
- * `replace` yalnız GEÇİLMEMİŞ satırları tazeler; Geçildi işaretli konular
- * korunur — geçmiş silinmez (§4.4).
- */
+/** Şablondan akış kurar — mantık @iz/shared/services/teacher-books'ta. */
 export async function assignCurriculumTemplateAction(
   studentId: string,
   templateId: string,
   startDate: string,
   replace = false
 ) {
-  const parsed = z
-    .object({
-      studentId: uuidSchema,
-      templateId: uuidSchema,
-      startDate: isoDate,
-    })
-    .safeParse({ studentId, templateId, startDate })
-  if (!parsed.success) return { error: firstIssue(parsed.error) }
-
   await getTeacherContext()
-  const supabase = await createClient()
-
-  const { error } = await supabase.rpc('assign_curriculum_template', {
-    p_student_id: parsed.data.studentId,
-    p_template_id: parsed.data.templateId,
-    p_start_date: parsed.data.startDate,
-    p_replace: replace,
-  })
-
-  if (error) return { error: dbErrorToTr(error.message) }
-
-  revalidate(studentId)
-  return { success: true }
+  const r = await assignCurriculumTemplate(await createClient(), { studentId, templateId, startDate, replace })
+  if (r.success) revalidate(studentId)
+  return r
 }
 
-/**
- * Geçildi işareti. Planlanan bitiş tarihinin geçmesi bunu ASLA yapmaz;
- * yalnız eğitmen işaretler (§4.4, MA-08).
- */
+/** Geçildi işareti (MA-08) — mantık @iz/shared/services/teacher-books'ta. */
 export async function setCurriculumItemPassedAction(
   studentId: string,
   itemId: string,
   passed: boolean
 ) {
-  const parsed = uuidSchema.safeParse(itemId)
-  if (!parsed.success) return { error: firstIssue(parsed.error) }
-
   await getTeacherContext()
-  const supabase = await createClient()
-
-  const { error } = await supabase.rpc('set_curriculum_item_passed', {
-    p_item_id: parsed.data,
-    p_passed: passed,
-  })
-
-  if (error) return { error: dbErrorToTr(error.message) }
-
-  revalidate(studentId)
-  return { success: true }
+  const r = await setCurriculumItemPassed(await createClient(), itemId, passed)
+  if (r.success) revalidate(studentId)
+  return r
 }
 
 /** Yeni ders/kapsam. Ada göre idempotent; aynı ad ikinci kez açılmaz. */

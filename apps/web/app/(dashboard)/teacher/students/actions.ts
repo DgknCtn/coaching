@@ -6,7 +6,6 @@ import { createClient } from '@/lib/supabase/server'
 import { getTeacherContext } from '@/lib/workspace'
 import {
   studentSchema,
-  assignBookSchema,
   uuidSchema,
   firstIssue,
   SERVICE_DRAFT_OPTIONS,
@@ -14,6 +13,7 @@ import {
 import { dbErrorToTr } from '@/lib/auth-errors'
 import { logAudit } from '@/lib/audit'
 import { trackFeature } from '@/lib/telemetry'
+import { assignBook, type AssignResult } from '@iz/shared/services/teacher-books'
 
 export async function createStudentAction(
   fullName: string,
@@ -164,49 +164,15 @@ export async function assignBookAction(
   bookId: string,
   scopeId: string | null,
   status: 'active' | 'pending' = 'active'
-): Promise<{ error?: string; success?: boolean; assignmentId?: string; status?: 'active' | 'pending' }> {
-  const parsed = assignBookSchema.safeParse({ studentId, bookId, scopeId, status })
-  if (!parsed.success) return { error: firstIssue(parsed.error) }
-
+): Promise<AssignResult> {
+  // Mantık @iz/shared/services/teacher-books'ta; mobil aynısını kullanır.
   const { workspaceId, activeTerm } = await getTeacherContext()
-  const supabase = await createClient()
-
-  if (!activeTerm) return { error: 'Aktif dönem bulunamadı' }
-
-  const { data, error } = await supabase.rpc('assign_book_to_student', {
-    p_workspace_id: workspaceId,
-    p_student_id: studentId,
-    p_book_id: bookId,
-    p_academic_term_id: activeTerm.id,
-    // Tarihler Kaynak Planı'nda belirlenir (R7 §4.2); atama anında boştur.
-    p_start_date: null,
-    p_target_end_date: null,
-    p_scope_id: parsed.data.scopeId ?? null,
-  })
-
-  if (error) return { error: dbErrorToTr(error.message) }
-  const assignmentId = (data as { student_book_assignment_id?: string } | null)?.student_book_assignment_id
-
-  revalidatePath(`/teacher/students/${studentId}`)
-  revalidatePath(`/teacher/students/${studentId}/homework/new`)
-
-  if (parsed.data.status === 'active' && assignmentId) {
-    const { error: activateError } = await supabase.rpc('set_student_book_plan', {
-      p_assignment_id: assignmentId,
-      p_status: 'active',
-      p_role: null,
-      p_clear_role: false,
-    })
-    if (activateError) {
-      return {
-        error: "Kitap atandı ama Aktif yapılamadı; Kaynak Planı'ndan Aktif'e alın.",
-        assignmentId,
-        status: 'pending',
-      }
-    }
-    return { success: true, assignmentId, status: 'active' }
+  const r = await assignBook(await createClient(), { workspaceId, activeTermId: activeTerm?.id ?? null }, { studentId, bookId, scopeId, status })
+  if (r.assignmentId) {
+    revalidatePath(`/teacher/students/${studentId}`)
+    revalidatePath(`/teacher/students/${studentId}/homework/new`)
   }
-  return { success: true, assignmentId, status: 'pending' }
+  return r
 }
 
 export async function removeBookAssignmentAction(assignmentId: string, studentId: string) {

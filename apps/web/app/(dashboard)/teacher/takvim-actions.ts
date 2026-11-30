@@ -8,8 +8,10 @@ import { uuidSchema, firstIssue } from '@/lib/validation'
 import { dbErrorToTr } from '@/lib/auth-errors'
 import { logAudit } from '@/lib/audit'
 import { decryptToken } from '@/lib/calendar/crypto'
-import { calendarConfigured, listCalendars, refreshAccessToken, revokeToken } from '@/lib/google/calendar'
-import { syncConnection, type SyncSummary } from '@/lib/calendar/sync'
+import { calendarConfigured, listCalendars, refreshAccessToken } from '@/lib/google/calendar'
+import type { SyncSummary } from '@/lib/calendar/sync'
+import * as core from '@/lib/calendar/core'
+import type { CalendarCtx } from '@/lib/calendar/core'
 
 // GOOGLE CALENDAR — öğretmen işlemleri (migration 157).
 //
@@ -22,28 +24,20 @@ function revalidateCalendar() {
   revalidatePath('/teacher', 'layout')
 }
 
-async function ownConnection() {
+async function ctx(): Promise<CalendarCtx> {
   const { workspaceId, profile } = await getTeacherContext()
-  const profileId = profile.id
-  const supabase = await createClient()
-  const { data } = await supabase
-    .from('calendar_connections')
-    .select('id, calendar_ids, status')
-    .eq('workspace_id', workspaceId)
-    .eq('profile_id', profileId)
-    .maybeSingle()
-  return { supabase, workspaceId, connection: data as { id: string; calendar_ids: string[]; status: string } | null }
+  return { supabase: await createClient(), workspaceId, profileId: profile.id as string }
+}
+
+async function ownConnection() {
+  const c = await ctx()
+  return { supabase: c.supabase, workspaceId: c.workspaceId, connection: await core.ownConnection(c) }
 }
 
 export async function syncCalendarNowAction(): Promise<{ error?: string; summary?: SyncSummary }> {
-  if (!calendarConfigured()) return { error: 'Google Calendar henüz yapılandırılmadı.' }
-  const { supabase, connection } = await ownConnection()
-  if (!connection) return { error: 'Bağlı bir Google Takvimi yok.' }
-  const summary = await syncConnection(supabase, connection.id)
-  revalidateCalendar()
-  if (summary.needsReauth) return { error: 'Google bağlantısının süresi doldu; Ayarlar\'dan yeniden bağlanın.', summary }
-  if (summary.error) return { error: summary.error, summary }
-  return { summary }
+  const r = await core.syncCalendarNow(await ctx())
+  if (r.summary) revalidateCalendar()
+  return r
 }
 
 export async function listGoogleCalendarsAction(): Promise<{
@@ -78,21 +72,11 @@ export async function setCalendarIdsAction(calendarIds: string[]): Promise<{ err
   return {}
 }
 
-/** Bağlantıyı kopar: Google'da iptal + anahtar ve bağlar silinir; İz oturumları kalır. */
+/** Bağlantıyı kopar — mantık lib/calendar/core.ts'te. */
 export async function disconnectCalendarAction(): Promise<{ error?: string }> {
-  const { supabase, workspaceId, connection } = await ownConnection()
-  if (!connection) return {}
-  try {
-    const { data: secret } = await supabase.rpc('get_calendar_secret', { p_connection_id: connection.id })
-    if (secret && calendarConfigured()) await revokeToken(decryptToken(secret as string))
-  } catch {
-    // Google'da iptal düşse de İz'deki anahtar aşağıda silinir.
-  }
-  const { error } = await supabase.rpc('delete_calendar_connection', { p_connection_id: connection.id })
-  if (error) return { error: dbErrorToTr(error.message) }
-  await logAudit(supabase, { workspaceId, action: 'calendar.disconnect', entityType: 'workspace', entityId: workspaceId })
-  revalidateCalendar()
-  return {}
+  const r = await core.disconnectCalendar(await ctx())
+  if (!r.error) revalidateCalendar()
+  return r
 }
 
 const matchSchema = z.object({

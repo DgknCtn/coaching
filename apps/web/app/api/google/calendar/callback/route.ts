@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { getTeacherContext } from '@/lib/workspace'
 import { createClient } from '@/lib/supabase/server'
-import { CalendarKeyError, encryptToken } from '@/lib/calendar/crypto'
+import { CalendarKeyError } from '@/lib/calendar/crypto'
 import {
   calendarConfigured,
   calendarRedirectUri,
@@ -9,9 +9,8 @@ import {
   fetchUserEmail,
   GoogleReauthError,
 } from '@/lib/google/calendar'
-import { syncConnection } from '@/lib/calendar/sync'
+import { readCalendarTicket, saveCalendarConnection, sealCalendarResult } from '@/lib/calendar/core'
 import { siteUrl } from '@/lib/brand'
-import { logAudit } from '@/lib/audit'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,11 +24,20 @@ const OAUTH_COOKIE = 'iz_gcal_oauth'
 // sınırlı denenir; düşerse bağlantı yine kurulmuştur.
 
 export async function GET(request: NextRequest) {
-  const { workspaceId } = await getTeacherContext()
+  let saved: { state?: string; verifier?: string; ticket?: string } = {}
+  try {
+    saved = JSON.parse(request.cookies.get(OAUTH_COOKIE)?.value ?? '{}')
+  } catch {
+    saved = {}
+  }
+  // MOBİL dal: kimlik çerezdeki biletten; anahtar burada KAYDEDİLMEZ,
+  // şifreli ve kullanıcıya bağlı sonuç uygulamaya döner (lib/calendar/core.ts).
+  const mobile = saved.ticket ? readCalendarTicket(saved.ticket) : null
+  const workspaceId = mobile ? mobile.workspaceId : (await getTeacherContext()).workspaceId
   const settings = new URL('/teacher/ayarlar', siteUrl())
   const fail = (code: string) => {
     settings.searchParams.set('takvim', code)
-    const res = NextResponse.redirect(settings)
+    const res = NextResponse.redirect(mobile ? `iz://calendar?e=${code}` : settings.toString())
     res.cookies.delete({ name: OAUTH_COOKIE, path: '/api/google/calendar' })
     return res
   }
@@ -38,13 +46,6 @@ export async function GET(request: NextRequest) {
 
   const params = request.nextUrl.searchParams
   if (params.get('error')) return fail('iptal')
-
-  let saved: { state?: string; verifier?: string } = {}
-  try {
-    saved = JSON.parse(request.cookies.get(OAUTH_COOKIE)?.value ?? '{}')
-  } catch {
-    saved = {}
-  }
   const code = params.get('code')
   if (!code || !saved.state || !saved.verifier || params.get('state') !== saved.state) {
     return fail('gecersiz')
@@ -64,27 +65,15 @@ export async function GET(request: NextRequest) {
     }
     const email = await fetchUserEmail(tokens.access_token)
 
-    const supabase = await createClient()
-    const { data: connectionId, error } = await supabase.rpc('save_calendar_connection', {
-      p_workspace_id: workspaceId,
-      p_google_email: email,
-      p_refresh_token_enc: encryptToken(tokens.refresh_token),
-    })
-    if (error || !connectionId) return fail('kayit')
+    if (mobile) {
+      const blob = sealCalendarResult({ ...mobile, email, refreshToken: tokens.refresh_token })
+      const res = NextResponse.redirect(`iz://calendar?r=${encodeURIComponent(blob)}`)
+      res.cookies.delete({ name: OAUTH_COOKIE, path: '/api/google/calendar' })
+      return res
+    }
 
-    await logAudit(supabase, {
-      workspaceId,
-      action: 'calendar.connect',
-      entityType: 'workspace',
-      entityId: workspaceId,
-      detail: { email },
-    })
-
-    // İlk eşitleme: süre sınırlı; Google yavaşsa öğretmen beklemez.
-    await Promise.race([
-      syncConnection(supabase, connectionId as string).catch(() => null),
-      new Promise(resolve => setTimeout(resolve, 8000)),
-    ])
+    const saveResult = await saveCalendarConnection(await createClient(), workspaceId, email, tokens.refresh_token)
+    if (saveResult.error) return fail(saveResult.error)
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
     console.error('[google-calendar] bağlanamadı:', message)
