@@ -1,19 +1,12 @@
 import { Section } from '@/components/shared/section'
 import { formatNet } from '@/lib/mistakes/net'
-import { REASON_LABEL, type MistakeReason } from '@/lib/mistakes/reasons'
+import { REASON_LABEL } from '@/lib/mistakes/reasons'
 
 // VELİ — "Soru çözümü ve hata defteri" özeti. Kaynak yalnız
 // parent_mistake_summary (161): toplu sayılar; fotoğraf ve not YOK.
 
-export interface ParentNotebookSummary {
-  questions_7d: number
-  net_7d: number
-  active_days_7d: number
-  reviews_7d: number
-  in_review: number
-  learned: number
-  top_reason: MistakeReason | null
-}
+export type { ParentNotebookSummary } from '@iz/shared/loaders/parent-overview'
+import type { ParentNotebookSummary } from '@iz/shared/loaders/parent-overview'
 
 export function ParentNotebookCard({ summary: s }: { summary: ParentNotebookSummary }) {
   const empty = !s.questions_7d && !s.reviews_7d && !s.in_review && !s.learned

@@ -1,5 +1,5 @@
-import { calculatePlanTempo } from '@/lib/plan-pace'
-import { formatTempo, formatUnitCount, type UnitMode } from '@/lib/unit-labels'
+import { calculatePlanTempo, parentTempoSentence } from '@/lib/plan-pace'
+import type { UnitMode } from '@/lib/unit-labels'
 import { ProgressBar } from '@/components/shared/progress-bar'
 import { cn } from '@/lib/utils'
 
@@ -40,40 +40,9 @@ export function ParentTempoRow({
   completedUnits: number
   trackingMode?: UnitMode
 }) {
-  const tempo = calculatePlanTempo({
-    startDate,
-    targetEndDate,
-    totalUnits,
-    completedUnits,
-    trackingMode,
-  })
-
-  let sentence: string
-  let tone: Tone = 'ok'
-
-  if (tempo.remainingUnits === 0) {
-    sentence = 'Bu kaynak tamamlandı.'
-    tone = 'done'
-  } else if (!targetEndDate) {
-    // Hedef tarihi yoksa tempo hesaplanamaz; uydurulmuş bir "gidişat"
-    // göstermektense durumu olduğu gibi söylemek doğru.
-    sentence = `${formatUnitCount(tempo.remainingUnits, trackingMode)} kaldı. Hedef tarihi belirlenmemiş.`
-  } else if (tempo.isTargetReached) {
-    sentence = `Hedef tarihi doldu, ${formatUnitCount(tempo.remainingUnits, trackingMode)} kaldı.`
-    tone = 'warn'
-  } else if (
-    tempo.requiredPacePerWeek !== null &&
-    tempo.initialPacePerWeek !== null &&
-    // Gereken tempo başlangıçtakinin belirgin üstüne çıktıysa geri kalınmış
-    // demektir. %20'lik pay küçük dalgalanmayı "geride" saymamak için.
-    tempo.requiredPacePerWeek > tempo.initialPacePerWeek * 1.2
-  ) {
-    // formatTempo zaten "/hafta" ekliyor; cümlede ikinci kez yazılmaz.
-    sentence = `Hedefe yetişmek için ${formatTempo(tempo.requiredPacePerWeek, trackingMode)} gerekiyor.`
-    tone = 'warn'
-  } else {
-    sentence = `Hedefe göre iyi gidiyor. ${formatTempo(tempo.requiredPacePerWeek, trackingMode)} yeterli.`
-  }
+  // Cümle mobil ile ortak (@iz/shared/plan-pace).
+  const tempo = calculatePlanTempo({ startDate, targetEndDate, totalUnits, completedUnits, trackingMode })
+  const { sentence, tone } = parentTempoSentence({ startDate, targetEndDate, totalUnits, completedUnits, trackingMode })
 
   return (
     <div className="rounded-lg border bg-card p-3">
