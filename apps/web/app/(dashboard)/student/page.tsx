@@ -1,12 +1,5 @@
 import Link from 'next/link'
-import {
-  deriveBatchState,
-  batchStateLabel,
-  counterLabel,
-  splitByFlowOwnership,
-  todayDateString,
-  type HomeworkBatchState,
-} from '@/lib/homework-status'
+import { batchStateLabel, counterLabel, todayDateString } from '@/lib/homework-status'
 import { unitLabel } from '@/lib/unit-labels'
 import { BookOpen, ClipboardList } from 'lucide-react'
 import { EmptyState } from '@/components/shared/empty-state'
@@ -20,6 +13,7 @@ import { Section } from '@/components/shared/section'
 import { AlertBanner } from '@/components/shared/alert-banner'
 import { ProgressBar } from '@/components/shared/progress-bar'
 import { loadMistakeData } from '@/lib/mistakes/load'
+import { STUDENT_BATCHES_SELECT, organizeStudentHomework } from '@iz/shared/loaders/student-homework'
 import { todayStats } from '@/lib/mistakes/today'
 import { TodayCard } from '@/components/mistakes/today-card'
 
@@ -42,15 +36,7 @@ export default async function StudentPage() {
   ] = await Promise.all([
     supabase
       .from('homework_batches')
-      .select(`
-        id, title, description, due_date, status, weekly_flow_id,
-        homework_items(
-          id, status, completed_at, teacher_note, rejected_at, submitted_at, book_id,
-          books(title, subject, tracking_mode),
-          book_sections(id, title, order_index),
-          book_tests(id, title, order_index, page_start)
-        )
-      `)
+      .select(STUDENT_BATCHES_SELECT)
       .eq('student_id', student.id)
       .eq('workspace_id', workspaceId)
       .eq('status', 'active')
@@ -123,53 +109,9 @@ export default async function StudentPage() {
   // blokta, tek satırlık özet altında. Ayrım kararı
   // lib/homework-status.ts'te çünkü veli paneli ve rapor da aynı
   // soruyu soracak.
-  const split = splitByFlowOwnership(allBatches, activeFlow?.id ?? null)
-
-  // Sıra ACİLİYETE göre: önce geciken, sonra öğretmenin geri gönderdiği,
-  // sonra yapılacaklar. Onay bekleyen ve tamamlanan altta — öğrencinin
-  // yapacağı bir şey yok ama GÖRÜNÜR olmaları şart, "gönderdim mi?"
-  // sorusunun cevabı orada.
-  const ORDER: HomeworkBatchState[] = [
-    'overdue',
-    'returned',
-    'assigned',
-    'pending_approval',
-    'completed',
-  ]
-
-  /** Bir ödev kümesini duruma göre kovalar ve ORDER sırasına dizer. */
-  function sectionsOf(list: typeof allBatches) {
-    const buckets = new Map<HomeworkBatchState, typeof allBatches>()
-    for (const batch of list) {
-      const state = deriveBatchState({
-        dueDate: batch.due_date,
-        items: (batch.homework_items ?? []) as { status: string; rejected_at: string | null }[],
-      })
-      const bucket = buckets.get(state)
-      if (bucket) bucket.push(batch)
-      else buckets.set(state, [batch])
-    }
-    return {
-      buckets,
-      sections: ORDER.map(state => ({ state, items: buckets.get(state) ?? [] })).filter(
-        section => section.items.length > 0
-      ),
-    }
-  }
-
-  const current = sectionsOf(split.currentWeek)
-  const past = sectionsOf(split.pastDebt)
-
-  const openOf = (buckets: Map<HomeworkBatchState, typeof allBatches>) =>
-    (buckets.get('overdue')?.length ?? 0) +
-    (buckets.get('returned')?.length ?? 0) +
-    (buckets.get('assigned')?.length ?? 0)
-
-  // "Bu hafta geciken" ile "geçmiş borç" AYRI SAYILIR (R7-06.11).
-  const overdueThisWeek = current.buckets.get('overdue')?.length ?? 0
-  const pastOverdueCount = past.buckets.get('overdue')?.length ?? 0
-  const pastOpenCount = openOf(past.buckets)
-  const openCount = openOf(current.buckets) + pastOpenCount
+  // Bölümleme ve sayaçlar mobil ile ortak (@iz/shared/loaders/student-homework).
+  const { current, past, overdueThisWeek, pastOverdueCount, pastOpenCount, openCount, subtitle } =
+    organizeStudentHomework(allBatches, activeFlow?.id ?? null)
 
   const notebook = await notebookPromise
 
@@ -177,22 +119,7 @@ export default async function StudentPage() {
     <div className="mx-auto max-w-2xl space-y-8 p-6 md:p-8">
       <PageHeader
         title="Ödevlerim"
-        subtitle={
-          // KAPSAM YAZILI (R7-06.11): önceden yalnız "5 gecikmiş"
-          // yazıyordu ve aynı ekranda "Geciken 0" sayacıyla çelişik
-          // görünüyordu. Hangi 5, hangi 0 olduğu artık söylenmiş.
-          overdueThisWeek + pastOverdueCount > 0
-            ? [
-                overdueThisWeek > 0 ? `Bu hafta ${overdueThisWeek} gecikmiş` : null,
-                pastOverdueCount > 0 ? `geçmişten ${pastOverdueCount} gecikmiş` : null,
-                `${openCount} açık ödev`,
-              ]
-                .filter(Boolean)
-                .join(' · ')
-            : openCount > 0
-              ? `${openCount} açık ödev`
-              : undefined
-        }
+        subtitle={subtitle}
       />
 
       {openCheckIn && <CheckInCard checkInId={openCheckIn.id} />}
