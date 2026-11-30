@@ -4,8 +4,6 @@ import { CalendarClock, Flag, Lock, NotebookPen } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { PACE_BAND_LABEL, type PaceBand } from '@/lib/weekly-flow'
 import { counterLabel } from '@/lib/homework-status'
-import type { HaftamCard, HaftamDay } from '@/lib/haftam'
-import type { AcademicTask } from '@/lib/academic-tasks'
 import { DayColumn } from './day-column'
 import { WeekPool } from './week-pool'
 
@@ -36,28 +34,9 @@ import { WeekPool } from './week-pool'
 // kuralın kendisi. Yeni iş `planned_for_date = NULL` doğar ve
 // "planlanmadı" olarak bekler.
 
-export interface HaftamView {
-  startsAt: string
-  dueAt: string
-  dueSource: 'anchor' | 'custom'
-  /** Son teslimin metni — lib/weekly-flow.ts `dueLabel` üretir. */
-  dueText: string
-  /** Sunucunun yerel günü (YYYY-MM-DD) — istemci saati kaymış olabilir. */
-  today: string
-  total: number
-  delivered: number
-  remaining: number
-  distribution: { planned: number; total: number; unplanned: number; phrase: string }
-  pace: { startingPerDay: number; requiredPerDay: number; band: PaceBand } | null
-  days: HaftamDay[]
-  unplanned: HaftamCard[]
-  /** M1.0-03: havuzdaki akademik görevler (günü seçilmemiş). */
-  poolTasks: AcademicTask[]
-  /** Öğretmenin verdiği akademik görevler: tamamlanan / toplam. */
-  taskSummary: { teacherDone: number; teacherTotal: number }
-  flowId: string
-  courses: { id: string; name: string }[]
-}
+// Görünüm tipi mobil ile ortak yükleyicide tanımlı.
+export type { HaftamView } from '@iz/shared/loaders/haftam'
+import type { HaftamView } from '@iz/shared/loaders/haftam'
 
 const BAND_VARIANT: Record<PaceBand, 'success' | 'warning' | 'destructive'> = {
   good: 'success',

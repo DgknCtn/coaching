@@ -1,0 +1,71 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import * as Haptics from 'expo-haptics'
+
+import { loadHaftamView } from '@iz/shared/loaders/haftam'
+import * as haftam from '@iz/shared/services/student-haftam'
+import { supabase } from '@/lib/supabase'
+import { toast } from '@/ui/toast'
+import { useStudent } from './use-student'
+
+// Haftam verisi ve işlemleri web ile AYNI paylaşılan koddan
+// (@iz/shared/loaders/haftam, services/student-haftam).
+
+export function useHaftam() {
+  const ctx = useStudent().data
+  return useQuery({
+    queryKey: ['student', 'haftam', ctx?.studentId],
+    enabled: !!ctx,
+    queryFn: () => loadHaftamView(supabase, { studentId: ctx!.studentId, workspaceId: ctx!.workspaceId }),
+  })
+}
+
+type Ctx = { studentId: string; workspaceId: string }
+
+function useHaftamMutation<V>(
+  run: (ctx: Ctx, v: V) => Promise<haftam.HaftamResult>,
+  message?: (v: V, res: haftam.HaftamResult) => string | null
+) {
+  const qc = useQueryClient()
+  const ctx = useStudent().data
+  return useMutation({
+    mutationFn: async (v: V) => {
+      if (!ctx) throw new Error('Öğrenci bilgisi yüklenemedi.')
+      const res = await run(ctx, v)
+      if (res.error) throw new Error(res.error)
+      return { v, res }
+    },
+    onSuccess: ({ v, res }) => {
+      void Haptics.selectionAsync()
+      const m = message?.(v, res)
+      if (m) toast.success(m)
+      void qc.invalidateQueries({ queryKey: ['student'] })
+    },
+    onError: (e: Error) => {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      toast.error(e.message)
+    },
+  })
+}
+
+export const useCompleteCard = () =>
+  useHaftamMutation(
+    (_c, ids: string[]) => haftam.submitWorkItems(supabase, ids),
+    (ids, res) => `${res.count ?? ids.length} çalışma tamamlandı.`
+  )
+export const useUndoCard = () =>
+  useHaftamMutation((_c, ids: string[]) => haftam.revertWorkItems(supabase, ids), () => 'Geri alındı.')
+export const useMoveCard = () =>
+  useHaftamMutation(
+    (c, v: { ids: string[]; date: string | null }) => haftam.setPlanDates(supabase, c, v.ids, v.date),
+    v => (v.date ? 'Planına eklendi.' : 'Plandan çıkarıldı.')
+  )
+export const useDayNote = () =>
+  useHaftamMutation((c, v: { date: string; text: string }) => haftam.setDayNote(supabase, c, v.date, v.text), () => 'Not kaydedildi.')
+export const useAddPersonal = () =>
+  useHaftamMutation((c, v: { date: string; title: string }) => haftam.addPersonalItem(supabase, c, v.date, v.title))
+export const useTogglePersonal = () =>
+  useHaftamMutation((c, v: { id: string; done: boolean }) => haftam.togglePersonalItem(supabase, c, v.id, v.done))
+export const useDeletePersonal = () =>
+  useHaftamMutation((c, id: string) => haftam.deletePersonalItem(supabase, c, id))
+export const useTaskDone = () =>
+  useHaftamMutation((_c, v: { id: string; done: boolean }) => haftam.setTaskDone(supabase, v.id, v.done))
