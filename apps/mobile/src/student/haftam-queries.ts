@@ -69,3 +69,16 @@ export const useDeletePersonal = () =>
   useHaftamMutation((c, id: string) => haftam.deletePersonalItem(supabase, c, id))
 export const useTaskDone = () =>
   useHaftamMutation((_c, v: { id: string; done: boolean }) => haftam.setTaskDone(supabase, v.id, v.done))
+export const useChecklistItem = () =>
+  useHaftamMutation((_c, v: { id: string; done: boolean }) => haftam.toggleChecklistItem(supabase, v.id, v.done))
+export const useTaskMinutes = () =>
+  useHaftamMutation(
+    (_c, v: { id: string; total: number; added: number }) => haftam.setTaskMinutes(supabase, v.id, v.total),
+    v => `${v.total} dk kaydedildi.`
+  )
+export const useAddOwnTask = () =>
+  useHaftamMutation((c, input: Parameters<typeof haftam.addOwnTask>[2]) => haftam.addOwnTask(supabase, c, input), () => 'Havuza eklendi.')
+export const useDeleteOwnTask = () =>
+  useHaftamMutation((_c, id: string) => haftam.deleteOwnTask(supabase, id), () => 'Silindi.')
+export const useItemNote = () =>
+  useHaftamMutation((c, v: { id: string; text: string }) => haftam.setItemNote(supabase, c, v.id, v.text), () => 'Not kaydedildi.')

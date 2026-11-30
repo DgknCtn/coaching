@@ -5,6 +5,12 @@ const TABS: TabDef[] = [
   { name: 'odevler', title: 'Ödevler', icon: { ios: 'checklist', android: 'checklist' } },
   { name: 'hata-defteri', title: 'Hata Defteri', icon: { ios: 'camera', android: 'photo_camera' } },
   { name: 'kitaplarim', title: 'Kitaplarım', icon: { ios: 'books.vertical', android: 'menu_book' } },
+  { name: 'hata-yeni', title: 'Hata ekle', icon: { ios: 'plus', android: 'add' }, hidden: true },
+  { name: 'hata-tekrar', title: 'Tekrar', icon: { ios: 'arrow.clockwise', android: 'refresh' }, hidden: true },
+  { name: 'soru', title: 'Soru Takibim', icon: { ios: 'number', android: 'tag' }, hidden: true },
+  { name: 'kitap', title: 'Kitap', icon: { ios: 'book', android: 'menu_book' }, hidden: true },
+  { name: 'mufredat', title: 'Akademik Akışım', icon: { ios: 'calendar', android: 'date_range' }, hidden: true },
+  { name: 'tekrar-havuzu', title: 'Tekrar', icon: { ios: 'arrow.triangle.2.circlepath', android: 'autorenew' }, hidden: true },
   { name: 'profil', title: 'Profil', icon: { ios: 'person.crop.circle', android: 'account_circle' } },
 ]
 

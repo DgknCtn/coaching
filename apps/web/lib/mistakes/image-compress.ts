@@ -4,21 +4,9 @@
 // görseli. En uzun kenar 1280 px, WebP; kalite hedef boyuta inene kadar
 // düşürülür. Depolama alanı 600 KB üstünü zaten reddeder (161).
 
-export const MAX_EDGE = 1280
-export const TARGET_BYTES = 200 * 1024
-export const MAX_BYTES = 600 * 1024
-export const MAX_PHOTOS_PER_MISTAKE = 2
-
-/** Oranı koruyarak en uzun kenarı `max`a sığdırır; küçük görsel büyütülmez. */
-export function fitWithin(width: number, height: number, max = MAX_EDGE): { width: number; height: number } {
-  const longest = Math.max(width, height)
-  if (longest <= max) return { width, height }
-  const k = max / longest
-  return { width: Math.round(width * k), height: Math.round(height * k) }
-}
-
-/** Denenecek kalite basamakları (yüksekten düşüğe). */
-export const QUALITY_STEPS = [0.8, 0.7, 0.6, 0.5, 0.4]
+// Sınırlar ve oran hesabı mobil ile ortak (@iz/shared/mistakes/photo).
+import { MAX_BYTES, QUALITY_STEPS, TARGET_BYTES, fitWithin } from '@iz/shared/mistakes/photo'
+export { MAX_BYTES, MAX_EDGE, MAX_PHOTOS_PER_MISTAKE, QUALITY_STEPS, TARGET_BYTES, fitWithin } from '@iz/shared/mistakes/photo'
 
 /** Tarayıcıda: dosyayı WebP'ye çevirip sıkıştırır. Sınırı aşarsa hata. */
 export async function compressImage(file: File): Promise<Blob> {

@@ -8,8 +8,16 @@ import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
+import { courseKey } from '@iz/shared/academic-paste'
+import { parseQuickTask } from '@iz/shared/academic-tasks'
+import { toast } from '@/ui/toast'
 import {
+  useAddOwnTask,
   useAddPersonal,
+  useChecklistItem,
+  useDeleteOwnTask,
+  useItemNote,
+  useTaskMinutes,
   useCompleteCard,
   useDayNote,
   useDeletePersonal,
@@ -91,6 +99,8 @@ export function WorkCard({ card, days, currentDate }: { card: HaftamCard; days: 
         </Text>
       ) : null}
 
+      {card.works.length === 1 ? <ItemNote workId={card.works[0].id} note={card.works[0].note} /> : null}
+
       {!card.approved ? (
         <View style={styles.actions}>
           {card.submitted ? (
@@ -137,17 +147,131 @@ export function WorkCard({ card, days, currentDate }: { card: HaftamCard; days: 
 export function TaskRow({ task }: { task: AcademicTask }) {
   const { c } = useTheme()
   const done = useTaskDone()
+  const item = useChecklistItem()
+  const minutes = useTaskMinutes()
+  const remove = useDeleteOwnTask()
+  const [add, setAdd] = useState('')
   const isDone = task.status === 'done'
+  const own = task.createdByRole === 'student'
   return (
-    <View style={[styles.card, styles.row, { borderColor: c.border, backgroundColor: c.card }]}>
-      <Check on={isDone} disabled={done.isPending} label={`${task.title} tamamlandı`} onPress={() => done.mutate({ id: task.id, done: !isDone })} />
-      <View style={styles.flex}>
-        <Text style={isDone && { textDecorationLine: 'line-through', color: c.mutedForeground }}>{task.title}</Text>
-        <Text variant="caption" tone="muted">
-          {task.scopeName}
-          {task.createdByRole === 'student' ? ' · kendi çalışman' : ''}
-        </Text>
+    <View style={[styles.card, { borderColor: c.border, backgroundColor: c.card }]}>
+      <View style={styles.row}>
+        {task.kind === 'gorev' ? (
+          <Check on={isDone} disabled={done.isPending} label={`${task.title} tamamlandı`} onPress={() => done.mutate({ id: task.id, done: !isDone })} />
+        ) : null}
+        <View style={styles.flex}>
+          <Text style={isDone && { textDecorationLine: 'line-through', color: c.mutedForeground }}>{task.title}</Text>
+          <Text variant="caption" tone="muted">
+            {task.scopeName}
+            {own ? ' · kendi çalışman' : ''}
+            {task.tracked ? ' · öğretmen takipte' : ''}
+          </Text>
+        </View>
+        {own && !task.tracked ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`${task.title} sil`} hitSlop={8} onPress={() => remove.mutate(task.id)}>
+            <SymbolView name={{ ios: 'trash', android: 'delete' }} size={16} tintColor={c.mutedForeground} />
+          </Pressable>
+        ) : null}
       </View>
+      {task.kind === 'checklist'
+        ? task.checklist.map(ci => (
+            <View key={ci.id} style={[styles.row, styles.indent]}>
+              <Check on={ci.done} disabled={item.isPending} label={ci.title} onPress={() => item.mutate({ id: ci.id, done: !ci.done })} />
+              <Text variant="small" style={[styles.flex, ci.done && { textDecorationLine: 'line-through', color: c.mutedForeground }]}>
+                {ci.title}
+              </Text>
+            </View>
+          ))
+        : null}
+      {task.kind === 'sure' ? (
+        <View style={styles.row}>
+          <Text variant="small" style={styles.flex}>
+            {task.doneMinutes}
+            {task.targetMinutes ? ` / ${task.targetMinutes}` : ''} dk
+          </Text>
+          <View style={styles.minutes}>
+            <TextField label="Eklenecek dakika" value={add} onChangeText={t => setAdd(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" placeholder="+ dk" maxLength={4} />
+          </View>
+          <Button
+            label="Ekle"
+            variant="secondary"
+            disabled={!add || minutes.isPending}
+            onPress={() => {
+              const added = Number(add)
+              minutes.mutate({ id: task.id, total: Math.max(0, task.doneMinutes + added), added }, { onSuccess: () => setAdd('') })
+            }}
+          />
+        </View>
+      ) : null}
+    </View>
+  )
+}
+
+/** "Çalışma ekle" — web'deki tek satırlık girişle aynı ayrıştırma (parseQuickTask). */
+export function OwnTaskInput({ courses }: { courses: { id: string; name: string }[] }) {
+  const { c } = useTheme()
+  const addTask = useAddOwnTask()
+  const [text, setText] = useState('')
+  const [scopeId, setScopeId] = useState<string | null>(null)
+  if (courses.length === 0) return null
+  const key = courseKey(text)
+  const matches = courses.filter(c => {
+    const k = courseKey(c.name)
+    const subject = k.split(' ').slice(-1)[0]
+    return key.includes(k) || (subject.length > 3 && key.includes(subject))
+  })
+  const auto = courses.length === 1 ? courses[0] : matches.length === 1 ? matches[0] : null
+  const chosen = scopeId ?? auto?.id ?? null
+
+  function submit() {
+    const q = parseQuickTask(text)
+    if (!q) return
+    if (!chosen) {
+      toast.error('Hangi ders için? Ders seçin.')
+      return
+    }
+    addTask.mutate(
+      { scopeId: chosen, kind: q.kind, title: q.title, targetMinutes: q.targetMinutes, checklist: q.checklist },
+      {
+        onSuccess: () => {
+          setText('')
+          setScopeId(null)
+        },
+      }
+    )
+  }
+
+  return (
+    <View style={styles.block}>
+      <TextField label="Çalışma ekle" value={text} onChangeText={setText} placeholder="Çalışma ekle… (ör. coğrafya okul notlarını tekrar et)" maxLength={300} />
+      {text.trim() && courses.length > 1 ? (
+        <View style={styles.dayPicker}>
+          {courses.map(cs => (
+            <Pressable
+              key={cs.id}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: chosen === cs.id }}
+              onPress={() => setScopeId(cs.id)}
+              style={[styles.dayChip, { borderColor: chosen === cs.id ? c.primary : c.border }]}
+            >
+              <Text variant="small">{cs.name}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      {text.trim() ? <Button label="Havuza ekle" variant="secondary" loading={addTask.isPending} onPress={submit} /> : null}
+    </View>
+  )
+}
+
+function ItemNote({ workId, note }: { workId: string; note: string | null }) {
+  const save = useItemNote()
+  const [text, setText] = useState(note ?? '')
+  const dirty = text !== (note ?? '')
+  return (
+    <View style={styles.block}>
+      <TextField label="Çalışma notu" placeholder="Bu çalışmada neye dikkat ettin? (isteğe bağlı)" value={text} onChangeText={setText} multiline maxLength={2000} />
+      {dirty ? <Button label="Notu kaydet" variant="ghost" loading={save.isPending} onPress={() => save.mutate({ id: workId, text })} /> : null}
     </View>
   )
 }
@@ -217,5 +341,7 @@ const styles = StyleSheet.create({
   banner: { borderWidth: 1, borderRadius: radius.md, padding: space[2], gap: 2 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: space[2] },
   dayPicker: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  indent: { paddingLeft: space[6] },
+  minutes: { width: 110 },
   dayChip: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3], alignItems: 'center', justifyContent: 'center' },
 })

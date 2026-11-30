@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { PACE_BAND_LABEL } from '@iz/shared/weekly-flow'
-import { DayNote, PersonalItems, TaskRow, WEEKDAY, WEEKDAY_LONG, WorkCard } from '@/student/haftam-parts'
+import { DayNote, OwnTaskInput, PersonalItems, TaskRow, WEEKDAY, WEEKDAY_LONG, WorkCard } from '@/student/haftam-parts'
 import { useHaftam } from '@/student/haftam-queries'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
@@ -116,6 +116,7 @@ export default function Haftam() {
           </View>
         ) : null}
 
+        <OwnTaskInput courses={view.courses} />
         {view.unplanned.length > 0 || view.poolTasks.length > 0 ? (
           <View style={styles.block}>
             <Text variant="title" accessibilityRole="header">

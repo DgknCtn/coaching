@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native'
 const mockComplete = jest.fn()
 const mockUndo = jest.fn()
 const mockMove = jest.fn()
+const mockItemNote = jest.fn()
 jest.mock('@/student/haftam-queries', () => ({
   useCompleteCard: () => ({ mutate: mockComplete, isPending: false }),
   useUndoCard: () => ({ mutate: mockUndo, isPending: false }),
@@ -12,6 +13,11 @@ jest.mock('@/student/haftam-queries', () => ({
   useTogglePersonal: () => ({ mutate: jest.fn(), isPending: false }),
   useDeletePersonal: () => ({ mutate: jest.fn(), isPending: false }),
   useTaskDone: () => ({ mutate: jest.fn(), isPending: false }),
+  useChecklistItem: () => ({ mutate: jest.fn(), isPending: false }),
+  useTaskMinutes: () => ({ mutate: jest.fn(), isPending: false }),
+  useAddOwnTask: () => ({ mutate: jest.fn(), isPending: false }),
+  useDeleteOwnTask: () => ({ mutate: jest.fn(), isPending: false }),
+  useItemNote: () => ({ mutate: mockItemNote, isPending: false }),
 }))
 import { WorkCard } from '@/student/haftam-parts'
 
@@ -87,4 +93,11 @@ test('günü değiştir ve plandan çıkar', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Günü değiştir' }))
   await fireEvent.press(screen.getByText('Plandan çıkar'))
   expect(mockMove).toHaveBeenLastCalledWith({ ids: ['1', '2'], date: null })
+})
+
+test('tek çalışmalık kartta çalışma notu; boşaltmak da kaydedilir (boş = sil)', async () => {
+  await render(<WorkCard card={card({ works: [work('1', { note: 'Eski not' })] })} days={days} currentDate="2026-12-01" />)
+  await fireEvent.changeText(screen.getByLabelText('Çalışma notu'), '')
+  await fireEvent.press(screen.getByRole('button', { name: 'Notu kaydet' }))
+  expect(mockItemNote).toHaveBeenCalledWith({ id: '1', text: '' })
 })

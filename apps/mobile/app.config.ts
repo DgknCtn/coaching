@@ -58,6 +58,15 @@ const config: ExpoConfig = {
     // Oturum anahtarı Keychain/Keystore'da; Android yedeğine girmez.
     ['expo-secure-store', { configureAndroidBackup: true }],
     [
+      'expo-image-picker',
+      {
+        // İzin metinleri Türkçe ve amaca özel; izin ilk kullanımda istenir (Apple 5.1.1).
+        cameraPermission: "Hata Defteri'ne sorunun fotoğrafını eklemek için kamerayı kullanır.",
+        photosPermission: "Hata Defteri'ne galeriden soru fotoğrafı seçmek için kullanılır.",
+        microphonePermission: false,
+      },
+    ],
+    [
       'expo-local-authentication',
       // İzin metni Türkçe ve amaca özel (Apple 5.1.1, docs/mobile-plan.md §4.1).
       { faceIDPermission: 'Uygulamayı Face ID ile açmanız için kullanılır.' },
