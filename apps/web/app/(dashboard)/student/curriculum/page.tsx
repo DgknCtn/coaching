@@ -1,16 +1,7 @@
 import { CalendarRange } from 'lucide-react'
 import { getStudentContext } from '@/lib/workspace'
-import { loadOpenWorkTopicIds } from '@/lib/open-work'
-import {
-  FLOW_STATUS_LABEL,
-  deriveFlowStatuses,
-  durationWeeks,
-  flowItemKey,
-  summarizeFlow,
-  type FlowItem,
-  type FlowStatus,
-} from '@/lib/curriculum-flow'
-import { todayDateString } from '@/lib/homework-status'
+import { loadStudentCurriculum } from '@iz/shared/loaders/student-curriculum'
+import { FLOW_STATUS_LABEL, durationWeeks, flowItemKey, type FlowStatus } from '@/lib/curriculum-flow'
 import { PageHeader } from '@/components/shared/page-header'
 import { EmptyState } from '@/components/shared/empty-state'
 import { ExplainerCards, type ExplainerCard } from '@/components/shared/explainer-cards'
@@ -34,11 +25,6 @@ import { cn } from '@/lib/utils'
 // RLS de yalnız SELECT veriyor (046) — arayüz o sınırın aynısını çiziyor.
 
 export const dynamic = 'force-dynamic'
-
-type Nested<T> = T | T[] | null
-function one<T>(value: Nested<T>): T | null {
-  return Array.isArray(value) ? (value[0] ?? null) : value
-}
 
 const STATUS_DOT: Record<FlowStatus, string> = {
   passed: 'bg-success-border',
@@ -106,62 +92,12 @@ export default async function StudentCurriculumPage({
 
   // 046 sayesinde öğrenci kendi satırlarını okuyabiliyor; RLS zaten
   // başkasının akışını süzüyor, ayrıca student_id ile de filtreleniyor.
-  const { data: itemRows } = await supabase
-    .from('student_curriculum_items')
-    .select('id, topic_id, scope_id, start_date, end_date, passed_at, note, topics(name), academic_scopes(name)')
-    .eq('student_id', student.id)
-    .eq('workspace_id', workspaceId)
-    .order('sort_order')
-
-  type Row = {
-    id: string
-    topic_id: string
-    scope_id: string
-    start_date: string
-    end_date: string
-    passed_at: string | null
-    note: string | null
-    topics: Nested<{ name: string }>
-    academic_scopes: Nested<{ name: string }>
-  }
-
-  const rows = (itemRows ?? []) as unknown as Row[]
-
-  const scopeMap = new Map<string, string>()
-  for (const row of rows) {
-    if (!scopeMap.has(row.scope_id)) {
-      scopeMap.set(row.scope_id, one(row.academic_scopes)?.name ?? 'Ders')
-    }
-  }
-  const scopes = [...scopeMap.entries()]
-    .map(([id, name]) => ({ id, name }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'tr'))
-
-  // Geçersiz ?scope= sessizce ilk derse düşer.
-  const activeScopeId =
-    rawScope && scopes.some(s => s.id === rawScope) ? rawScope : (scopes[0]?.id ?? null)
-
-  const items: FlowItem[] = rows
-    .filter(r => r.scope_id === activeScopeId)
-    .map(r => ({
-      id: r.id,
-      topicId: r.topic_id,
-      name: one(r.topics)?.name ?? 'Konu',
-      startDate: r.start_date,
-      endDate: r.end_date,
-      passed: r.passed_at !== null,
-      note: r.note,
-    }))
-
-  const openWorkTopicIds = await loadOpenWorkTopicIds(supabase, {
-    workspaceId,
-    studentId: student.id,
-    topicIds: items.map(i => i.topicId).filter((t): t is string => !!t),
-  })
-
-  const today = todayDateString()
-  const statuses = deriveFlowStatuses(items, today, openWorkTopicIds)
-  const summary = summarizeFlow(items, statuses)
+  // Veri ve durumlar mobil ile ortak yükleyiciden (@iz/shared/loaders/student-curriculum).
+  const { scopes, activeScopeId, items, statuses, summary } = await loadStudentCurriculum(
+    supabase,
+    { workspaceId, studentId: student.id },
+    rawScope
+  )
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6 md:p-8">

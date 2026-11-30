@@ -14,13 +14,8 @@ import type { BookMapBook } from '@/lib/book-map'
 import { Button } from '@/components/ui/button'
 import { Section } from '@/components/shared/section'
 
-export interface VideoResource {
-  /** Bölüm videosu ise bölüm id'si; kitap geneli ise null. */
-  sectionId: string | null
-  label: string
-  url: string
-  watched: boolean
-}
+export type { VideoResource } from '@iz/shared/book-videos'
+import type { VideoResource } from '@iz/shared/book-videos'
 
 interface Props {
   book: BookMapBook

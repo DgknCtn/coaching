@@ -62,6 +62,7 @@ export default function MistakeNotebook() {
                 <Button label="Hata ekle" variant="secondary" onPress={() => router.push('/hata-yeni')} />
               </View>
             </View>
+            <Button label="Çözdüğüm soruları gir" variant="ghost" onPress={() => router.push('/soru')} />
             {stats ? (
               <Text variant="small" tone="muted">
                 Bugün {stats.reviewsToday} tekrar · {stats.inReview} tekrarda · {stats.learned} öğrenildi

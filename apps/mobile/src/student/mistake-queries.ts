@@ -67,6 +67,6 @@ export const useArchiveMistake = () =>
 export const useDeleteMistake = () =>
   useMistakeMutation((c, id: string) => svc.deleteMistake(supabase, c, id), 'Kayıt silindi.')
 export const useLogQuestions = () =>
-  useMistakeMutation((c, input: QuestionLogInput) => svc.logQuestions(supabase, c, input), 'Soru sayın kaydedildi.')
+  useMistakeMutation((c, input: QuestionLogInput) => svc.logQuestions(supabase, c, input))
 export const useDeleteQuestionLog = () =>
   useMistakeMutation((c, id: string) => svc.deleteQuestionLog(supabase, c, id), 'Kayıt silindi.')
