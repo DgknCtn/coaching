@@ -596,7 +596,7 @@ Her faz sonunda çalışan ve test edilebilir bir çıktı olur.
 | Faz | İçerik | Çıktı | Efor |
 |---|---|---|---|
 | **F0** Hazırlık ✅ (30.11.2026) | React 19 (web) · monorepo taşıma · `packages/shared` iskeleti · CI yolları · sır bekçileri · staging Supabase | Web canlıda aynen çalışıyor; `apps/mobile` dev build'de "merhaba" ekranı | M |
-| **F1** Kimlik ve iskelet | `/api/mobile/auth/*` + `lib/auth/member-login.ts` ortaklaştırma · Supabase istemcisi ve SecureStore · rol yönlendirmesi ve sekmeler · tasarım token'ları ve temel bileşenler · onboarding · biyometrik kilit · zorunlu güncelleme · Sentry · erişim kapalı ekranı · hukuki bağlantılar | Üç rol de giriş ve çıkış yapıyor, boş sekmeler; TestFlight ve Play dahili | M |
+| **F1** Kimlik ve iskelet ✅ (30.11.2026; Sentry K-12 kararını bekliyor) | `/api/mobile/auth/*` + `lib/auth/member-login.ts` ortaklaştırma · Supabase istemcisi ve SecureStore · rol yönlendirmesi ve sekmeler · tasarım token'ları ve temel bileşenler · onboarding · biyometrik kilit · zorunlu güncelleme · Sentry · erişim kapalı ekranı · hukuki bağlantılar | Üç rol de giriş ve çıkış yapıyor, boş sekmeler; TestFlight ve Play dahili | M |
 | **F2** Öğrenci | Ödevler, Haftam (çevrimdışı kuyruk), Hata Defteri (kamera, yükleme), tekrar, soru sayacı, kitaplar, müfredat, check-in · servis taşımaları | Öğrenci tam eşlik | L |
 | **F3** Veli | Özet, kitap ilerlemesi, ödeme bildirimi | Veli tam eşlik | S |
 | **F4** Öğretmen çekirdek | Bugün, öğrenciler (CRUD, etiket, arşiv, kalıcı silme), öğrenci detayı, ödev ata ve plan, onaylar, haftalık akış, notlar, müdahaleler, davet, giriş bilgileri (API), görüşmeler ve oturumlar | Günlük koç akışı telefondan | L |
