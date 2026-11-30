@@ -1,7 +1,7 @@
 import { BookOpen, Users } from 'lucide-react'
-import { deriveBatchState, isOpenBatch } from '@/lib/homework-status'
+import { deriveBatchState } from '@/lib/homework-status'
 import { getParentContext } from '@/lib/workspace'
-import { ParentNotebookCard, type ParentNotebookSummary } from '@/components/mistakes/parent-notebook-card'
+import { ParentNotebookCard } from '@/components/mistakes/parent-notebook-card'
 import { Badge } from '@/components/ui/badge'
 import { BookCard } from '@/components/shared/book-card'
 import { EmptyState } from '@/components/shared/empty-state'
@@ -16,11 +16,11 @@ import { HomeworkBatchRow } from '@/components/shared/homework-batch-row'
 import { buildHomeworkDetail, type HomeworkDetailItem } from '@/lib/homework-detail'
 import { ParentTempoRow } from '@/components/shared/parent-tempo-row'
 import { monthPaymentLabel, type MonthPaymentState } from '@/lib/finance'
-import { CONTACT_KIND_LABEL, contactKindOf, type ServiceLike } from '@/lib/service-structure'
-import { allOk, listResult, singleResult } from '@/lib/data-result'
+import { allOk } from '@/lib/data-result'
 import { parentStatusBanner } from '@/lib/parent-status'
 import { SectionUnavailable } from '@/components/shared/section-unavailable'
 import { PaymentNoticeButton } from './payment-notice-button'
+import { loadParentStudent } from '@iz/shared/loaders/parent-overview'
 
 export const dynamic = 'force-dynamic'
 
@@ -113,215 +113,12 @@ export default async function ParentPage({
 
   const activeLinks = linkedStudents.filter(l => l.students.id === activeStudentId)
 
+  // Bölüm verileri mobil ile ortak yükleyiciden (@iz/shared/loaders/parent-overview).
   const studentData = await Promise.all(
-    activeLinks.map(async (link) => {
-      const studentId = link.students.id
-
-      // YANITLAR BÜTÜN OLARAK ALINIYOR, `{ data }` DİYE AYRIŞTIRILMIYOR
-      // (PRD · B01).
-      //
-      // Eskiden her sorgunun yalnız `data`sı alınıyor, `error` hiç
-      // okunmuyordu. Hata sessizce null'a, null da `?? []` ile boş
-      // diziye dönüşüyordu. Ölçülen sonucu: ödev sorgusu düştüğünde
-      // gecikme sayısı 0 çıkıyor ve veliye "Her şey yolunda"
-      // gösteriliyordu. Aşağıda her yanıt `listResult`/`singleResult`
-      // ile hata ve başarı olarak ayrılıyor.
-      const [
-        bookProgressRes,
-        batchesRes,
-        allBatchesRes,
-        weeklyRes,
-        teacherRes,
-        sessionsRes,
-        servicesRes,
-        countersRes,
-        noticeRes,
-        paymentRes,
-        notebookRes,
-      ] = await Promise.all([
-        supabase
-          .from('student_book_progress_view')
-          .select('*')
-          .eq('student_id', studentId)
-          .eq('workspace_id', workspaceId),
-        supabase
-          .from('homework_batches')
-          .select(
-            `id, title, description, due_date, status,
-             homework_items(
-               id, status, rejected_at, book_id, section_id,
-               books(title, tracking_mode),
-               book_sections(title),
-               book_tests(order_index)
-             )`
-          )
-          .eq('student_id', studentId)
-          .eq('workspace_id', workspaceId)
-          .eq('status', 'active')
-          .order('due_date', { ascending: false })
-          .limit(10),
-        // DURUM KARARI LİSTEDEN AYRI (068 · rapor bulgusu 5).
-        //
-        // Yukarıdaki liste en yeni 10 grubu getiriyor; dolayısıyla ilk
-        // 10'un dışında kalanlar EN ESKİ, yani gecikme riski en yüksek
-        // gruplar. "Her şey yolunda" kararı o listeden türetildiğinde,
-        // aylardır açık duran bir ödev velinin ekranına hiç yansımadan
-        // olumlu bir mesaj gösterilebiliyordu.
-        //
-        // Bu sorgu SINIRSIZ ama hafif: yalnız tarih ve kalem durumları.
-        // Sınır listede kalır, karara sızmaz.
-        supabase
-          .from('homework_batches')
-          .select('id, due_date, homework_items(status, rejected_at)')
-          .eq('student_id', studentId)
-          .eq('workspace_id', workspaceId)
-          .eq('status', 'active'),
-        supabase
-          .from('student_weekly_homework_summary_view')
-          .select('*')
-          .eq('student_id', studentId)
-          .eq('workspace_id', workspaceId)
-          .maybeSingle(),
-        // Gecikme uyarısında "kime yazayım?" sorusunu yanıtlamak için.
-        // profiles RLS'i veliye kapalıysa isim null döner ve uyarı genel
-        // metne düşer — ekran bozulmaz.
-        supabase
-          .from('students')
-          .select('profiles:primary_teacher_profile_id(full_name)')
-          .eq('id', studentId)
-          .maybeSingle(),
-        // BU AYIN HİZMETLERİ (R7-04 §8: "Veli, içinde bulunulan ay kaç
-        // hizmet planlandığını ve kaçının yapıldığını TARİH/SAAT ile
-        // görür").
-        //
-        // Erişim 074'ün `service_sessions_read_self` politikasından
-        // geliyor; veli için yeni bir kapı açılmadı.
-        //
-        // 082'nin ay atfı burada da geçerli: telafi asıl ayın
-        // listesinde görünür. Veli ile öğretmen aynı ay için farklı
-        // liste görmemeli.
-        supabase
-          .from('student_service_session_view')
-          // service_id M1.0-05 için: veli özetinde "5 Ekim · Online
-          // Matematik · 1 ders · ✓ Yapıldı" biçimindeki hizmet adı
-          // bağlanabilsin diye (tutar yine gösterilmiyor, 066 korunur).
-          .select(
-            'id, planned_at, current_planned_at, actual_at, duration_minutes, status, origin_planned_at, service_id'
-          )
-          .eq('student_id', studentId)
-          .eq('workspace_id', workspaceId)
-          .eq('attributed_month', currentMonthStart)
-          .order('planned_at'),
-        supabase
-          .from('student_services')
-          .select('id, kind, participation, medium')
-          .eq('student_id', studentId)
-          .eq('workspace_id', workspaceId),
-        supabase
-          .from('student_service_month_view')
-          .select('planlanan, yapilan')
-          .eq('student_id', studentId)
-          .eq('workspace_id', workspaceId)
-          .eq('ay', currentMonthStart),
-        // Bekleyen bildirim varsa tuş yerine "onay bekleniyor" yazar.
-        supabase
-          .from('parent_payment_notices')
-          .select('id, created_at')
-          .eq('student_id', studentId)
-          .eq('month_start', currentMonthStart)
-          .eq('status', 'pending')
-          .maybeSingle(),
-        // ÖDEME DURUMU FONKSİYONDAN, TABLODAN DEĞİL. Finans tabloları
-        // veliye kapalı (066); fonksiyon yalnız üç kelimeden birini
-        // döndürüyor, hiçbir koşulda tutar sızdırmıyor.
-        supabase.rpc('student_month_payment_state', {
-          p_student_id: studentId,
-          p_month_start: currentMonthStart,
-        }),
-        // Hata defteri + soru özeti (161). Yalnız toplu sayılar; fonksiyon
-        // yoksa (migration uygulanmadan) kart çizilmez, panel etkilenmez.
-        supabase.rpc('parent_mistake_summary', { p_student_id: studentId }),
-      ])
-
-      const bookProgress = listResult(bookProgressRes, 'parent.book_progress')
-      const batches = listResult(batchesRes, 'parent.recent_batches')
-      const allBatches = listResult(allBatchesRes, 'parent.batch_states')
-      const weekly = singleResult(weeklyRes, 'parent.weekly_summary')
-      const teacher = singleResult(teacherRes, 'parent.teacher_name')
-      const sessions = listResult(sessionsRes, 'parent.month_sessions')
-      const services = listResult(servicesRes, 'parent.services')
-      const counters = listResult(countersRes, 'parent.month_counters')
-      const notice = singleResult(noticeRes, 'parent.payment_notice')
-      const payment = singleResult(paymentRes, 'parent.payment_state')
-
-      // Özet, SINIRSIZ listeden türer (yukarıdaki yorum). Gruplar
-      // deriveBatchState ile tek bir duruma indirgeniyor; "onay
-      // bekleyen" iş öğrencinin gecikmesi sayılmıyor.
-      //
-      // SORGU DÜŞTÜYSE ÖZET YOK — SIFIR DEĞİL. `null`, "gecikme sayısı
-      // bilinmiyor" demek; 0 ise "gecikme yok" demek. İkisini aynı
-      // değerle taşımak, bu dosyanın yanlış olumlu özet üretmesinin
-      // sebebiydi.
-      const batchSummary = allBatches.ok
-        ? (() => {
-            const states = allBatches.data.map(b =>
-              deriveBatchState({
-                dueDate: b.due_date as string | null,
-                items: (b.homework_items ?? []) as { status: string; rejected_at: string | null }[],
-              })
-            )
-            return {
-              overdue: states.filter(st => st === 'overdue').length,
-              open: states.filter(isOpenBatch).length,
-              total: states.length,
-            }
-          })()
-        : null
-
-      // Ay sayaçları: iki sorgunun İKİSİ de gelmeli. Yalnız biri gelirse
-      // "2 / 5 hizmet yapıldı" cümlesi eksik veriyle kurulmuş olurdu.
-      const monthCounts =
-        counters.ok && sessions.ok
-          ? {
-              planned: counters.data.reduce((sum, c) => sum + Number(c.planlanan ?? 0), 0),
-              done: counters.data.reduce((sum, c) => sum + Number(c.yapilan ?? 0), 0),
-            }
-          : null
-
-      return {
-        student: link.students,
-        bookProgress,
-        batches,
-        weekly,
-        sessions,
-        // M1.0-05: oturum satırında hizmet adı görünsün ("5 Ekim · Online
-        // Birebir Ders · ..."). Tutar YİNE gösterilmiyor (066) — bu yalnız
-        // hangi hizmetin hangi oturumu olduğunu söylüyor.
-        serviceLabelByServiceId: services.ok
-          ? Object.fromEntries(
-              services.data.map(s => [
-                s.id as string,
-                `${s.medium === 'yuz_yuze' ? 'Yüz yüze' : 'Online'} ${CONTACT_KIND_LABEL[contactKindOf(s as unknown as ServiceLike)]}`,
-              ])
-            )
-          : {},
-        batchSummary,
-        monthCounts,
-        // Ödeme rozeti ve bildirim düğmesi için. Bu iki sorgu düşerse
-        // rozet görünmez — "ödenmedi" ya da "ödendi" gibi YANLIŞ bir
-        // hüküm üretilmez, yalnız bilgi eksik kalır. Hata raporlanıyor.
-        hasOpenNotice: notice.ok && Boolean(notice.data),
-        paymentState: payment.ok ? ((payment.data as string | null) ?? null) : null,
-        notebook: notebookRes.error ? null : ((notebookRes.data as ParentNotebookSummary | null) ?? null),
-        // İsim yalnız uyarı metnini kişiselleştiriyor; gelmezse metin
-        // genel hâline düşer, anlamı değişmez.
-        teacherName: teacher.ok
-          ? (one(
-              (teacher.data as { profiles: Nested<{ full_name: string }> } | null)?.profiles ?? null
-            )?.full_name ?? null)
-          : null,
-      }
-    })
+    activeLinks.map(async link => ({
+      student: link.students,
+      ...(await loadParentStudent(supabase, { workspaceId, studentId: link.students.id, monthStart: currentMonthStart })),
+    }))
   )
 
   return (
