@@ -37,7 +37,7 @@ import type { Database } from '@/types/database'
 //    hesabın auth satırına ve profil adresine dokunur.
 //
 //    İSTİSNA 3 (kimlik akışı, Denetim 2026-11 · O-02/O-03/O-04): hız
-//    sınırı (lib/rate-limit.ts), PIN doğrulama (app/(auth)/actions.ts)
+//    sınırı (lib/rate-limit.ts), PIN doğrulama (lib/auth/login-core.ts)
 //    ve giriş olayı kaydı (lib/auth-audit.ts). Bu fonksiyonlar yalnız
 //    service_role'e açık (165); anahtarları (IP, kullanıcı adı) sunucu
 //    kurar. Tarayıcıdan çağrılamamaları korumanın kendisi.

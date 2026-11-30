@@ -140,6 +140,8 @@ jobs:
         run: npm ci
       - name: Typecheck
         run: npm run typecheck -w @iz/mobile
+      - name: Birim ve bileşen testleri
+        run: npm run test -w @iz/mobile
       - name: Expo doctor
         run: npx expo-doctor
         working-directory: apps/mobile

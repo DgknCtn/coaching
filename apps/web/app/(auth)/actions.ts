@@ -4,7 +4,6 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { authErrorToTr } from '@/lib/auth-errors'
 import {
-  loginSchema,
   registerSchema,
   forgotPasswordSchema,
   passwordResetSchema,
@@ -13,15 +12,8 @@ import {
 import { checkRateLimit, rateLimitMessage } from '@/lib/rate-limit'
 import { readReferralCode, clearReferralCode, normalizeReferralCode } from '@/lib/referral'
 import { logAuthEvent, resolveProfileIdByEmail } from '@/lib/auth-audit'
-import { z } from 'zod'
-import {
-  studentLoginConfigured,
-  studentLoginEmail,
-  studentLoginPassword,
-  USERNAME_PATTERN,
-} from '@/lib/student-login'
 import { normalizeSignupSource } from '@/lib/signup-source'
-import { createServiceClient } from '@/lib/supabase/service'
+import { passwordLogin, unifiedLogin, pinResetRequest } from '@/lib/auth/login-core'
 
 /** Açık yönlendirme koruması: yalnız kendi sitemiz içindeki yollar. */
 function safeInternalPath(next: string | undefined): string {
@@ -33,48 +25,9 @@ function safeInternalPath(next: string | undefined): string {
  *   korumasından geçer).
  */
 export async function loginAction(email: string, password: string, next?: string) {
-  const parsed = loginSchema.safeParse({ email, password })
-  if (!parsed.success) return { error: firstIssue(parsed.error) }
-
-  // Kaba kuvvet savunması (050). Doğrulamadan SONRA, kimlik denemesinden
-  // ÖNCE: biçimsel olarak geçersiz girdiler sayacı boşa harcamasın.
-  const limit = await checkRateLimit('login', parsed.data.email)
-
-  const supabase = await createClient()
-
-  if (!limit.allowed) {
-    // ENGELLENEN DENEME DE KAYDEDİLİR. Yalnız başarısız girişleri
-    // yazsaydık, kaba kuvvet saldırısı tam da yoğunlaştığı anda
-    // görünmez olurdu: sınıra takılan denemeler hiç loglanmadığı için
-    // panelde saldırı biter gibi görünürdü.
-    await logAuthEvent({
-      type: 'login.rate_limited',
-      profileId: await resolveProfileIdByEmail(supabase, parsed.data.email),
-      detail: { retryAfterSeconds: limit.retryAfterSeconds },
-    })
-    return { error: rateLimitMessage(limit.retryAfterSeconds) }
-  }
-
-  const { error } = await supabase.auth.signInWithPassword({ email, password })
-
-  if (error) {
-    await logAuthEvent({
-      type: 'login.failed',
-      profileId: await resolveProfileIdByEmail(supabase, parsed.data.email),
-      // Hata METNİ değil TÜRÜ yazılır: Supabase'in mesajı zamanla
-      // değişebilir ve girilen adresi içerebilir.
-      detail: { reason: error.code ?? 'unknown' },
-    })
-    return { error: authErrorToTr(error.message) }
-  }
-
-  // Oturum artık var; profil kimliği doğrudan okunabiliyor.
-  await logAuthEvent({
-    type: 'login.success',
-    profileId: await resolveProfileIdByEmail(supabase, parsed.data.email),
-    detail: { method: 'password' },
-  })
-
+  // Mantık lib/auth/login-core.ts'te; mobil uçlar da aynısını kullanır.
+  const result = await passwordLogin(await createClient(), email, password)
+  if (!result.ok) return { error: result.error }
   redirect(safeInternalPath(next))
 }
 
@@ -83,95 +36,21 @@ export async function loginAction(email: string, password: string, next?: string
 //
 // Koç, öğrenci ve veli aynı formdan girer; rol sorulmaz. Girdide `@`
 // varsa e-posta + şifre (koç ya da e-postayla katılmış üye), yoksa
-// öğretmenin verdiği kullanıcı adı + PIN. Kullanıcı adı deseni `@`
-// içeremediği için (USERNAME_PATTERN) iki yol çakışmaz.
+// öğretmenin verdiği kullanıcı adı + PIN (lib/auth/login-core.ts).
 // ============================================================
 
-const memberCodeSchema = z.object({
-  username: z.string().trim().toLowerCase().regex(USERNAME_PATTERN, 'Kullanıcı adını kontrol et.'),
-  pin: z.string().trim().regex(/^[0-9]{6}$/, 'PIN 6 haneli olmalı.'),
-})
-
-// Kullanıcı adı yok, PIN yanlış, kilitli, giriş kapalı — hepsi AYNI mesaj:
-// hangisi olduğunu söylemek kullanıcı adlarını numaralandırmaya açardı.
-const MEMBER_GENERIC =
-  'Kullanıcı adı ya da PIN hatalı. Birkaç yanlış denemeden sonra giriş 15 dakika kilitlenir.'
-
-async function memberCodeLogin(username: string, pin: string) {
-  if (!studentLoginConfigured()) return { error: 'Geçerli bir e-posta adresi girin.' }
-  const parsed = memberCodeSchema.safeParse({ username, pin })
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? MEMBER_GENERIC }
-
-  // Uygulama düzeyinde hız sınırı; asıl kilit veritabanında (119).
-  const limit = await checkRateLimit('login', `kod:${parsed.data.username}`)
-  if (!limit.allowed) return { error: rateLimitMessage(limit.retryAfterSeconds) }
-
-  const supabase = await createClient()
-  // Öğrenci ve veli aynı tabloda (138); girişten sonra `/` hesabın
-  // üyeliğine göre panele yönlendiriyor.
-  //
-  // SERVİS İSTEMCİSİ (Denetim 2026-11 · O-03): verify_member_pin yalnız
-  // service_role'e açık (165). Anon'a açıkken yukarıdaki IP sınırı
-  // doğrudan REST çağrısıyla atlanabiliyordu. Oturum açma (aşağıda)
-  // çerezlere yazması gerektiği için kullanıcı istemcisinde kalır.
-  let ok: unknown = null
-  let error: unknown = null
-  try {
-    const result = await createServiceClient().rpc('verify_member_pin', {
-      p_username: parsed.data.username,
-      p_pin: parsed.data.pin,
-    })
-    ok = result.data
-    error = result.error
-  } catch (e) {
-    // Servis anahtarı yoksa giriş AÇILMAZ (hız sınırının aksine): PIN
-    // doğrulanamadan oturum verilemez.
-    error = e
-  }
-  if (error || ok !== true) {
-    // Kullanıcı adı KAYDA YAZILMAZ (girilen metin kişisel veri olabilir).
-    await logAuthEvent({ type: 'login.failed', detail: { method: 'pin' } })
-    return { error: MEMBER_GENERIC }
-  }
-
-  const email = studentLoginEmail(parsed.data.username)
-  const { error: signInError } = await supabase.auth.signInWithPassword({
-    email,
-    password: studentLoginPassword(parsed.data.username),
-  })
-  if (signInError) return { error: MEMBER_GENERIC }
-
-  await logAuthEvent({
-    type: 'login.success',
-    profileId: await resolveProfileIdByEmail(supabase, email),
-    detail: { method: 'pin' },
-  })
-
-  redirect('/')
-}
-
 export async function unifiedLoginAction(identifier: string, secret: string, next?: string) {
-  const id = identifier.trim()
-  if (!id) return { error: 'E-posta adresini ya da kullanıcı adını yaz.' }
-  if (id.includes('@')) return loginAction(id, secret, next)
-  return memberCodeLogin(id, secret)
+  const result = await unifiedLogin(await createClient(), identifier, secret)
+  if (!result.ok) return { error: result.error }
+  // PIN ile giren öğrenci ve veli her zaman köke gider; kök üyeliğe göre
+  // panele yönlendirir.
+  redirect(result.method === 'pin' ? '/' : safeInternalPath(next))
 }
 
-/**
- * "PIN'imi unuttum" — öğretmenin paneline bir istek düşer (143).
- *
- * Yanıt HER DURUMDA aynı: kullanıcı adı yoksa da, istek zaten açıksa da.
- * Aksi halde bu form kullanıcı adlarının varlığını sorgulamaya yarardı.
- */
+/** "PIN'imi unuttum" — öğretmenin paneline bir istek düşer (143). */
 export async function requestPinResetAction(username: string) {
-  const parsed = memberCodeSchema.shape.username.safeParse(username)
-  if (!parsed.success) return { error: 'Kullanıcı adını kontrol et.' }
-
-  const limit = await checkRateLimit('passwordReset', `pin:${parsed.data}`)
-  if (!limit.allowed) return { error: rateLimitMessage(limit.retryAfterSeconds) }
-
-  const supabase = await createClient()
-  await supabase.rpc('request_pin_reset', { p_username: parsed.data })
+  const result = await pinResetRequest(await createClient(), username)
+  if (!result.ok) return { error: result.error }
   return { success: true as const }
 }
 

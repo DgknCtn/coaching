@@ -55,6 +55,13 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
+    // Oturum anahtarı Keychain/Keystore'da; Android yedeğine girmez.
+    ['expo-secure-store', { configureAndroidBackup: true }],
+    [
+      'expo-local-authentication',
+      // İzin metni Türkçe ve amaca özel (Apple 5.1.1, docs/mobile-plan.md §4.1).
+      { faceIDPermission: 'Uygulamayı Face ID ile açmanız için kullanılır.' },
+    ],
     [
       'expo-splash-screen',
       {

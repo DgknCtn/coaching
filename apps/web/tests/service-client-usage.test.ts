@@ -16,7 +16,7 @@ const IZINLI: Record<string, string> = {
   'lib/email.ts': 'e-posta günlüğü',
   'app/(dashboard)/teacher/students/[studentId]/student-login-actions.ts': 'İSTİSNA 2: hesabı PIN girişine çevirme',
   'lib/rate-limit.ts': 'İSTİSNA 3: hız sınırı (O-02)',
-  'app/(auth)/actions.ts': 'İSTİSNA 3: PIN doğrulama (O-03)',
+  'lib/auth/login-core.ts': 'İSTİSNA 3: PIN doğrulama (O-03), web ve mobil girişin ortak çekirdeği',
   'lib/auth-audit.ts': 'İSTİSNA 3: giriş olayı kaydı (O-04)',
 }
 

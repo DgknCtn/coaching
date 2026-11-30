@@ -11,7 +11,7 @@
     "start": "npm run start -w @iz/web",
     "lint": "npm run lint -w @iz/web",
     "typecheck": "npm run typecheck -w @iz/web && npm run typecheck -w @iz/shared && npm run typecheck -w @iz/mobile",
-    "test": "npm run test -w @iz/web && npm run test -w @iz/shared",
+    "test": "npm run test -w @iz/web && npm run test -w @iz/shared && npm run test -w @iz/mobile",
     "e2e": "npm run e2e -w @iz/web",
     "e2e:a11y": "npm run e2e:a11y -w @iz/web",
     "mobile": "npm run start -w @iz/mobile"

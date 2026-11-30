@@ -6,6 +6,7 @@ import {
   ACTIVE_WORKSPACE_COOKIE,
   resolveActiveWorkspaceId,
   rolesInWorkspace,
+  landingArea,
 } from '@/lib/active-workspace'
 import { LandingPage } from '@/components/marketing/landing-page'
 import { StructuredData } from '@/components/marketing/structured-data'
@@ -103,20 +104,13 @@ export default async function RootPage() {
     (await cookies()).get(ACTIVE_WORKSPACE_COOKIE)?.value ?? null,
     profile.default_workspace_id
   )
-  const roles = rolesInWorkspace(memberships, activeId)
-  const member = roles.length > 0 ? { role: roles.includes('owner') || roles.includes('teacher') ? 'teacher' : roles[0] } : null
+  // Rol → panel kuralı mobil ile ortak (@iz/shared/active-workspace).
+  const area = landingArea(rolesInWorkspace(memberships, activeId))
 
-  // ÜYELİK YOK: kullanıcı yetkisiz değil, çalışma alanına BAĞLI DEĞİL —
-  // askıya alınmış bir kiracının üyelikleri de RLS tarafından süzülüp
-  // buraya boş düşüyor. Giriş ekranına atmak, doğru şifreyle tekrar
-  // tekrar denemekten başka bir şey bırakmıyordu.
-  if (!member) redirect('/erisim')
-
-  if (member.role === 'owner' || member.role === 'teacher') redirect('/teacher')
-  if (member.role === 'student') redirect('/student')
-  if (member.role === 'parent') redirect('/parent')
-
-  // Tanınmayan rol: veri şemayla uyuşmuyor. Yine /login değil — oturum
-  // geçerli, sorun oturumda değil.
-  redirect('/erisim')
+  // ÜYELİK YOK ya da TANINMAYAN ROL: kullanıcı yetkisiz değil, çalışma
+  // alanına BAĞLI DEĞİL — askıya alınmış bir kiracının üyelikleri de RLS
+  // tarafından süzülüp buraya boş düşüyor. Giriş ekranına atmak, doğru
+  // şifreyle tekrar tekrar denemekten başka bir şey bırakmıyordu.
+  if (!area) redirect('/erisim')
+  redirect(`/${area}`)
 }

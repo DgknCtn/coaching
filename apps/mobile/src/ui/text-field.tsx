@@ -1,0 +1,48 @@
+import type { ComponentProps } from 'react'
+import { StyleSheet, TextInput, View } from 'react-native'
+import { MAX_FONT_SCALE, MIN_TOUCH, radius, space, type, useTheme } from '@/theme/tokens'
+import { Text } from './text'
+
+// React 19: `ref` sıradan bir prop (forwardRef gerekmez).
+export function TextField({
+  label,
+  error,
+  style,
+  ...rest
+}: ComponentProps<typeof TextInput> & { label: string; error?: string | null }) {
+  const { c } = useTheme()
+  return (
+    <View style={styles.wrap}>
+      <Text variant="small" style={{ fontWeight: '600' }}>
+        {label}
+      </Text>
+      <TextInput
+        accessibilityLabel={label}
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        placeholderTextColor={c.mutedForeground}
+        style={[
+          styles.input,
+          type.body,
+          { color: c.foreground, backgroundColor: c.card, borderColor: error ? c.destructive : c.border },
+          style,
+        ]}
+        {...rest}
+      />
+      {error ? (
+        <Text variant="small" tone="destructive" accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  wrap: { gap: space[2] },
+  input: {
+    minHeight: MIN_TOUCH,
+    borderWidth: 1,
+    borderRadius: radius.lg,
+    paddingHorizontal: space[3],
+  },
+})
