@@ -1,5 +1,61 @@
-import { AccountScreen } from '@/features/account-screen'
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { router, type Href } from 'expo-router'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 
-export default function Screen() {
-  return <AccountScreen />
+import { useTeacher } from '@/teacher/use-teacher'
+import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
+import { Text } from '@/ui/text'
+
+// DAHA — öğretmenin ikincil ekranları. Satışla ilgili hiçbir şey (abonelik,
+// plan, fiyat) burada yok (Apple 3.1.1).
+type Item = { href: Href; title: string; body: string; icon: SymbolViewProps['name']; ownerOnly?: boolean }
+const ITEMS: Item[] = [
+  { href: '/ayarlar', title: 'Ayarlar', body: 'Adınız, çalışma alanı adı, bildirimler ve şifre', icon: { ios: 'gearshape', android: 'settings' } },
+  { href: '/donemler', title: 'Dönemler', body: 'Aktif dönem ve dönem tarihleri', icon: { ios: 'calendar.badge.clock', android: 'date_range' } },
+  { href: '/destek', title: 'Destek', body: 'Talep açın, yanıtları görün', icon: { ios: 'questionmark.bubble', android: 'support_agent' } },
+  { href: '/hesap-veri', title: 'Hesap ve veri', body: 'Çalışma alanının ve hesabın silinmesi', icon: { ios: 'trash', android: 'delete' }, ownerOnly: true },
+  { href: '/hesap', title: 'Güvenlik ve hukuki', body: 'Biyometrik kilit, gizlilik, koşullar, çıkış', icon: { ios: 'lock.shield', android: 'shield' } },
+]
+
+export default function More() {
+  const { c } = useTheme()
+  const t = useTeacher()
+  return (
+    <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text variant="heading" accessibilityRole="header">
+          Daha
+        </Text>
+        {ITEMS.filter(i => !i.ownerOnly || t?.role === 'owner').map(i => (
+          <Pressable
+            key={i.title}
+            accessibilityRole="link"
+            accessibilityLabel={`${i.title}. ${i.body}`}
+            onPress={() => router.push(i.href)}
+            style={({ pressed }) => [styles.item, { backgroundColor: c.card, borderColor: c.border, opacity: pressed ? 0.85 : 1 }]}
+          >
+            <SymbolView name={i.icon} size={24} tintColor={c.primary} />
+            <View style={styles.flex}>
+              <Text style={{ fontWeight: '600' }}>{i.title}</Text>
+              <Text variant="small" tone="muted">
+                {i.body}
+              </Text>
+            </View>
+            <Text tone="muted">›</Text>
+          </Pressable>
+        ))}
+        <Text variant="caption" tone="muted">
+          Kitap düzenleme, müfredat şablonları ve finans ekranları yakında burada.
+        </Text>
+      </ScrollView>
+    </SafeAreaView>
+  )
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  content: { padding: space[5], gap: space[3] },
+  item: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[3], borderWidth: 1, borderRadius: radius.xl, padding: space[4] },
+  flex: { flex: 1, gap: 2 },
+})

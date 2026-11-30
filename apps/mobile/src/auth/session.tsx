@@ -21,7 +21,7 @@ import { supabase } from '@/lib/supabase'
 // Rol yönlendirmesi yalnız arayüz kuralıdır; veriyi RLS korur.
 
 export type AccessState =
-  | { kind: 'ok'; area: LandingArea; workspaceId: string }
+  | { kind: 'ok'; area: LandingArea; workspaceId: string; roles: string[] }
   | { kind: 'closed'; isTeacher: boolean; workspaceName: string | null }
   | { kind: 'none' }
   | { kind: 'error' }
@@ -74,9 +74,10 @@ async function resolveAccess(session: Session): Promise<AuthState> {
     await prefs.activeWorkspace(),
     (profile.default_workspace_id as string | null) ?? null
   )
-  const area = landingArea(rolesInWorkspace(memberships, activeId))
+  const roles = rolesInWorkspace(memberships, activeId)
+  const area = landingArea(roles)
   const base = { status: 'signedIn' as const, session, profile: { id: profile.id as string, fullName: (profile.full_name as string | null) ?? null } }
-  if (area && activeId) return { ...base, access: { kind: 'ok', area, workspaceId: activeId } }
+  if (area && activeId) return { ...base, access: { kind: 'ok', area, workspaceId: activeId, roles } }
 
   // Askıya alınan ya da süresi dolan alan RLS gereği üyelerine görünmez;
   // durum bilgisini yalnız çağıranın kendi üyeliklerine bakan RPC verir.
