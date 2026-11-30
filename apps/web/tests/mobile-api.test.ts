@@ -92,7 +92,7 @@ describe('GET /api/mobile/config', () => {
   it('yalnız sürüm bilgisi, kişisel veri yok', async () => {
     const { GET } = await import('@/app/api/mobile/config/route')
     const body = await GET().json()
-    expect(Object.keys(body).sort()).toEqual(['maintenance', 'minVersion'])
+    expect(Object.keys(body).sort()).toEqual(['maintenance', 'minVersion', 'storeUrl'])
   })
 })
 

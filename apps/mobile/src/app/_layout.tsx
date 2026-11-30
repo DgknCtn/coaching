@@ -1,20 +1,70 @@
+import { useEffect } from 'react'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
-import { useColorScheme } from 'react-native'
+import * as SplashScreen from 'expo-splash-screen'
 
-import { colors } from '@/theme/tokens'
+import { AuthProvider, useAuth } from '@/auth/session'
+import { BiometricLock } from '@/features/biometric-lock'
+import { VersionGate } from '@/features/version-gate'
+import { useOnboarded } from '@/lib/onboarding'
+import { useTheme } from '@/theme/tokens'
 
-export default function RootLayout() {
-  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light'
+void SplashScreen.preventAutoHideAsync()
+
+// KÖK YERLEŞİM. Hangi rotaların görünür olduğunu durum belirler
+// (Stack.Protected): tanıtım → giriş → erişim → rolün paneli. Bir rol
+// başka bir rolün grubunu hiç görmez; bu yalnız arayüz kuralıdır, veriyi
+// RLS korur.
+function RootNavigator() {
+  const { state } = useAuth()
+  const { scheme, c } = useTheme()
+  const onboarded = useOnboarded()
+
+  const ready = onboarded !== null && state.status !== 'loading'
+  useEffect(() => {
+    if (ready) void SplashScreen.hideAsync()
+  }, [ready])
+  if (!ready) return null
+
+  const signedIn = state.status === 'signedIn'
+  const access = signedIn ? state.access : null
+  const area = access?.kind === 'ok' ? access.area : null
+
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors[scheme].background },
-        }}
-      />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.background } }}>
+        <Stack.Protected guard={!signedIn && !onboarded}>
+          <Stack.Screen name="(onboarding)" />
+        </Stack.Protected>
+        <Stack.Protected guard={!signedIn && !!onboarded}>
+          <Stack.Screen name="giris" />
+        </Stack.Protected>
+        <Stack.Protected guard={signedIn && !area}>
+          <Stack.Screen name="erisim" />
+        </Stack.Protected>
+        <Stack.Protected guard={area === 'teacher'}>
+          <Stack.Screen name="(teacher)" />
+        </Stack.Protected>
+        <Stack.Protected guard={area === 'student'}>
+          <Stack.Screen name="(student)" />
+        </Stack.Protected>
+        <Stack.Protected guard={area === 'parent'}>
+          <Stack.Screen name="(parent)" />
+        </Stack.Protected>
+      </Stack>
     </>
+  )
+}
+
+export default function RootLayout() {
+  return (
+    <VersionGate>
+      <AuthProvider>
+        <BiometricLock>
+          <RootNavigator />
+        </BiometricLock>
+      </AuthProvider>
+    </VersionGate>
   )
 }

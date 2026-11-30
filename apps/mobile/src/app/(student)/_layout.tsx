@@ -1,0 +1,13 @@
+import { RoleTabs, type TabDef } from '@/features/role-tabs'
+
+const TABS: TabDef[] = [
+  { name: 'haftam', title: 'Haftam', icon: { ios: 'calendar', android: 'calendar_today' } },
+  { name: 'odevler', title: 'Ödevler', icon: { ios: 'checklist', android: 'checklist' } },
+  { name: 'hata-defteri', title: 'Hata Defteri', icon: { ios: 'camera', android: 'photo_camera' } },
+  { name: 'kitaplarim', title: 'Kitaplarım', icon: { ios: 'books.vertical', android: 'menu_book' } },
+  { name: 'profil', title: 'Profil', icon: { ios: 'person.crop.circle', android: 'account_circle' } },
+]
+
+export default function Layout() {
+  return <RoleTabs tabs={TABS} />
+}

@@ -1,0 +1,21 @@
+/// <reference types="jest" />
+// Testlerde ağ ve yerel modüller sahte; ortam yalnız public değerler.
+process.env.EXPO_PUBLIC_SUPABASE_URL = 'https://test.supabase.co'
+process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY = 'test-anon-key'
+process.env.EXPO_PUBLIC_API_URL = 'https://api.test'
+
+jest.mock('expo-haptics', () => ({
+  selectionAsync: jest.fn(),
+  notificationAsync: jest.fn(),
+  NotificationFeedbackType: { Success: 'success', Error: 'error' },
+}))
+jest.mock('expo-screen-capture', () => ({ usePreventScreenCapture: jest.fn() }))
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }))
+jest.mock('expo-symbols', () => ({ SymbolView: () => null }))
+jest.mock('react-native-safe-area-context', () => {
+  const { View } = jest.requireActual('react-native')
+  return { SafeAreaView: View, SafeAreaProvider: View }
+})
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock')
+)
