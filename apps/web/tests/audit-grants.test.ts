@@ -186,9 +186,10 @@ describe('O-03 · verify_member_pin yalnız servis rolüne açık', () => {
     expect(s.service).toBe(true)
   })
   it('giriş eylemi servis istemcisiyle ve hız sınırından SONRA doğruluyor', () => {
-    expect(grepApp(/rpc\('verify_member_pin'/)).toEqual(['app/(auth)/actions.ts'])
-    const src = readFileSync(join(process.cwd(), 'app/(auth)/actions.ts'), 'utf8')
-    const fn = src.slice(src.indexOf('async function memberCodeLogin'))
+    // Web ve mobil girişin ortak çekirdeği (F1, lib/auth/login-core.ts).
+    expect(grepApp(/rpc\('verify_member_pin'/)).toEqual(['lib/auth/login-core.ts'])
+    const src = readFileSync(join(process.cwd(), 'lib/auth/login-core.ts'), 'utf8')
+    const fn = src.slice(src.indexOf('export async function memberPinLogin'))
     expect(fn).toMatch(/createServiceClient\(\)\.rpc\('verify_member_pin'/)
     expect(fn.indexOf("checkRateLimit('login'")).toBeLessThan(fn.indexOf("rpc('verify_member_pin'"))
   })
