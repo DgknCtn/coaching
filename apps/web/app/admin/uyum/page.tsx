@@ -30,7 +30,7 @@ interface DeletionRow {
   request_id: string
   workspace_id: string
   workspace_name: string
-  scope: 'workspace' | 'student'
+  scope: 'workspace' | 'student' | 'member'
   requested_by_name: string | null
   status: 'pending' | 'cancelled' | 'completed'
   execute_after: string
@@ -113,7 +113,7 @@ export default async function AdminCompliance() {
                           <p className="text-xs text-muted-foreground">{formatRelativeTr(d.created_at)} açıldı</p>
                         </td>
                         <td className="px-4 py-2">
-                          {d.scope === 'workspace' ? 'Tüm çalışma alanı' : 'Tek öğrenci'}
+                          {d.scope === 'workspace' ? 'Tüm çalışma alanı' : d.scope === 'member' ? 'Tek kullanıcı hesabı' : 'Tek öğrenci'}
                         </td>
                         <td className="hidden px-4 py-2 text-muted-foreground md:table-cell">
                           {d.requested_by_name ?? '—'}

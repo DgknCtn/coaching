@@ -42,6 +42,35 @@ const config: ExpoConfig = {
       // Yalnız HTTPS ve işletim sisteminin şifrelemesi (V-06).
       ITSAppUsesNonExemptEncryption: false,
     },
+    // PRIVACY MANIFEST (docs/mobile-plan.md §4.1, §4.3). İzleme yok; toplanan
+    // veriler yalnız uygulama işlevi için ve kimlikle bağlı. Expo/RN
+    // paketlerinin kendi manifestleri derlemede bununla birleşir; birleşik
+    // çıktı prebuild sonrası kontrol edilir (V-04).
+    privacyManifests: {
+      NSPrivacyTracking: false,
+      NSPrivacyTrackingDomains: [],
+      NSPrivacyAccessedAPITypes: [
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryUserDefaults', NSPrivacyAccessedAPITypeReasons: ['CA92.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryFileTimestamp', NSPrivacyAccessedAPITypeReasons: ['C617.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategorySystemBootTime', NSPrivacyAccessedAPITypeReasons: ['35F9.1'] },
+        { NSPrivacyAccessedAPIType: 'NSPrivacyAccessedAPICategoryDiskSpace', NSPrivacyAccessedAPITypeReasons: ['E174.1'] },
+      ],
+      NSPrivacyCollectedDataTypes: [
+        'NSPrivacyCollectedDataTypeName',
+        'NSPrivacyCollectedDataTypeEmailAddress',
+        'NSPrivacyCollectedDataTypePhoneNumber',
+        'NSPrivacyCollectedDataTypeUserID',
+        'NSPrivacyCollectedDataTypePhotosorVideos',
+        'NSPrivacyCollectedDataTypeOtherUserContent',
+        'NSPrivacyCollectedDataTypeOtherFinancialInfo',
+        'NSPrivacyCollectedDataTypeDeviceID',
+      ].map(type => ({
+        NSPrivacyCollectedDataType: type,
+        NSPrivacyCollectedDataTypeLinked: true,
+        NSPrivacyCollectedDataTypeTracking: false,
+        NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+      })),
+    },
   },
   android: {
     package: ID[variant],

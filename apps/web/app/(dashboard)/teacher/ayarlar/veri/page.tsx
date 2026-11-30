@@ -5,7 +5,8 @@ import { PageHeader } from '@/components/shared/page-header'
 import { Section } from '@/components/shared/section'
 import { EmptyState } from '@/components/shared/empty-state'
 import { getTeacherContext } from '@/lib/workspace'
-import { DeletionPanel } from './deletion-panel'
+import { DeletionPanel, CancelStudentRequest } from './deletion-panel'
+import { formatDateTr } from '@/lib/format'
 
 export const metadata: Metadata = { title: 'Hesap ve veri' }
 export const dynamic = 'force-dynamic'
@@ -56,6 +57,17 @@ export default async function DataSettingsPage() {
     .eq('scope', 'workspace')
     .eq('status', 'pending')
     .maybeSingle()
+
+  // Öğrenci, veli ya da öğretmen üyesinin KENDİ hesabı için uygulamadan
+  // açtığı talepler (172). Öğrenci talebini sahip iptal edebilir: reşit
+  // olmayan öğrencinin verisi tek dokunuşla gitmesin.
+  const { data: memberRequests } = await supabase
+    .from('deletion_requests')
+    .select('id, scope, requested_by_name, execute_after, created_at')
+    .eq('workspace_id', workspaceId)
+    .in('scope', ['student', 'member'])
+    .eq('status', 'pending')
+    .order('execute_after')
 
   return (
     <div className="max-w-4xl space-y-8 p-6 md:p-8">
@@ -117,6 +129,31 @@ export default async function DataSettingsPage() {
           }
         />
       </Section>
+
+      {(memberRequests ?? []).length > 0 && (
+        <Section
+          title="Kullanıcıların silme talepleri"
+          description="Öğrenci, veli ya da öğretmenlerin kendi hesapları için uygulamadan açtığı talepler."
+          variant="card"
+          contentClassName="p-4"
+        >
+          <ul className="space-y-3 text-sm">
+            {(memberRequests ?? []).map((r) => (
+              <li key={r.id as string} className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  <strong>{(r.requested_by_name as string | null) ?? 'Kullanıcı'}</strong>
+                  {' · '}
+                  {r.scope === 'student' ? 'öğrenci kaydı ve verisi' : 'yalnız kendi hesabı'}
+                  <span className="block text-xs text-muted-foreground">
+                    {formatDateTr(r.execute_after as string)} tarihinden önce silinmez
+                  </span>
+                </span>
+                {r.scope === 'student' && <CancelStudentRequest requestId={r.id as string} />}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
     </div>
   )
 }

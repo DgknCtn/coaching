@@ -11,6 +11,8 @@
 /** Gövdesinde ad bazlı rol yardımcısı görünmeyen, denetimde TEK TEK incelenenler. */
 export const INCELENMIS: Record<string, string> = {
   accept_ai_disclosure: 'yalnız auth.uid()\'nin kendi profili (167)',
+  request_own_account_deletion: 'yalnız çağıranın kendi hesabı; üyelik workspace_members, sahip hariç (172)',
+  cancel_own_account_deletion: 'yalnız çağıranın açtığı talep (172)',
   register_push_token: 'sahip current_profile_id(); biçim denetimli, profil başına 10 cihaz (168)',
   unregister_push_token: 'yalnız çağıranın kendi anahtarı (168)',
   apply_calendar_event: '_calendar_caller_ok',

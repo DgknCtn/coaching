@@ -21,6 +21,7 @@ const TABS: TabDef[] = [
   { name: 'kitap-ata', title: 'Kitap ata', icon: { ios: 'book', android: 'book' }, hidden: true },
   { name: 'ogrenci-mufredat', title: 'Akademik akış', icon: { ios: 'list.number', android: 'format_list_numbered' }, hidden: true },
   { name: 'guvenlik', title: 'Hesap hareketleri', icon: { ios: 'lock.shield', android: 'shield' }, hidden: true },
+  { name: 'hesabimi-sil', title: 'Hesabımı sil', icon: { ios: 'trash', android: 'delete' }, hidden: true },
   { name: 'bildirimler', title: 'Bildirimler', icon: { ios: 'bell', android: 'notifications' }, hidden: true },
   { name: 'daha', title: 'Daha', icon: { ios: 'ellipsis.circle', android: 'more_horiz' } },
 ]
