@@ -3,6 +3,7 @@ import { StyleSheet, Switch, View } from 'react-native'
 
 import { svc, supabase, useSettings, useSettingsOp } from '@/teacher/settings-queries'
 import { useTeacher } from '@/teacher/use-teacher'
+import { CalendarCard } from '@/teacher/calendar-card'
 import { radius, space, useTheme } from '@/theme/tokens'
 import { BackLink } from '@/ui/back-link'
 import { Button } from '@/ui/button'
@@ -72,6 +73,7 @@ export default function Settings() {
               />
             </View>
           )}
+          <CalendarCard />
           {section(
             'Şifre',
             <>

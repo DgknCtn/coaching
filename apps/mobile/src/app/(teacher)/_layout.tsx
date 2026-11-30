@@ -14,6 +14,13 @@ const TABS: TabDef[] = [
   { name: 'destek', title: 'Destek', icon: { ios: 'questionmark.bubble', android: 'support_agent' }, hidden: true },
   { name: 'destek-talep', title: 'Talep', icon: { ios: 'bubble.left', android: 'chat' }, hidden: true },
   { name: 'hesap', title: 'Hesap', icon: { ios: 'person.crop.circle', android: 'account_circle' }, hidden: true },
+  { name: 'ai-ozet', title: 'Yapay zekâ özeti', icon: { ios: 'sparkles', android: 'auto_awesome' }, hidden: true },
+  { name: 'finans', title: 'Finans', icon: { ios: 'banknote', android: 'payments' }, hidden: true },
+  { name: 'finans-ogrenci', title: 'Öğrenci finansı', icon: { ios: 'banknote', android: 'payments' }, hidden: true },
+  { name: 'kitaplar', title: 'Kitaplar', icon: { ios: 'books.vertical', android: 'library_books' }, hidden: true },
+  { name: 'kitap-ata', title: 'Kitap ata', icon: { ios: 'book', android: 'book' }, hidden: true },
+  { name: 'ogrenci-mufredat', title: 'Akademik akış', icon: { ios: 'list.number', android: 'format_list_numbered' }, hidden: true },
+  { name: 'guvenlik', title: 'Hesap hareketleri', icon: { ios: 'lock.shield', android: 'shield' }, hidden: true },
   { name: 'daha', title: 'Daha', icon: { ios: 'ellipsis.circle', android: 'more_horiz' } },
 ]
 

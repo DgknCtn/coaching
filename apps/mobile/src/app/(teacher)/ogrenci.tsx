@@ -99,6 +99,9 @@ export default function StudentDetail() {
             <Text variant="small" tone="muted">Bu hafta için çalışma yok.</Text>
           )}
           {hw.subtitle ? <Text variant="small" tone="muted">{hw.subtitle}</Text> : null}
+          <Button label="Akademik akış" variant="ghost" onPress={() => router.push({ pathname: '/ogrenci-mufredat', params: { id } })} />
+          <Button label="Kitap ata" variant="ghost" onPress={() => router.push({ pathname: '/kitap-ata', params: { id } })} />
+          <Button label="Yapay zekâ özeti" variant="ghost" onPress={() => router.push({ pathname: '/ai-ozet', params: { id } })} />
         </View>
       ) : null}
 

@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { getTeacherContext } from '@/lib/workspace'
 import { buildAuthUrl, calendarConfigured, calendarRedirectUri } from '@/lib/google/calendar'
 import { siteUrl } from '@/lib/brand'
+import { readCalendarTicket } from '@/lib/calendar/core'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,9 +21,16 @@ function base64url(buf: Buffer): string {
 }
 
 export async function GET(request: NextRequest) {
-  await getTeacherContext()
+  // MOBİL: sistem tarayıcısında web oturumu yok; kimlik, uygulamanın bearer
+  // ile aldığı kısa ömürlü bilettendir (lib/calendar/core.ts). Bilet yoksa
+  // web akışı aynen: oturum şart.
+  const ticket = request.nextUrl.searchParams.get('ticket')
+  const mobile = ticket ? readCalendarTicket(ticket) : null
+  if (ticket && !mobile) return NextResponse.redirect('iz://calendar?e=gecersiz')
+  if (!mobile) await getTeacherContext()
   const settings = new URL('/teacher/ayarlar', siteUrl())
   if (!calendarConfigured()) {
+    if (mobile) return NextResponse.redirect('iz://calendar?e=yapilandirilmadi')
     settings.searchParams.set('takvim', 'yapilandirilmadi')
     return NextResponse.redirect(settings)
   }
@@ -34,7 +42,7 @@ export async function GET(request: NextRequest) {
   const response = NextResponse.redirect(
     buildAuthUrl({ state, codeChallenge: challenge, redirectUri: calendarRedirectUri(siteUrl()) })
   )
-  response.cookies.set(OAUTH_COOKIE, JSON.stringify({ state, verifier }), {
+  response.cookies.set(OAUTH_COOKIE, JSON.stringify({ state, verifier, ticket: mobile ? ticket : undefined }), {
     httpOnly: true,
     secure: request.nextUrl.protocol === 'https:',
     sameSite: 'lax',

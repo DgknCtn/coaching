@@ -18,7 +18,8 @@ const gateway = read('lib/ai/gateway.ts')
 const privacy = plain(read('app/gizlilik/page.tsx'))
 const panelSrc = read('app/(dashboard)/teacher/students/[studentId]/report/ai-summary-panel.tsx')
 const panel = plain(panelSrc)
-const action = read('app/(dashboard)/teacher/students/[studentId]/report/ai-actions.ts')
+// Özet mantığı web eylemi ve mobil uç için ortak çekirdekte.
+const action = read('lib/ai/summary-core.ts')
 
 describe('AI özeti · açık bilgilendirme', () => {
   it('sağlayıcı kodla aynı: Vercel AI Gateway + Anthropic', () => {
@@ -41,8 +42,8 @@ describe('AI özeti · açık bilgilendirme', () => {
   })
 
   it('sunucu onayı veri okumadan ve kotadan ÖNCE denetliyor', () => {
-    const fn = action.slice(action.indexOf('export async function generateStudentSummaryAction'))
-    const consent = fn.indexOf('hasAiConsent(supabase)')
+    const fn = action.slice(action.indexOf('export async function generateStudentSummary('))
+    const consent = fn.indexOf('hasAiConsent(supabase')
     expect(consent).toBeGreaterThan(-1)
     expect(consent).toBeLessThan(fn.indexOf(".from('students')"))
     expect(consent).toBeLessThan(fn.indexOf("rpc('consume_ai_quota'"))

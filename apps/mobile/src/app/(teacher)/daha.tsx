@@ -11,10 +11,13 @@ import { Text } from '@/ui/text'
 // plan, fiyat) burada yok (Apple 3.1.1).
 type Item = { href: Href; title: string; body: string; icon: SymbolViewProps['name']; ownerOnly?: boolean }
 const ITEMS: Item[] = [
+  { href: '/kitaplar', title: 'Kitaplar', body: 'Çalışma alanının kitapları', icon: { ios: 'books.vertical', android: 'library_books' } },
   { href: '/ayarlar', title: 'Ayarlar', body: 'Adınız, çalışma alanı adı, bildirimler ve şifre', icon: { ios: 'gearshape', android: 'settings' } },
   { href: '/donemler', title: 'Dönemler', body: 'Aktif dönem ve dönem tarihleri', icon: { ios: 'calendar.badge.clock', android: 'date_range' } },
   { href: '/destek', title: 'Destek', body: 'Talep açın, yanıtları görün', icon: { ios: 'questionmark.bubble', android: 'support_agent' } },
+  { href: '/finans', title: 'Finans', body: 'Ders ücretleri, bakiyeler ve tahsilatlar', icon: { ios: 'banknote', android: 'payments' }, ownerOnly: true },
   { href: '/hesap-veri', title: 'Hesap ve veri', body: 'Çalışma alanının ve hesabın silinmesi', icon: { ios: 'trash', android: 'delete' }, ownerOnly: true },
+  { href: '/guvenlik', title: 'Hesap hareketleri', body: 'Giriş, çıkış ve şifre olayları', icon: { ios: 'list.bullet.rectangle', android: 'history' } },
   { href: '/hesap', title: 'Güvenlik ve hukuki', body: 'Biyometrik kilit, gizlilik, koşullar, çıkış', icon: { ios: 'lock.shield', android: 'shield' } },
 ]
 
@@ -45,9 +48,6 @@ export default function More() {
             <Text tone="muted">›</Text>
           </Pressable>
         ))}
-        <Text variant="caption" tone="muted">
-          Kitap düzenleme, müfredat şablonları ve finans ekranları yakında burada.
-        </Text>
       </ScrollView>
     </SafeAreaView>
   )

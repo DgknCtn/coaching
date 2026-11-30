@@ -7,6 +7,7 @@ import { getTeacherContext } from '@/lib/workspace'
 import { uuidSchema, firstIssue } from '@/lib/validation'
 import { dbErrorToTr } from '@/lib/auth-errors'
 import { PAYMENT_METHODS } from '@/lib/finance'
+import * as financeSvc from '@iz/shared/services/teacher-finance'
 
 // FİNANS SUNUCU EYLEMLERİ.
 //
@@ -303,17 +304,10 @@ export async function deleteStudentFeeAction(studentId: string): Promise<Finance
 
 /** Velinin ödeme bildirimini siler (deftere yazılmış tahsilat ayrı kalır). */
 export async function deletePaymentNoticeAction(noticeId: string): Promise<FinanceActionResult> {
-  const parsedId = uuidSchema.safeParse(noticeId)
-  if (!parsedId.success) return { error: firstIssue(parsedId.error) }
-  const ctx = await assertOwner()
-  if (!ctx) return DENIED
-
-  const supabase = await createClient()
-  const { error } = await supabase.rpc('delete_payment_notice', { p_notice_id: parsedId.data })
-  if (error) return { error: dbErrorToTr(error.message) }
-
-  revalidatePath('/teacher/finans')
-  return { success: true }
+  const ctx = await getTeacherContext()
+  const r = await financeSvc.deletePaymentNotice(await createClient(), { role: ctx.role as string }, noticeId)
+  if (r.success) revalidatePath('/teacher/finans')
+  return r
 }
 
 /**
@@ -557,46 +551,14 @@ export async function addManualAccrualAction(
   return { success: true }
 }
 
-const paymentV2Schema = z.object({
-  studentId: uuidSchema,
-  paidOn: isoDate,
-  amountKurus: kurusSchema.min(1, 'Tutar sıfırdan büyük olmalı.'),
-  method: z.enum(PAYMENT_METHODS, { message: 'Geçersiz ödeme yöntemi.' }),
-  account: z.string().trim().max(80).optional().or(z.literal('')),
-  /** 'YYYY-MM' — boşsa bakiyeye (en eski açık alacaktan) uygulanır. */
-  appliesToMonth: z
-    .string()
-    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
-    .optional()
-    .or(z.literal('')),
-  note: z.string().trim().max(500).optional().or(z.literal('')),
-})
-
-/** Tahsilat ekleme (M1.0-02 §7). */
+/** Tahsilat ekleme (M1.0-02 §7) — mantık @iz/shared/services/teacher-finance'ta. */
 export async function addPaymentV2Action(
-  input: z.input<typeof paymentV2Schema>
+  input: Parameters<typeof financeSvc.addPayment>[2]
 ): Promise<FinanceActionResult> {
-  const parsed = paymentV2Schema.safeParse(input)
-  if (!parsed.success) return { error: firstIssue(parsed.error) }
-  const v = parsed.data
-
-  const ctx = await assertOwner()
-  if (!ctx) return DENIED
-
-  const supabase = await createClient()
-  const { error } = await supabase.rpc('add_finance_payment_v2', {
-    p_student_id: v.studentId,
-    p_paid_on: v.paidOn,
-    p_amount_kurus: v.amountKurus,
-    p_method: v.method,
-    p_account: v.account || null,
-    p_applies_to_month: v.appliesToMonth ? `${v.appliesToMonth}-01` : null,
-    p_note: v.note || null,
-  })
-  if (error) return { error: dbErrorToTr(error.message) }
-
-  revalidateFinance(v.studentId)
-  return { success: true }
+  const ctx = await getTeacherContext()
+  const r = await financeSvc.addPayment(await createClient(), { role: ctx.role as string }, input)
+  if (r.success) revalidateFinance(input.studentId)
+  return r
 }
 
 const expenseSchema = z.object({
