@@ -4,81 +4,30 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getTeacherContext } from '@/lib/workspace'
 import { createClient } from '@/lib/supabase/server'
-import { dbErrorToTr } from '@/lib/auth-errors'
+import * as svc from '@iz/shared/services/teacher-settings'
 
-// DESTEK TALEBİ AKSİYONLARI.
-//
-// `is_staff` bilinçli olarak GÖNDERİLMİYOR: sunucu, çağıranın platform
-// yöneticisi olup olmadığına bakarak kendisi türetiyor (060). İstemciye
-// bırakılsaydı bir kullanıcı kendi mesajını "Destek Ekibi" gibi
-// gösterebilirdi.
+// Destek — mantık @iz/shared/services/teacher-settings'te.
 
-const SUBJECT_MIN = 3
-const SUBJECT_MAX = 200
-const BODY_MAX = 5000
-
-export async function openTicketAction(
-  subject: string,
-  body: string,
-  category: string
-): Promise<{ error?: string }> {
-  const trimmedSubject = subject.trim()
-  const trimmedBody = body.trim()
-
-  if (trimmedSubject.length < SUBJECT_MIN || trimmedSubject.length > SUBJECT_MAX) {
-    return { error: 'Konu 3 ile 200 karakter arasında olmalı.' }
-  }
-  if (trimmedBody.length < 1 || trimmedBody.length > BODY_MAX) {
-    return { error: 'Mesaj boş olamaz ve 5000 karakteri aşamaz.' }
-  }
-
-  const { workspaceId } = await getTeacherContext()
-  const supabase = await createClient()
-
-  const { data, error } = await supabase.rpc('open_support_ticket', {
-    p_workspace_id: workspaceId,
-    p_subject: trimmedSubject,
-    p_body: trimmedBody,
-    p_category: category || 'genel',
-  })
-
-  if (error) return { error: dbErrorToTr(error.message) }
-
-  const created = data as unknown as { ticket_id: string }
+export async function openTicketAction(subject: string, body: string, category: string): Promise<{ error?: string }> {
+  const c = await getTeacherContext()
+  const r = await svc.openTicket(await createClient(), { workspaceId: c.workspaceId, profileId: c.profile.id as string, role: c.role as string }, subject, body, category)
+  if (r.error !== undefined) return { error: r.error }
   revalidatePath('/teacher/destek')
-  redirect(`/teacher/destek/${created.ticket_id}`)
+  redirect(`/teacher/destek/${r.ticketId}`)
 }
 
-export async function replyTicketAction(
-  ticketId: string,
-  body: string
-): Promise<{ error?: string }> {
-  const trimmed = body.trim()
-  if (trimmed.length < 1 || trimmed.length > BODY_MAX) {
-    return { error: 'Mesaj boş olamaz ve 5000 karakteri aşamaz.' }
-  }
-
+export async function replyTicketAction(ticketId: string, body: string): Promise<{ error?: string }> {
   await getTeacherContext()
-  const supabase = await createClient()
-
-  const { error } = await supabase.rpc('reply_support_ticket', {
-    p_ticket_id: ticketId,
-    p_body: trimmed,
-  })
-
-  if (error) return { error: dbErrorToTr(error.message) }
-
+  const r = await svc.replyTicket(await createClient(), ticketId, body)
+  if (r.error) return { error: r.error }
   revalidatePath(`/teacher/destek/${ticketId}`)
   return {}
 }
 
 export async function closeTicketAction(ticketId: string): Promise<{ error?: string }> {
   await getTeacherContext()
-  const supabase = await createClient()
-
-  const { error } = await supabase.rpc('close_support_ticket', { p_ticket_id: ticketId })
-  if (error) return { error: dbErrorToTr(error.message) }
-
+  const r = await svc.closeTicket(await createClient(), ticketId)
+  if (r.error) return { error: r.error }
   revalidatePath(`/teacher/destek/${ticketId}`)
   revalidatePath('/teacher/destek')
   return {}

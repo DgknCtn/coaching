@@ -11,6 +11,7 @@ import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
+import { BackLink } from '@/ui/back-link'
 
 // HESAP / PROFİL — üç rolde ortak. Hukuki bağlantılar sistem tarayıcısında
 // (WebView yok, Apple 4.2). Satışla ilgili sayfalar (iade, mesafeli satış)
@@ -54,6 +55,7 @@ export function AccountScreen() {
 
   return (
     <Screen>
+      <BackLink />
       <Text variant="heading" accessibilityRole="header">
         {state.profile.fullName ?? 'Hesabım'}
       </Text>

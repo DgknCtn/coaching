@@ -27,7 +27,9 @@ describe('SSS · silme cevabı ekranla aynı', () => {
   })
 
   it('Veri ekranı tek öğrenci silme talebi sunmuyor; SSS de öyle demiyor', () => {
-    const actions = read('app/(dashboard)/teacher/ayarlar/veri/actions.ts')
+    // Silme talebi web ve mobil için ortak serviste (F5).
+    const actions = readFileSync(join(process.cwd(), '../../packages/shared/src/services/teacher-settings.ts'), 'utf8')
+    expect(read('app/(dashboard)/teacher/ayarlar/veri/actions.ts')).toMatch(/requestWorkspaceDeletion/)
     expect(actions).toMatch(/p_scope: 'workspace'/)
     expect(actions).not.toMatch(/p_scope: 'student'/)
     expect(answer).not.toMatch(/Veri bölümünden[^.]*tek bir öğrenci/)
