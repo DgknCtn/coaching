@@ -52,9 +52,13 @@ const config: ExpoConfig = {
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // Zamanlanmış yerel alarm yok; Play'in hassas izin beyanı gerekmesin (§4.2).
+    blockedPermissions: ['android.permission.SCHEDULE_EXACT_ALARM', 'android.permission.USE_EXACT_ALARM'],
   },
   plugins: [
     'expo-router',
+    // Bildirim izni kullanım anında, ön izin ekranından sonra istenir (§6.5).
+    ['expo-notifications', { color: '#B8430F' }],
     // Oturum anahtarı Keychain/Keystore'da; Android yedeğine girmez.
     ['expo-secure-store', { configureAndroidBackup: true }],
     [
@@ -87,6 +91,9 @@ const config: ExpoConfig = {
   },
   extra: {
     variant,
+    // Push anahtarı EAS proje kimliğine bağlı; `eas init` sonrası ortamdan
+    // gelir. Yoksa uygulama bildirim kaydını sessizce atlar.
+    eas: process.env.EXPO_PUBLIC_EAS_PROJECT_ID ? { projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID } : undefined,
   },
 }
 

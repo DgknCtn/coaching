@@ -1,0 +1,95 @@
+import { Platform } from 'react-native'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import * as Application from 'expo-application'
+import Constants from 'expo-constants'
+import * as Notifications from 'expo-notifications'
+import { supabase } from './supabase'
+
+// BİLDİRİMLER (docs/mobile-plan.md §6). Sistem izni yalnız kullanıcı
+// "Bildirimleri aç" dediğinde istenir; açılışta istem yok. İzin verilmese de
+// uygulama tam çalışır. Anahtar kaydı register_push_token (168) ile:
+// sahip sunucuda oturumdan belirlenir.
+
+const TOKEN_KEY = 'push.token.v1'
+
+/** Olaylar ve hangi role gösterildikleri — sunucudaki tercih listesiyle aynı (169). */
+export const PUSH_EVENTS = [
+  { event: 'homework_published', role: 'student', label: 'Yeni ödev geldiğinde' },
+  { event: 'homework_reviewed', role: 'student', label: 'Ödevin onaylandığında ya da geri gönderildiğinde' },
+  { event: 'homework_submitted', role: 'teacher', label: 'Öğrenci ödev teslim ettiğinde' },
+  { event: 'support_reply', role: 'teacher', label: 'Destek talebinize yanıt geldiğinde' },
+  { event: 'payment_notice', role: 'teacher', label: 'Veli ödeme bildirdiğinde (çalışma alanı sahibi)' },
+] as const
+export type PushRole = 'teacher' | 'student' | 'parent'
+
+// Uygulama açıkken de bildirim üstten görünür.
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
+})
+
+async function ensureChannels() {
+  if (Platform.OS !== 'android') return
+  // Kanal adları sunucudaki EVENT_CHANNEL ile aynı (apps/web/lib/push/dispatch.ts).
+  await Notifications.setNotificationChannelAsync('odevler', { name: 'Ödevler', importance: Notifications.AndroidImportance.DEFAULT })
+  await Notifications.setNotificationChannelAsync('onaylar', { name: 'Onaylar', importance: Notifications.AndroidImportance.DEFAULT })
+  await Notifications.setNotificationChannelAsync('hesap', { name: 'Hesap ve destek', importance: Notifications.AndroidImportance.DEFAULT })
+}
+
+function projectId(): string | null {
+  const extra = Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined
+  return extra?.eas?.projectId ?? Constants.easConfig?.projectId ?? null
+}
+
+export type PushPermission = 'granted' | 'denied' | 'undetermined'
+
+export async function pushPermission(): Promise<PushPermission> {
+  const p = await Notifications.getPermissionsAsync()
+  return p.granted ? 'granted' : p.canAskAgain ? 'undetermined' : 'denied'
+}
+
+/** İzin varsa bu cihazın anahtarını oturumdaki hesaba bağlar (istem göstermez). */
+export async function registerPushIfPermitted(): Promise<boolean> {
+  try {
+    if ((await pushPermission()) !== 'granted') return false
+    await ensureChannels()
+    const id = projectId()
+    if (!id) return false
+    const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId: id })
+    const { error } = await supabase.rpc('register_push_token', {
+      p_token: token,
+      p_platform: Platform.OS === 'ios' ? 'ios' : 'android',
+      p_app_version: Application.nativeApplicationVersion ?? null,
+    })
+    if (error) return false
+    await AsyncStorage.setItem(TOKEN_KEY, token)
+    return true
+  } catch {
+    // Simülatör, ağ ya da yapılandırma: bildirim olmadan devam.
+    return false
+  }
+}
+
+/** Kullanıcı "Bildirimleri aç" dediğinde: sistem istemi, sonra kayıt. */
+export async function requestPushPermission(): Promise<PushPermission> {
+  await ensureChannels()
+  const p = await Notifications.requestPermissionsAsync()
+  if (p.granted) await registerPushIfPermitted()
+  return p.granted ? 'granted' : p.canAskAgain ? 'undetermined' : 'denied'
+}
+
+/** Çıkıştan ÖNCE: bu cihaz artık bu hesaba bildirim almaz. */
+export async function unregisterPush(): Promise<void> {
+  try {
+    const token = await AsyncStorage.getItem(TOKEN_KEY)
+    if (token) await supabase.rpc('unregister_push_token', { p_token: token })
+    await AsyncStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // Çıkış engellenmez; ölü anahtar gönderici tarafından temizlenir.
+  }
+}
+
+/** Bildirime dokununca açılacak ekran: yalnız uygulama içi yol kabul edilir. */
+export function routeFromNotification(data: unknown): string | null {
+  const route = (data as { route?: unknown } | null)?.route
+  return typeof route === 'string' && /^\/[a-z0-9-]+(\?id=[0-9a-f-]{36})?$/.test(route) ? route : null
+}

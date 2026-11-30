@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Switch, View } from 'react-native'
 import * as Application from 'expo-application'
 import * as WebBrowser from 'expo-web-browser'
+import { router } from 'expo-router'
 
 import { useAuth } from '@/auth/session'
 import { biometricAvailable, confirmBiometric } from '@/features/biometric-lock'
@@ -80,6 +81,17 @@ export function AccountScreen() {
             trackColor={{ true: c.primary }}
           />
         </View>
+        {area && area !== 'parent' ? (
+          <Pressable accessibilityRole="link" onPress={() => router.push('/bildirimler' as never)} style={[styles.row, { borderColor: c.border }]}>
+            <View style={styles.flex}>
+              <Text>Bildirimler</Text>
+              <Text variant="small" tone="muted">
+                Hangi durumlarda bildirim alacağınızı seçin.
+              </Text>
+            </View>
+            <Text tone="muted">›</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>

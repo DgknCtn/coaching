@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { Stack } from 'expo-router'
+import { Stack, router } from 'expo-router'
+import * as Notifications from 'expo-notifications'
 import { StatusBar } from 'expo-status-bar'
 import * as SplashScreen from 'expo-splash-screen'
 
@@ -7,6 +8,7 @@ import { AuthProvider, useAuth } from '@/auth/session'
 import { BiometricLock } from '@/features/biometric-lock'
 import { VersionGate } from '@/features/version-gate'
 import { useOnboarded } from '@/lib/onboarding'
+import { routeFromNotification } from '@/lib/push'
 import { QueryProvider } from '@/lib/query'
 import { useTheme } from '@/theme/tokens'
 import { ToastHost } from '@/ui/toast'
@@ -26,11 +28,19 @@ function RootNavigator() {
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync()
   }, [ready])
+
+  // Bildirime dokununca ilgili ekran. Ayrıntı ekran açılınca RLS altında
+  // okunur; bildirimdeki yol yalnız uygulama içi biçimdeyse izlenir.
+  const area = state.status === 'signedIn' && state.access.kind === 'ok' ? state.access.area : null
+  const last = Notifications.useLastNotificationResponse()
+  useEffect(() => {
+    if (!area || !last) return
+    const route = routeFromNotification(last.notification.request.content.data)
+    if (route) router.push(route as never)
+  }, [area, last])
   if (!ready) return null
 
   const signedIn = state.status === 'signedIn'
-  const access = signedIn ? state.access : null
-  const area = access?.kind === 'ok' ? access.area : null
 
   return (
     <>
