@@ -7,7 +7,9 @@ import { AuthProvider, useAuth } from '@/auth/session'
 import { BiometricLock } from '@/features/biometric-lock'
 import { VersionGate } from '@/features/version-gate'
 import { useOnboarded } from '@/lib/onboarding'
+import { QueryProvider } from '@/lib/query'
 import { useTheme } from '@/theme/tokens'
+import { ToastHost } from '@/ui/toast'
 
 void SplashScreen.preventAutoHideAsync()
 
@@ -61,9 +63,12 @@ export default function RootLayout() {
   return (
     <VersionGate>
       <AuthProvider>
-        <BiometricLock>
-          <RootNavigator />
-        </BiometricLock>
+        <QueryProvider>
+          <BiometricLock>
+            <RootNavigator />
+            <ToastHost />
+          </BiometricLock>
+        </QueryProvider>
       </AuthProvider>
     </VersionGate>
   )
