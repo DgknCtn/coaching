@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { CheckCircle2, Clock, MessageSquareDashed } from 'lucide-react'
 import { getTeacherContext } from '@/lib/workspace'
@@ -17,6 +18,8 @@ import { ApprovalActions } from './approval-actions'
 import { BulkApprovalBar, type ApprovalGroup } from './bulk-approval-bar'
 import { cn } from '@/lib/utils'
 import { APPROVAL_ITEM_SELECT } from '@iz/shared/loaders/teacher-approvals'
+
+export const metadata: Metadata = { title: 'Görevler' }
 
 export const dynamic = 'force-dynamic'
 

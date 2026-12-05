@@ -1,8 +1,11 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTeacherContext } from '@/lib/workspace'
 import { loadProtectionPoolData } from '@/lib/protection-pool-rows'
 import { PageHeader } from '@/components/shared/page-header'
 import { ProtectionPoolClient } from './pool-client'
+
+export const metadata: Metadata = { title: 'Koruma Havuzu' }
 
 // Koruma Havuzu (R5.4).
 //

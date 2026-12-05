@@ -29,10 +29,17 @@ import { listPublishedSlugs } from './blog/load'
  * dizinden düşmesi, çözdüğünden büyük bir sorun olurdu.
  * ============================================================
  */
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const lastModified = new Date()
+// Giriş ve kayıt formu dizinde değer taşımaz (İnceleme raporu B5);
+// erişilebilir kalırlar (robots engellemez), yalnız sitemap'e yazılmazlar.
+const NOT_IN_SITEMAP = new Set(['/login', '/register'])
 
-  const staticRoutes = PUBLIC_ROUTES.map((route) => ({
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // DERLEME ANI (next.config.ts env.BUILD_TIME). Önceden `new Date()`
+  // idi: her istekte "bugün değişti" diyordu — yukarıdaki notun tam
+  // tersi (İnceleme raporu B5).
+  const lastModified = new Date(process.env.BUILD_TIME ?? '2026-12-05T00:00:00Z')
+
+  const staticRoutes = PUBLIC_ROUTES.filter((route) => !NOT_IN_SITEMAP.has(route.path)).map((route) => ({
     url: absoluteUrl(route.path),
     lastModified,
     changeFrequency: route.changeFrequency,

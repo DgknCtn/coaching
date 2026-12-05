@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { getStudentContext } from '@/lib/workspace'
 import { todayDateString } from '@/lib/homework-status'
@@ -10,6 +11,8 @@ import { MistakeAnalysis } from '@/components/mistakes/mistake-analysis'
 import { ModuleUnavailable } from '@/components/mistakes/module-unavailable'
 import { cn } from '@/lib/utils'
 import { deleteMistakeAction, setMistakeArchivedAction } from './actions'
+
+export const metadata: Metadata = { title: 'Hata Defteri' }
 
 // HATA DEFTERİM — öğrencinin yanlış yaptığı soruları ve aralıklı tekrarı.
 // Mevcut "Tekrar" ekranı (konu tekrarı, Koruma Havuzu) AYRI bir şeydir;

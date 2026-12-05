@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -21,6 +22,8 @@ import { statusFromOperationRow, type OperationStatusRow } from '@/lib/operation
 import type { StudentStatus } from '@/lib/student-status'
 import { LinkTabs } from '@/components/shared/link-tabs'
 import { ArchivedStudents, type ArchivedStudent } from './archived-students'
+
+export const metadata: Metadata = { title: 'Öğrenciler' }
 
 export const dynamic = 'force-dynamic'
 

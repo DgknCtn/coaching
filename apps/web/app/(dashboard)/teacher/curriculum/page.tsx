@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { getTeacherContext } from '@/lib/workspace'
 import { PageHeader } from '@/components/shared/page-header'
 import {
@@ -5,6 +6,8 @@ import {
   type ScopeRow,
   type TemplateRow,
 } from './templates-client'
+
+export const metadata: Metadata = { title: 'Müfredat' }
 
 // Müfredat Şablonları (R5.2 §4.2).
 //

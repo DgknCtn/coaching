@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { GraduationCap } from 'lucide-react'
@@ -8,6 +9,8 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { BulkPasteDialog } from '@/components/academic/bulk-paste-dialog'
 import { loadCoursesData } from './load'
 import { AddCoursesDialog, CourseActiveToggle } from './courses-client'
+
+export const metadata: Metadata = { title: 'Dersler' }
 
 // DERSLER (M1.0-03 §2) — ders kaynakların başlığı değil, ana akademik
 // alan. 0 kaynak boş ders demek değildir: kaynağı olmayan "11. Sınıf

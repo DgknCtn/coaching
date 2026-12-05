@@ -1,7 +1,10 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { StudentForm } from './student-form'
+
+export const metadata: Metadata = { title: 'Yeni öğrenci' }
 
 export default function NewStudentPage() {
   return (

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft, Library } from 'lucide-react'
 import { getTeacherContext, getLibraryWorkspaceId } from '@/lib/workspace'
@@ -7,6 +8,8 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { Section } from '@/components/shared/section'
 import { BookPoolFilters } from '../book-pool-filters'
 import { LibraryPicker, type LibraryBook } from './library-picker'
+
+export const metadata: Metadata = { title: 'Kitap kütüphanesi' }
 
 export const dynamic = 'force-dynamic'
 

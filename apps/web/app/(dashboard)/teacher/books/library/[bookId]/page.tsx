@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { BookOpen } from 'lucide-react'
 import { getTeacherContext, getLibraryWorkspaceId } from '@/lib/workspace'
@@ -5,6 +6,8 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { PageHeader } from '@/components/shared/page-header'
 import { formatUnitCount } from '@/lib/unit-labels'
+
+export const metadata: Metadata = { title: 'Kütüphane kitabı' }
 
 export const dynamic = 'force-dynamic'
 

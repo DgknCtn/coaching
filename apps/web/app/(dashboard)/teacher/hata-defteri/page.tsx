@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Repeat2 } from 'lucide-react'
 import { getTeacherContext } from '@/lib/workspace'
@@ -10,6 +11,8 @@ import { MetricRow } from '@/components/shared/metric-row'
 import { EmptyState } from '@/components/shared/empty-state'
 import { ModuleUnavailable } from '@/components/mistakes/module-unavailable'
 import { cn } from '@/lib/utils'
+
+export const metadata: Metadata = { title: 'Soru ve Hata Takibi' }
 
 // SORU & HATA TAKİBİ — tüm öğrenciler tek tabloda: bugün/7 gün soru,
 // doğruluk, bekleyen tekrar, açık hata, son etkinlik. Mevcut öğrenci

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ShieldCheck } from 'lucide-react'
 import { getStudentContext } from '@/lib/workspace'
@@ -16,6 +17,8 @@ import { Legend } from '@/components/shared/legend'
 import { LinkTabs } from '@/components/shared/link-tabs'
 import { MetricRow } from '@/components/shared/metric-row'
 import { cn } from '@/lib/utils'
+
+export const metadata: Metadata = { title: 'Tekrar' }
 
 // "Tekrar edilecek konular" — Koruma Havuzunun öğrenci sürümü.
 //

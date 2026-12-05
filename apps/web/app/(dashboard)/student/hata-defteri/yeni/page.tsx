@@ -1,9 +1,12 @@
+import type { Metadata } from 'next'
 import { getStudentContext } from '@/lib/workspace'
 import { loadMistakeFormOptions } from '@/lib/mistakes/load'
 import { examTagsFor } from '@/lib/mistakes/net'
 import { PageHeader } from '@/components/shared/page-header'
 import { MistakeForm } from '@/components/mistakes/mistake-form'
 import { createMistakeAction } from '../actions'
+
+export const metadata: Metadata = { title: 'Hata ekle' }
 
 // HATA EKLE. ?kitap=&test= ile ödev kartından gelindiğinde kaynak dolu açılır.
 

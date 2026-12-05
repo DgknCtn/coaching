@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { AlertTriangle, BookOpen, CheckCircle2, Gauge, LayoutGrid, Minus } from 'lucide-react'
@@ -33,6 +34,8 @@ import { LinkTabs } from '@/components/shared/link-tabs'
 import { ExplainerCards, type ExplainerCard } from '@/components/shared/explainer-cards'
 import { loadAssignableBooks } from '@/lib/assignable-books'
 import { AssignBookDialog } from '../assign-book-dialog'
+
+export const metadata: Metadata = { title: 'Kaynak Planı' }
 
 // Öğrenci Kaynak Planı (R5.1 + R7 Kaynak Mimarisi).
 //

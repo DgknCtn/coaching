@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { unitLabel } from '@/lib/unit-labels'
 import { BookOpen, CircleCheck, UserRound, Hourglass, CircleAlert, CircleDashed } from 'lucide-react'
@@ -14,6 +15,8 @@ import { ProgressSummary } from '@/components/shared/progress-summary'
 import { BookMapGrid, BookMapLegend } from '@/components/shared/book-map-grid'
 import { StudentBookVideos } from './book-videos'
 import { bookLevelLabel } from '@/lib/book-taxonomy'
+
+export const metadata: Metadata = { title: 'Kitap' }
 
 export const dynamic = 'force-dynamic'
 

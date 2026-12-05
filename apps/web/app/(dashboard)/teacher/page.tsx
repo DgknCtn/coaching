@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowUpRight, Bell, CalendarDays, Clock, FileText, Plus } from 'lucide-react'
 import { getTeacherContext } from '@/lib/workspace'
@@ -20,6 +21,8 @@ import { StudentsTable, type DashboardRow } from './students-table'
 import { StudentUpdates, type StudentUpdate } from './student-updates'
 import { FollowUpList, type FollowUpStudent } from './follow-up-list'
 import { PinRequestsCard } from './pin-requests-card'
+
+export const metadata: Metadata = { title: 'Bugün' }
 
 export const dynamic = 'force-dynamic'
 

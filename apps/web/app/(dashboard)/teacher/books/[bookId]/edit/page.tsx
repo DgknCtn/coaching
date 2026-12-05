@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
@@ -6,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { BookEditForm } from './book-edit-form'
 import { loadBookTopicOptions } from '@/lib/book-topic-options'
 import { fetchAllRows } from '@/lib/fetch-all'
+
+export const metadata: Metadata = { title: 'Kitabı düzenle' }
 
 export const dynamic = 'force-dynamic'
 

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTeacherContext } from '@/lib/workspace'
 import { loadOpenWorkTopicIds } from '@/lib/open-work'
@@ -9,6 +10,8 @@ import {
   type ScopeOption,
   type TemplateOption,
 } from './flow-editor'
+
+export const metadata: Metadata = { title: 'Akademik Akış' }
 
 // Müfredat Akışı (R5.2).
 //

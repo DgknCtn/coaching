@@ -1,8 +1,11 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTeacherContext } from '@/lib/workspace'
 import { PageHeader } from '@/components/shared/page-header'
 import { StudentForm } from '../../new/student-form'
 import { ArchiveStudentCard } from './archive-student-card'
+
+export const metadata: Metadata = { title: 'Düzenle' }
 
 // Öğrenci düzenleme (R6-11).
 //

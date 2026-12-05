@@ -1,5 +1,8 @@
+import type { Metadata } from 'next'
 import { getTeacherContext } from '@/lib/workspace'
 import { TermsClient } from './terms-client'
+
+export const metadata: Metadata = { title: 'Eğitim Dönemi' }
 
 export const dynamic = 'force-dynamic'
 

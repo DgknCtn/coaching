@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { getStudentContext } from '@/lib/workspace'
 import { todayDateString } from '@/lib/homework-status'
 import { loadMistakeData } from '@/lib/mistakes/load'
@@ -6,6 +7,8 @@ import { PageHeader } from '@/components/shared/page-header'
 import { ReviewSession } from '@/components/mistakes/review-session'
 import { ModuleUnavailable } from '@/components/mistakes/module-unavailable'
 import { finishReviewAction, reviewMistakeAction } from '../actions'
+
+export const metadata: Metadata = { title: 'Hata tekrarı' }
 
 // SORU TEKRARI — bugün (ya da daha önce) tekrarı gelen hatalar, en eski
 // tarihliden başlayarak. Tek oturumda en fazla 50 kart.

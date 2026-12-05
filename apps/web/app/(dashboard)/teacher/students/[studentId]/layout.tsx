@@ -1,7 +1,9 @@
+import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { getTeacherContext } from '@/lib/workspace'
+import { BRAND } from '@/lib/brand'
 import { todayDateString } from '@/lib/homework-status'
 import { licenseBadgeProps } from '@/lib/plans'
 import { StudentTabs } from './student-tabs'
@@ -36,6 +38,17 @@ import { loadStudentTags } from '@/lib/student-tags'
  * EK SORGU YOK: getTeacherContext React.cache ile sarılı, üstteki
  * teacher layout'u ve alttaki sayfa zaten aynı istekte çağırıyor.
  */
+// BAŞLIK: "Sınavlar · Doğa · İZ" (İnceleme raporu F4). Çoklu sekmede ve
+// tarayıcı geçmişinde hangi öğrencinin hangi ekranı olduğu okunur. Kök
+// şablon (%s · İZ) iç içe zincirlenmediği için marka burada da yazılı.
+export async function generateMetadata({ params }: { params: Promise<{ studentId: string }> }): Promise<Metadata> {
+  const { studentId } = await params
+  const { supabase, workspaceId } = await getTeacherContext()
+  const { data } = await supabase.from('students').select('full_name').eq('id', studentId).eq('workspace_id', workspaceId).maybeSingle()
+  const name = (data?.full_name as string | undefined) ?? 'Öğrenci'
+  return { title: { template: `%s · ${name} · ${BRAND.name}`, default: name } }
+}
+
 export default async function StudentWorkbenchLayout({
   children,
   params,

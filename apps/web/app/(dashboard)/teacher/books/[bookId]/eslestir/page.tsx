@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
@@ -6,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { loadBookTopicOptions } from '@/lib/book-topic-options'
 import { buildBulkRows } from '@/lib/topic-relevance'
 import { BulkMapper } from './bulk-mapper'
+
+export const metadata: Metadata = { title: 'Konu eşleme' }
 
 // TOPLU KONU EŞLEME (Kitap Girişi ve Konu Eşleme 2c). Kitabın bütün
 // (yaprak) bölümleri tek tabloda: solda bölüm, sağda önerilen konu.

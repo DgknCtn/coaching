@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { unitLabel } from '@/lib/unit-labels'
 import { ResourceMap } from './resource-map'
@@ -28,6 +29,8 @@ import { PlanTempoCard } from '@/components/shared/plan-tempo-card'
 import { Section } from '@/components/shared/section'
 import { TargetCard } from './target-card'
 import { VideoPreference } from './video-preference'
+
+export const metadata: Metadata = { title: 'Kitap' }
 
 export const dynamic = 'force-dynamic'
 

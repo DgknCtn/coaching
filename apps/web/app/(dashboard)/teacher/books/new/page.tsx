@@ -1,8 +1,11 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft } from 'lucide-react'
 import { getTeacherContext } from '@/lib/workspace'
 import { Button } from '@/components/ui/button'
 import { BookForm } from './book-form'
+
+export const metadata: Metadata = { title: 'Yeni kitap' }
 
 export const dynamic = 'force-dynamic'
 
