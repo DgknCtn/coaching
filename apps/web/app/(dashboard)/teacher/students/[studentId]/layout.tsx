@@ -1,6 +1,8 @@
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
+import Link from 'next/link'
 import { getTeacherContext } from '@/lib/workspace'
+import { todayDateString } from '@/lib/homework-status'
 import { licenseBadgeProps } from '@/lib/plans'
 import { StudentTabs } from './student-tabs'
 import { StudentHeaderBadges } from './student-header-badges'
@@ -60,6 +62,26 @@ export default async function StudentWorkbenchLayout({
 
   const meta = [student.grade_level, student.exam_type].filter(Boolean).join(' · ')
 
+  // EN YAKIN OKUL SINAVI (İz Revize 3.0 · Ekran 1): "Mat · 1. Ortak
+  // Yazılı · 3 gün". Gün sayımı takvim günüyle (Europe/Istanbul); saat
+  // yok, bu yüzden sunucuda hesaplanması sayıyı dondurmaz.
+  const today = todayDateString()
+  const { data: nextExam } = await supabase
+    .from('student_exams')
+    .select('id, name, exam_date, academic_scopes(name)')
+    .eq('student_id', studentId)
+    .eq('workspace_id', workspaceId)
+    .gte('exam_date', today)
+    .order('exam_date')
+    .limit(1)
+    .maybeSingle()
+  const examDays = nextExam
+    ? Math.round((Date.parse(`${nextExam.exam_date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
+    : null
+  const examScope = nextExam
+    ? ((Array.isArray(nextExam.academic_scopes) ? nextExam.academic_scopes[0] : nextExam.academic_scopes) as { name: string } | null)?.name
+    : null
+
   return (
     <div className="flex min-h-full flex-col">
       {/* Başlık ve sekmeler SAYFA GÖVDESİNİN DIŞINDA: alttaki sayfa
@@ -72,6 +94,14 @@ export default async function StudentWorkbenchLayout({
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-6 pb-3 pt-6 md:px-8">
           <h1 className="text-lg font-semibold tracking-tight">{student.full_name}</h1>
           {meta && <p className="text-sm text-muted-foreground">{meta}</p>}
+          {nextExam && examDays !== null && (
+            <Link
+              href={`/teacher/students/${studentId}/sinavlar`}
+              className="rounded-full border px-2 py-0.5 text-xs tabular-nums text-muted-foreground hover:border-foreground/30 print:hidden"
+            >
+              {[examScope, nextExam.name].filter(Boolean).join(' · ')} · {examDays === 0 ? 'bugün' : `${examDays} gün`}
+            </Link>
+          )}
           {tagData && (
             <StudentTagPicker
               studentId={studentId}

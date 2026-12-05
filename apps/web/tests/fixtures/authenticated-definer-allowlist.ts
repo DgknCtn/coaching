@@ -47,6 +47,7 @@ export const INCELENMIS: Record<string, string> = {
 
 /** Gövdesinde rol/kimlik denetimi olanlar (has_workspace_role, is_platform_admin, …). */
 export const ROL_DENETIMLI: readonly string[] = [
+  '_exam_file_access',
   '_mistake_photo_access',
   '_student_in_workspace',
   'academic_task_actor',
