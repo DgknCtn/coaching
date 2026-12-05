@@ -47,18 +47,18 @@ export function workspaceStatusLabel(status: string): string {
 /**
  * Ücretsiz deneme süresi.
  *
- * 058'de 14 günden 7 güne, R8'de 7 günden 3 güne indirildi.
+ * 058'de 14 günden 7 güne, R8'de 7 günden 3 güne indirildi; 05.12.2026'da
+ * (İnceleme raporu §4.5) yeniden 7 gün: koç en az bir haftalık döngüyü
+ * (ödev → teslim → onay → veli) deneme içinde yaşayabilmeli.
  *
  * BU SAYI İKİ YERDE YAZILI ve ikisi BİRLİKTE değişmeli: burası ve
- * `create_teacher_workspace` içindeki `INTERVAL '3 days'` (güncel tanım
- * 102_trial_three_days.sql). Sabiti tek başına düşürmek, vitrinde 3 gün
- * yazarken veritabanında 7 gün açmak demektir.
+ * `create_teacher_workspace` içindeki INTERVAL (güncel tanım
+ * 176_trial_seven_days.sql). tests/plans.test.ts ikisini karşılaştırır.
  *
- * SÜRESİ DEVAM EDEN DENEMELERE DOKUNULMADI (R8): süreyi geriye dönük
- * kısaltmak, kullanıcıya verilmiş bir günü geri almaktır. 14→7 inişinde
- * de aynı karar verilmişti.
+ * SÜRESİ DEVAM EDEN DENEMELERE DOKUNULMADI: süre değişikliği yalnız yeni
+ * açılan alanlara işler (099 ve 176'da UPDATE yok).
  */
-export const TRIAL_DAYS = 3
+export const TRIAL_DAYS = 7
 
 /**
  * Deneme çağrısının metni — TEK KAYNAK.
