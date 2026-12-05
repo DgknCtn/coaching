@@ -21,6 +21,7 @@ import { StudentsTable, type DashboardRow } from './students-table'
 import { StudentUpdates, type StudentUpdate } from './student-updates'
 import { FollowUpList, type FollowUpStudent } from './follow-up-list'
 import { PinRequestsCard } from './pin-requests-card'
+import { StaleOverdueBanner } from './stale-overdue-banner'
 
 export const metadata: Metadata = { title: 'Bugün' }
 
@@ -176,7 +177,7 @@ export default async function TeacherDashboard() {
   // soruluyordu. Ama bir performans iyileştirmesi olarak sunulamaz.
   const hasLicense = usage?.licenseStatus === 'active'
 
-  const [studentsRes, upcomingRes, dayNotesRes] = await Promise.all([
+  const [studentsRes, upcomingRes, dayNotesRes, staleRes] = await Promise.all([
     supabase
       .from('teacher_student_operation_view')
       .select('*')
@@ -206,6 +207,9 @@ export default async function TeacherDashboard() {
       .gte('note_date', localDateString(new Date(Date.now() - 14 * 86_400_000)))
       .order('updated_at', { ascending: false })
       .limit(30),
+    // ESKİ GECİKMELER (179): 30 günden eski bekleyen kalemler durum
+    // hesabına katılmıyor; burada ayrıca sayılır.
+    supabase.from('student_overdue_homework_view').select('stale_overdue_items').eq('workspace_id', workspaceId)
   ])
 
   // PRD · B01 — hata ve boşluk ayrı. Bu sayfada ÖĞRENCİ LİSTESİ her şeyin
@@ -263,6 +267,10 @@ export default async function TeacherDashboard() {
   const submittedStudents = rows.filter((s) => Number(s.approval_pending_count ?? 0) > 0).length
   const overdueWork = rows.reduce((n, s) => n + Number(s.overdue_work_count ?? 0), 0)
   const overdueStudents = rows.filter((s) => Number(s.overdue_work_count ?? 0) > 0).length
+  const staleOverdue = ((staleRes.data ?? []) as { stale_overdue_items: number | null }[]).reduce(
+    (n, r) => n + Number(r.stale_overdue_items ?? 0),
+    0
+  )
   const checkInWaiting = rows.filter((s) => s.status_update_due_at !== null).length
 
   const firstName = profile.full_name.split(' ')[0]
@@ -458,7 +466,8 @@ export default async function TeacherDashboard() {
                   // o ipucu, yanında "Bekleyen" sayacı dururken gecikenlerin
                   // onun alt kümesi olduğunu anlatmak için vardı. Bu şeritte
                   // öyle bir komşu yok; ipucu bağlamsız kalıp kafa karıştırırdı.
-                  hint: `${overdueStudents} öğrenci · teslim tarihi geçen`,
+                  // 179: yalnız son 30 gün; daha eskisi aşağıdaki şeritte.
+                  hint: `${overdueStudents} öğrenci · son 30 gün`,
                   href: '/teacher/tasks?filter=overdue',
                   icon: Clock,
                   tone: overdueWork > 0 ? 'destructive' : 'default',
@@ -504,6 +513,8 @@ export default async function TeacherDashboard() {
           },
         ]}
       />
+
+      {students.ok && <StaleOverdueBanner count={staleOverdue} />}
 
       <Section
         title="Öğrenci Takibi"

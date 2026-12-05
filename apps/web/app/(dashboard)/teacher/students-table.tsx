@@ -286,14 +286,17 @@ export function StudentsTable({ rows }: { rows: DashboardRow[] }) {
           {/* B02: rozetin NEDENİ satırda görünür. İlki yazılır, kalanı
               sayıyla belirtilir; tamamı title ve ekran okuyucuda. */}
           {s.signals.length > 0 && (
-            <span
-              className="max-w-48 text-right text-xs text-muted-foreground"
-              title={s.signals.join(' · ')}
-            >
-              {s.signals[0]}
+            // TEK SATIR (İnceleme raporu F2): uzun gerekçe ("Temasa 24
+            // saatten az kaldı ve belirgin geride") iki satıra kırılıp
+            // satır yüksekliğini bozuyordu. Metin kesilir, "+N" her zaman
+            // görünür; tamamı title ve ekran okuyucuda.
+            <span className="flex max-w-56 items-baseline justify-end gap-1 text-xs text-muted-foreground" title={s.signals.join(' · ')}>
+              <span className="min-w-0 truncate">{s.signals[0]}</span>
               {s.signals.length > 1 && (
                 <>
-                  <span aria-hidden> +{s.signals.length - 1}</span>
+                  <span aria-hidden className="shrink-0 tabular-nums">
+                    +{s.signals.length - 1}
+                  </span>
                   <span className="sr-only">, {s.signals.slice(1).join(', ')}</span>
                 </>
               )}
