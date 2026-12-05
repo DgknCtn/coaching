@@ -43,7 +43,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!user) redirect('/login')
 
   const { data: isAdmin } = await supabase.rpc('is_platform_admin')
-  if (!isAdmin) redirect('/')
+  if (!isAdmin) {
+    // 177: yetki iki aşamalı doğrulanmış oturum (aal2) ister. Bayrağı
+    // olan ama henüz kodunu girmemiş yönetici doğrulamaya gider; diğerleri
+    // ana sayfaya.
+    const { data: own } = await supabase.from('profiles').select('is_platform_admin').eq('auth_user_id', user.id).maybeSingle()
+    redirect(own?.is_platform_admin ? '/yonetici-dogrulama' : '/')
+  }
 
   return (
     <div className="min-h-screen bg-muted/20">
