@@ -448,6 +448,7 @@ export async function setSectionTopicsAction(
   const { error } = await supabase.rpc('set_book_section_topics', {
     p_section_id: parsed.data.sectionId,
     p_topic_ids: parsed.data.topicIds,
+    p_source: 'manual',
   })
 
   if (error) return { error: dbErrorToTr(error.message) }
@@ -496,6 +497,7 @@ export async function setManySectionTopicsAction(
     const { error } = await supabase.rpc('set_book_section_topics', {
       p_section_id: row.sectionId,
       p_topic_ids: row.topicIds,
+      p_source: 'bulk',
     })
     if (error) failed++
     else saved++

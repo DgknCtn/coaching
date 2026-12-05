@@ -114,6 +114,14 @@ export function sameStem(a: string, b: string): boolean {
   return a.slice(0, 5) === b.slice(0, 5)
 }
 
+/**
+ * Konu adlarında çok geçen, tek başına konu ayırt etmeyen sözcükler
+ * (ilk 5 harf). Yalnız TEK sözcüklü eşleşmede elenir; başka sözcükle
+ * birlikte eşleştiklerinde sayılırlar ("Sinüs teoremi" → "Sinüs-Kosinüs
+ * Teoremleri").
+ */
+const GENERIC = new Set(['teore', 'ilisk', 'uygul', 'ozell', 'probl', 'tablo', 'kavra', 'temel', 'islem'])
+
 const TIER_BONUS: Record<ScopeTier, number> = { primary: 0.1, related: 0.05, other: -0.15 }
 export const SUGGEST_THRESHOLD = 0.5
 
@@ -126,11 +134,11 @@ export interface SuggestCandidate {
 export interface TopicSuggestion<T> {
   topic: T
   score: number
-  /** Güçlü öneri: toplu eşlemede ön işaretlenebilir. Zayıf öneri yalnız gösterilir. */
+  /** Güçlü öneri: seçicide önde ve vurgulu gösterilir. Hiçbir öneri kendiliğinden seçilmez. */
   strong: boolean
 }
 
-/** Ön işaret için en düşük skor. */
+/** Güçlü öneri için en düşük skor. */
 export const STRONG_THRESHOLD = 0.6
 /** "Ayırt edici" sözcük uzunluğu (bölünebilme, trigonometri...). */
 const DISTINCT_LEN = 6
@@ -153,13 +161,43 @@ export function suggestTopics<T extends SuggestCandidate>(
   // "Diziler" bölümüne "Elektron Dizilimi" (Kimya) önerilmişti. Diğer
   // kapsamlar seçicide elle açılmaya devam eder.
   const subjectKnown = topics.some(t => t.tier === 'primary' || t.tier === 'related')
+  // Revize 3.0 · Ekran 6: kitabın KENDİ kapsamı (dersi ve sınıf düzeyi)
+  // biliniyorsa öneri YALNIZ oradan gelir. Başka düzeydeki aynı ders
+  // ("10. sınıf" kitabına TYT konusu) seçicide elle açılabilir, önerilmez.
+  const ownLevelKnown = topics.some(t => t.tier === 'primary')
+  const pool = topics.filter(t =>
+    ownLevelKnown ? t.tier === 'primary' : !(subjectKnown && t.tier === 'other')
+  )
+  // Bir sözcüğün kaç konu adında geçtiği: çok konuda geçen sözcük
+  // ("üçgen", "teorem") tek başına bir konuyu ayırt etmez.
+  const df = new Map<string, number>()
+  for (const t of pool) {
+    for (const w of contentWords(t.name)) {
+      const key = w.slice(0, 5)
+      df.set(key, (df.get(key) ?? 0) + 1)
+    }
+  }
   const scored: TopicSuggestion<T>[] = []
-  topics.forEach(topic => {
-    if (subjectKnown && topic.tier === 'other') return
+  pool.forEach(topic => {
     const tw = contentWords(topic.name)
     if (tw.length === 0) return
-    const covered = title.filter(w => tw.some(t => sameStem(w, t))).length
+    const hits = title.filter(w => tw.some(t => sameStem(w, t)))
+    const covered = hits.length
     if (covered === 0) return
+    // TEK ORTAK SÖZCÜK YETMEZ (Revize 3.0 · Ekran 6, Kondisyon 10 canlı
+    // örnekleri): "Üçgende açıortay" → "Pascal Üçgeni", "Sinüs teoremi" →
+    // "Bayes Teoremi", "Yönlü açı" → "İki Yönlü Tablolar", "Açılar arası
+    // ilişkiler" → "Grafik İlişkisi". Bölüm adının yalnız bir sözcüğü
+    // eşleşiyorsa o sözcük ayırt edici olmalı: genel değil, en az 6 harf
+    // ve havuzda yalnız bu konunun adında geçiyor.
+    // Konu adının TAMAMI bölüm adında geçiyorsa ("Türev Alma Kuralları" →
+    // "Türev") bu kural uygulanmaz: konu adı zaten tümüyle karşılanmış.
+    const topicFullyIn = tw.every(t => title.some(w => sameStem(w, t)))
+    if (covered === 1 && title.length >= 2 && !topicFullyIn) {
+      const w = hits[0]
+      const distinctive = w.length >= DISTINCT_LEN && !GENERIC.has(w.slice(0, 5)) && (df.get(w.slice(0, 5)) ?? 0) <= 1
+      if (!distinctive) return
+    }
     const titleCover = covered / title.length
     const topicCover = tw.filter(t => title.some(w => sameStem(w, t))).length / tw.length
     const tier = topic.tier ?? 'related'
@@ -218,8 +256,6 @@ export interface BulkRow<T> {
   /** Mevcut (kayıtlı) eşleme. */
   topicIds: string[]
   suggestions: T[]
-  /** Ön işaretli öneri: YALNIZ eşlenmemiş bölümde ve en üstteki öneri güçlüyse. */
-  preselect: string | null
 }
 
 /**
@@ -242,18 +278,16 @@ export function buildBulkRows<T extends SuggestCandidate>(sections: BulkSectionI
     else for (const k of kids) leaves.push({ s: k, parentTitle: top.title })
   }
   return leaves.map(({ s, parentTitle }) => {
+    // ÖN İŞARET YOK (Revize 3.0 · Ekran 6): öneri yalnız gösterilir,
+    // öğretmen tek tıkla seçer. Ön işaretli 28 öneri "28 bölümü kaydet"
+    // ile toplu kalıcı oluyordu; konu tablosu bu eşlemeye dayanıyor.
     const scored = suggestTopics(s.title, topics.filter(t => !s.topicIds.includes(t.id)))
-    // Ön işaret yalnız EN ÜSTTEKİ öneri güçlüyse. Üstteki (kitabın kendi
-    // kapsamından) zayıfsa başka kapsamdaki güçlü öneri işaretlenmez —
-    // karar öğretmenin.
-    const top = scored[0]
     return {
       id: s.id,
       title: s.title,
       parentTitle,
       topicIds: s.topicIds,
       suggestions: scored.map(x => x.topic),
-      preselect: s.topicIds.length === 0 && top?.strong ? top.topic.id : null,
     }
   })
 }

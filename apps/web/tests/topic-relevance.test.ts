@@ -81,15 +81,8 @@ describe('konu önerisi (2b)', () => {
     expect(bol[0].topic.id).toBe('ten-bol')
     expect(bol[0].strong).toBe(false) // tek ortak sözcük: zayıf öneri
     expect(suggestTopics('T1 |B3· Ge.Şek. Üçgende Alan', t)[0].strong).toBe(true)
-    // toplu ekranda zayıf üst öneri ön işaretlenmez; başka kapsamdaki güçlü öneri de işaretlenmez
-    const rows = buildBulkRows(
-      [
-        { id: 'a', title: 'T1 |B3· Ge.Şek. Üçgende Alan', orderIndex: 1, parentId: null, topicIds: [] },
-        { id: 'b', title: 'T3 |B6· Sayılar (Bölünebilme Kuralları)', orderIndex: 2, parentId: null, topicIds: [] },
-      ],
-      t
-    )
-    expect(rows.map(r => r.preselect)).toEqual(['ten-alan', null])
+    // Revize 3.0 · Ekran 6: kitabın kendi düzeyi biliniyorsa başka düzeyden öneri yok
+    expect(suggestTopics('T1 |B3· Ge.Şek. Üçgende Alan', t).map(x => x.topic.id)).toEqual(['ten-alan'])
   })
   it('Revize 2.0.1: dersi bilinen kitapta başka dersten öneri yok; aynı ad bir kez', () => {
     const ergi = [
@@ -132,10 +125,34 @@ describe('toplu eşleme satırları (2c)', () => {
     expect(rows.map(r => r.id)).toEqual(['s1a', 's1b', 's2', 's3'])
     expect(rows[0].parentTitle).toBe('1. Bölüm')
   })
-  it('ön seçim yalnız eşlenmemiş bölümde ve öneri varsa', () => {
-    expect(rows.find(r => r.id === 's1a')!.preselect).toBe('limit')
-    expect(rows.find(r => r.id === 's1b')!.preselect).toBe('turev')
-    expect(rows.find(r => r.id === 's2')!.preselect).toBeNull() // zaten eşli
-    expect(rows.find(r => r.id === 's3')!.preselect).toBeNull() // öneri yok
+  it('öneriler gösterilir ama hiçbiri ön seçili gelmez (Revize 3.0 · Ekran 6)', () => {
+    expect(rows.find(r => r.id === 's1a')!.suggestions.map(t => t.id)).toEqual(['limit'])
+    expect(rows.find(r => r.id === 's1b')!.suggestions.map(t => t.id)).toEqual(['turev'])
+    expect(rows.find(r => r.id === 's3')!.suggestions).toEqual([])
+    expect(rows.every(r => !('preselect' in r))).toBe(true)
+    expect(rows.find(r => r.id === 's1a')!.topicIds).toEqual([]) // seçim öğretmenin
+  })
+})
+
+describe('Kondisyon 10 canlı örnekleri (Revize 3.0 · Ekran 6)', () => {
+  const ten = [
+    'Dik Üçgende Trigonometrik Oranlar ve Özdeşlikler',
+    'Üçgenin Yardımcı Elemanları ve Alan',
+    'Sinüs-Kosinüs Teoremleri ve Üçgen Problemleri',
+    'Kombinasyon, Seçme ve Pascal Üçgeni',
+    'Bayes Teoremi ve Uygulama Problemleri',
+    'İki Yönlü Tablolar ve Koşullu Yüzdeler',
+    'Ters Fonksiyon ve Grafik İlişkisi',
+  ].map((name, i) => ({ id: `t${i}`, name, tier: 'primary' as const }))
+  const ids = (title: string) => suggestTopics(title, ten).map(x => x.topic.name)
+  it('tek ortak genel sözcük yanlış konu getirmez', () => {
+    expect(ids('Üçgende açıortay')).not.toContain('Kombinasyon, Seçme ve Pascal Üçgeni')
+    expect(ids('Sinüs teoremi')).not.toContain('Bayes Teoremi ve Uygulama Problemleri')
+    expect(ids('Yönlü açı')).not.toContain('İki Yönlü Tablolar ve Koşullu Yüzdeler')
+    expect(ids('Açılar arası trig. ilişkiler')).not.toContain('Ters Fonksiyon ve Grafik İlişkisi')
+  })
+  it('birden çok sözcükle eşleşen doğru konu yine önerilir', () => {
+    expect(ids('Sinüs teoremi')[0]).toBe('Sinüs-Kosinüs Teoremleri ve Üçgen Problemleri')
+    expect(ids('Dik Üçgende Trigonometri')[0]).toBe('Dik Üçgende Trigonometrik Oranlar ve Özdeşlikler')
   })
 })

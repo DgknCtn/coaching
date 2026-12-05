@@ -27,7 +27,7 @@ export function BulkMapper({
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [selection, setSelection] = useState<Record<string, string[]>>(() =>
-    Object.fromEntries(rows.map(r => [r.id, r.preselect ? [r.preselect] : r.topicIds]))
+    Object.fromEntries(rows.map(r => [r.id, r.topicIds]))
   )
   const [editing, setEditing] = useState<string | null>(null)
   const topicById = useMemo(() => new Map(topics.map(t => [t.id, t])), [topics])
@@ -46,7 +46,7 @@ export function BulkMapper({
 
   const changed = rows.filter(r => !sameSet(selection[r.id] ?? [], current(r)))
   const mapped = rows.filter(r => current(r).length > 0).length
-  const ready = rows.filter(r => r.preselect && current(r).length === 0).length
+  const withSuggestion = rows.filter(r => current(r).length === 0 && r.suggestions.length > 0).length
   const noSuggestion = rows.filter(r => current(r).length === 0 && r.suggestions.length === 0).length
 
   function toggle(rowId: string, topicId: string) {
@@ -84,7 +84,7 @@ export function BulkMapper({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 text-sm">
         <p className="tabular-nums text-muted-foreground">
-          <span className="font-medium text-foreground">{rows.length} bölüm</span> · {mapped} eşli · {ready} öneri hazır
+          <span className="font-medium text-foreground">{rows.length} bölüm</span> · {mapped} eşli · {withSuggestion} bölümde öneri var
           {noSuggestion > 0 ? ` · ${noSuggestion} öneri yok` : ''}
         </p>
         <Button size="sm" disabled={isPending || changed.length === 0} onClick={save}>
@@ -98,8 +98,8 @@ export function BulkMapper({
         </p>
       )}
       <p className="text-xs text-muted-foreground">
-        Öneriler bölüm adından çıkarılır ve yalnız eşlenmemiş bölümlerde ön işaretlidir. Kaydetmeden önce kontrol edin;
-        işaretini kaldırdığınız öneri kaydedilmez.
+        Öneriler bölüm adından ve yalnız bu kitabın ders ve sınıf düzeyindeki konulardan çıkarılır. Hiçbiri kendiliğinden
+        seçili gelmez: uygun olana dokunun, sonra kaydedin.
       </p>
 
       <ul className="divide-y rounded-lg border bg-card">
