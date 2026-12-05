@@ -249,3 +249,16 @@ export function monthPaymentLabel(
   if (state === 'partial') return 'Kısmi'
   return audience === 'parent' ? 'Ödendi' : 'Tahsil edildi'
 }
+
+/**
+ * "Dönem toplamı" kartının alt yazısı (R7, İnceleme raporu 05.12.2026).
+ *
+ * Ders başı modelde ücret ders İŞLENDİKÇE oluşur; ayın başında ya da o ay
+ * hiç ders işlenmemişken toplam ₺0'dır. Bu doğru, ama açıklamasız "₺0"
+ * hata gibi okunuyordu. Sıfır ve ders başı öğrenci varken neden söylenir.
+ */
+export function periodTotalHint(accruedKurus: number, perLessonStudents: number): string {
+  if (accruedKurus === 0 && perLessonStudents > 0) return 'ders başı ücret, ders işlendikçe oluşur'
+  if (accruedKurus === 0) return 'bu ay oluşan ücret yok'
+  return 'oluşan öğrenci ücretleri'
+}

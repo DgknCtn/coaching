@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { getTeacherContext } from '@/lib/workspace'
 import { formatKurus } from '@/lib/billing/pricing'
+import { periodTotalHint } from '@/lib/finance'
 import { todayDateString } from '@/lib/homework-status'
 import {
   PERIOD_STATE_LABEL,
@@ -239,7 +240,12 @@ export default async function FinancePage({
       <MetricTiles
         className="xl:grid-cols-5"
         metrics={[
-          { label: 'Dönem toplamı', value: formatKurus(accrued), hint: 'oluşan öğrenci ücretleri', icon: Receipt },
+          {
+            label: 'Dönem toplamı',
+            value: formatKurus(accrued),
+            hint: periodTotalHint(accrued, table.filter((r) => r.student.status === 'active' && r.model === 'ders_basi').length),
+            icon: Receipt,
+          },
           { label: 'Tahsil edilen', value: formatKurus(collected), hint: 'bu ay alınan', tone: 'success', icon: Wallet },
           {
             label: 'Bekleyen alacak',

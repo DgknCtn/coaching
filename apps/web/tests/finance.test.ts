@@ -10,6 +10,7 @@ import {
   formatMinutes,
   monthPaymentLabel,
   monthPaymentState,
+  periodTotalHint,
 } from '@/lib/finance'
 
 function row(over: Partial<StudentFinanceRow> = {}): StudentFinanceRow {
@@ -248,5 +249,17 @@ describe('formatMinutes', () => {
 
   it('ondalık dakika yuvarlanıyor', () => {
     expect(formatMinutes(90.4)).toBe('1 saat 30 dk')
+  })
+})
+
+describe('periodTotalHint (R7)', () => {
+  it('ders başı öğrenci varken ₺0 dönem toplamının nedenini söyler', () => {
+    expect(periodTotalHint(0, 3)).toBe('ders başı ücret, ders işlendikçe oluşur')
+  })
+  it('ders başı öğrenci yoksa yalnız "oluşan ücret yok" der', () => {
+    expect(periodTotalHint(0, 0)).toBe('bu ay oluşan ücret yok')
+  })
+  it('tahakkuk varken eski alt yazı kalır', () => {
+    expect(periodTotalHint(150_000, 3)).toBe('oluşan öğrenci ücretleri')
   })
 })
