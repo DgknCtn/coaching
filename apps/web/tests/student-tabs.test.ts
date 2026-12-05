@@ -53,6 +53,7 @@ describe('hedef menü yapısı (doküman §2)', () => {
     // Akademik Akış | Görüşmeler | Koruma Havuzu | Rapor | Diğer"
     // M1.0-03 (18.10.2026): "Dersler" Haftalık Akış'ın ardına eklendi —
     // ders, kaynaksız da yaşayan ana akademik alan.
+    // İz Revize 3.0 (05.12.2026): "Sınavlar" Rapor'un önüne eklendi.
     expect(TABS.map((t) => t.label)).toEqual([
       'Genel Bakış',
       'Haftalık Akış',
@@ -62,6 +63,7 @@ describe('hedef menü yapısı (doküman §2)', () => {
       'Akademik Akış',
       'Görüşmeler',
       'Koruma Havuzu',
+      'Sınavlar',
       'Rapor',
       'Diğer',
     ])

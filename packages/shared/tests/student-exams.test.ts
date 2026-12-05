@@ -1,0 +1,89 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { parseExamPaste, questionTotals } from '../src/exam-paste'
+import { suggestScope } from '../src/loaders/student-exams'
+import { saveExamResult } from '../src/services/student-exams'
+
+// İz Revize 3.0 · Ekran 1-2, örnek öğrenci Doğa (OYSS raporu, 05.11.2026).
+const OYSS = [
+  'Soru No\tÖğrenme Çıktısı\tEn Yüksek Puan\tAlınan Puan',
+  '1\tDik üçgende trigonometrik oranlar ve özdeşlikler\t15\t2',
+  '2\tDik üçgende trigonometrik oranlar ve özdeşlikler\t15\t10',
+  '3\tÜçgenin yardımcı elemanlarının özellikleri\t14\t14',
+  '4\tÜçgenin yardımcı elemanlarının özellikleri\t16\t4',
+  '5\tKenar ve yüksekliğe bağlı alan değişimi\t20\t6',
+  '6\tSinüs ve kosinüs teoremlerini doğrulama/ispatlama\t20\t20',
+].join('\n')
+
+describe('soru dökümü yapıştırma', () => {
+  it('OYSS tablosu 6 soru üretir ve toplam 56 ile tutar', () => {
+    const rows = parseExamPaste(OYSS)
+    expect(rows.every(r => r.ok)).toBe(true)
+    const qs = rows.flatMap(r => (r.ok ? [r.question] : []))
+    expect(qs).toHaveLength(6)
+    expect(questionTotals(qs)).toEqual({ got: 56, max: 100 })
+  })
+  it('ondalık virgül okunur; bozuk satır hata olur, diğerleri kalır', () => {
+    const rows = parseExamPaste('1\tA\t10\t7,5\n2\tB\tx\t3\n3\tC\t5\t9')
+    expect(rows[0]).toMatchObject({ ok: true, question: { points: 7.5 } })
+    expect(rows[1]).toMatchObject({ ok: false, error: 'En yüksek puan okunamadı.' })
+    expect(rows[2]).toMatchObject({ ok: false, error: 'Alınan puan 0 ile en yüksek puan arasında olmalı.' })
+  })
+  it('alınanı boş soru varsa toplam bilinmiyor (boş, sıfır değildir)', () => {
+    expect(questionTotals([{ maxPoints: 10, points: null }, { maxPoints: 10, points: 5 }])).toEqual({ got: null, max: 20 })
+  })
+})
+
+describe('kapsam önerisi', () => {
+  const items = [
+    { topicId: 't1', name: 'Dik Üçgende Trigonometrik Oranlar ve Özdeşlikler', startDate: '2026-09-14', endDate: '2026-09-27' },
+    { topicId: 't2', name: 'Üçgenin Yardımcı Elemanları ve Alan', startDate: '2026-09-28', endDate: '2026-10-11' },
+    { topicId: 't3', name: 'Sinüs-Kosinüs Teoremleri ve Üçgen Problemleri', startDate: '2026-10-12', endDate: '2026-10-25' },
+    { topicId: 't4', name: 'İki Kategorik Değişken', startDate: '2026-10-26', endDate: '2026-11-01' },
+    { topicId: 't5', name: 'Sonraki Konu', startDate: '2026-11-02', endDate: '2026-11-15' },
+  ]
+  it('kabul testi: 05.11.2026 sınavında 1-3. konular işaretli gelir', () => {
+    expect(suggestScope(items, '2026-11-05').filter(s => s.suggested).map(s => s.topicId)).toEqual(['t1', 't2', 't3'])
+  })
+})
+
+describe('sonuç kaydı', () => {
+  function db() {
+    const calls: { table: string; op: string; payload?: unknown }[] = []
+    const from = (table: string) => {
+      const q = {
+        update: (p: unknown) => (calls.push({ table, op: 'update', payload: p }), q),
+        delete: () => (calls.push({ table, op: 'delete' }), q),
+        insert: (p: unknown) => (calls.push({ table, op: 'insert', payload: p }), Promise.resolve({ error: null })),
+        eq: () => Promise.resolve({ error: null }),
+      }
+      return q
+    }
+    return { client: { from } as unknown as SupabaseClient, calls }
+  }
+  const EXAM = '11111111-1111-4111-8111-111111111111'
+  it('yalnız puanla kayıt olur; ortalama boşsa null kalır, döküme dokunulmaz', async () => {
+    const d = db()
+    expect(await saveExamResult(d.client, 'ws', { examId: EXAM, score: 56, classAverage: null, source: 'manual' })).toEqual({ success: true, warning: undefined })
+    expect(d.calls).toEqual([{ table: 'student_exams', op: 'update', payload: { score: 56, class_average: null, source: 'manual' } }])
+  })
+  it('döküm puanla tutmazsa kaydedilir ama uyarı döner', async () => {
+    const d = db()
+    const r = await saveExamResult(d.client, 'ws', {
+      examId: EXAM,
+      score: 60,
+      classAverage: null,
+      source: 'OYSS',
+      questions: [{ questionNo: 1, outcomeText: null, maxPoints: 100, points: 56, recommendationText: null }],
+    })
+    expect(r).toMatchObject({ success: true, warning: 'Soru dökümünün toplamı (56) puanla (60) tutmuyor; kontrol edin.' })
+  })
+  it('puan zorunlu; aynı soru iki kez olamaz', async () => {
+    const d = db()
+    expect((await saveExamResult(d.client, 'ws', { examId: EXAM, score: undefined as never, classAverage: null, source: 'manual' })).error).toBe('Puanı girin.')
+    const q = { questionNo: 1, outcomeText: null, maxPoints: 10, points: 5, recommendationText: null }
+    expect((await saveExamResult(d.client, 'ws', { examId: EXAM, score: 10, classAverage: null, source: 'OYSS', questions: [q, q] })).error).toBe(
+      'Aynı soru numarası iki kez girilmiş.'
+    )
+  })
+})

@@ -2,6 +2,7 @@ import { Activity, Building2, History, Megaphone, Scale, ScrollText, Server, Use
   BookOpen,
   Newspaper,
   CalendarCheck,
+  ClipboardCheck,
   CalendarDays,
   CalendarRange,
   ClipboardList,
@@ -99,6 +100,8 @@ export const studentScreens = [
   { slug: 'gorusmeler', path: 'gorusmeler', label: 'Görüşmeler', icon: CalendarCheck },
   { slug: 'koruma', path: 'protection', label: 'Koruma Havuzu', icon: ShieldCheck },
   { slug: 'rapor', path: 'report', label: 'Rapor', icon: FileBarChart },
+  // İz Revize 3.0: okul sınavı, sonucu ve kapsadığı konularda yapılan çalışma.
+  { slug: 'sinavlar', path: 'sinavlar', label: 'Sınavlar', icon: ClipboardCheck },
   // Feature Showcase PRD 10.1 (Faz 2c): öğrencinin kronolojik geçmişi.
   { slug: 'zaman-tuneli', path: 'zaman-tuneli', label: 'Zaman Tüneli', icon: History },
   // Hata Defteri + Soru takibi (161): öğrencinin yanlışları, tekrarı ve netleri.
@@ -287,6 +290,7 @@ export function studentTabs(studentId: string): LinkTab[] {
     { key: 'akademik-akis', label: 'Akademik Akış', href: screen('curriculum') },
     { key: 'gorusmeler', label: 'Görüşmeler', href: screen('gorusmeler') },
     { key: 'koruma', label: 'Koruma Havuzu', href: screen('protection') },
+    { key: 'sinavlar', label: 'Sınavlar', href: screen('sinavlar') },
     { key: 'rapor', label: 'Rapor', href: screen('report') },
     {
       key: 'diger',

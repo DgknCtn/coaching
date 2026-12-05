@@ -39,6 +39,9 @@ export interface SubsectionRow {
   testEnd: number | null
   testCount: number
   topicIds: string[]
+  /** Sayfa kitabında alt bölümün sayfa aralığı (175). */
+  pageStart?: number | null
+  pageEnd?: number | null
 }
 
 export function SubsectionList({
