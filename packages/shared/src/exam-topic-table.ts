@@ -65,6 +65,8 @@ export interface Metrics {
   assignedTimes: number
   /** Sınava kadar birden çok kez verilen birim sayısı. */
   repeatedUnits: number
+  /** Sınava kadar bu birimlerin verildiği farklı ödev sayısı. */
+  assignedBatches: number
   /** Sınava kadar birimin verildiği ödevler (tarih sırasıyla, gün başına bir). */
   assignmentDates: string[]
   completed: number
@@ -113,6 +115,7 @@ function metrics(
   let completed = 0
   let completedAfter = 0
   const dates = new Set<string>()
+  const batches = new Set<string>()
   for (const u of units) {
     const a = byUnitAssign.get(u) ?? []
     const before = a.filter(x => x.date <= examDate)
@@ -120,7 +123,10 @@ function metrics(
       assigned++
       assignedTimes += before.length
       if (new Set(before.map(x => x.batchId)).size > 1) repeatedUnits++
-      for (const x of before) dates.add(x.date)
+      for (const x of before) {
+        dates.add(x.date)
+        batches.add(x.batchId)
+      }
     } else if (a.length) {
       assignedAfter++
     }
@@ -134,6 +140,7 @@ function metrics(
     assignedAfter,
     assignedTimes,
     repeatedUnits,
+    assignedBatches: batches.size,
     assignmentDates: [...dates].sort(),
     completed,
     completedAfter,

@@ -49,7 +49,11 @@ export default async function StudentExamsPage({ params }: { params: Promise<{ s
         <div className="space-y-4">
           {exams.map((exam, i) => (
             <ExamCard key={exam.id} exam={exam} studentId={studentId} workspaceId={workspaceId} topics={uniqTopics}>
-              <TopicTable table={tables[i]} examDate={exam.examDate} />
+              <TopicTable
+                table={tables[i]}
+                examDate={exam.examDate}
+                overall={exam.score === null ? null : { got: exam.score, max: exam.maxScore }}
+              />
             </ExamCard>
           ))}
         </div>

@@ -46,17 +46,17 @@ export function ExamCard({
 
   return (
     <article className="rounded-lg border bg-card">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b px-4 py-3">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5">
         <div className="min-w-0">
-          <p className="font-medium">{exam.name}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="font-medium leading-6">{exam.name}</p>
+          <p className="text-xs leading-5 text-muted-foreground">
             Okul sınavı · {exam.scopeName} · {formatDateTr(exam.examDate)}
             {exam.source === 'OYSS' ? ' · OYSS' : ''}
             {' · '}
             {exam.classAverage === null ? 'Ortalama: raporda yok' : `Sınıf ortalaması: ${fmt(exam.classAverage)}`}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           {exam.filePath && (
             <Button size="xs" variant="ghost" disabled={pending} onClick={openFile}>
               <FileText className="size-3" /> Dosya
@@ -91,15 +91,18 @@ export function ExamCard({
         </div>
       </header>
 
-      <div className="space-y-3 px-4 py-4">
-        {upcoming ? (
-          <p className="text-sm text-muted-foreground">Sonuç henüz girilmedi.</p>
-        ) : (
-          <p className="tabular-nums">
-            <span className="text-3xl font-semibold tracking-tight">{fmt(exam.score!)}</span>
-            <span className="text-muted-foreground"> / {fmt(exam.maxScore)}</span>
-          </p>
-        )}
+      <div className="space-y-5 px-5 py-5">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          {upcoming ? (
+            <p className="text-sm text-muted-foreground">Sonuç henüz girilmedi.</p>
+          ) : (
+            <p className="tabular-nums leading-none">
+              <span className="text-3xl font-semibold tracking-tight">{fmt(exam.score!)}</span>
+              <span className="text-muted-foreground"> / {fmt(exam.maxScore)}</span>
+            </p>
+          )}
+          {!upcoming && exam.questions.length === 0 && <p className="text-xs text-muted-foreground">Soru dökümü girilmedi; konu başarısı için OYSS tablosunu ekleyin.</p>}
+        </div>
 
         {exam.questions.length > 0 ? (
           <div className="space-y-2">
@@ -146,9 +149,7 @@ export function ExamCard({
               </ul>
             )}
           </div>
-        ) : (
-          !upcoming && <p className="text-xs text-muted-foreground">Soru dökümü: girilmedi.</p>
-        )}
+        ) : null}
         {children}
       </div>
     </article>
