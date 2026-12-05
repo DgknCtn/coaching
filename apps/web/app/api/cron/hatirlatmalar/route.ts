@@ -9,6 +9,8 @@ import { emailConfigured, sendEmail, type SendStatus } from '@/lib/email'
 import { calendarConfigured } from '@/lib/google/calendar'
 import { syncConnection } from '@/lib/calendar/sync'
 import { abandonTokenlessOrders } from '@/lib/billing/abandon'
+import { reconcileTokenedOrders } from '@/lib/billing/reconcile'
+import { retrieveCheckoutResult, verifyCheckoutResult, isPaymentSuccessful } from '@/lib/billing/iyzico'
 
 export const dynamic = 'force-dynamic'
 
@@ -165,6 +167,23 @@ export async function GET(request: NextRequest) {
     error: abandoned.error ?? null,
   })
 
+  // P0-3: ödeme sayfasına ulaşmış ama callback'i hiç gelmemiş siparişler
+  // sağlayıcıya sorulur; sonuç callback'le aynı yoldan işlenir.
+  const reconciled = await reconcileTokenedOrders(supabase, {
+    retrieve: retrieveCheckoutResult,
+    verify: verifyCheckoutResult,
+    isSuccessful: isPaymentSuccessful,
+  }, now)
+  if (reconciled.error) console.error('[cron/hatirlatmalar] sipariş mutabakatı başarısız:', reconciled.error)
+  await supabase.from('cron_runs').insert({
+    job: 'siparis-mutabakat',
+    started_at: startedAt,
+    finished_at: new Date().toISOString(),
+    ok: !reconciled.error,
+    affected: reconciled.paid + reconciled.failed,
+    error: reconciled.error ?? (reconciled.pending ? `bekleyen:${reconciled.pending}` : null),
+  })
+
   const ok = counts.failed === 0
   const { error: logError } = await supabase.from('cron_runs').insert({
     job: 'hatirlatmalar',
@@ -183,7 +202,7 @@ export async function GET(request: NextRequest) {
   // işini etkilemez; bağlantıya yazılır.
   const calendar = await syncAllCalendars(supabase)
 
-  console.log(`[cron/hatirlatmalar] ${JSON.stringify(counts)} siparis-terk=${abandoned.cancelled} calendar=${JSON.stringify(calendar)} storage=${JSON.stringify(storageCleanup)}`)
+  console.log(`[cron/hatirlatmalar] ${JSON.stringify(counts)} siparis-terk=${abandoned.cancelled} mutabakat=${JSON.stringify(reconciled)} calendar=${JSON.stringify(calendar)} storage=${JSON.stringify(storageCleanup)}`)
   return NextResponse.json({ ok, ...counts, calendar, storageCleanup, time: new Date().toISOString() })
 }
 

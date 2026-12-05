@@ -79,10 +79,15 @@ describe('K-01 · settle_billing_order yalnız servis rolüne açık', () => {
   })
 
   it('uygulamada yalnız servis istemcisi kullanan callback çağırıyor', () => {
+    // P0-3 (05.12.2026): işleme kuralları ortak dosyada (settle.ts); onu
+    // yalnız servis istemcisi kullanan iki giriş noktası çağırır.
     const callers = grepApp(/rpc\('settle_billing_order'/)
-    expect(callers).toEqual(['app/api/billing/callback/route.ts'])
-    const callback = readFileSync(join(process.cwd(), 'app/api/billing/callback/route.ts'), 'utf8')
-    expect(callback).toMatch(/createServiceClient/)
+    expect(callers).toEqual(['lib/billing/settle.ts'])
+    expect(grepApp(/applyCheckoutResult\(|reconcileTokenedOrders\(/).filter(f => !f.startsWith('lib/billing/')).sort())
+      .toEqual(['app/api/billing/callback/route.ts', 'app/api/cron/hatirlatmalar/route.ts'])
+    for (const f of ['app/api/billing/callback/route.ts', 'app/api/cron/hatirlatmalar/route.ts']) {
+      expect(readFileSync(join(process.cwd(), f), 'utf8')).toMatch(/createServiceClient/)
+    }
   })
 
   it('ödeme başlatma sipariş satırını doğrudan güncellemiyor', () => {
@@ -140,7 +145,7 @@ describe('O-01 · fail_billing_order yalnız servis rolüne açık', () => {
     expect(s.service).toBe(true)
   })
   it('uygulamada yalnız servis istemcisi kullanan callback çağırıyor', () => {
-    expect(grepApp(/rpc\('fail_billing_order'/)).toEqual(['app/api/billing/callback/route.ts'])
+    expect(grepApp(/rpc\('fail_billing_order'/).sort()).toEqual(['lib/billing/reconcile.ts', 'lib/billing/settle.ts'])
   })
 })
 

@@ -5,6 +5,7 @@ import {
   verifyCheckoutResult,
   isPaymentSuccessful,
 } from '@/lib/billing/iyzico'
+import { applyCheckoutResult } from '@/lib/billing/settle'
 
 // ÖDEME CALLBACK'İ — entegrasyonun güvenlik açısından en kritik noktası.
 //
@@ -153,57 +154,14 @@ export async function POST(request: NextRequest) {
     return redirectTo(request, '/teacher/ayarlar/abonelik?odeme=belirsiz')
   }
 
-  if (!verifyCheckoutResult(result)) {
-    console.error('[billing] İMZA DOĞRULANAMADI', { orderId: order.id })
-    await supabase.rpc('fail_billing_order', {
-      p_order_id: order.id,
-      p_reason: 'Yanıt imzası doğrulanamadı',
-    })
-    return redirectTo(request, '/teacher/ayarlar/abonelik?odeme=basarisiz')
-  }
-
-  if (!isPaymentSuccessful(result)) {
-    await supabase.rpc('fail_billing_order', {
-      p_order_id: order.id,
-      p_reason: result.errorMessage || result.paymentStatus || 'Bilinmeyen hata',
-    })
-    return redirectTo(request, '/teacher/ayarlar/abonelik?odeme=basarisiz')
-  }
-
-  // TUTAR DOĞRULAMASI: imza geçerli olsa bile ödenen tutarın beklediğimiz
-  // tutar olduğunu ayrıca kontrol ediyoruz. Sipariş açıldıktan sonra
-  // sağlayıcı tarafında değiştirilmiş bir tutar, imzalı ve "başarılı"
-  // görünürdü.
-  const paidKurus = Math.round(Number(result.paidPrice) * 100)
-  if (!Number.isFinite(paidKurus) || paidKurus !== order.gross_kurus) {
-    console.error('[billing] TUTAR UYUŞMUYOR', {
-      orderId: order.id,
-      expected: order.gross_kurus,
-      paid: paidKurus,
-    })
-    await supabase.rpc('fail_billing_order', {
-      p_order_id: order.id,
-      p_reason: `Tutar uyuşmuyor: beklenen ${order.gross_kurus}, ödenen ${paidKurus}`,
-    })
-    return redirectTo(request, '/teacher/ayarlar/abonelik?odeme=basarisiz')
-  }
-
-  const { error } = await supabase.rpc('settle_billing_order', {
-    p_order_id: order.id,
-    p_provider_payment_id: result.paymentId ?? null,
-    p_provider_reference: null,
+  // İmza, başarı, tutar ve kayıt kuralları mutabakat cron'uyla ORTAK
+  // (lib/billing/settle.ts) — iki yol aynı siparişi farklı sonuçlandırmasın.
+  const outcome = await applyCheckoutResult(supabase, order, result, {
+    verify: verifyCheckoutResult,
+    isSuccessful: isPaymentSuccessful,
   })
-
-  if (error) {
-    // Para alındı ama abonelik açılamadı: bu, sessizce geçilemeyecek tek
-    // durum. Sipariş 'pending' kalır ki elle kapatılabilsin.
-    console.error('[billing] ÖDEME ALINDI AMA KAYIT AÇILAMADI', {
-      orderId: order.id,
-      paymentId: result.paymentId,
-      error: error.message,
-    })
-    return redirectTo(request, '/teacher/ayarlar/abonelik?odeme=belirsiz')
-  }
+  if (outcome === 'failed') return redirectTo(request, '/teacher/ayarlar/abonelik?odeme=basarisiz')
+  if (outcome === 'pending') return redirectTo(request, '/teacher/ayarlar/abonelik?odeme=belirsiz')
 
   return redirectTo(request, '/teacher/ayarlar/abonelik?odeme=tamam')
 }
