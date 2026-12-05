@@ -200,7 +200,7 @@ export const getTeacherContext = cache(async function getTeacherContext() {
   // Davranış korunuyor: aktif alan listeden seçiliyor ve bulunamazsa
   // aşağıdaki `if (!workspace)` dalı aynı şekilde çalışıyor.
   // ============================================================
-  const [{ data: allWorkspaces }, { data: activeTerm }, { data: usageRows, error: usageError }] =
+  const [{ data: allWorkspaces }, { data: activeTerm }, { data: usageRows, error: usageError }, panels] =
     await Promise.all([
       // Seçici için: yalnız BİR workspace varsa arayüzde hiç gösterilmez.
       supabase
@@ -219,6 +219,9 @@ export const getTeacherContext = cache(async function getTeacherContext() {
       // Kota ve deneme durumu (052). Kolon yerine RPC: student_limit'i
       // okumak için workspaces'a ek bir politika açmak gerekmesin.
       supabase.rpc('get_workspace_usage', { p_workspace_id: workspaceId }),
+      // Panel seçici yalnız üyeliklere bağlı; dalganın ARKASINDAN ayrıca
+      // beklenince her öğretmen sayfasına bir gidiş-dönüş ekliyordu (B1).
+      loadPanelOptions(supabase, activeMembers(profile.workspace_members), workspaceId),
     ])
 
   // Aktif alan, seçici listesinin içinden. RLS onu süzdüyse (askı,
@@ -274,7 +277,7 @@ export const getTeacherContext = cache(async function getTeacherContext() {
     /** Kullanıcının öğretmen olduğu tüm çalışma alanları. */
     workspaces: workspaceOptions.map(w => ({ id: w.id, name: w.name })),
     /** Tüm paneller (B18): öğretmen + başka alanlardaki öğrenci/veli. */
-    panels: await loadPanelOptions(supabase, activeMembers(profile.workspace_members), workspaceId),
+    panels,
     /** Lisans, kota ve deneme durumu (058). RPC satır dizisi döndürür. */
     usage: (() => {
       const row = ((usageRows ?? []) as {

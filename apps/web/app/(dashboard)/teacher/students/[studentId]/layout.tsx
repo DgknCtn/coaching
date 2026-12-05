@@ -59,35 +59,40 @@ export default async function StudentWorkbenchLayout({
   const { studentId } = await params
   const { supabase, workspaceId, usage } = await getTeacherContext()
 
-  const { data: student } = await supabase
-    .from('students')
-    .select('id, full_name, grade_level, exam_type, status')
-    .eq('id', studentId)
-    .eq('workspace_id', workspaceId)
-    .maybeSingle()
+  // EN YAKIN OKUL SINAVI (İz Revize 3.0 · Ekran 1): "Mat · 1. Ortak
+  // Yazılı · 3 gün". Gün sayımı takvim günüyle (Europe/Istanbul); saat
+  // yok, bu yüzden sunucuda hesaplanması sayıyı dondurmaz.
+  const today = todayDateString()
+
+  // Üç okuma birbirinden bağımsız; sırayla beklenince her öğrenci
+  // sekmesine iki gidiş-dönüş ekliyordu (B1). Öğrenci bulunamazsa diğer
+  // ikisi RLS altında boş döner ve sonuç atılır.
+  const [{ data: student }, tagData, { data: nextExam }] = await Promise.all([
+    supabase
+      .from('students')
+      .select('id, full_name, grade_level, exam_type, status')
+      .eq('id', studentId)
+      .eq('workspace_id', workspaceId)
+      .maybeSingle(),
+    // Etiketler (159): tablo yoksa ya da okunamazsa bölüm çizilmez.
+    loadStudentTags(supabase, workspaceId, [studentId]),
+    supabase
+      .from('student_exams')
+      .select('id, name, exam_date, academic_scopes(name)')
+      .eq('student_id', studentId)
+      .eq('workspace_id', workspaceId)
+      .gte('exam_date', today)
+      .order('exam_date')
+      .limit(1)
+      .maybeSingle(),
+  ])
 
   // Başka bir çalışma alanının öğrencisi RLS tarafından zaten süzülür;
   // burada 404 vermek, boş bir başlıkla açılan sekmelerden iyi.
   if (!student) notFound()
 
-  // Etiketler (159): tablo yoksa ya da okunamazsa bölüm çizilmez.
-  const tagData = await loadStudentTags(supabase, workspaceId, [studentId])
-
   const meta = [student.grade_level, student.exam_type].filter(Boolean).join(' · ')
 
-  // EN YAKIN OKUL SINAVI (İz Revize 3.0 · Ekran 1): "Mat · 1. Ortak
-  // Yazılı · 3 gün". Gün sayımı takvim günüyle (Europe/Istanbul); saat
-  // yok, bu yüzden sunucuda hesaplanması sayıyı dondurmaz.
-  const today = todayDateString()
-  const { data: nextExam } = await supabase
-    .from('student_exams')
-    .select('id, name, exam_date, academic_scopes(name)')
-    .eq('student_id', studentId)
-    .eq('workspace_id', workspaceId)
-    .gte('exam_date', today)
-    .order('exam_date')
-    .limit(1)
-    .maybeSingle()
   const examDays = nextExam
     ? Math.round((Date.parse(`${nextExam.exam_date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
     : null
