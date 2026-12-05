@@ -8,6 +8,7 @@ import { reminderEmail } from '@/lib/email-templates'
 import { emailConfigured, sendEmail, type SendStatus } from '@/lib/email'
 import { calendarConfigured } from '@/lib/google/calendar'
 import { syncConnection } from '@/lib/calendar/sync'
+import { abandonTokenlessOrders } from '@/lib/billing/abandon'
 
 export const dynamic = 'force-dynamic'
 
@@ -151,6 +152,19 @@ export async function GET(request: NextRequest) {
     return null
   })
 
+  // P0-3: ödeme sayfasına hiç ulaşmamış (belirteçsiz) 24 saatlik
+  // siparişler kapanır; kendi cron_runs satırı olur.
+  const abandoned = await abandonTokenlessOrders(supabase, now)
+  if (abandoned.error) console.error('[cron/hatirlatmalar] belirteçsiz sipariş kapatma başarısız:', abandoned.error)
+  await supabase.from('cron_runs').insert({
+    job: 'siparis-terk',
+    started_at: startedAt,
+    finished_at: new Date().toISOString(),
+    ok: !abandoned.error,
+    affected: abandoned.cancelled,
+    error: abandoned.error ?? null,
+  })
+
   const ok = counts.failed === 0
   const { error: logError } = await supabase.from('cron_runs').insert({
     job: 'hatirlatmalar',
@@ -169,7 +183,7 @@ export async function GET(request: NextRequest) {
   // işini etkilemez; bağlantıya yazılır.
   const calendar = await syncAllCalendars(supabase)
 
-  console.log(`[cron/hatirlatmalar] ${JSON.stringify(counts)} calendar=${JSON.stringify(calendar)} storage=${JSON.stringify(storageCleanup)}`)
+  console.log(`[cron/hatirlatmalar] ${JSON.stringify(counts)} siparis-terk=${abandoned.cancelled} calendar=${JSON.stringify(calendar)} storage=${JSON.stringify(storageCleanup)}`)
   return NextResponse.json({ ok, ...counts, calendar, storageCleanup, time: new Date().toISOString() })
 }
 
