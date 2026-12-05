@@ -23,7 +23,7 @@ export default async function EditStudentPage({
 
   const { data: student } = await supabase
     .from('students')
-    .select('id, full_name, email, phone, grade_level, exam_type, lesson_type, status')
+    .select('id, full_name, email, phone, guardian_phone, grade_level, exam_type, lesson_type, status')
     .eq('id', studentId)
     .eq('workspace_id', workspaceId)
     .maybeSingle()
@@ -46,6 +46,7 @@ export default async function EditStudentPage({
           fullName: student.full_name ?? '',
           email: student.email ?? '',
           phone: student.phone ?? '',
+          guardianPhone: student.guardian_phone ?? '',
           gradeLevel: student.grade_level ?? '',
           examType: student.exam_type ?? '',
           lessonType: student.lesson_type ?? '',

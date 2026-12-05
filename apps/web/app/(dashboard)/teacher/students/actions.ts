@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getTeacherContext } from '@/lib/workspace'
 import {
   studentSchema,
+  studentCreateSchema,
   uuidSchema,
   firstIssue,
   SERVICE_DRAFT_OPTIONS,
@@ -30,9 +31,11 @@ export async function createStudentAction(
    * anda hem grup dersi hem bireysel koçluğu olabilir. Seçilenler PASİF
    * açılır — gün/saat henüz bilinmiyor ve pasif satır oturum üretmez.
    */
-  serviceDrafts: string[] = []
+  serviceDrafts: string[] = [],
+  /** Veli telefonu (178, R4): yeni öğrencide zorunlu. */
+  guardianPhone?: string
 ) {
-  const parsed = studentSchema.safeParse({ fullName, email, phone, gradeLevel, examType, lessonType, notes })
+  const parsed = studentCreateSchema.safeParse({ fullName, email, phone, guardianPhone, gradeLevel, examType, lessonType, notes })
   if (!parsed.success) return { error: firstIssue(parsed.error) }
 
   // İstemciden gelen anahtarlar sabit listeye karşı SÜZÜLÜR, doğrudan
@@ -54,6 +57,7 @@ export async function createStudentAction(
     full_name: v.fullName,
     email: v.email || null,
     phone: v.phone || null,
+    guardian_phone: v.guardianPhone || null,
     grade_level: v.gradeLevel || null,
     exam_type: v.examType || null,
     lesson_type: v.lessonType || null,
@@ -116,9 +120,11 @@ export async function updateStudentAction(
   gradeLevel: string | undefined,
   examType: string | undefined,
   lessonType: string | undefined,
-  notes: string | undefined
+  notes: string | undefined,
+  /** Veli telefonu (178): düzenlemede isteğe bağlı; tanımsızsa eski değer korunur. */
+  guardianPhone?: string
 ) {
-  const parsed = studentSchema.safeParse({ fullName, email, phone, gradeLevel, examType, lessonType, notes })
+  const parsed = studentSchema.safeParse({ fullName, email, phone, guardianPhone, gradeLevel, examType, lessonType, notes })
   if (!parsed.success) return { error: firstIssue(parsed.error) }
 
   const { workspaceId } = await getTeacherContext()
@@ -140,6 +146,7 @@ export async function updateStudentAction(
       exam_type: v.examType || null,
       lesson_type: v.lessonType || null,
       ...(notes === undefined ? {} : { notes: v.notes || null }),
+      ...(guardianPhone === undefined ? {} : { guardian_phone: v.guardianPhone || null }),
     })
     .eq('id', studentId)
     .eq('workspace_id', workspaceId)

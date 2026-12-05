@@ -14,6 +14,7 @@ import {
   assignBookSchema,
   homeworkBatchSchema,
   loginSchema,
+  studentCreateSchema,
   registerSchema,
   acceptInviteSchema,
   uuidSchema,
@@ -343,5 +344,16 @@ describe('passwordResetSchema', () => {
   })
   it('kısa şifreyi reddeder', () => {
     expect(passwordResetSchema.safeParse({ password: '123', passwordConfirm: '123' }).success).toBe(false)
+  })
+})
+
+describe('öğrenci veli telefonu (178, R4)', () => {
+  const base = { fullName: 'Ali Veli', email: '', phone: '' }
+  it('yeni öğrencide veli telefonu zorunlu; öğrenci e-postası ve telefonu isteğe bağlı', () => {
+    expect(studentCreateSchema.safeParse(base).success).toBe(false)
+    expect(studentCreateSchema.safeParse({ ...base, guardianPhone: '0532 111 22 33' }).success).toBe(true)
+  })
+  it('düzenlemede veli telefonu isteğe bağlı (eski kayıtlar)', () => {
+    expect(studentSchema.safeParse(base).success).toBe(true)
   })
 })

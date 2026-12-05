@@ -125,10 +125,28 @@ export const studentSchema = z.object({
     .max(30, 'Telefon numarası çok uzun.')
     .optional()
     .or(z.literal('')),
+  // Veli telefonu (178, R4): düzenlemede isteğe bağlı (eski kayıtlar),
+  // yeni öğrencide zorunlu (studentCreateSchema).
+  guardianPhone: z
+    .string()
+    .trim()
+    .min(7, 'Veli telefonu en az 7 karakter olmalı.')
+    .max(30, 'Veli telefonu çok uzun.')
+    .optional()
+    .or(z.literal('')),
   gradeLevel: z.string().trim().max(30).optional().or(z.literal('')),
   examType: z.enum(EXAM_TYPES, { message: 'Geçersiz hazırlık programı.' }).optional().or(z.literal('')),
   lessonType: z.enum(LESSON_TYPES, { message: 'Geçersiz çalışma modeli.' }).optional().or(z.literal('')),
   notes: z.string().trim().max(2000).optional().or(z.literal('')),
+})
+
+/** Yeni öğrenci: veli telefonu zorunlu (R4, 05.12.2026). */
+export const studentCreateSchema = studentSchema.extend({
+  guardianPhone: z
+    .string({ message: 'Veli telefonunu girin.' })
+    .trim()
+    .min(7, 'Veli telefonunu girin (en az 7 karakter).')
+    .max(30, 'Veli telefonu çok uzun.'),
 })
 
 export const uuidSchema = z.string().uuid('Geçersiz kayıt kimliği.')

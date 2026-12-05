@@ -22,8 +22,13 @@ import { EXAM_TYPE_OPTIONS, GRADE_LEVELS, SERVICE_DRAFT_OPTIONS } from '@/lib/va
 // kopyası; ikisi ayrışırsa form kabul ettiği bir kaydı sunucuya
 // gönderip orada reddettirir ve kullanıcı hatayı alanın yanında değil,
 // gönderdikten sonra görür.
+const phoneRule = z.string().min(7, 'Telefon numarası en az 7 karakter olmalı.').max(30, 'Telefon numarası çok uzun.')
+
 const schema = z.object({
   fullName: z.string().min(2, 'Ad en az 2 karakter'),
+  // Veli telefonu (178, R4): yeni öğrencide zorunlu, düzenlemede isteğe
+  // bağlı (eski kayıtlar girmeye zorlanmaz) — createSchema aşağıda.
+  guardianPhone: phoneRule.optional().or(z.literal('')),
   email: z.string().email('Geçerli e-posta').optional().or(z.literal('')),
   phone: z
     .string()
@@ -37,6 +42,7 @@ const schema = z.object({
   notes: z.string().optional(),
 })
 type FormData = z.infer<typeof schema>
+const createSchema = schema.extend({ guardianPhone: z.string().min(7, 'Veli telefonunu girin.').max(30, 'Telefon numarası çok uzun.') })
 
 
 interface Props {
@@ -57,7 +63,7 @@ export function StudentForm({ defaultValues, mode = 'create', studentId }: Props
   const [serviceDrafts, setServiceDrafts] = useState<string[]>([])
 
   const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(mode === 'create' ? createSchema : schema),
     defaultValues,
   })
 
@@ -76,7 +82,8 @@ export function StudentForm({ defaultValues, mode = 'create', studentId }: Props
           data.gradeLevel || undefined,
           data.examType || undefined,
           data.lessonType || undefined,
-          data.notes || undefined
+          data.notes || undefined,
+          data.guardianPhone ?? ''
         )
         if (result?.error) {
           setServerError(result.error)
@@ -96,7 +103,8 @@ export function StudentForm({ defaultValues, mode = 'create', studentId }: Props
         data.examType || undefined,
         data.lessonType || undefined,
         data.notes || undefined,
-        serviceDrafts
+        serviceDrafts,
+        data.guardianPhone
       )
       if (result?.error) setServerError(result.error)
     })
@@ -188,8 +196,15 @@ export function StudentForm({ defaultValues, mode = 'create', studentId }: Props
               {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
             </div>
             <div className="space-y-1.5">
+              <Label htmlFor="guardianPhone">
+                Veli telefonu{mode === 'create' ? ' *' : <span className="text-muted-foreground"> (önerilir)</span>}
+              </Label>
+              <Input id="guardianPhone" type="tel" placeholder="05xx xxx xx xx" {...register('guardianPhone')} />
+              {errors.guardianPhone && <p className="text-xs text-destructive">{errors.guardianPhone.message}</p>}
+            </div>
+            <div className="space-y-1.5">
               <Label htmlFor="phone">
-                Telefon <span className="text-muted-foreground">(boş bırakılabilir)</span>
+                Öğrencinin telefonu <span className="text-muted-foreground">(boş bırakılabilir)</span>
               </Label>
               <Input id="phone" type="tel" placeholder="05xx xxx xx xx" {...register('phone')} />
               {/* Telefonun hata mesajı hiç render edilmiyordu: alan
