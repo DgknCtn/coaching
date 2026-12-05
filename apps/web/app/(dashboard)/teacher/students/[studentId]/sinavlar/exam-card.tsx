@@ -3,13 +3,13 @@
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import { FileText, Trash2 } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { formatDateTr } from '@/lib/format'
-import { questionTotals } from '@iz/shared/exam-paste'
+import { groupQuestions } from '@iz/shared/exam-paste'
 import type { StudentExam } from '@iz/shared/loaders/student-exams'
 import { deleteExamAction, examFileUrlAction } from './actions'
 import { ResultDialog, type TopicOption } from './result-dialog'
+import { ScoreBreakdown } from './score-breakdown'
 
 // SONUÇ KARTI (Revize 3.0 · Ekran 3): sınavın kimliği, büyük puan, soru
 // dökümü varsa 100 puanlık şerit. Eksik bilgi açıkça yazılır; boş, sıfır
@@ -34,7 +34,6 @@ export function ExamCard({
   const [pending, start] = useTransition()
   const [confirming, setConfirming] = useState(false)
   const topicName = new Map(topics.map(t => [t.id, t.name]))
-  const totals = questionTotals(exam.questions)
   const upcoming = exam.score === null
 
   const openFile = () =>
@@ -104,52 +103,7 @@ export function ExamCard({
           {!upcoming && exam.questions.length === 0 && <p className="text-xs text-muted-foreground">Soru dökümü girilmedi; konu başarısı için OYSS tablosunu ekleyin.</p>}
         </div>
 
-        {exam.questions.length > 0 ? (
-          <div className="space-y-2">
-            <div
-              className="flex h-6 w-full overflow-hidden rounded border"
-              role="img"
-              aria-label={`Soru dökümü: ${exam.questions.map(q => `${q.questionNo}. soru ${q.points ?? '?'} / ${q.maxPoints}`).join(', ')}`}
-            >
-              {exam.questions.map(q => (
-                <div
-                  key={q.questionNo}
-                  className="relative h-full border-r last:border-r-0"
-                  style={{ width: `${(q.maxPoints / totals.max) * 100}%` }}
-                  title={`${q.questionNo}. soru · ${q.points ?? '?'} / ${q.maxPoints}`}
-                >
-                  <div className="h-full bg-primary/70" style={{ width: `${q.points === null ? 0 : (q.points / q.maxPoints) * 100}%` }} />
-                </div>
-              ))}
-            </div>
-            <ul className="grid gap-1 text-xs sm:grid-cols-2">
-              {exam.questions.map(q => (
-                <li key={q.questionNo} className="flex justify-between gap-3">
-                  <span className="min-w-0 truncate">
-                    {q.questionNo}. {q.topicId ? topicName.get(q.topicId) : (q.outcomeText ?? 'Soru')}
-                  </span>
-                  <span className="shrink-0 tabular-nums text-muted-foreground">
-                    {q.points === null ? '?' : fmt(q.points)} / {fmt(q.maxPoints)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            {exam.questions.some(q => q.recommendationText) && (
-              <ul className="space-y-1 text-xs text-muted-foreground">
-                {exam.questions
-                  .filter(q => q.recommendationText)
-                  .map(q => (
-                    <li key={q.questionNo}>
-                      <Badge variant="outline" className="mr-1.5">
-                        EBA
-                      </Badge>
-                      {q.questionNo}. soru: {q.recommendationText}
-                    </li>
-                  ))}
-              </ul>
-            )}
-          </div>
-        ) : null}
+        {exam.questions.length > 0 && <ScoreBreakdown groups={groupQuestions(exam.questions)} topicName={topicName} />}
         {children}
       </div>
     </article>

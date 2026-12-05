@@ -291,3 +291,32 @@ export function buildBulkRows<T extends SuggestCandidate>(sections: BulkSectionI
     }
   })
 }
+
+// ------------------------------------------------------------
+// Sınav sorusu → müfredat konusu (İz Revize 3.0 · Ekran 2)
+// ------------------------------------------------------------
+
+/**
+ * OYSS öğrenme çıktıları uzun ve kalıplıdır ("Dik Üçgende Trigonometrik
+ * Oranlara (Sinüs, …) ve Trigonometrik Özdeşliklere İlişkin Çıkarım
+ * Yapabilme"); bölüm adı için kurulan puanlama burada çıktının uzunluğu
+ * yüzünden eşiğin altında kalıyordu. Burada ölçü KONU adının ne kadarının
+ * çıktıda geçtiği: en az iki sözcük ve konu adının en az yarısı. Aday
+ * havuzu yalnız sınavın kapsamı (birkaç konu) olduğu için yanlış eşleşme
+ * riski düşük; öneri seçili gelir ama öğretmen kaydetmeden değiştirebilir.
+ */
+export function suggestTopicForOutcome<T extends { id: string; name: string }>(outcome: string, topics: T[]): T | null {
+  const ow = contentWords(outcome)
+  if (ow.length === 0) return null
+  let best: { t: T; cover: number; hits: number } | null = null
+  for (const t of topics) {
+    const tw = contentWords(t.name)
+    if (tw.length === 0) continue
+    const hits = tw.filter(w => ow.some(o => sameStem(o, w))).length
+    const cover = hits / tw.length
+    if (hits < 2 && !(tw.length === 1 && hits === 1)) continue
+    if (cover < 0.5) continue
+    if (!best || cover > best.cover || (cover === best.cover && hits > best.hits)) best = { t, cover, hits }
+  }
+  return best?.t ?? null
+}

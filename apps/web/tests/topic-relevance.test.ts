@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildBulkRows, contentWords, sameStem, scopeTier, suggestTopics } from '@/lib/topic-relevance'
+import { buildBulkRows, contentWords, sameStem, scopeTier, suggestTopicForOutcome, suggestTopics } from '@/lib/topic-relevance'
 
 const scope = (name: string, subject: string | null = null, levelExam: string | null = null) => ({ id: name, name, subject, levelExam })
 
@@ -154,5 +154,23 @@ describe('Kondisyon 10 canlı örnekleri (Revize 3.0 · Ekran 6)', () => {
   it('birden çok sözcükle eşleşen doğru konu yine önerilir', () => {
     expect(ids('Sinüs teoremi')[0]).toBe('Sinüs-Kosinüs Teoremleri ve Üçgen Problemleri')
     expect(ids('Dik Üçgende Trigonometri')[0]).toBe('Dik Üçgende Trigonometrik Oranlar ve Özdeşlikler')
+  })
+})
+
+describe('sınav sorusu → konu (Revize 3.0 · Doğa OYSS)', () => {
+  const scope = [
+    { id: 't1', name: 'Dik Üçgende Trigonometrik Oranlar ve Özdeşlikler' },
+    { id: 't2', name: 'Üçgenin Yardımcı Elemanları ve Alan' },
+    { id: 't3', name: 'Sinüs-Kosinüs Teoremleri ve Üçgen Problemleri' },
+  ]
+  it('uzun OYSS çıktıları doğru konuya önerilir', () => {
+    expect(
+      suggestTopicForOutcome('Dik Üçgende Trigonometrik Oranlara (Sinüs, Kosinüs, Tanjant, Kotanjant) ve Trigonometrik Özdeşliklere İlişkin Çıkarım Yapabilme', scope)?.id
+    ).toBe('t1')
+    expect(suggestTopicForOutcome('Üçgenin Yardımcı Elemanlarının Özellikleri ile İlgili Çıkarım Yapabilme', scope)?.id).toBe('t2')
+    expect(suggestTopicForOutcome('Sinüs ve Kosinüs Teoremlerini Doğrulayabilme veya İspatlayabilme', scope)?.id).toBe('t3')
+  })
+  it('belirsizse öneri yok (öğretmen seçer)', () => {
+    expect(suggestTopicForOutcome('Olasılık hesaplayabilme', scope)).toBeNull()
   })
 })

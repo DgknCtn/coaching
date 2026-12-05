@@ -143,3 +143,64 @@ export function questionTotals(questions: readonly { maxPoints: number; points: 
   const got = unknown ? null : questions.reduce((s, q) => s + (q.points ?? 0), 0)
   return { got, max }
 }
+
+export interface QuestionGroup {
+  /** Aynı öğrenme çıktısı (çıktı yoksa aynı konu). */
+  key: string
+  topicId: string | null
+  outcomeText: string | null
+  questionNos: number[]
+  /** "1–2", "5" */
+  range: string
+  got: number | null
+  max: number
+  recommendationText: string | null
+}
+
+/**
+ * Soru dökümünü ARDIŞIK ve aynı öğrenme çıktısına ait gruplara ayırır
+ * (Revize 3.0 · Ekran 3: "1-2 · Trigonometri 12/30", "5 · Alan değişimi
+ * 6/20"). Gruplama konuya göre DEĞİL: aynı konuya bağlanan iki farklı
+ * çıktı ayrı kalır ve ayrı düzeltilebilir. Çıktısı olmayan soruda konu,
+ * o da yoksa soru numarası anahtardır. OYSS önerisi grup başına bir kez.
+ */
+export function groupQuestions<Q extends { questionNo: number; outcomeText: string | null; maxPoints: number; points: number | null; topicId?: string | null; recommendationText: string | null }>(
+  questions: readonly Q[]
+): QuestionGroup[] {
+  const key = (q: Q) =>
+    q.outcomeText
+      ? `o:${q.outcomeText.toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim()}`
+      : q.topicId
+        ? `t:${q.topicId}`
+        : `#${q.questionNo}`
+  const groups: QuestionGroup[] = []
+  for (const q of [...questions].sort((a, b) => a.questionNo - b.questionNo)) {
+    const k = key(q)
+    const last = groups[groups.length - 1]
+    if (last && last.key === k) {
+      last.questionNos.push(q.questionNo)
+      last.max += q.maxPoints
+      last.got = last.got === null || q.points === null ? null : last.got + q.points
+      last.recommendationText ??= q.recommendationText
+      // Grupta konusu farklı soru varsa grup "tek konu" sayılmaz.
+      if (last.topicId !== (q.topicId ?? null)) last.topicId = null
+      continue
+    }
+    groups.push({
+      key: k,
+      topicId: q.topicId ?? null,
+      outcomeText: q.outcomeText,
+      questionNos: [q.questionNo],
+      range: '',
+      got: q.points,
+      max: q.maxPoints,
+      recommendationText: q.recommendationText,
+    })
+  }
+  for (const g of groups) {
+    const a = g.questionNos[0]
+    const b = g.questionNos[g.questionNos.length - 1]
+    g.range = a === b ? String(a) : `${a}–${b}`
+  }
+  return groups
+}
