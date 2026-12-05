@@ -64,7 +64,23 @@ describe('konu tablosu (Doğa · 1. konu)', () => {
     expect(k1.assignedTimes).toBe(33)
     expect(k1.repeatedUnits).toBe(10)
     expect(k1.assignmentDates).toEqual(['2026-10-01', '2026-10-03', '2026-10-10'])
+    expect(k1.assignedBatches).toBe(3)
     expect(k1.rate).toBe(0)
+  })
+  it('aynı gün verilen iki ödev iki ödev sayılır', () => {
+    const t = buildTopicTable({
+      examDate: '2026-11-05',
+      topics: [{ id: 'x', name: 'X', planStart: null, planEnd: null, inScope: true }],
+      sections: [{ id: 's', bookTitle: 'K', title: 'S', pageStart: 1, pageEnd: 2, topicIds: ['x'], unitIds: ['u1', 'u2'], unitLabel: 'sayfa' }],
+      assignments: [
+        { unitId: 'u1', batchId: 'a', date: '2026-10-03' },
+        { unitId: 'u2', batchId: 'b', date: '2026-10-03' },
+      ],
+      completions: [],
+      questions: [],
+    })
+    expect(t.topics[0].assignedBatches).toBe(2)
+    expect(t.topics[0].assignmentDates).toEqual(['2026-10-03'])
   })
   it('sınavdan sonra verilen ve çözülen "sınava kadar" sayılmaz; "+" olarak ayrılır', () => {
     const k2 = trig.sections.find(s => s.id === 'K2')!

@@ -101,114 +101,119 @@ export function ResultDialog({
       <DialogTrigger render={<Button size="xs" variant="outline">{exam.score === null ? 'Sonuç ekle' : 'Sonucu düzenle'}</Button>} />
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Sonuç ekle</DialogTitle>
+          <DialogTitle>{exam.score === null ? 'Sonuç ekle' : 'Sonucu düzenle'}</DialogTitle>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">
-          {exam.scopeName} · {exam.name} · {formatDateTr(exam.examDate)}
-        </p>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="exam-score">Puan (100 üzerinden)</Label>
-            <Input id="exam-score" inputMode="decimal" value={score} onChange={e => setScore(e.target.value)} placeholder="ör. 56" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="exam-avg">Sınıf ortalaması (isteğe bağlı)</Label>
-            <Input id="exam-avg" inputMode="decimal" value={avg} onChange={e => setAvg(e.target.value)} placeholder="Bilinmiyor" />
-          </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="exam-file">Dosya (isteğe bağlı)</Label>
-          <Input
-            id="exam-file"
-            type="file"
-            accept=".pdf,.xlsx,.xls,.csv,image/png,image/jpeg"
-            onChange={e => setFile(e.target.files?.[0] ?? null)}
-          />
-          {exam.filePath && !file && <p className="text-xs text-muted-foreground">Bu sınava daha önce bir dosya eklendi.</p>}
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="exam-paste">Soru dökümü (isteğe bağlı)</Label>
-          <p className="text-xs text-muted-foreground">
-            OYSS raporundaki soru tablosunu Excel&apos;den kopyalayıp yapıştırın: soru no, öğrenme çıktısı, en yüksek puan, alınan puan.
+        <div className="space-y-5">
+          <p className="text-sm text-muted-foreground">
+            {exam.scopeName} · {exam.name} · {formatDateTr(exam.examDate)}
           </p>
-          <Textarea id="exam-paste" rows={4} value={paste} onChange={e => setPaste(e.target.value)} />
-          <Button size="xs" variant="outline" disabled={!paste.trim()} onClick={readPaste}>
-            Dökümü oku
-          </Button>
-          {pasteErrors.length > 0 && (
-            <ul className="text-xs text-destructive-foreground">
-              {pasteErrors.map(e => (
-                <li key={e}>{e}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-        {questions.length > 0 && (
-          <div className="space-y-2">
-            <p className="text-sm font-medium">
-              Soru dökümü · kontrol edin
-              <span className="ml-2 text-xs font-normal text-muted-foreground tabular-nums">
-                Toplam {totals.got ?? '?'} / {totals.max}
-                {totals.got !== null && parseNum(score) !== null && Math.abs(totals.got - (parseNum(score) ?? 0)) > 0.01
-                  ? ' · puanla tutmuyor'
-                  : totals.got !== null && score
-                    ? ' · puanla tutuyor'
-                    : ''}
-              </span>
-            </p>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead className="text-muted-foreground">
-                  <tr>
-                    <th className="py-1 text-left font-medium">Soru</th>
-                    <th className="py-1 text-left font-medium">Öğrenme çıktısı</th>
-                    <th className="py-1 text-left font-medium">Konu</th>
-                    <th className="py-1 text-right font-medium">Alınan / en yüksek</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {questions.map((q, i) => {
-                    const hint = !q.topicId && q.outcomeText ? suggestTopics(q.outcomeText, scopeTopics, 1)[0]?.topic : undefined
-                    return (
-                      <tr key={q.questionNo} className="border-t align-top">
-                        <td className="py-1.5 pr-2 tabular-nums">{q.questionNo}</td>
-                        <td className="py-1.5 pr-2">{q.outcomeText ?? '—'}</td>
-                        <td className="py-1.5 pr-2">
-                          <NativeSelect
-                            aria-label={`${q.questionNo}. sorunun konusu`}
-                            value={q.topicId ?? ''}
-                            onChange={e =>
-                              setQuestions(prev => prev.map((p, j) => (j === i ? { ...p, topicId: e.target.value || null } : p)))
-                            }
-                          >
-                            <option value="">Konu seçin</option>
-                            {scopeTopics.map(t => (
-                              <option key={t.id} value={t.id}>
-                                {t.name}
-                              </option>
-                            ))}
-                          </NativeSelect>
-                          {hint && <p className="mt-0.5 text-[11px] text-muted-foreground">Öneri: {hint.name}</p>}
-                        </td>
-                        <td className="py-1.5 text-right tabular-nums">
-                          {q.points ?? '?'} / {q.maxPoints}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="exam-score">Puan (100 üzerinden)</Label>
+              <Input id="exam-score" inputMode="decimal" value={score} onChange={e => setScore(e.target.value)} placeholder="ör. 56" />
             </div>
-            <Button size="xs" variant="ghost" onClick={() => setQuestions([])}>
-              Dökümü kaldır
+            <div className="space-y-1.5">
+              <Label htmlFor="exam-avg">Sınıf ortalaması (isteğe bağlı)</Label>
+              <Input id="exam-avg" inputMode="decimal" value={avg} onChange={e => setAvg(e.target.value)} placeholder="Bilinmiyor" />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="exam-file">Dosya (isteğe bağlı)</Label>
+            <Input
+              id="exam-file"
+              type="file"
+              className="h-auto py-1.5 file:mr-3 file:rounded-md file:border file:border-input file:bg-muted file:px-2.5 file:py-1 file:text-xs file:font-medium"
+              accept=".pdf,.xlsx,.xls,.csv,image/png,image/jpeg"
+              onChange={e => setFile(e.target.files?.[0] ?? null)}
+            />
+            {exam.filePath && !file && <p className="text-xs text-muted-foreground">Bu sınava daha önce bir dosya eklendi.</p>}
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex items-end justify-between gap-3">
+              <Label htmlFor="exam-paste">Soru dökümü (isteğe bağlı)</Label>
+              <Button size="xs" variant="outline" disabled={!paste.trim()} onClick={readPaste}>
+                Dökümü oku
+              </Button>
+            </div>
+            <Textarea id="exam-paste" rows={4} value={paste} onChange={e => setPaste(e.target.value)} placeholder="1&#9;Dik üçgende trigonometrik oranlar&#9;15&#9;2" />
+            <p className="text-xs text-muted-foreground">
+              OYSS raporundaki soru tablosunu Excel&apos;den kopyalayıp yapıştırın: soru no, öğrenme çıktısı, en yüksek puan, alınan puan.
+            </p>
+            {pasteErrors.length > 0 && (
+              <ul className="text-xs text-destructive-foreground">
+                {pasteErrors.map(e => (
+                  <li key={e}>{e}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {questions.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium">
+                Soru dökümü · kontrol edin
+                <span className="ml-2 text-xs font-normal text-muted-foreground tabular-nums">
+                  Toplam {totals.got ?? '?'} / {totals.max}
+                  {totals.got !== null && parseNum(score) !== null && Math.abs(totals.got - (parseNum(score) ?? 0)) > 0.01
+                    ? ' · puanla tutmuyor'
+                    : totals.got !== null && score
+                      ? ' · puanla tutuyor'
+                      : ''}
+                </span>
+              </p>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead className="text-muted-foreground">
+                    <tr>
+                      <th className="py-1 text-left font-medium">Soru</th>
+                      <th className="py-1 text-left font-medium">Öğrenme çıktısı</th>
+                      <th className="py-1 text-left font-medium">Konu</th>
+                      <th className="py-1 text-right font-medium">Alınan / en yüksek</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {questions.map((q, i) => {
+                      const hint = !q.topicId && q.outcomeText ? suggestTopics(q.outcomeText, scopeTopics, 1)[0]?.topic : undefined
+                      return (
+                        <tr key={q.questionNo} className="border-t align-top">
+                          <td className="py-1.5 pr-2 tabular-nums">{q.questionNo}</td>
+                          <td className="py-1.5 pr-2">{q.outcomeText ?? '—'}</td>
+                          <td className="py-1.5 pr-2">
+                            <NativeSelect
+                              aria-label={`${q.questionNo}. sorunun konusu`}
+                              value={q.topicId ?? ''}
+                              onChange={e =>
+                                setQuestions(prev => prev.map((p, j) => (j === i ? { ...p, topicId: e.target.value || null } : p)))
+                              }
+                            >
+                              <option value="">Konu seçin</option>
+                              {scopeTopics.map(t => (
+                                <option key={t.id} value={t.id}>
+                                  {t.name}
+                                </option>
+                              ))}
+                            </NativeSelect>
+                            {hint && <p className="mt-0.5 text-[11px] text-muted-foreground">Öneri: {hint.name}</p>}
+                          </td>
+                          <td className="py-1.5 text-right tabular-nums">
+                            {q.points ?? '?'} / {q.maxPoints}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <Button size="xs" variant="ghost" onClick={() => setQuestions([])}>
+                Dökümü kaldır
+              </Button>
+            </div>
+          )}
+          <div className="flex justify-end border-t pt-4">
+            <Button disabled={pending} onClick={save}>
+              {pending && <Loader2 className="animate-spin" />}
+              Kaydet
             </Button>
           </div>
-        )}
-        <div className="flex justify-end">
-          <Button disabled={pending} onClick={save}>
-            {pending && <Loader2 className="animate-spin" />}
-            Kaydet
-          </Button>
         </div>
       </DialogContent>
     </Dialog>

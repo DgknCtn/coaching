@@ -63,68 +63,70 @@ export function AddExamDialog({ studentId, scopes }: { studentId: string; scopes
         <DialogHeader>
           <DialogTitle>Sınav ekle</DialogTitle>
         </DialogHeader>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="exam-scope">Ders</Label>
-            <NativeSelect
-              id="exam-scope"
-              value={scopeId}
-              onChange={e => {
-                setScopeId(e.target.value)
-                setPicked(null)
-              }}
-            >
-              {scopes.map(s => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </NativeSelect>
+        <div className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="exam-scope">Ders</Label>
+              <NativeSelect
+                id="exam-scope"
+                value={scopeId}
+                onChange={e => {
+                  setScopeId(e.target.value)
+                  setPicked(null)
+                }}
+              >
+                {scopes.map(s => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="exam-date">Tarih</Label>
+              <Input
+                id="exam-date"
+                type="date"
+                value={date}
+                onChange={e => {
+                  setDate(e.target.value)
+                  setPicked(null)
+                }}
+              />
+            </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="exam-date">Tarih</Label>
-            <Input
-              id="exam-date"
-              type="date"
-              value={date}
-              onChange={e => {
-                setDate(e.target.value)
-                setPicked(null)
-              }}
-            />
+            <Label htmlFor="exam-name">Sınav adı</Label>
+            <Input id="exam-name" value={name} maxLength={120} onChange={e => setName(e.target.value)} placeholder="ör. 1. Dönem 1. Ortak Yazılı" />
           </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="exam-name">Sınav adı</Label>
-          <Input id="exam-name" value={name} maxLength={120} onChange={e => setName(e.target.value)} placeholder="ör. 1. Dönem 1. Ortak Yazılı" />
-        </div>
-        <div className="space-y-2">
-          <p className="text-sm font-medium">Kapsam · müfredattan öneri</p>
-          {!date ? (
-            <p className="text-xs text-muted-foreground">Önerinin gelmesi için sınav tarihini seçin.</p>
-          ) : suggestion.length === 0 ? (
-            <p className="text-xs text-muted-foreground">Bu derste öğrencinin müfredat planı yok.</p>
-          ) : (
-            <ul className="divide-y rounded-md border">
-              {suggestion.map(s => (
-                <li key={s.topicId}>
-                  <label className="flex cursor-pointer items-start gap-3 px-3 py-2 text-sm">
-                    <input type="checkbox" className="mt-1" checked={selected.has(s.topicId)} onChange={() => toggle(s.topicId)} />
-                    <span className="min-w-0 flex-1">{s.name}</span>
-                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                      plan {short(s.startDate)} – {short(s.endDate)}
-                    </span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div className="flex justify-end">
-          <Button disabled={pending || !name.trim() || !date || !scopeId} onClick={save}>
-            {pending && <Loader2 className="animate-spin" />}
-            Kaydet
-          </Button>
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Kapsam · müfredattan öneri</p>
+            {!date ? (
+              <p className="text-xs text-muted-foreground">Önerinin gelmesi için sınav tarihini seçin.</p>
+            ) : suggestion.length === 0 ? (
+              <p className="text-xs text-muted-foreground">Bu derste öğrencinin müfredat planı yok.</p>
+            ) : (
+              <ul className="divide-y rounded-md border">
+                {suggestion.map(s => (
+                  <li key={s.topicId}>
+                    <label className="grid cursor-pointer grid-cols-[16px_minmax(0,1fr)_auto] items-start gap-x-3 px-3 py-2.5 text-sm">
+                      <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={selected.has(s.topicId)} onChange={() => toggle(s.topicId)} />
+                      <span className="leading-5">{s.name}</span>
+                      <span className="whitespace-nowrap pt-0.5 text-xs tabular-nums text-muted-foreground">
+                        {short(s.startDate)} – {short(s.endDate)}
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className="flex justify-end border-t pt-4">
+            <Button disabled={pending || !name.trim() || !date || !scopeId} onClick={save}>
+              {pending && <Loader2 className="animate-spin" />}
+              Kaydet
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
