@@ -26,21 +26,53 @@ function num(cell: string | undefined): number | null {
   return Number.isFinite(n) ? n : NaN
 }
 
+const NUM_RE = /^\d+(?:[.,]\d+)?$/
+
+/**
+ * Bir satırı hücrelere ayırır. Excel sekmeyle ayırır ve OYSS'nin
+ * birleştirilmiş hücreleri araya BOŞ sütunlar sokar ("1\tMetin\t\t\t15\t2").
+ * Sekme yoksa (tarayıcıdan ya da PDF'ten kopyalama) satır boşluklarla
+ * okunur: baştaki sayı soru no, sondaki iki sayı puanlar.
+ */
+function splitCells(raw: string): string[] {
+  if (raw.includes('\t')) return raw.split('\t').map(c => c.trim()).filter(c => c !== '')
+  const m = /^\s*(\d+)[.)]?\s+(.+?)\s+(\d+(?:[.,]\d+)?)\s+(\d+(?:[.,]\d+)?|-)\s*$/.exec(raw)
+  return m ? [m[1], m[2], m[3], m[4]] : raw.trim().split(/\s{2,}/)
+}
+
+/**
+ * Mantıksal satırlar. Excel, içinde satır kırılması olan hücreyi tırnak
+ * içinde ve ÇOK SATIRLI kopyalar; soru numarasıyla başlamayan satır bir
+ * öncekinin devamıdır. Baştaki başlık satırları atlanır.
+ */
+function logicalLines(text: string): { line: number; raw: string }[] {
+  const out: { line: number; raw: string }[] = []
+  text.split(/\r?\n/).forEach((raw, i) => {
+    if (!raw.trim()) return
+    const clean = raw.replace(/"/g, '')
+    if (/^\s*\d+[.)]?(\t|\s)/.test(clean)) out.push({ line: i + 1, raw: clean })
+    else if (out.length) out[out.length - 1].raw += ' ' + clean.trim()
+  })
+  return out
+}
+
 export function parseExamPaste(text: string): ExamPasteRow[] {
   const out: ExamPasteRow[] = []
-  text.split(/\r?\n/).forEach((raw, i) => {
-    const line = i + 1
-    if (!raw.trim()) return
-    const cells = raw.split('\t').map(c => c.trim())
-    // Başlık: ilk hücre sayı değilse ("Soru No", "Soru").
-    if (i === 0 && !/^\d+$/.test(cells[0] ?? '')) return
-    if (cells.length < 4) {
-      out.push({ ok: false, line, raw, error: 'Soru no, öğrenme çıktısı, en yüksek puan ve alınan puan sütunları gerekli.' })
+  logicalLines(text).forEach(({ line, raw }) => {
+    const cells = splitCells(raw)
+    // SÜTUN SIRASINA BAĞLI DEĞİL: ilk sayı soru no; ondan sonraki sayısal
+    // hücrelerin İLK İKİSİ en yüksek ve alınan puan; aradaki metin öğrenme
+    // çıktısı; puanlardan sonraki metin (varsa) OYSS'nin öneri metni.
+    const rest = cells.slice(1)
+    const numIdx = rest.map((c, j) => (NUM_RE.test(c) || c === '-' ? j : -1)).filter(j => j >= 0)
+    if (numIdx.length < 2) {
+      out.push({ ok: false, line, raw, error: 'En yüksek puan ve alınan puan bulunamadı.' })
       return
     }
-    const questionNo = Number(cells[0])
-    const maxPoints = num(cells[2])
-    const points = num(cells[3])
+    const [iMax, iGot] = numIdx
+    const questionNo = Number(cells[0].replace(/[.)]$/, ''))
+    const maxPoints = num(rest[iMax])
+    const points = num(rest[iGot])
     if (!Number.isInteger(questionNo) || questionNo < 1 || questionNo > 200) {
       out.push({ ok: false, line, raw, error: 'Soru numarası okunamadı.' })
       return
@@ -53,15 +85,17 @@ export function parseExamPaste(text: string): ExamPasteRow[] {
       out.push({ ok: false, line, raw, error: 'Alınan puan 0 ile en yüksek puan arasında olmalı.' })
       return
     }
+    const outcome = rest.slice(0, iMax).join(' ').trim()
+    const recommendation = rest.slice(iGot + 1).join(' ').trim()
     out.push({
       ok: true,
       line,
       question: {
         questionNo,
-        outcomeText: cells[1] ? cells[1].slice(0, 500) : null,
+        outcomeText: outcome ? outcome.slice(0, 500) : null,
         maxPoints,
         points,
-        recommendationText: cells[4] ? cells[4].slice(0, 1000) : null,
+        recommendationText: recommendation ? recommendation.slice(0, 1000) : null,
       },
     })
   })
