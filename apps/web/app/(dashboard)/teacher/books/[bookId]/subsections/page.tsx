@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, Check } from 'lucide-react'
@@ -6,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { SubsectionList, type SubsectionRow } from '../edit/subsection-list'
 import { fetchAllRows } from '@/lib/fetch-all'
+
+export const metadata: Metadata = { title: 'Alt bölümler' }
 
 export const dynamic = 'force-dynamic'
 

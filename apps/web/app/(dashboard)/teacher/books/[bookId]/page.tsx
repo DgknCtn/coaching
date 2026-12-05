@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { formatUnitCount, unitTitle } from '@/lib/unit-labels'
 import { formatTestRange } from '@/lib/book-structure'
@@ -10,6 +11,8 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { LibrarySubmitButton } from './library-submit-button'
 import { PoolCleanup } from './pool-cleanup'
+
+export const metadata: Metadata = { title: 'Kitap' }
 
 export const dynamic = 'force-dynamic'
 

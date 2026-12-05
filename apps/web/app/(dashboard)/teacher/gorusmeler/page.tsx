@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { CalendarCheck, CalendarClock, Clock, RotateCcw } from 'lucide-react'
 import { getTeacherContext } from '@/lib/workspace'
 import { PageHeader } from '@/components/shared/page-header'
@@ -22,6 +23,8 @@ import {
 import { attachCalendarInfo, loadUnmatchedInbox } from '@/lib/calendar/session-links'
 import { calendarConfigured } from '@/lib/google/calendar'
 import { CalendarInbox } from '@/components/sessions/calendar-inbox'
+
+export const metadata: Metadata = { title: 'Ders ve Görüşmeler' }
 
 // DERS & GÖRÜŞMELER — koç geneli haftalık operasyon ekranı (M1.0-02 §4).
 //

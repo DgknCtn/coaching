@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTeacherContext } from '@/lib/workspace'
 import { PageHeader } from '@/components/shared/page-header'
@@ -37,6 +38,8 @@ import { syncIfStale } from '@/lib/calendar/sync'
 import { attachCalendarInfo, calendarServiceLabel, loadUnmatchedEvents } from '@/lib/calendar/session-links'
 import { calendarConfigured } from '@/lib/google/calendar'
 import { CalendarUnmatchedPanel } from '@/components/sessions/calendar-unmatched-panel'
+
+export const metadata: Metadata = { title: 'Görüşmeler' }
 
 // DERS & GÖRÜŞMELER V1 — öğrenci sayfası (M1.0-02 §4, M1.0-05 aylık görünüm).
 //

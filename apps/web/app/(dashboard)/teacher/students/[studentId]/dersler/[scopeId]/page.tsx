@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTeacherContext } from '@/lib/workspace'
@@ -12,6 +13,8 @@ import { QuickTaskInput } from '@/components/academic/quick-task-input'
 import { TeacherTaskList } from '@/components/academic/teacher-task-list'
 import { loadCoursesData } from '../load'
 import { CourseActiveToggle } from '../courses-client'
+
+export const metadata: Metadata = { title: 'Ders' }
 
 // DERS DETAYI (M1.0-03 §2) — V1'de iki sekme: Görevler (kitap dışı iş,
 // süre hedefleri) ve Kaynaklar (mevcut kaynak planı + kitap ilerlemesi).

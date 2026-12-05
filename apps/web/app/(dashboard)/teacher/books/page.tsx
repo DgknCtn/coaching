@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Plus, Library, LibraryBig, Download } from 'lucide-react'
 import { getTeacherContext } from '@/lib/workspace'
@@ -8,6 +9,8 @@ import { BookCard } from '@/components/shared/book-card'
 import { Section } from '@/components/shared/section'
 import { BookPoolFilters } from './book-pool-filters'
 import { BookPoolImport } from '@/components/shared/book-pool-import'
+
+export const metadata: Metadata = { title: 'Kitaplar' }
 
 export const dynamic = 'force-dynamic'
 

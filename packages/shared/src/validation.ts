@@ -125,10 +125,28 @@ export const studentSchema = z.object({
     .max(30, 'Telefon numarası çok uzun.')
     .optional()
     .or(z.literal('')),
+  // Veli telefonu (178, R4): düzenlemede isteğe bağlı (eski kayıtlar),
+  // yeni öğrencide zorunlu (studentCreateSchema).
+  guardianPhone: z
+    .string()
+    .trim()
+    .min(7, 'Veli telefonu en az 7 karakter olmalı.')
+    .max(30, 'Veli telefonu çok uzun.')
+    .optional()
+    .or(z.literal('')),
   gradeLevel: z.string().trim().max(30).optional().or(z.literal('')),
   examType: z.enum(EXAM_TYPES, { message: 'Geçersiz hazırlık programı.' }).optional().or(z.literal('')),
   lessonType: z.enum(LESSON_TYPES, { message: 'Geçersiz çalışma modeli.' }).optional().or(z.literal('')),
   notes: z.string().trim().max(2000).optional().or(z.literal('')),
+})
+
+/** Yeni öğrenci: veli telefonu zorunlu (R4, 05.12.2026). */
+export const studentCreateSchema = studentSchema.extend({
+  guardianPhone: z
+    .string({ message: 'Veli telefonunu girin.' })
+    .trim()
+    .min(7, 'Veli telefonunu girin (en az 7 karakter).')
+    .max(30, 'Veli telefonu çok uzun.'),
 })
 
 export const uuidSchema = z.string().uuid('Geçersiz kayıt kimliği.')
@@ -490,6 +508,14 @@ export const checkInScheduleSchema = z.object({
   isActive: z.boolean(),
 })
 
+/**
+ * YENİ belirlenen şifre: en az 10 karakter (İnceleme raporu P0-2,
+ * 05.12.2026). Girişte (loginSchema) eski 6 karakter sınırı KALIR: mevcut
+ * kısa şifreli kullanıcılar giriş yapabilmeli; kural yalnız şifre
+ * belirlenirken işler.
+ */
+const newPassword = z.string().min(10, 'Şifre en az 10 karakter olmalı.').max(72)
+
 export const loginSchema = z.object({
   email: z.string().trim().email('Geçerli bir e-posta girin.'),
   password: z.string().min(6, 'Şifre en az 6 karakter olmalı.').max(72),
@@ -522,8 +548,8 @@ export const accountProfileSchema = z.object({
 export const passwordChangeSchema = z
   .object({
     currentPassword: z.string().min(1, 'Mevcut şifrenizi girin.').max(72),
-    password: z.string().min(6, 'Şifre en az 6 karakter olmalı.').max(72),
-    passwordConfirm: z.string().min(6, 'Şifre en az 6 karakter olmalı.').max(72),
+    password: newPassword,
+    passwordConfirm: z.string().max(72),
   })
   .refine((v) => v.password === v.passwordConfirm, {
     message: 'Şifreler eşleşmiyor.',
@@ -536,8 +562,8 @@ export const passwordChangeSchema = z
 
 export const passwordResetSchema = z
   .object({
-    password: z.string().min(6, 'Şifre en az 6 karakter olmalı.').max(72),
-    passwordConfirm: z.string().min(6, 'Şifre en az 6 karakter olmalı.').max(72),
+    password: newPassword,
+    passwordConfirm: z.string().max(72),
   })
   .refine((v) => v.password === v.passwordConfirm, {
     message: 'Şifreler eşleşmiyor.',
@@ -545,6 +571,7 @@ export const passwordResetSchema = z
   })
 
 export const registerSchema = loginSchema.extend({
+  password: newPassword,
   fullName: z.string().trim().min(2, 'Ad Soyad en az 2 karakter olmalı.').max(120),
   workspaceName: z.string().trim().max(120).optional().or(z.literal('')),
   /**
@@ -564,7 +591,7 @@ export const registerSchema = loginSchema.extend({
 export const acceptInviteSchema = z.object({
   fullName: z.string().trim().min(2, 'Ad Soyad en az 2 karakter olmalı.').max(120),
   email: z.string().trim().email('Geçerli bir e-posta girin.'),
-  password: z.string().min(6, 'Şifre en az 6 karakter olmalı.').max(72),
+  password: newPassword,
 })
 
 // Zod hatalarını tek bir kullanıcı-dostu string'e çevirir.

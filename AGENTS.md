@@ -6,7 +6,9 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # Project Location
 
-Working directory: **D:\coaching-tracker** (NOT D:\2026 Student\coaching-tracker — that path has a Windows SWC casing bug that breaks builds).
+Clone to a path without spaces or non-ASCII characters (on Windows, SWC has a path-casing bug that breaks builds under such folders).
+
+Never commit working notes, exports or customer data to the repo root: keep them outside the repo (root `*.txt`, `*.docx`, `*.xlsx`, `*.csv` are gitignored; CI runs `gitleaks`).
 
 Note: this Next version ships no `node_modules/next/dist/docs/`; use https://nextjs.org/docs (match the installed major, `apps/web/package.json`).
 

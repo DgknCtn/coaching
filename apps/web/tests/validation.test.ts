@@ -14,6 +14,7 @@ import {
   assignBookSchema,
   homeworkBatchSchema,
   loginSchema,
+  studentCreateSchema,
   registerSchema,
   acceptInviteSchema,
   uuidSchema,
@@ -235,7 +236,11 @@ describe('auth schemas', () => {
     expect(registerSchema.safeParse({ email: 'a@b.com', password: '123456', fullName: 'A' }).success).toBe(false)
   })
   it('acceptInviteSchema accepts valid data', () => {
-    expect(acceptInviteSchema.safeParse({ fullName: 'Ali Veli', email: 'a@b.com', password: '123456' }).success).toBe(true)
+    expect(acceptInviteSchema.safeParse({ fullName: 'Ali Veli', email: 'a@b.com', password: 'uzun-sifre-10' }).success).toBe(true)
+  })
+  it('yeni şifre en az 10 karakter; giriş 6 karakterli eski şifreyi kabul eder (P0-2)', () => {
+    expect(acceptInviteSchema.safeParse({ fullName: 'Ali Veli', email: 'a@b.com', password: '123456789' }).success).toBe(false)
+    expect(loginSchema.safeParse({ email: 'a@b.com', password: '123456' }).success).toBe(true)
   })
 })
 
@@ -330,14 +335,25 @@ describe('hazırlık programı ve seviye', () => {
 
 describe('passwordResetSchema', () => {
   it('eşleşen şifreleri kabul eder', () => {
-    expect(passwordResetSchema.safeParse({ password: '123456', passwordConfirm: '123456' }).success).toBe(true)
+    expect(passwordResetSchema.safeParse({ password: 'uzun-sifre-10', passwordConfirm: 'uzun-sifre-10' }).success).toBe(true)
   })
   it('eşleşmeyen şifreleri reddeder', () => {
-    const result = passwordResetSchema.safeParse({ password: '123456', passwordConfirm: '654321' })
+    const result = passwordResetSchema.safeParse({ password: 'uzun-sifre-10', passwordConfirm: 'uzun-sifre-11' })
     expect(result.success).toBe(false)
     if (!result.success) expect(result.error.issues[0].message).toBe('Şifreler eşleşmiyor.')
   })
   it('kısa şifreyi reddeder', () => {
     expect(passwordResetSchema.safeParse({ password: '123', passwordConfirm: '123' }).success).toBe(false)
+  })
+})
+
+describe('öğrenci veli telefonu (178, R4)', () => {
+  const base = { fullName: 'Ali Veli', email: '', phone: '' }
+  it('yeni öğrencide veli telefonu zorunlu; öğrenci e-postası ve telefonu isteğe bağlı', () => {
+    expect(studentCreateSchema.safeParse(base).success).toBe(false)
+    expect(studentCreateSchema.safeParse({ ...base, guardianPhone: '0532 111 22 33' }).success).toBe(true)
+  })
+  it('düzenlemede veli telefonu isteğe bağlı (eski kayıtlar)', () => {
+    expect(studentSchema.safeParse(base).success).toBe(true)
   })
 })

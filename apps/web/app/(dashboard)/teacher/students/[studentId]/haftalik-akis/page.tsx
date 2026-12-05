@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { loadStudentTasks } from '@/lib/academic-tasks-load'
 import { FollowUpSummary } from './follow-up-summary'
 import { notFound } from 'next/navigation'
@@ -19,6 +20,8 @@ import {
   type FlowBookRow,
   type FlowBatchRow,
 } from './flow-client'
+
+export const metadata: Metadata = { title: 'Haftalık Akış' }
 
 export const dynamic = 'force-dynamic'
 

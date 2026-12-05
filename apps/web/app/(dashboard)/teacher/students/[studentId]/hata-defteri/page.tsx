@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { getTeacherContext } from '@/lib/workspace'
@@ -15,6 +16,8 @@ import { ModuleUnavailable } from '@/components/mistakes/module-unavailable'
 import { cn } from '@/lib/utils'
 import { setTeacherNoteAction, teacherCreateMistakeAction, teacherDeleteMistakeAction } from './actions'
 import { TargetsForm } from './targets-form'
+
+export const metadata: Metadata = { title: 'Hata Defteri' }
 
 // ÖĞRENCİNİN HATA DEFTERİ (öğretmen görünümü) — hatalar ve koç notu,
 // soru/net kayıtları, analiz ve günlük hedefler. Ödev onayı ve kitap

@@ -38,7 +38,7 @@ export interface LicenseBadgeProps {
    * son tarihi varmış gibi gösterir.
    */
   licenseEndsAt?: string | null
-  /** 'trial' → "Deneme", 'licensed' → "Plan". */
+  /** 'trial' → "Deneme", 'licensed' → "Lisans" (Revize R5). */
   licenseKind?: 'trial' | 'licensed'
   /** Rozet tıklanınca gidilecek yer. Verilmezse rozet bağlantı değil. */
   licenseHref?: string
@@ -115,7 +115,8 @@ export function ExamBadges({
         compact ? 'px-2 py-0.5' : 'px-2.5 py-1',
         !license
           ? 'border-border bg-muted/40 text-muted-foreground'
-          : license.passed || license.days < 1
+          : // Revize R5: son 2 gün kırmızı, 7 gün ve altı sarı.
+            license.passed || license.days <= 2
             ? 'border-destructive-border bg-destructive-subtle text-destructive-foreground'
             : license.days <= 7
               ? 'border-warning-border bg-warning-subtle text-warning-foreground'
@@ -125,7 +126,7 @@ export function ExamBadges({
       <Timer className="size-3.5 shrink-0" aria-hidden />
       {license ? (
         <>
-          <span className="font-medium">{licenseKind === 'trial' ? 'Deneme' : 'Plan'}</span>
+          <span className="font-medium">{licenseKind === 'trial' ? 'Deneme' : 'Lisans'}</span>
           {/* DAKİKA BURADA GÖSTERİLİR: kalan süre gün ölçeğinden saate
               indiğinde asıl bilgi dakikadır — "1 gün" yazan bir rozet, üç
               saat sonra kapanacak bir alanı sakinmiş gibi gösterir. */}

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getParentContext } from '@/lib/workspace'
 import { loadBookMap } from '@/lib/book-map'
@@ -10,6 +11,8 @@ import { Section } from '@/components/shared/section'
 import { ParentTempoRow } from '@/components/shared/parent-tempo-row'
 import { BookMapGrid, BookMapLegend } from '@/components/shared/book-map-grid'
 import { bookLevelLabel } from '@/lib/book-taxonomy'
+
+export const metadata: Metadata = { title: 'Kitap ilerlemesi' }
 
 export const dynamic = 'force-dynamic'
 

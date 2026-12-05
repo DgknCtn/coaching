@@ -1,7 +1,10 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTeacherContext } from '@/lib/workspace'
 import { buildTimeline, loadTimelineSources, type TimelineCategory } from '@/lib/activity-timeline'
 import { TimelineList } from './timeline-list'
+
+export const metadata: Metadata = { title: 'Zaman Tüneli' }
 
 // ÖĞRENCİ ZAMAN TÜNELİ (Feature Showcase PRD 10.1 · Faz 2c). Son 90 günün
 // ödev, ders, görüşme, ödeme ve not kayıtları tek kronolojide. Yalnız

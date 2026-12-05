@@ -13,7 +13,8 @@ import { Label } from '@/components/ui/label'
 const schema = z.object({
   fullName: z.string().min(2, 'Ad en az 2 karakter'),
   email: z.string().email('Geçerli e-posta girin'),
-  password: z.string().min(6, 'Şifre en az 6 karakter'),
+  // Yeni şifre en az 10 karakter (İnceleme raporu P0-2).
+  password: z.string().min(10, 'Şifre en az 10 karakter'),
 })
 type FormData = z.infer<typeof schema>
 

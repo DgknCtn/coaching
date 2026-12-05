@@ -101,6 +101,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Derleme anı (sitemap lastModified, İnceleme raporu B5): istek anı
+  // değil, dağıtımın kendisi. Değer derlemede gömülür.
+  env: { BUILD_TIME: new Date().toISOString() },
   // Sunucu kimliğini gizle: saldırgana bedava bilgi verilmez.
   poweredByHeader: false,
 

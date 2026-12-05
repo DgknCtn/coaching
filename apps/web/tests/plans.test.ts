@@ -1,3 +1,6 @@
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { REPO_ROOT, readRepo } from './helpers/repo'
 import { describe, expect, it } from 'vitest'
 import {
   BLOCKED_MESSAGE,
@@ -29,12 +32,20 @@ const usage = (over: Partial<WorkspaceUsage> = {}): WorkspaceUsage => ({
 })
 
 describe('TRIAL_DAYS', () => {
-  it('deneme süresi 3 gün', () => {
-    // 058'de 14'ten 7'ye, R8'de 7'den 3'e indirildi. Bu sayı SQL
-    // tarafında da yazılı (create_teacher_workspace, INTERVAL '3 days');
-    // ikisi birlikte değişmeli. Bu test, sabitin sessizce kaymasını
-    // değil, İKİ YERİN AYRIŞMASINI pahalı kılmak için burada.
-    expect(TRIAL_DAYS).toBe(3)
+  it('deneme süresi 7 gün (05.12.2026 kararı)', () => {
+    // 058'de 14'ten 7'ye, R8'de 7'den 3'e, İnceleme raporuyla yeniden 7'ye.
+    expect(TRIAL_DAYS).toBe(7)
+  })
+  it('veritabanındaki süre sabitle aynı (create_teacher_workspace)', () => {
+    // Sabit vitrini, INTERVAL yeni alanın trial_ends_at değerini yazar.
+    // Ayrışırlarsa kullanıcıya "7 gün" deyip 3 gün açılır.
+    const files = readdirSync(join(REPO_ROOT, 'supabase/migrations'))
+      .filter(f => /\.sql$/.test(f))
+      .sort()
+      .filter(f => /FUNCTION public\.create_teacher_workspace\(/.test(readRepo(`supabase/migrations/${f}`)))
+    const latest = readRepo(`supabase/migrations/${files[files.length - 1]}`)
+    const m = /'trial', NOW\(\) \+ INTERVAL '(\d+) days'/.exec(latest)
+    expect(Number(m?.[1])).toBe(TRIAL_DAYS)
   })
 })
 

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { BookOpen, Users } from 'lucide-react'
 import { deriveBatchState } from '@/lib/homework-status'
 import { getParentContext } from '@/lib/workspace'
@@ -21,6 +22,8 @@ import { parentStatusBanner } from '@/lib/parent-status'
 import { SectionUnavailable } from '@/components/shared/section-unavailable'
 import { PaymentNoticeButton } from './payment-notice-button'
 import { loadParentStudent } from '@iz/shared/loaders/parent-overview'
+
+export const metadata: Metadata = { title: 'Veli paneli' }
 
 export const dynamic = 'force-dynamic'
 

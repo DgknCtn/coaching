@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { getStudentContext } from '@/lib/workspace'
 import { todayDateString } from '@/lib/homework-status'
 import { loadMistakeData, loadMistakeFormOptions } from '@/lib/mistakes/load'
@@ -9,6 +10,8 @@ import { MetricRow } from '@/components/shared/metric-row'
 import { QuestionLogger } from '@/components/mistakes/question-logger'
 import { ModuleUnavailable } from '@/components/mistakes/module-unavailable'
 import { deleteQuestionLogAction, logQuestionsAction } from '../hata-defteri/actions'
+
+export const metadata: Metadata = { title: 'Soru takibi' }
 
 // SORU TAKİBİM — günlük çözülen soru, net ve doğruluk.
 

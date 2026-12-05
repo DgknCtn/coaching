@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { isOverdue } from '@/lib/homework-status'
 import { BookOpen } from 'lucide-react'
@@ -13,6 +14,8 @@ import { AiSummaryPanel } from './ai-summary-panel'
 import { aiSummariesEnabled } from '@/lib/ai/gateway'
 import { hasAiConsent } from '@/lib/ai/consent'
 import { bookLevelLabel } from '@/lib/book-taxonomy'
+
+export const metadata: Metadata = { title: 'Rapor' }
 
 export const dynamic = 'force-dynamic'
 

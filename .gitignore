@@ -99,3 +99,14 @@ apps/mobile/dist/
 *.p8
 *.p12
 *.mobileprovision
+
+# Kök dizine çalışma notu, dışa aktarım ya da kişisel araç ayarı GİRMEZ
+# (İnceleme raporu P0-1, 05.12.2026). Müşteri verisi içeren notlar repo
+# dışında tutulur; MCP ayarı kişiseldir, örneği .mcp.example.json.
+/*.txt
+/*.docx
+/*.xlsx
+/*.csv
+/*.py
+/e
+/.mcp.json

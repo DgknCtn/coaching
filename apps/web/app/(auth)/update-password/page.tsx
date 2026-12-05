@@ -14,8 +14,9 @@ import { AuthShell } from '@/components/shared/auth-shell'
 
 const schema = z
   .object({
-    password: z.string().min(6, 'Şifre en az 6 karakter olmalı'),
-    passwordConfirm: z.string().min(6, 'Şifre en az 6 karakter olmalı'),
+    // Yeni şifre en az 10 karakter (İnceleme raporu P0-2); girişte 6 kalır.
+    password: z.string().min(10, 'Şifre en az 10 karakter olmalı'),
+    passwordConfirm: z.string(),
   })
   .refine((v) => v.password === v.passwordConfirm, {
     message: 'Şifreler eşleşmiyor',

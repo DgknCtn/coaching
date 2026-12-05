@@ -1,8 +1,11 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTeacherContext } from '@/lib/workspace'
 import { PageHeader } from '@/components/shared/page-header'
 import { StudentForm } from '../../new/student-form'
 import { ArchiveStudentCard } from './archive-student-card'
+
+export const metadata: Metadata = { title: 'Düzenle' }
 
 // Öğrenci düzenleme (R6-11).
 //
@@ -23,7 +26,7 @@ export default async function EditStudentPage({
 
   const { data: student } = await supabase
     .from('students')
-    .select('id, full_name, email, phone, grade_level, exam_type, lesson_type, status')
+    .select('id, full_name, email, phone, guardian_phone, grade_level, exam_type, lesson_type, status')
     .eq('id', studentId)
     .eq('workspace_id', workspaceId)
     .maybeSingle()
@@ -46,6 +49,7 @@ export default async function EditStudentPage({
           fullName: student.full_name ?? '',
           email: student.email ?? '',
           phone: student.phone ?? '',
+          guardianPhone: student.guardian_phone ?? '',
           gradeLevel: student.grade_level ?? '',
           examType: student.exam_type ?? '',
           lessonType: student.lesson_type ?? '',

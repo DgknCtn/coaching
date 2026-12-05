@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, AlertCircle } from 'lucide-react'
@@ -25,6 +26,8 @@ import { loadAssignableBooks } from '@/lib/assignable-books'
 import { loadWorkspaceScopes } from '@/lib/student-scopes'
 import type { PendingBook, PoolBook } from './book-picker'
 import type { TemplateRef } from './template-control'
+
+export const metadata: Metadata = { title: 'Ödev Planlama' }
 
 // Sorgu hatası boş sonuca çevrilmez; teacher/error.tsx hata sınırına gider.
 function orThrow<T>(r: QueryResult<T>): T {

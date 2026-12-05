@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { CalendarRange } from 'lucide-react'
 import { getStudentContext } from '@/lib/workspace'
 import { loadStudentCurriculum } from '@iz/shared/loaders/student-curriculum'
@@ -8,6 +9,8 @@ import { ExplainerCards, type ExplainerCard } from '@/components/shared/explaine
 import { Legend } from '@/components/shared/legend'
 import { LinkTabs } from '@/components/shared/link-tabs'
 import { cn } from '@/lib/utils'
+
+export const metadata: Metadata = { title: 'Akademik Akışım' }
 
 // Öğrencinin kendi akışı — SALT GÖRÜNÜM.
 //

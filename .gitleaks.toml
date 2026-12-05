@@ -1,0 +1,10 @@
+# Sır taraması (İnceleme raporu P0-1). Varsayılan kurallar + bilinen
+# yanlış alarmlar. İstisna DEĞERLE tanımlı (parmak izi değil): geçmiş
+# yeniden yazılınca commit kimlikleri değişir.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Bilinen yanlış alarmlar"
+# anon uç testi var olmayan bir davet özetini yollar; sır değil.
+regexes = ['''probe-sec-01-var-olmayan-ozet''']

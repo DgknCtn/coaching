@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { StudentLoginSection } from './student-login-section'
 import { studentLoginConfigured } from '@/lib/student-login'
 import { InterventionSection } from './intervention-section'
@@ -75,6 +76,8 @@ import { calculateFlowPace, deliverySilence } from '@/lib/weekly-flow'
 import { ThisWeekCard, type ThisWeekView } from '@/components/shared/this-week-card'
 import { AcademicFlowCard } from '@/components/shared/academic-flow-card'
 import { studentDetailNeeds, type StudentDetailTab } from '@/lib/student-detail-needs'
+
+export const metadata: Metadata = { title: 'Genel Bakış' }
 
 export const dynamic = 'force-dynamic'
 
