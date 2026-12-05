@@ -3,6 +3,8 @@ import { ClipboardCheck } from 'lucide-react'
 import { EmptyState } from '@/components/shared/empty-state'
 import { getTeacherContext } from '@/lib/workspace'
 import { loadScopeCandidates, loadStudentExams } from '@iz/shared/loaders/student-exams'
+import { loadExamTopicTable } from '@iz/shared/loaders/exam-topic-table'
+import { TopicTable } from './topic-table'
 import { AddExamDialog } from './add-exam-dialog'
 import { ExamCard } from './exam-card'
 
@@ -20,6 +22,9 @@ export default async function StudentExamsPage({ params }: { params: Promise<{ s
     loadStudentExams(supabase, workspaceId, studentId),
     loadScopeCandidates(supabase, workspaceId, studentId),
   ])
+  // Konu tablosu her sınav için (Ekran 4); yeni veri girilmez, İz'deki
+  // müfredat, eşleme, ödev ve onay kayıtlarından kurulur.
+  const tables = await Promise.all(exams.map(e => loadExamTopicTable(supabase, workspaceId, studentId, e)))
   const topics = scopes.flatMap(s => s.items.map(i => ({ id: i.topicId, name: i.name })))
   const uniqTopics = [...new Map(topics.map(t => [t.id, t])).values()]
 
@@ -42,8 +47,10 @@ export default async function StudentExamsPage({ params }: { params: Promise<{ s
         </div>
       ) : (
         <div className="space-y-4">
-          {exams.map(exam => (
-            <ExamCard key={exam.id} exam={exam} studentId={studentId} workspaceId={workspaceId} topics={uniqTopics} />
+          {exams.map((exam, i) => (
+            <ExamCard key={exam.id} exam={exam} studentId={studentId} workspaceId={workspaceId} topics={uniqTopics}>
+              <TopicTable table={tables[i]} examDate={exam.examDate} />
+            </ExamCard>
           ))}
         </div>
       )}
