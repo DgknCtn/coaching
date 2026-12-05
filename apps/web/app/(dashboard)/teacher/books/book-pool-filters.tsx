@@ -68,6 +68,9 @@ export function BookPoolFilters({
     const next = new URLSearchParams(params.toString())
     if (value) next.set(key, value)
     else next.delete(key)
+    // F8: filtre değişince sonuç kümesi değişir; eski sayfa numarası
+    // boş bir sayfaya düşürebilir.
+    next.delete('page')
     startTransition(() => {
       router.replace(next.toString() ? `${pathname}?${next}` : pathname)
     })

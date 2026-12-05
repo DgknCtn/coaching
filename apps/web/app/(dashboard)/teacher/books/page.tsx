@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Plus, Library, LibraryBig, Download } from 'lucide-react'
+import { Plus, Library, LibraryBig, Download, ChevronLeft, ChevronRight } from 'lucide-react'
 import { getTeacherContext } from '@/lib/workspace'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/shared/page-header'
@@ -33,12 +33,21 @@ interface PageProps {
     program?: string
     /** R7-02 §6.2: Kaynak Türü filtresi. */
     type?: string
+    /** F8: 1'den başlayan sayfa numarası. */
+    page?: string
   }>
 }
 
+// F8 (İnceleme raporu, 05.12.2026): havuz 500 kartı tek seferde basıyordu
+// (~371 KB HTML, aynı veri RSC yükünde bir kez daha). Sunucu tarafında
+// sayfalanır; toplam sayı `count` ile ayrıca gelir.
+const BOOKS_PAGE_SIZE = 48
+
 export default async function BooksPage({ searchParams }: PageProps) {
   const { supabase, workspaceId } = await getTeacherContext()
-  const filters = await searchParams
+  const { page: pageParam, ...filters } = await searchParams
+  const page = Math.max(1, Math.floor(Number(pageParam)) || 1)
+  const from = (page - 1) * BOOKS_PAGE_SIZE
 
   let query = supabase
     .from('books')
@@ -47,11 +56,11 @@ export default async function BooksPage({ searchParams }: PageProps) {
       tracking_mode, curriculum_program, resource_type, structure_kind, status,
       book_tests(count),
       book_sections(count)
-    `)
+    `, { count: 'exact' })
     .eq('workspace_id', workspaceId)
     .neq('status', 'archived')
     .order('created_at', { ascending: false })
-    .limit(500)
+    .order('id', { ascending: true })
 
   if (filters.q) {
     // Kitap adı veya yayın adında geçen kaynaklar.
@@ -72,7 +81,17 @@ export default async function BooksPage({ searchParams }: PageProps) {
     query = query.eq('edition_year', Number(filters.year))
   }
 
-  const { data: books } = await query
+  const { data: books, count } = await query.range(from, from + BOOKS_PAGE_SIZE - 1)
+  const total = count ?? books?.length ?? 0
+  const pageCount = Math.max(1, Math.ceil(total / BOOKS_PAGE_SIZE))
+  const pageHref = (n: number) => {
+    const q = new URLSearchParams(
+      Object.entries(filters).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1] !== '')
+    )
+    if (n > 1) q.set('page', String(n))
+    const qs = q.toString()
+    return qs ? `/teacher/books?${qs}` : '/teacher/books'
+  }
 
   // Filtre seçenekleri havuzun gerçek içeriğinden türetilir; kullanıcıya
   // hiç kitabı olmayan bir yayın/yıl gösterilmez.
@@ -165,7 +184,7 @@ export default async function BooksPage({ searchParams }: PageProps) {
           <BookPoolFilters
             publishers={publishers}
             editionYears={editionYears}
-            resultCount={books?.length ?? 0}
+            resultCount={total}
           />
 
           {!books?.length ? (
@@ -204,6 +223,31 @@ export default async function BooksPage({ searchParams }: PageProps) {
                 )
               })}
             </div>
+          )}
+
+          {pageCount > 1 && (
+            <nav aria-label="Sayfalar" className="flex items-center justify-between gap-3 text-sm">
+              <span className="text-muted-foreground tabular-nums">
+                {from + 1}–{Math.min(from + BOOKS_PAGE_SIZE, total)} / {total} kitap
+              </span>
+              <div className="flex items-center gap-2">
+                {page > 1 && (
+                  <Button size="sm" variant="outline" render={<Link href={pageHref(page - 1)} />}>
+                    <ChevronLeft />
+                    Önceki
+                  </Button>
+                )}
+                <span className="text-muted-foreground tabular-nums">
+                  Sayfa {page} / {pageCount}
+                </span>
+                {page < pageCount && (
+                  <Button size="sm" variant="outline" render={<Link href={pageHref(page + 1)} />}>
+                    Sonraki
+                    <ChevronRight />
+                  </Button>
+                )}
+              </div>
+            </nav>
           )}
         </>
       )}
