@@ -51,6 +51,42 @@ describe('soru dökümü yapıştırma', () => {
     expect(qs).toHaveLength(2)
     expect(qs[0].outcomeText).toBe('Dik Üçgende Trigonometrik Oranlara İlişkin Çıkarım Yapabilme')
   })
+  it('OYSS raporunun TAMAMI kopyalanınca: bilgi satırları ve TOPLAM atlanır, öneriler sorulara bağlanır (05.12 gerçek dosya)', () => {
+    const T1 = 'Dik Üçgende Trigonometrik Oranlara (Sinüs, Kosinüs, Tanjant, Kotanjant) ve Trigonometrik Özdeşliklere İlişkin Çıkarım Yapabilme'
+    const T2 = 'Üçgenin Yardımcı Elemanlarının Özellikleri ile İlgili Çıkarım Yapabilme'
+    const T3 = 'Üçgenin Bir Kenarı ve O Kenara Ait Yüksekliğinin Değişimine Bağlı Olarak Alanının Değişimine İlişkin Çıkarım Yapabilme'
+    const T4 = 'Sinüs ve Kosinüs Teoremlerini Doğrulayabilme veya İspatlayabilme'
+    const sheet = [
+      '2026-2027 Eğitim-Öğretim Yılı Matematik 1. Dönem 1. Ortak Yazılı Sınavı Öğrenci Raporu\t\t\t\t\t\t',
+      '',
+      'ÖĞRENCİ BİLGİLERİ\t\t\t\t\t\t',
+      'Öğrenci Adı\tDoğa Uysal\t\t\tSınıf / Şube\t10. Sınıf\t',
+      'Sınav\t1. Dönem 1. Ortak Yazılı Sınavı\t\t\tToplam Puan\t56\t',
+      'SORU BAZLI PERFORMANS\t\t\t\t\t\t',
+      'Soru No\tÖğrenme Çıktısı\t\tMaksimum Puan\tÖğrencinin Puanı\t\t',
+      `1\t${T1}\t\t15\t2\t\t`,
+      `2\t${T1}\t\t15\t10\t\t`,
+      `3\t${T2}\t\t14\t14\t\t`,
+      `4\t${T2}\t\t16\t4\t\t`,
+      `5\t${T3}\t\t20\t6\t\t`,
+      `6\t${T4}\t\t20\t20\t\t`,
+      'TOPLAM\t\t\t100\t56\t\t',
+      'ÖĞRENME ÇIKTISI BAZLI PERFORMANS\t\t\t\t\t\t',
+      '\tÖğrenme Çıktısı\tSoru Sayısı\tMaks. Puan\tAlınan Puan\tBaşarı (%)\tÖğrencinin Durumu ve Öneri',
+      `${T1}\t\t2\t30\t12\t40%\tBu öğrenme çıktısıyla ilgili eksiklerini gözden geçirip daha çok örnek çöz.`,
+      `${T2}\t\t2\t30\t18\t60%\tBu öğrenme çıktısına yönelik temel becerileri sergiledin.`,
+      `${T3}\t\t1\t20\t6\t30%\tBu öğrenme çıktısıyla ilgili eksiklerini gözden geçir.`,
+      `${T4}\t\t1\t20\t20\t100%\tBu öğrenme çıktısına yönelik beklenen başarı düzeyine ulaştın.`,
+    ].join('\n')
+    const rows = parseExamPaste(sheet)
+    expect(rows.every(r => r.ok)).toBe(true)
+    const qs = rows.flatMap(r => (r.ok ? [r.question] : []))
+    expect(qs.map(q => q.questionNo)).toEqual([1, 2, 3, 4, 5, 6])
+    expect(questionTotals(qs)).toEqual({ got: 56, max: 100 })
+    expect(qs[5].outcomeText).toBe(T4)
+    expect(qs[0].recommendationText).toMatch(/^Bu öğrenme çıktısıyla ilgili eksiklerini/)
+    expect(qs[5].recommendationText).toMatch(/beklenen başarı düzeyine ulaştın/)
+  })
   it('sekmesiz (boşluklu) yapıştırma da okunur', () => {
     const qs = parseExamPaste('1  Dik Üçgende Trigonometrik Oranlar   15   2\n2. Sinüs Teoremi 20 20').flatMap(r => (r.ok ? [r.question] : []))
     expect(qs.map(q => [q.questionNo, q.maxPoints, q.points])).toEqual([

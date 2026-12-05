@@ -40,25 +40,59 @@ function splitCells(raw: string): string[] {
   return m ? [m[1], m[2], m[3], m[4]] : raw.trim().split(/\s{2,}/)
 }
 
+const QUESTION_START = /^\s*\d+[.)]?(\t|\s)/
+
+/** Soru satırı tamam mı: soru numarasından sonra en az iki sayısal hücre. */
+function complete(raw: string): boolean {
+  return splitCells(raw).slice(1).filter(c => NUM_RE.test(c) || c === '-').length >= 2
+}
+
 /**
- * Mantıksal satırlar. Excel, içinde satır kırılması olan hücreyi tırnak
- * içinde ve ÇOK SATIRLI kopyalar; soru numarasıyla başlamayan satır bir
- * öncekinin devamıdır. Baştaki başlık satırları atlanır.
+ * Mantıksal satırlar (OYSS "Öğrenci Raporu", 05.12 gerçek dosya):
+ *   * Soru satırı numarayla başlar. Excel, içinde satır kırılması olan
+ *     hücreyi tırnaklı ve ÇOK SATIRLI kopyalar; puanları henüz gelmemiş
+ *     (tamamlanmamış) soru satırına sonraki satır eklenir.
+ *   * Tamamlanmış sorudan sonraki numarasız satırlar ("TOPLAM", başlıklar,
+ *     "Öğrenme çıktısı bazlı performans" tablosu) soruya EKLENMEZ; ayrı
+ *     satır olarak kalır ve öneri metni için okunur.
  */
-function logicalLines(text: string): { line: number; raw: string }[] {
-  const out: { line: number; raw: string }[] = []
+function logicalLines(text: string): { line: number; raw: string; question: boolean }[] {
+  const out: { line: number; raw: string; question: boolean }[] = []
   text.split(/\r?\n/).forEach((raw, i) => {
     if (!raw.trim()) return
     const clean = raw.replace(/"/g, '')
-    if (/^\s*\d+[.)]?(\t|\s)/.test(clean)) out.push({ line: i + 1, raw: clean })
-    else if (out.length) out[out.length - 1].raw += ' ' + clean.trim()
+    const last = out[out.length - 1]
+    if (QUESTION_START.test(clean)) out.push({ line: i + 1, raw: clean, question: true })
+    else if (last?.question && !complete(last.raw)) last.raw += ' ' + clean.trim()
+    else out.push({ line: i + 1, raw: clean, question: false })
   })
+  return out
+}
+
+const norm = (s: string) => s.toLocaleLowerCase('tr').replace(/\s+/g, ' ').trim()
+
+/**
+ * OYSS'nin "Öğrenme çıktısı bazlı performans" tablosu: ilk hücre öğrenme
+ * çıktısı, son metin hücresi "Öğrencinin Durumu ve Öneri". Öneri, aynı
+ * öğrenme çıktısındaki sorulara bağlanır (EBA etiketiyle gösterilir).
+ */
+function recommendations(lines: { raw: string; question: boolean }[]): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const l of lines) {
+    if (l.question) continue
+    const cells = splitCells(l.raw)
+    if (cells.length < 3 || !cells.some(c => NUM_RE.test(c))) continue
+    const text = [...cells].reverse().find(c => !NUM_RE.test(c) && !/^%?\d+([.,]\d+)?%?$/.test(c) && c.length >= 15)
+    if (text && text !== cells[0]) out.set(norm(cells[0]), text.slice(0, 1000))
+  }
   return out
 }
 
 export function parseExamPaste(text: string): ExamPasteRow[] {
   const out: ExamPasteRow[] = []
-  logicalLines(text).forEach(({ line, raw }) => {
+  const lines = logicalLines(text)
+  const recs = recommendations(lines)
+  lines.filter(l => l.question).forEach(({ line, raw }) => {
     const cells = splitCells(raw)
     // SÜTUN SIRASINA BAĞLI DEĞİL: ilk sayı soru no; ondan sonraki sayısal
     // hücrelerin İLK İKİSİ en yüksek ve alınan puan; aradaki metin öğrenme
@@ -86,7 +120,7 @@ export function parseExamPaste(text: string): ExamPasteRow[] {
       return
     }
     const outcome = rest.slice(0, iMax).join(' ').trim()
-    const recommendation = rest.slice(iGot + 1).join(' ').trim()
+    const recommendation = rest.slice(iGot + 1).join(' ').trim() || (outcome ? recs.get(norm(outcome)) : undefined) || ''
     out.push({
       ok: true,
       line,
