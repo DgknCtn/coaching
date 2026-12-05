@@ -10,9 +10,9 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { createClient } from '@/lib/supabase/client'
-import { suggestTopics } from '@/lib/topic-relevance'
+import { suggestTopicForOutcome } from '@/lib/topic-relevance'
 import { formatDateTr } from '@/lib/format'
-import { parseExamPaste, questionTotals, type ExamQuestionInput } from '@iz/shared/exam-paste'
+import { groupQuestions, parseExamPaste, questionTotals, type ExamQuestionInput } from '@iz/shared/exam-paste'
 import type { StudentExam } from '@iz/shared/loaders/student-exams'
 import { saveExamResultAction } from './actions'
 
@@ -49,16 +49,34 @@ export function ResultDialog({
   const [avg, setAvg] = useState(exam.classAverage === null ? '' : String(exam.classAverage))
   const [file, setFile] = useState<File | null>(null)
   const [paste, setPaste] = useState('')
-  const [questions, setQuestions] = useState<Q[]>(exam.questions.map(q => ({ ...q })))
+  const scopeTopics0 = topics.filter(t => exam.topicIds.includes(t.id))
+  // Konusu boş soruya kapsamdan öneri SEÇİLİ gelir; öğretmen kaydetmeden
+  // değiştirebilir. Hangi seçimin öneri olduğu ekranda yazar.
+  const suggest = (qs: Q[]) => {
+    const auto = new Set<number>()
+    const out = qs.map(q => {
+      if (q.topicId || !q.outcomeText) return q
+      const t = suggestTopicForOutcome(q.outcomeText, scopeTopics0)
+      if (!t) return q
+      auto.add(q.questionNo)
+      return { ...q, topicId: t.id }
+    })
+    return { out, auto }
+  }
+  const initial = suggest(exam.questions.map(q => ({ ...q })))
+  const [questions, setQuestions] = useState<Q[]>(initial.out)
+  const [autoPicked, setAutoPicked] = useState<Set<number>>(initial.auto)
   const [pasteErrors, setPasteErrors] = useState<string[]>([])
-  const scopeTopics = topics.filter(t => exam.topicIds.includes(t.id))
+  const scopeTopics = scopeTopics0
   const totals = questionTotals(questions)
 
   function readPaste() {
     const rows = parseExamPaste(paste)
     const ok = rows.flatMap(r => (r.ok ? [r.question] : []))
     setPasteErrors(rows.flatMap(r => (r.ok ? [] : [`${r.line}. satır: ${r.error}`])))
-    setQuestions(ok.map(q => ({ ...q, topicId: questions.find(p => p.questionNo === q.questionNo)?.topicId ?? null })))
+    const next = suggest(ok.map(q => ({ ...q, topicId: questions.find(p => p.questionNo === q.questionNo)?.topicId ?? null })))
+    setQuestions(next.out)
+    setAutoPicked(next.auto)
     if (ok.length && !score) {
       const t = questionTotals(ok)
       if (t.got !== null) setScore(String(t.got))
@@ -160,49 +178,44 @@ export function ResultDialog({
                       : ''}
                 </span>
               </p>
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs">
-                  <thead className="text-muted-foreground">
-                    <tr>
-                      <th className="py-1 text-left font-medium">Soru</th>
-                      <th className="py-1 text-left font-medium">Öğrenme çıktısı</th>
-                      <th className="py-1 text-left font-medium">Konu</th>
-                      <th className="py-1 text-right font-medium">Alınan / en yüksek</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {questions.map((q, i) => {
-                      const hint = !q.topicId && q.outcomeText ? suggestTopics(q.outcomeText, scopeTopics, 1)[0]?.topic : undefined
-                      return (
-                        <tr key={q.questionNo} className="border-t align-top">
-                          <td className="py-1.5 pr-2 tabular-nums">{q.questionNo}</td>
-                          <td className="py-1.5 pr-2">{q.outcomeText ?? '—'}</td>
-                          <td className="py-1.5 pr-2">
-                            <NativeSelect
-                              aria-label={`${q.questionNo}. sorunun konusu`}
-                              value={q.topicId ?? ''}
-                              onChange={e =>
-                                setQuestions(prev => prev.map((p, j) => (j === i ? { ...p, topicId: e.target.value || null } : p)))
-                              }
-                            >
-                              <option value="">Konu seçin</option>
-                              {scopeTopics.map(t => (
-                                <option key={t.id} value={t.id}>
-                                  {t.name}
-                                </option>
-                              ))}
-                            </NativeSelect>
-                            {hint && <p className="mt-0.5 text-[11px] text-muted-foreground">Öneri: {hint.name}</p>}
-                          </td>
-                          <td className="py-1.5 text-right tabular-nums">
-                            {q.points ?? '?'} / {q.maxPoints}
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <p className="text-xs text-muted-foreground">
+                Konu tablosundaki &quot;Sınav&quot; sütunu için her öğrenme çıktısını bir müfredat konusuna bağlayın. Uygun konu önerilerek seçili gelir; değiştirebilirsiniz.
+              </p>
+              <ul className="divide-y rounded-md border">
+                {groupQuestions(questions).map(g => {
+                  const first = questions.find(q => q.questionNo === g.questionNos[0])!
+                  const auto = g.questionNos.every(n => autoPicked.has(n)) && !!first.topicId
+                  return (
+                    <li key={`${g.key}-${g.range}`} className="grid gap-2 px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_220px] sm:items-start">
+                      <div className="min-w-0">
+                        <p className="text-xs tabular-nums text-muted-foreground">
+                          {g.questionNos.length > 1 ? `${g.range}. sorular` : `${g.range}. soru`} · {g.got ?? '?'} / {g.max} puan
+                        </p>
+                        <p className="text-sm leading-5">{g.outcomeText ?? '—'}</p>
+                      </div>
+                      <div>
+                        <NativeSelect
+                          aria-label={`${g.range}. soruların konusu`}
+                          value={first.topicId ?? ''}
+                          onChange={e => {
+                            const id = e.target.value || null
+                            setQuestions(prev => prev.map(p => (g.questionNos.includes(p.questionNo) ? { ...p, topicId: id } : p)))
+                            setAutoPicked(prev => new Set([...prev].filter(n => !g.questionNos.includes(n))))
+                          }}
+                        >
+                          <option value="">Konu seçin</option>
+                          {scopeTopics.map(t => (
+                            <option key={t.id} value={t.id}>
+                              {t.name}
+                            </option>
+                          ))}
+                        </NativeSelect>
+                        {auto && <p className="mt-1 text-[11px] text-muted-foreground">Önerildi · kontrol edin</p>}
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
               <Button size="xs" variant="ghost" onClick={() => setQuestions([])}>
                 Dökümü kaldır
               </Button>

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { parseExamPaste, questionTotals } from '../src/exam-paste'
+import { groupQuestions, parseExamPaste, questionTotals } from '../src/exam-paste'
 import { suggestScope } from '../src/loaders/student-exams'
 import { saveExamResult } from '../src/services/student-exams'
 
@@ -151,5 +151,34 @@ describe('sonuç kaydı', () => {
     expect((await saveExamResult(d.client, 'ws', { examId: EXAM, score: 10, classAverage: null, source: 'OYSS', questions: [q, q] })).error).toBe(
       'Aynı soru numarası iki kez girilmiş.'
     )
+  })
+})
+
+describe('soru grupları (Ekran 3 şeridi)', () => {
+  it('ardışık aynı çıktı/konu tek grup; öneri bir kez', () => {
+    const qs = parseExamPaste(OYSS).flatMap(r => (r.ok ? [r.question] : []))
+    const g = groupQuestions(qs.map(q => ({ ...q, recommendationText: q.questionNo <= 2 ? 'Gözden geçir' : null })))
+    expect(g.map(x => [x.range, x.got, x.max])).toEqual([
+      ['1–2', 12, 30],
+      ['3–4', 18, 30],
+      ['5', 6, 20],
+      ['6', 20, 20],
+    ])
+    expect(g[0].recommendationText).toBe('Gözden geçir')
+  })
+  it('aynı konuya bağlı farklı çıktılar ayrı kalır; çıktısızda konuya göre', () => {
+    const g = groupQuestions([
+      { questionNo: 1, outcomeText: 'A', maxPoints: 10, points: 5, topicId: 't', recommendationText: null },
+      { questionNo: 2, outcomeText: 'B', maxPoints: 10, points: 5, topicId: 't', recommendationText: null },
+    ])
+    expect(g.map(x => [x.range, x.topicId])).toEqual([
+      ['1', 't'],
+      ['2', 't'],
+    ])
+    const h = groupQuestions([
+      { questionNo: 1, outcomeText: null, maxPoints: 10, points: 5, topicId: 't', recommendationText: null },
+      { questionNo: 2, outcomeText: null, maxPoints: 10, points: 5, topicId: 't', recommendationText: null },
+    ])
+    expect(h.map(x => x.range)).toEqual(['1–2'])
   })
 })
