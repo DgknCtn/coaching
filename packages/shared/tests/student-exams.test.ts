@@ -26,8 +26,38 @@ describe('soru dökümü yapıştırma', () => {
   it('ondalık virgül okunur; bozuk satır hata olur, diğerleri kalır', () => {
     const rows = parseExamPaste('1\tA\t10\t7,5\n2\tB\tx\t3\n3\tC\t5\t9')
     expect(rows[0]).toMatchObject({ ok: true, question: { points: 7.5 } })
-    expect(rows[1]).toMatchObject({ ok: false, error: 'En yüksek puan okunamadı.' })
+    expect(rows[1]).toMatchObject({ ok: false, error: 'En yüksek puan ve alınan puan bulunamadı.' })
     expect(rows[2]).toMatchObject({ ok: false, error: 'Alınan puan 0 ile en yüksek puan arasında olmalı.' })
+  })
+  it('OYSS birleştirilmiş hücreleri: araya giren boş sütunlar okumayı bozmaz (05.12 canlı hata)', () => {
+    const real = [
+      '1\tDik Üçgende Trigonometrik Oranlara (Sinüs, Kosinüs, Tanjant, Kotanjant) ve Trigonometrik Özdeşliklere İlişkin Çıkarım Yapabilme\t\t\t15\t2',
+      '2\tDik Üçgende Trigonometrik Oranlara (Sinüs, Kosinüs, Tanjant, Kotanjant) ve Trigonometrik Özdeşliklere İlişkin Çıkarım Yapabilme\t\t\t15\t10',
+      '3\tÜçgenin Yardımcı Elemanlarının Özellikleri ile İlgili Çıkarım Yapabilme\t\t14\t14',
+      '4\t\tÜçgenin Yardımcı Elemanlarının Özellikleri ile İlgili Çıkarım Yapabilme\t16\t4\t',
+      '5\tÜçgenin Bir Kenarı ve O Kenara Ait Yüksekliğinin Değişimine Bağlı Olarak Alanının Değişimine İlişkin Çıkarım Yapabilme\t\t20\t6',
+      '6\tSinüs ve Kosinüs Teoremlerini Doğrulayabilme veya İspatlayabilme\t\t\t20\t20\tKonu tekrarı önerilir',
+    ].join('\n')
+    const qs = parseExamPaste(real).flatMap(r => (r.ok ? [r.question] : []))
+    expect(qs).toHaveLength(6)
+    expect(questionTotals(qs)).toEqual({ got: 56, max: 100 })
+    expect(qs[0].outcomeText).toMatch(/^Dik Üçgende Trigonometrik/)
+    expect(qs[5].recommendationText).toBe('Konu tekrarı önerilir')
+  })
+  it('hücre içi satır kırılması (tırnaklı, çok satırlı) önceki satıra eklenir', () => {
+    const qs = parseExamPaste('Soru No\tÖğrenme Çıktısı\tEn Yüksek\tAlınan\n1\t"Dik Üçgende Trigonometrik Oranlara\nİlişkin Çıkarım Yapabilme"\t15\t2\n2\tAlan\t20\t6').flatMap(r =>
+      r.ok ? [r.question] : []
+    )
+    expect(qs).toHaveLength(2)
+    expect(qs[0].outcomeText).toBe('Dik Üçgende Trigonometrik Oranlara İlişkin Çıkarım Yapabilme')
+  })
+  it('sekmesiz (boşluklu) yapıştırma da okunur', () => {
+    const qs = parseExamPaste('1  Dik Üçgende Trigonometrik Oranlar   15   2\n2. Sinüs Teoremi 20 20').flatMap(r => (r.ok ? [r.question] : []))
+    expect(qs.map(q => [q.questionNo, q.maxPoints, q.points])).toEqual([
+      [1, 15, 2],
+      [2, 20, 20],
+    ])
+    expect(qs[0].outcomeText).toBe('Dik Üçgende Trigonometrik Oranlar')
   })
   it('alınanı boş soru varsa toplam bilinmiyor (boş, sıfır değildir)', () => {
     expect(questionTotals([{ maxPoints: 10, points: null }, { maxPoints: 10, points: 5 }])).toEqual({ got: null, max: 20 })
