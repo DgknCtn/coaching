@@ -124,6 +124,8 @@ export default async function BookEditPage({
         testStart: sub.test_start ?? null,
         testEnd: sub.test_end ?? null,
         testCount: (sub.book_tests ?? []).length,
+        pageStart: sub.page_start ?? null,
+        pageEnd: sub.page_end ?? null,
         // M1.0-06: Alt Bölüm'de de müfredat eşlemesi yapılabilsin diye
         // (üst Bölüm eşlemesi, testler alt bölümdeyse hiç işe yaramıyordu
         // — book_tests.section_id her zaman yaprağı gösterir, 047).

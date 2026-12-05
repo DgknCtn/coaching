@@ -33,6 +33,7 @@ import { BookOutlineImport } from '@/components/shared/book-outline-import'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { TopicMultiSelect, type TopicOption } from '@/components/shared/topic-multi-select'
 import { SubsectionList, type SubsectionRow } from './subsection-list'
+import { PageSubsections } from './page-split'
 import { unitLabel } from '@/lib/unit-labels'
 import { planPageRangeChange, type PageRangeMode } from '@/lib/page-range-plan'
 import {
@@ -895,6 +896,16 @@ function SectionRowForm({
         <p className="text-xs text-muted-foreground">
           Eski etiket: {legacyLabels} — bu bilgiyi yukarıdaki Parça alanına taşıyabilirsiniz.
         </p>
+      )}
+
+      {isPageBook && (
+        <PageSubsections
+          bookId={bookId}
+          sectionId={section.id}
+          sectionTitle={section.title}
+          subsections={section.subsections}
+          topics={topics}
+        />
       )}
 
       {!isPageBook && (

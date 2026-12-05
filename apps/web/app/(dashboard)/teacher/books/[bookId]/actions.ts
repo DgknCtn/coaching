@@ -763,3 +763,54 @@ export async function setSectionTestRangeInfoAction(
   revalidatePath(`/teacher/books/${bookId}`)
   return { success: true }
 }
+
+/**
+ * BÖLÜMÜ SAYFA ARALIĞINA BÖLMEK (İz Revize 3.0 · Ekran 5, migration 175).
+ *
+ * Sayfa satırları silinmez, alt bölümlere taşınır: verilmiş ödevler ve
+ * onaylar sayfa numarasına göre yeni alt bölümlerde kalır. Doğrulama
+ * (boşluksuz/çakışmasız kapsama, yetki) RPC'de.
+ */
+const splitPartSchema = z.object({
+  title: z.string().trim().min(1, 'Her alt bölümün bir adı olmalı.').max(200),
+  pageStart: z.number().int().min(1),
+  pageEnd: z.number().int().min(1),
+  topicIds: z.array(z.string().uuid()).max(5),
+})
+
+export async function splitSectionByPagesAction(
+  bookId: string,
+  sectionId: string,
+  parts: z.input<typeof splitPartSchema>[]
+): Promise<{ error?: string; units?: number; homeworkItems?: number }> {
+  const parsed = z
+    .object({ bookId: z.string().uuid(), sectionId: z.string().uuid(), parts: z.array(splitPartSchema).min(2).max(20) })
+    .safeParse({ bookId, sectionId, parts })
+  if (!parsed.success) return { error: firstIssue(parsed.error) }
+
+  await getTeacherContext()
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('split_section_by_pages', {
+    p_section_id: parsed.data.sectionId,
+    p_parts: parsed.data.parts.map(p => ({ title: p.title, page_start: p.pageStart, page_end: p.pageEnd, topic_ids: p.topicIds })),
+  })
+  if (error) return { error: dbErrorToTr(error.message) }
+  const r = data as { units: number; homework_items: number }
+
+  revalidatePath(`/teacher/books/${parsed.data.bookId}/edit`)
+  revalidatePath(`/teacher/books/${parsed.data.bookId}`)
+  revalidatePath(`/teacher/books/${parsed.data.bookId}/eslestir`)
+  return { units: r.units, homeworkItems: r.homework_items }
+}
+
+export async function sectionSplitPreviewAction(
+  sectionId: string
+): Promise<{ error?: string; firstPage?: number; lastPage?: number; batches?: number; completedUnits?: number }> {
+  if (!z.string().uuid().safeParse(sectionId).success) return { error: 'Geçersiz bölüm.' }
+  await getTeacherContext()
+  const { data, error } = await (await createClient()).rpc('section_split_preview', { p_section_id: sectionId })
+  if (error) return { error: dbErrorToTr(error.message) }
+  const r = data as { first_page: number | null; last_page: number | null; batches: number; completed_units: number }
+  if (r.first_page === null || r.last_page === null) return { error: 'Bölümde sayfa yok.' }
+  return { firstPage: r.first_page, lastPage: r.last_page, batches: r.batches, completedUnits: r.completed_units }
+}
