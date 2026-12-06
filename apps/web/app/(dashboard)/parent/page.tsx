@@ -20,6 +20,8 @@ import { monthPaymentLabel, type MonthPaymentState } from '@/lib/finance'
 import { allOk } from '@/lib/data-result'
 import { parentStatusBanner } from '@/lib/parent-status'
 import { SectionUnavailable } from '@/components/shared/section-unavailable'
+import { loadMockExams } from '@iz/shared/loaders/mock-exams'
+import { ParentMockSummary } from './mock-summary'
 import { PaymentNoticeButton } from './payment-notice-button'
 import { loadParentStudent } from '@iz/shared/loaders/parent-overview'
 
@@ -121,6 +123,8 @@ export default async function ParentPage({
     activeLinks.map(async link => ({
       student: link.students,
       ...(await loadParentStudent(supabase, { workspaceId, studentId: link.students.id, monthStart: currentMonthStart })),
+      // Deneme özeti (181): okunamazsa bölüm çizilmez, sayfa etkilenmez.
+      mock: await loadMockExams(supabase, link.students.id).catch(() => ({ available: false as const, exams: [] as [] })),
     }))
   )
 
@@ -171,6 +175,7 @@ export default async function ParentPage({
           hasOpenNotice,
           paymentState,
           notebook,
+          mock,
         }) => {
         // Veli dili "Ödendi", öğretmen dili "Tahsil edildi" (§8).
         const paymentLabel = monthPaymentLabel(paymentState as MonthPaymentState, 'parent')
@@ -247,6 +252,12 @@ export default async function ParentPage({
                     : 'Bekleyen çalışma yok.'
                 }
               />
+            )}
+
+            {mock.available && mock.exams.length > 0 && (
+              <Section title="Son deneme">
+                <ParentMockSummary exams={mock.exams} />
+              </Section>
             )}
 
             {!weekly.ok && (

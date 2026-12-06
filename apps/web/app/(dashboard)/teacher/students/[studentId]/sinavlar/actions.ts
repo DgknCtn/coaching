@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getTeacherContext } from '@/lib/workspace'
 import * as svc from '@iz/shared/services/student-exams'
+import * as mockSvc from '@iz/shared/services/mock-exams'
 
 // OKUL SINAVLARI — mantık @iz/shared/services/student-exams'ta (İz Revize
 // 3.0). Burada yalnız oturum ve sayfa yenileme.
@@ -44,4 +45,20 @@ export async function examFileUrlAction(filePath: string): Promise<{ url?: strin
   const { data, error } = await (await createClient()).storage.from('exam-files').createSignedUrl(filePath, 600)
   if (error || !data) return { error: 'Dosya açılamadı.' }
   return { url: data.signedUrl }
+}
+
+// DENEME SINAVI (181, S4-1) — mantık @iz/shared/services/mock-exams'ta.
+
+export async function createMockExamAction(input: mockSvc.MockExamInputArg) {
+  const { workspaceId, profile } = await getTeacherContext()
+  const r = await mockSvc.createMockExam(await createClient(), { workspaceId, profileId: profile.id as string }, input)
+  if (r.success) revalidatePath(path(input.studentId))
+  return r
+}
+
+export async function deleteMockExamAction(studentId: string, examId: string) {
+  await getTeacherContext()
+  const r = await mockSvc.deleteMockExam(await createClient(), examId)
+  if (r.success) revalidatePath(path(studentId))
+  return r
 }
