@@ -91,3 +91,15 @@ describe('vitrin ↔ ürün paritesi', () => {
     expect(counterLabel('delivered')).not.toBe(counterLabel('completed'))
   })
 })
+
+describe('vitrin sayı tutarlılığı (İnceleme raporu §6.4)', () => {
+  it('koç paneli kestiği öğrencileri söylüyor', () => {
+    const src = readFileSync(join(process.cwd(), 'components/marketing/mock/student-list-mock.tsx'), 'utf8')
+    expect(src).toMatch(/demoStudents\.length > rows/)
+    expect(src).toMatch(/öğrenci daha/)
+  })
+  it('footer üstünlük iddiası taşımıyor', () => {
+    const src = readFileSync(join(process.cwd(), 'components/marketing/footer.tsx'), 'utf8')
+    expect(src).not.toMatch(/Türkiye&apos;nin|Türkiye'nin/)
+  })
+})
