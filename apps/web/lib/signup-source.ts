@@ -18,6 +18,8 @@ export const SIGNUP_SOURCES = [
   // Hangi kategoriden gelindiği marketing_events'te (158) ayrıca tutulur.
   'ozellikler',
   'onizleme',
+  // Arama niyeti sayfaları (§6.3): /lgs-kocluk-takip ve kardeşleri.
+  'niyet',
 ] as const
 
 export type SignupSource = (typeof SIGNUP_SOURCES)[number]

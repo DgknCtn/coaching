@@ -100,6 +100,10 @@ export const PUBLIC_ROUTES = [
   { path: '/', priority: 1, changeFrequency: 'weekly' as const },
   { path: '/ozellikler', priority: 0.9, changeFrequency: 'monthly' as const },
   { path: '/demo', priority: 0.8, changeFrequency: 'monthly' as const },
+  // Arama niyeti sayfaları (§6.3; içerik lib/marketing/intent-pages.ts).
+  { path: '/lgs-kocluk-takip', priority: 0.8, changeFrequency: 'monthly' as const },
+  { path: '/yks-kocluk-programi', priority: 0.8, changeFrequency: 'monthly' as const },
+  { path: '/ozel-ders-ogrenci-takip', priority: 0.8, changeFrequency: 'monthly' as const },
   // Blog LİSTESİ burada; yazıların kendisi app/sitemap.ts'te
   // veritabanından okunuyor (statik bir listeye yazılamazlar).
   { path: '/blog', priority: 0.9, changeFrequency: 'weekly' as const },
