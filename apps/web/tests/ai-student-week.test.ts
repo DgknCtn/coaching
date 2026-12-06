@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { buildWeekFacts, buildSummaryPrompt, personalize, NAME_TOKEN } from '@/lib/ai/student-week'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 // AI HAFTALIK ÖZET — modele giden veri isimsiz, sayılar doğru (Faz 6).
 
@@ -51,5 +53,22 @@ describe('AI haftalık özet · istem kişisel veri taşımaz', () => {
     expect(personalize(`${NAME_TOKEN} bu hafta iyiydi. ${NAME_TOKEN} devam.`, 'Ayşe Yılmaz')).toBe(
       'Ayşe bu hafta iyiydi. Ayşe devam.'
     )
+  })
+})
+
+describe('çalışma planı taslağı (§5.1-4)', () => {
+  const planFacts = buildWeekFacts({ now: new Date('2026-12-06T09:00:00Z'), exam: 'LGS', grade: '8', items: [], checkIns: [], books: [{ title: 'Fen Soru Bankası', subject: 'Fen', completion_percentage: 40 }] })
+  it('yedi günlük taslak ister, yalnız verilen kitapları kullanır, adı göndermez', () => {
+    const { system, prompt } = buildSummaryPrompt('plan', planFacts)
+    expect(prompt).toMatch(/Pazartesi'den Pazar'a/)
+    expect(prompt).toContain('Fen Soru Bankası')
+    expect(prompt).toMatch(/Yalnız listede adı geçen kitapları kullan/)
+    expect(system).toContain(NAME_TOKEN)
+  })
+  it('kotaya ayrı türle düşer ve 184 türü tanır', () => {
+    expect(readFileSync(join(process.cwd(), 'lib/ai/summary-core.ts'), 'utf8')).toMatch(/kind === 'plan' \? 'plan_draft'/)
+    const sql = readFileSync(join(process.cwd(), '../../supabase/migrations/184_ai_quota_plan_draft.sql'), 'utf8')
+    expect(sql).toMatch(/'coach_summary', 'parent_draft', 'plan_draft'/)
+    expect(sql).toMatch(/ai_usage_kind_check/)
   })
 })
