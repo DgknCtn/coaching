@@ -57,8 +57,15 @@ export function AcademicFlowCard({
       </div>
 
       {scopes.length === 0 ? (
+        // F5 (İnceleme raporu): boş durum tek tıklık aksiyonla biter.
         <p className="mt-3 text-sm text-muted-foreground">
-          Henüz müfredat akışı atanmadı.
+          Henüz müfredat akışı atanmadı.{' '}
+          <Link
+            href={`/teacher/students/${studentId}/curriculum`}
+            className="font-medium text-primary underline-offset-2 hover:underline"
+          >
+            Müfredat ata
+          </Link>
         </p>
       ) : (
         // İKİ SÜTUN (§2: "2 sütunlu minimalist düzen kullanılır; 4 + 3
