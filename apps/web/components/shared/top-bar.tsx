@@ -45,7 +45,7 @@ export function TopBar({
   if (isStudentWorkbenchPath(pathname)) return null
 
   return (
-    <div className="z-20 flex h-12 items-center justify-end gap-2 border-b bg-background/95 px-3 backdrop-blur md:sticky md:top-0 md:h-14 md:px-6">
+    <div className="z-20 flex h-12 items-center justify-end gap-2 border-b bg-background/95 px-3 backdrop-blur md:sticky md:top-0 md:h-14 md:px-6 print:hidden">
       {/* MOBİLDE YATAY KAYDIRMA: üç rozet + tema düğmesi dar ekrana
           sığmıyor. Sıkıştırıp okunmaz hâle getirmektense kaydırılabilir
           bırakmak, en azından hepsini okunur tutuyor. */}

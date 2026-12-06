@@ -449,7 +449,7 @@ export function AppSidebar({
       <aside
         id="app-sidebar"
         className={cn(
-          'sticky top-0 hidden h-screen shrink-0 flex-col bg-sidebar py-5 transition-[width] duration-200 ease-out md:flex',
+          'sticky top-0 hidden h-screen shrink-0 flex-col bg-sidebar py-5 transition-[width] duration-200 ease-out md:flex print:hidden',
           collapsed ? 'w-16' : 'w-60'
         )}
       >
@@ -488,7 +488,7 @@ export function AppSidebar({
         Mobil başlık. h-14 yüksekliği rol layout'larındaki
         <main className="pt-14 md:pt-0"> ile eşleşmek zorunda.
       */}
-      <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between gap-2 border-b border-sidebar-border bg-sidebar px-2 md:hidden">
+      <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between gap-2 border-b border-sidebar-border bg-sidebar px-2 md:hidden print:hidden">
         <div className="flex min-w-0 items-center gap-1">
           <button
             ref={menuButtonRef}

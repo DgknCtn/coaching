@@ -3,7 +3,8 @@
 import { Printer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
-// Raporu tarayıcının yazdır/PDF'e kaydet diyaloğuyla dışa aktarır.
+// Sayfayı tarayıcının yazdır/PDF'e kaydet diyaloğuyla dışa aktarır
+// (öğrenci raporu, finans aylık özeti). Kabuk yazdırmada gizlenir.
 export function PrintButton() {
   return (
     <Button

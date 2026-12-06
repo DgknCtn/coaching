@@ -8,6 +8,7 @@ import { MetricTiles } from '@/components/shared/metric-tiles'
 import { LinkTabs } from '@/components/shared/link-tabs'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { PrintButton } from '@/components/shared/print-button'
 import { getTeacherContext } from '@/lib/workspace'
 import { formatKurus } from '@/lib/billing/pricing'
 import { periodTotalHint } from '@/lib/finance'
@@ -218,9 +219,16 @@ export default async function FinancePage({
             Yalnızca size özel
           </span>
         }
+        // AYLIK İŞLETME ÖZETİ (İnceleme raporu §6.6): seçili ayın kutuları,
+        // öğrenci tablosu ve hareketleri tarayıcıdan PDF olarak alınır.
+        action={<PrintButton />}
       />
 
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Yazdırılan sayfada hangi ay olduğu başlıkta yazsın; ay düğmeleri
+          kâğıtta işe yaramaz. */}
+      <p className="hidden text-lg font-semibold print:block">{monthLabel(month)} · aylık özet</p>
+
+      <div className="flex flex-wrap items-center gap-2 print:hidden">
         <Button size="sm" variant="outline" nativeButton={false} render={<Link href={qs({ ay: shiftMonth(month, -1) })} />}>
           <ChevronLeft className="size-4" />
           <span className="sr-only">Önceki ay</span>
