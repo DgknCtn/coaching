@@ -18,7 +18,7 @@ import {
   REFERRAL_MAX_AGE_SECONDS,
   normalizeReferralCode,
 } from '@/lib/referral-code'
-import { areaFor, hasAreaAccess, homeForRoles, isPublicPath } from '@/lib/route-access'
+import { areaFor, hasAreaAccess, homeForRoles, isPublicPath, needsSecondFactor } from '@/lib/route-access'
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -128,6 +128,18 @@ export async function middleware(request: NextRequest) {
     const loginUrl = request.nextUrl.clone()
     loginUrl.pathname = '/login'
     return NextResponse.redirect(loginUrl)
+  }
+
+  // İKİ AŞAMALI DOĞRULAMA (§6.1): doğrulayıcı kurmuş hesap, oturumu aal2
+  // olmadan hiçbir panele giremez. Seviye oturum çerezinden okunur; ağ
+  // turu yok. Rol alanından ÖNCE: /admin ve /partner da kapsamda.
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+  if (needsSecondFactor(pathname, aal)) {
+    const url = request.nextUrl.clone()
+    url.pathname = '/iki-asamali'
+    url.search = ''
+    url.searchParams.set('next', `${pathname}${request.nextUrl.search}`)
+    return NextResponse.redirect(url)
   }
 
   const area = areaFor(pathname)
