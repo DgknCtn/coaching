@@ -77,7 +77,7 @@ export function HomeworkBatchRow({
               <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
             ))}
           <p className="truncate text-sm font-medium">{label}</p>
-          {isOverdue && <Badge variant="warning">Gecikmiş</Badge>}
+          {isOverdue && <Badge variant="warning">Süresi geçti</Badge>}
           {isComplete && !isOverdue && <Badge variant="success">Tamamlandı</Badge>}
         </div>
         <p className="mt-1 text-xs text-muted-foreground">Teslim: {formatDate(dueDate)}</p>
