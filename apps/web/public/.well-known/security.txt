@@ -1,0 +1,5 @@
+# İZ güvenlik bildirimi (RFC 9116). Bir açık bulduysanız lütfen önce
+# bize yazın; düzeltme yayınlanana kadar herkese açık paylaşmayın.
+Contact: mailto:info@matematiginmuhendisi.com
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: tr, en
