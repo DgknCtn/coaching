@@ -103,3 +103,13 @@ describe('vitrin sayı tutarlılığı (İnceleme raporu §6.4)', () => {
     expect(src).not.toMatch(/Türkiye&apos;nin|Türkiye'nin/)
   })
 })
+
+// §6.2: üstü çizili "liste fiyatı" hiç uygulanmış bir fiyat değil;
+// vitrinde ve ödeme ekranında gösterilmez.
+describe('üstü çizili fiyat yok', () => {
+  it.each(['components/marketing/pricing-section.tsx', 'components/billing/license-configurator.tsx'])('%s', p => {
+    const src = readFileSync(join(process.cwd(), p), 'utf8')
+    expect(src).not.toMatch(/line-through/)
+    expect(src).not.toMatch(/Liste fiyatı/)
+  })
+})
