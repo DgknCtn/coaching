@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { readRepo } from './helpers/repo'
+import { isPublicPath } from '@/lib/route-access'
 
 // MAĞAZA ZORUNLU SAYFALARI VE HESAP SİLME (F7 · docs/mobile-plan.md §4).
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
 
 describe('mağaza sayfaları', () => {
   it('hesap silme ve destek sayfaları oturumsuz açılır (Play URL alanları)', () => {
-    const mw = read('middleware.ts')
-    expect(mw).toMatch(/pathname === '\/hesap-silme'/)
-    expect(mw).toMatch(/pathname === '\/destek-mobil'/)
+    expect(isPublicPath('/hesap-silme')).toBe(true)
+    expect(isPublicPath('/destek-mobil')).toBe(true)
   })
   it('hesap silme sayfası üç rolü ve giriş yapamayanı anlatıyor', () => {
     const page = read('app/hesap-silme/page.tsx')
