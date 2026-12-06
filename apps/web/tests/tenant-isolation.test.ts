@@ -98,6 +98,7 @@ const LOCKED_TABLES = [
   // 181: deneme karnesi (öğrenci sonuçları, reşit olmayan kişiye ait).
   'student_mock_exams',
   'student_mock_exam_subjects',
+  'student_focus_sessions',
   'student_fees',
   'finance_lessons',
   'finance_payments',

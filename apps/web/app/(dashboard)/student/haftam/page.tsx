@@ -4,6 +4,8 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { PageHeader } from '@/components/shared/page-header'
 import { getStudentContext } from '@/lib/workspace'
 import { loadHaftamView } from '@iz/shared/loaders/haftam'
+import { loadFocusSummary } from '@iz/shared/focus'
+import { FocusTimer } from './focus-timer'
 import { HaftamClient } from './haftam-client'
 
 export const metadata: Metadata = { title: 'Haftam' }
@@ -43,7 +45,11 @@ export default async function HaftamPage() {
   // Hesapların hiçbiri burada değil: görünüm mobil ile ortak yükleyiciden
   // (@iz/shared/loaders/haftam). Sorgu hatası fırlatılır ve sayfa hata
   // sınırına (student/error.tsx) düşer (B01).
-  const view = await loadHaftamView(supabase, { studentId: student.id, workspaceId })
+  const [view, focus] = await Promise.all([
+    loadHaftamView(supabase, { studentId: student.id, workspaceId }),
+    // Odak süresi (183): tablo yoksa ya da okunamazsa zamanlayıcı gizlenir.
+    loadFocusSummary(supabase, student.id, new Date(Date.now() - 7 * 86_400_000)),
+  ])
 
   if (!view) {
     return (
@@ -85,6 +91,7 @@ export default async function HaftamPage() {
           ) : undefined
         }
       />
+      {focus.available && <FocusTimer weekMinutes={focus.minutes} />}
       <HaftamClient view={view} />
     </div>
   )
