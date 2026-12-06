@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { compareHomeworkItems, localDateString } from '../homework-status'
-import { groupIntoCards, sortCardsForDay, type HaftamCard, type HaftamDay, type HaftamWork } from '../haftam'
+import { groupIntoCards, sortCardsForDay, studyStreak, type HaftamCard, type HaftamDay, type HaftamWork } from '../haftam'
 import { loadStudentCourses, loadStudentTasks } from '../academic-tasks-load'
 import type { AcademicTask } from '../academic-tasks'
 import {
@@ -22,6 +22,8 @@ import {
 // yazıp kayıtlı olanın üzerine yazardı.
 
 export interface HaftamView {
+  /** Ardışık teslim günü (§6.9); sorgu düşerse null. */
+  streakDays: number | null
   startsAt: string
   dueAt: string
   dueSource: 'anchor' | 'custom'
@@ -249,7 +251,25 @@ export async function loadHaftamView(
       teacherNote: r.teacherNote,
     }))
 
+  // ÇALIŞMA SERİSİ (§6.9): son 60 günün teslim günleri. Sorgu düşerse
+  // seri gösterilmez (null) — "0 gün" demek yanlış bir hüküm olurdu.
+  const streakRes = await db
+    .from('homework_items')
+    .select('submitted_at, homework_batches!inner(student_id)')
+    .eq('workspace_id', ctx.workspaceId)
+    .eq('homework_batches.student_id', ctx.studentId)
+    .not('submitted_at', 'is', null)
+    .gte('submitted_at', new Date(Date.now() - 60 * 86_400_000).toISOString())
+  const streakDays = streakRes.error
+    ? null
+    : studyStreak(
+        (streakRes.data ?? []).map(r => r.submitted_at as string),
+        new Date(),
+        localDateString
+      )
+
   return {
+    streakDays,
     startsAt: startsAt.toISOString(),
     dueAt: dueAt.toISOString(),
     dueSource: (flow.due_source as 'anchor' | 'custom') ?? 'anchor',
