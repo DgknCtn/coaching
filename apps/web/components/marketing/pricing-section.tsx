@@ -148,10 +148,16 @@ export function PricingSection() {
                       <span className="rounded-sm bg-success-subtle px-2 py-0.5 text-xs font-medium text-success-foreground">
                         %{q.totalDiscountPercent} indirim
                       </span>
+                      {/* ÜSTÜ ÇİZİLİ FİYAT YOK (İnceleme raporu §6.2): "liste
+                          fiyatı" hiç uygulanmış bir fiyat değil, 1 öğrenci ·
+                          1 ay birim fiyatının çarpımı. Haksız Ticari
+                          Uygulamalar Yönetmeliği üstü çizili fiyatın son 30
+                          günde uygulanmış olmasını ister; indirim bu yüzden
+                          kaynağıyla ve tutarıyla yazılıyor. */}
                       <span className="text-muted-foreground">
-                        Liste fiyatı{' '}
-                        <span className="line-through tabular-nums">
-                          {formatKurusShort(q.listGrossKurus)}
+                        Öğrenci sayısı ve süre indirimi:{' '}
+                        <span className="tabular-nums">
+                          {formatKurusShort(q.listGrossKurus - q.grossKurus)}
                         </span>
                       </span>
                     </p>

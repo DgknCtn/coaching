@@ -297,14 +297,12 @@ export function LicenseConfigurator({
                   <span className="rounded-sm bg-success-subtle px-2 py-0.5 text-xs font-medium text-success-foreground">
                     %{q.totalDiscountPercent} avantaj
                   </span>
+                  {/* Üstü çizili "liste fiyatı" yok: hiç uygulanmış bir
+                      fiyat değil (İnceleme raporu §6.2; vitrinle aynı kural). */}
                   <span className="text-muted-foreground">
-                    Liste fiyatı{' '}
-                    <span className="line-through tabular-nums">
-                      {formatKurusShort(q.listGrossKurus)}
-                    </span>{' '}
-                    yerine{' '}
+                    Öğrenci sayısı ve süre indirimi:{' '}
                     <strong className="font-medium text-foreground tabular-nums">
-                      {formatKurusShort(q.grossKurus)}
+                      {formatKurusShort(q.listGrossKurus - q.grossKurus)}
                     </strong>
                   </span>
                 </div>
