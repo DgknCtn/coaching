@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { getTeacherContext } from '@/lib/workspace'
 import { LicenseStep } from './license-step'
 import { loadPartnerDiscount } from '@/lib/billing/partner-discount'
+import { loadPricingConfig } from '@/lib/billing/pricing-config'
 
 export const metadata: Metadata = { title: 'Planınızı seçin' }
 
@@ -22,5 +23,6 @@ export default async function LicenseSetupPage() {
 
   if (existing) redirect('/teacher/ayarlar/abonelik')
 
-  return <LicenseStep partnerDiscount={await loadPartnerDiscount(supabase, workspaceId)} />
+  const [partnerDiscount, pricing] = await Promise.all([loadPartnerDiscount(supabase, workspaceId), loadPricingConfig()])
+  return <LicenseStep partnerDiscount={partnerDiscount} pricing={pricing} />
 }

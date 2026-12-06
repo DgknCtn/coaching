@@ -71,7 +71,8 @@ describe('/ozellikler sayfası', () => {
   const page = read('app/ozellikler/page.tsx')
 
   it('fiyat anasayfadaki AYNI bileşenden; sayfada kopya fiyat yok (PRD §7.3/16)', () => {
-    expect(page).toMatch(/<PricingSection \/>/)
+    // Fiyat ayarı (185) sayfa tarafından okunup aynı bileşene verilir.
+    expect(page).toMatch(/<PricingSection pricing=\{pricing\} \/>/)
     expect(page).not.toMatch(/formatKurus|quote\(|₺|\bTL\b/)
   })
 
