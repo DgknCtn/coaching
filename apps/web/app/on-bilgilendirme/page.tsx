@@ -98,6 +98,11 @@ export default function PreliminaryInfoPage() {
         </li>
       </ul>
       <p>
+        Bir partner bağlantısı ya da referans koduyla kaydolduysanız, ilk lisans
+        ödemenizde o partnere tanımlı oranda indirim uygulanır; indirim satın alma
+        ekranında kod ve tutarıyla ayrıca gösterilir.
+      </p>
+      <p>
         Satın alma ekranında, ödemeden önce ödeyeceğiniz kesin tutar gösterilir.
       </p>
 
