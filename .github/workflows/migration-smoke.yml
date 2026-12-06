@@ -57,8 +57,25 @@ jobs:
                 "SELECT vault.create_secret('http://127.0.0.1:9/api/push/dispatch', 'push_dispatch_url');
                  SELECT vault.create_secret('smoke', 'push_dispatch_secret');" >/dev/null
             fi
+            # VERİYE DAYALI KONTROLLER: 112–115 eski ve yeni tanımı canlı
+            # veri üzerinde karşılaştırır ve boş veritabanında BİLEREK
+            # durur ("karşılaştırma anlamsız"). Burada yalnız o boşluk
+            # koşulu kapatılır; eşdeğerlik kontrolü yerinde kalır. Desen
+            # tutmazsa iş kırılır: yama sessizce eskimesin.
+            cp "$f" run.sql
+            case "$name" in
+              112_*) pat='IF v_eski_toplam = 0 THEN' ;;
+              113_*) pat='IF v_toplam = 0 THEN' ;;
+              114_*) pat='IF v_top1 = 0 AND v_top2 = 0 THEN' ;;
+              115_*) pat='IF v_bos_olmayan = 0 THEN' ;;
+              *) pat='' ;;
+            esac
+            if [[ -n "$pat" ]]; then
+              grep -qF "$pat" run.sql || { echo "::error file=$f::smoke yaması tutmadı: $pat"; exit 1; }
+              sed -i "s/$pat/IF FALSE THEN/" run.sql
+            fi
             echo "::group::$name"
-            if ! psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$f" 2> err.txt; then
+            if ! psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f run.sql 2> err.txt; then
               cat err.txt
               echo "::endgroup::"
               # Hata metni annotation'da: koşu günlüğü açılmadan okunabilsin.
