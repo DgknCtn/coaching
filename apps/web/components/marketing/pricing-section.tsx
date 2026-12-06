@@ -38,6 +38,8 @@ import { registerHref } from '@/lib/signup-source'
 // Vitrinde başka, kasada başka tutar göstermek güveni bir kerede bitirir.
 // ============================================================
 
+const STUDENT_PRESETS = [5, 10, 20] as const
+
 export function PricingSection() {
   const [studentsInput, setStudentsInput] = useState('10')
   const [months, setMonths] = useState(12)
@@ -101,6 +103,30 @@ export function PricingSection() {
                   ))}
                 </select>
               </div>
+            </div>
+
+            {/* HAZIR SEÇİMLER (İnceleme raporu §6.4): ziyaretçi sayı yazmadan
+                üç yaygın ölçeğin fiyatını görür. Kademe kartı değil —
+                hesaplayıcıyı doldurur, fiyat yine aynı fonksiyondan. */}
+            <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Hazır öğrenci sayıları">
+              {STUDENT_PRESETS.map((n) => {
+                const selected = studentsInput === String(n)
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setStudentsInput(String(n))}
+                    className={
+                      selected
+                        ? 'rounded-full border border-foreground/30 bg-muted px-3 py-1 text-xs font-medium'
+                        : 'rounded-full border px-3 py-1 text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                    }
+                  >
+                    {n} öğrenci
+                  </button>
+                )
+              })}
             </div>
 
             {!valid ? (
