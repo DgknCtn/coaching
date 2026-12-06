@@ -6,6 +6,8 @@ import { checkCronAuth } from '@/lib/cron-auth'
 import { reminderFor, type Reminder } from '@/lib/reminders'
 import { activationEmail, reminderEmail } from '@/lib/email-templates'
 import { activationFor, ACTIVATION_WINDOW_DAYS, type Activation } from '@/lib/activation-emails'
+import { isWeeklyDay, parentWeeklyEnabled } from '@/lib/parent-weekly'
+import { runParentWeekly } from '@/lib/parent-weekly-run'
 import { emailConfigured, sendEmail, type SendStatus } from '@/lib/email'
 import { calendarConfigured } from '@/lib/google/calendar'
 import { syncConnection } from '@/lib/calendar/sync'
@@ -159,6 +161,22 @@ export async function GET(request: NextRequest) {
       content: activationEmail({ kind: p.activation.kind, teacherName: p.owner!.full_name }),
     })
     counts[status]++
+  }
+
+  // VELİ HAFTALIK ÖZETİ (182): yalnız PARENT_WEEKLY_EMAIL=1 iken ve
+  // İstanbul'da Pazar günü. Günlük tavanı öğretmen iletileriyle paylaşır;
+  // kendi cron_runs satırı olur.
+  if (parentWeeklyEnabled() && isWeeklyDay(now) && emailConfigured()) {
+    const weekly = await runParentWeekly(supabase, now, GUNLUK_TAVAN - plan.length - activationPlan.length, sendEmail)
+    if (weekly.error) console.error('[cron/hatirlatmalar] veli haftalık özeti:', weekly.error)
+    await supabase.from('cron_runs').insert({
+      job: 'veli-haftalik',
+      started_at: startedAt,
+      finished_at: new Date().toISOString(),
+      ok: !weekly.error && weekly.counts.failed === 0,
+      affected: weekly.counts.sent,
+      error: weekly.error ?? (weekly.counts.failed ? `failed:${weekly.counts.failed}` : null),
+    })
   }
 
   // 131'in saklama taahhüdü: 180 günden eski kayıtlar.

@@ -56,6 +56,9 @@ export function isPublicPath(pathname: string): boolean {
     // Mağaza zorunlu adresleri (Play hesap silme URL'si, destek URL'si).
     pathname === '/hesap-silme' ||
     pathname === '/destek-mobil' ||
+    // Veli haftalık özetini kapatma (182): bağlantı e-postadan gelir,
+    // yetki imzada; oturum istenseydi veli çıkamazdı.
+    pathname === '/bildirim-iptal' ||
     // ÖDEME UÇLARI: sağlayıcı OTURUMSUZ POST atar. Buraya oturum şartı
     // koymak, callback'i /login'e yönlendirip hiçbir ödemenin
     // kapanmaması demekti. Kimlik doğrulaması bu uçların İÇİNDE

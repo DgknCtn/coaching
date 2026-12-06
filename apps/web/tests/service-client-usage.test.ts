@@ -13,6 +13,7 @@ const IZINLI: Record<string, string> = {
   'app/api/cron/hatirlatmalar/route.ts': 'CRON_SECRET korumalı iş',
   'app/api/cron/purge-auth-events/route.ts': 'CRON_SECRET korumalı iş',
   'app/api/m/route.ts': 'oturumsuz pazarlama olayı',
+  'app/bildirim-iptal/actions.ts': 'veli haftalık özetini kapatma (182): oturumsuz, HMAC imzalı bağlantı; yalnız kendi tercih satırı',
   'app/api/push/dispatch/route.ts': 'PUSH_DISPATCH_SECRET korumalı bildirim gönderimi (171 pg_cron); kuyruk yalnız servis rolüne açık',
   'lib/email.ts': 'e-posta günlüğü',
   'lib/member-logins-core.ts': 'İSTİSNA 2: hesabı PIN girişine çevirme (web eylemleri ve /api/mobile/member-logins ortak)',

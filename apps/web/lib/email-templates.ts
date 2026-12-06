@@ -39,12 +39,16 @@ interface Layout {
   cta: { label: string; path: string }
   /** Hizmet iletisi mi (kapatılabilir) yoksa işlem iletisi mi (makbuz). */
   optOut: boolean
+  /** Varsayılan alt notun yerine (ör. veliye giden iletide kendi kapatma bağlantısı). */
+  footer?: string
 }
 
 function render(subject: string, l: Layout): EmailContent {
   const hello = l.greetingName ? `Merhaba ${l.greetingName},` : 'Merhaba,'
   const url = absoluteUrl(l.cta.path)
-  const footer = l.optOut
+  const footer = l.footer
+    ? l.footer
+    : l.optOut
     ? `Bu iletiyi ${BRAND.name} hesabınla ilgili olduğu için aldın. Hatırlatmaları Ayarlar sayfasından kapatabilirsin: ${absoluteUrl('/teacher/ayarlar')}`
     : `Bu iletiyi ${BRAND.name} hesabındaki bir işlem nedeniyle aldın.`
 
@@ -165,4 +169,49 @@ export function activationEmail(input: { kind: ActivationKind; teacherName: stri
         optOut: true,
       })
   }
+}
+
+// ------------------------------------------------------------
+// Veli haftalık özeti (§5.1-3, 182)
+// ------------------------------------------------------------
+
+export function parentWeeklyEmail(input: {
+  parentName: string | null
+  studentName: string
+  studentId: string
+  summary: { dueThisWeek: number; completed: number; pendingApproval: number; overdue: number }
+  nextSessionAt: string | null
+  unsubscribePath: string
+}): EmailContent {
+  const name = input.parentName?.trim().split(/\s+/)[0] ?? null
+  const child = input.studentName.trim().split(/\s+/)[0] || input.studentName
+  const s = input.summary
+  const paragraphs: string[] = []
+
+  if (s.dueThisWeek > 0) {
+    const parts = [`${s.completed} tanesi öğretmen tarafından onaylandı`]
+    if (s.pendingApproval > 0) parts.push(`${s.pendingApproval} tanesi teslim edildi, onay bekliyor`)
+    paragraphs.push(`Bu hafta ${child} için teslim tarihi gelen ${s.dueThisWeek} ödev vardı: ${parts.join('; ')}.`)
+  } else {
+    paragraphs.push(`Bu hafta ${child} için teslim tarihi gelen ödev yoktu.`)
+  }
+  paragraphs.push(
+    s.overdue > 0
+      ? `Süresi geçmiş ve hâlâ açık ${s.overdue} ödev var.`
+      : 'Süresi geçmiş açık ödev yok.'
+  )
+  if (input.nextSessionAt) {
+    const at = new Intl.DateTimeFormat('tr-TR', {
+      weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Istanbul',
+    }).format(new Date(input.nextSessionAt))
+    paragraphs.push(`Sıradaki ders: ${at}.`)
+  }
+
+  return render(`${child} · haftalık özet`, {
+    greetingName: name,
+    paragraphs,
+    cta: { label: 'Ayrıntıları gör', path: `/parent?student=${encodeURIComponent(input.studentId)}` },
+    optOut: true,
+    footer: `Bu özeti ${BRAND.name}'de bağlı olduğun öğrenci için her Pazar alırsın. Almak istemiyorsan: ${absoluteUrl(input.unsubscribePath)}`,
+  })
 }
