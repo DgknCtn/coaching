@@ -33,7 +33,7 @@ export async function generateStudentSummary(
   if (!aiSummariesEnabled()) return { error: 'Yapay zekâ özetleri şu an kapalı.' }
   const sid = uuidSchema.safeParse(studentId)
   if (!sid.success) return { error: firstIssue(sid.error) }
-  if (kind !== 'coach' && kind !== 'parent') return { error: 'Geçersiz özet türü.' }
+  if (kind !== 'coach' && kind !== 'parent' && kind !== 'plan') return { error: 'Geçersiz özet türü.' }
 
   const { workspaceId } = ctx
 
@@ -105,7 +105,7 @@ export async function generateStudentSummary(
   // aşımında hiç dış istek yapılmaz.
   const { data: remaining, error: quotaError } = await supabase.rpc('consume_ai_quota', {
     p_workspace_id: workspaceId,
-    p_kind: kind === 'coach' ? 'coach_summary' : 'parent_draft',
+    p_kind: kind === 'coach' ? 'coach_summary' : kind === 'plan' ? 'plan_draft' : 'parent_draft',
   })
   if (quotaError) return { error: 'Kota kontrol edilemedi; özet oluşturulmadı.' }
   if (remaining === -1) return { error: 'Bu ayki yapay zekâ özeti hakkınız doldu (ayda 100).' }

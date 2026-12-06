@@ -15,7 +15,7 @@
 
 export const NAME_TOKEN = '{ÖĞRENCİ}'
 
-export type SummaryKind = 'coach' | 'parent'
+export type SummaryKind = 'coach' | 'parent' | 'plan'
 
 export interface WeekItemRow {
   status: 'pending' | 'pending_approval' | 'completed' | 'cancelled' | string
@@ -140,6 +140,21 @@ export function buildSummaryPrompt(kind: SummaryKind, facts: WeekFacts): { syste
       prompt:
         'Aşağıdaki verilerden koç için 3-4 cümlelik bir haftalık özet yaz; ardından "Öneri:" ile başlayan ' +
         'tek satırda bu hafta koçun atabileceği en faydalı bir-iki adımı söyle.\n\n' +
+        factLines(facts),
+    }
+  }
+  if (kind === 'plan') {
+    // ÇALIŞMA PLANI TASLAĞI (§5.1-4, PRD 10.15): yalnız taslak. Koç
+    // düzenler; hiçbir yere kaydedilmez ve öğrenciye kendiliğinden gitmez.
+    return {
+      system:
+        'Bir eğitim koçunun, öğrencisi için gelecek haftaki çalışma planını taslak olarak hazırlıyorsun. ' +
+        COMMON +
+        ' Gerçekçi ol: geciken iş varsa önce onu planla; günde en fazla üç madde yaz; bir günü dinlenme ya da tekrar günü bırak.',
+      prompt:
+        'Aşağıdaki verilere göre Pazartesi\'den Pazar\'a, her gün tek satır ("Pazartesi: ...") olacak şekilde ' +
+        'yedi satırlık bir haftalık çalışma planı taslağı yaz. Yalnız listede adı geçen kitapları kullan; ' +
+        'kitap yoksa ders ve tekrar önerisiyle yetin. Son satırdan sonra "Not:" ile başlayan tek bir cümle ekle.\n\n' +
         factLines(facts),
     }
   }

@@ -16,6 +16,7 @@ import type { SummaryKind } from '@/lib/ai/student-week'
 const LABEL: Record<SummaryKind, string> = {
   coach: 'Koç için haftalık özet',
   parent: 'Veli mesajı taslağı',
+  plan: 'Haftalık plan taslağı',
 }
 
 export function AiSummaryPanel({ studentId, consented }: { studentId: string; consented: boolean }) {
@@ -94,7 +95,7 @@ export function AiSummaryPanel({ studentId, consented }: { studentId: string; co
       )}
 
       <div className="flex flex-wrap gap-2">
-        {(['coach', 'parent'] as const).map((k) => (
+        {(['coach', 'parent', 'plan'] as const).map((k) => (
           <Button
             key={k}
             type="button"
@@ -114,7 +115,7 @@ export function AiSummaryPanel({ studentId, consented }: { studentId: string; co
           <Label htmlFor="ai-summary-text">{LABEL[kind]} (düzenleyebilirsiniz)</Label>
           <Textarea
             id="ai-summary-text"
-            rows={7}
+            rows={kind === 'plan' ? 10 : 7}
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
