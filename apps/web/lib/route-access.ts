@@ -22,6 +22,10 @@ export function isPublicPath(pathname: string): boolean {
     // okur. Paylaşım görseli de ayrı bir adres (bkz. /opengraph-image notu).
     pathname === '/ozellikler' ||
     pathname === '/ozellikler/opengraph-image' ||
+    // Arama niyeti sayfaları (§6.3).
+    pathname === '/lgs-kocluk-takip' ||
+    pathname === '/yks-kocluk-programi' ||
+    pathname === '/ozel-ders-ogrenci-takip' ||
     pathname === '/forgot-password' ||
     pathname === '/api/health' ||
     // ARAMA MOTORU VE PAYLAŞIM VARLIKLARI.

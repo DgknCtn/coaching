@@ -39,6 +39,9 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } })
 const PUBLIC_ROUTES = [
   { path: '/', name: 'Tanıtım sayfası' },
   { path: '/demo', name: 'Demo' },
+  { path: '/lgs-kocluk-takip', name: 'LGS koçluğu' },
+  { path: '/yks-kocluk-programi', name: 'YKS koçluğu' },
+  { path: '/ozel-ders-ogrenci-takip', name: 'Özel ders takibi' },
   // Blog LİSTESİ burada. Yazı DETAYI yok: adres veritabanındaki bir
   // slug'a bağlı ve bu testler kimlik/veri olmadan koşuyor. Yazı
   // detayının tipografisi liste kartıyla aynı token'ları kullanıyor,
