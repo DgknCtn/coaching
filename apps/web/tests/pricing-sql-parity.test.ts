@@ -36,7 +36,9 @@ import { REPO_ROOT } from './helpers/repo'
 // tanımı doğrular.
 // ============================================================
 
-const SQL_PATH = join(REPO_ROOT, 'supabase/migrations/065_price_double.sql')
+// 185'ten beri fiyat pricing_config tablosunda; tohum değerleri ve
+// fonksiyon tanımı 185'te.
+const SQL_PATH = join(REPO_ROOT, 'supabase/migrations/185_pricing_config.sql')
 
 function parityBlock(sql: string, name: string): string {
   // `\r?\n`: depoda satır sonları KARIŞIK (CRLF ve LF bir arada) ve bir
@@ -99,6 +101,6 @@ describe('fiyat tabloları SQL ile aynı', () => {
     const body = fn![0]
     // Tek bir ROUND olmalı ve çarpımların tamamını sarmalı.
     expect((body.match(/ROUND\(/g) ?? []).length).toBe(1)
-    expect(body).toMatch(/ROUND\(\s*\n?\s*\(100000::NUMERIC \* p_students \* p_months\)/)
+    expect(body).toMatch(/ROUND\(\s*\n?\s*\(\(SELECT base_per_student_month_kurus FROM public\.pricing_config WHERE id = 1\)::NUMERIC \* p_students \* p_months\)/)
   })
 })

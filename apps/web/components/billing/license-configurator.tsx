@@ -19,6 +19,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
+  DEFAULT_PRICING,
+  type PricingConfig,
   quote,
   isSelfService,
   durationDiscountPercent,
@@ -67,6 +69,8 @@ interface LicenseConfiguratorProps {
    * içindir; tutar yine sunucuda aynı kuralla hesaplanır.
    */
   partnerDiscount?: PartnerDiscount | null
+  /** Yönetimden düzenlenen fiyat (185); verilmezse varsayılan. */
+  pricing?: PricingConfig
 }
 
 export function LicenseConfigurator({
@@ -74,6 +78,7 @@ export function LicenseConfigurator({
   currentStudents = 0,
   ctaLabel = 'Güvenli Ödemeye Geç',
   partnerDiscount = null,
+  pricing = DEFAULT_PRICING,
 }: LicenseConfiguratorProps) {
   // Varsayılan: mevcut öğrenci sayısı (en az 1). Kullanıcının bugün
   // kaç öğrencisi varsa muhtemelen o kadarına lisans alacak.
@@ -87,12 +92,12 @@ export function LicenseConfigurator({
 
   const q: (Quote & { partnerDiscountKurus: number }) | null = useMemo(() => {
     if (!valid || !selfService) return null
-    return withPartnerDiscount(quote(studentCount, months), partnerDiscount)
-  }, [valid, selfService, studentCount, months, partnerDiscount])
+    return withPartnerDiscount(quote(studentCount, months, pricing), partnerDiscount)
+  }, [valid, selfService, studentCount, months, partnerDiscount, pricing])
 
   const tier = useMemo(
-    () => (valid && selfService ? nextVolumeTier(studentCount) : null),
-    [valid, selfService, studentCount]
+    () => (valid && selfService ? nextVolumeTier(studentCount, pricing) : null),
+    [valid, selfService, studentCount, pricing]
   )
 
   function buy() {
@@ -185,7 +190,7 @@ export function LicenseConfigurator({
             <legend className="sr-only">Kullanım süresi</legend>
             <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
               {MONTH_OPTIONS.map((m) => {
-                const off = durationDiscountPercent(m)
+                const off = durationDiscountPercent(m, pricing)
                 const active = months === m
                 return (
                   <label

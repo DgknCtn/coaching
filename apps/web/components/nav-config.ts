@@ -22,6 +22,7 @@ import { Activity, Building2, History, Megaphone, Scale, ScrollText, Server, Use
   Users,
   Wallet,
   type LucideIcon,
+  Tag,
 } from 'lucide-react'
 
 import type { LinkTab } from '@/components/shared/link-tabs'
@@ -451,6 +452,7 @@ export const adminNavSections: AdminNavSection[] = [
     items: [
       { href: '/admin/gelir', label: 'Gelir', icon: Wallet, description: 'Siparişler, lisanslar, aylık gelir' },
       { href: '/admin/partnerler', label: 'Partnerler', icon: Users, description: 'Yönlendirmeler ve komisyonlar' },
+      { href: '/admin/fiyatlar', label: 'Fiyatlar', icon: Tag, description: 'Taban fiyat, süre ve adet indirimleri' },
     ],
   },
   {

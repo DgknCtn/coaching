@@ -22,6 +22,7 @@ import { publicCategories, publicFeatures } from '@/lib/features/catalog'
 import { TRIAL_CTA_LABEL } from '@/lib/plans'
 import { registerHref } from '@/lib/signup-source'
 import { siteUrl } from '@/lib/brand'
+import { loadPricingConfig } from '@/lib/billing/pricing-config'
 
 // İZ ÖZELLİKLERİ — Feature Showcase PRD (/ozellikler).
 //
@@ -71,7 +72,8 @@ function StructuredData() {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }} />
 }
 
-export default function FeaturesPage() {
+export default async function FeaturesPage() {
+  const pricing = await loadPricingConfig()
   const categories = publicCategories()
   return (
     <div id="top" className="min-h-screen">
@@ -197,7 +199,7 @@ export default function FeaturesPage() {
 
         {/* 16 — FİYAT (anasayfayla AYNI bileşen) */}
         <TrackInView payload={{ event: 'feature_pricing_view', page: 'features' }} />
-        <PricingSection />
+        <PricingSection pricing={pricing} />
 
         {/* 17 — SSS: tam liste */}
         <FaqSection items={FAQS} trackPage="features" />

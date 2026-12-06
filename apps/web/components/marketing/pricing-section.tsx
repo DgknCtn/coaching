@@ -9,6 +9,8 @@ import { Label } from '@/components/ui/label'
 import { BRAND, contactMailto } from '@/lib/brand'
 import { PLAN_INCLUDED, TRIAL_CTA_LABEL, TRIAL_DAYS, TRIAL_STUDENT_LIMIT } from '@/lib/plans'
 import {
+  DEFAULT_PRICING,
+  type PricingConfig,
   quote,
   isSelfService,
   formatKurus,
@@ -40,7 +42,7 @@ import { registerHref } from '@/lib/signup-source'
 
 const STUDENT_PRESETS = [5, 10, 20] as const
 
-export function PricingSection() {
+export function PricingSection({ pricing = DEFAULT_PRICING }: { pricing?: PricingConfig } = {}) {
   const [studentsInput, setStudentsInput] = useState('10')
   const [months, setMonths] = useState(12)
 
@@ -49,8 +51,8 @@ export function PricingSection() {
   const selfService = valid && isSelfService(studentCount)
 
   const q = useMemo(
-    () => (valid && selfService ? quote(studentCount, months) : null),
-    [valid, selfService, studentCount, months]
+    () => (valid && selfService ? quote(studentCount, months, pricing) : null),
+    [valid, selfService, studentCount, months, pricing]
   )
 
   return (

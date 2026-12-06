@@ -9,6 +9,7 @@ import {
   landingArea,
 } from '@/lib/active-workspace'
 import { LandingPage } from '@/components/marketing/landing-page'
+import { loadPricingConfig } from '@/lib/billing/pricing-config'
 import { StructuredData } from '@/components/marketing/structured-data'
 
 export const dynamic = 'force-dynamic'
@@ -25,7 +26,7 @@ export default async function RootPage() {
     return (
       <>
         <StructuredData />
-        <LandingPage />
+        <LandingPage pricing={await loadPricingConfig()} />
       </>
     )
   }

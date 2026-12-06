@@ -1,6 +1,6 @@
 import { BRAND, siteUrl, absoluteUrl } from '@/lib/brand'
 import { HOME_FAQS } from './faq-section'
-import { BASE_PER_STUDENT_MONTH_KURUS } from '@/lib/billing/pricing'
+import { loadPricingConfig } from '@/lib/billing/pricing-config'
 
 /**
  * YAPILANDIRILMIŞ VERİ (JSON-LD).
@@ -14,7 +14,9 @@ import { BASE_PER_STUDENT_MONTH_KURUS } from '@/lib/billing/pricing'
  * fiyat, yapılandırılmış veride başka bir fiyat olması Google tarafından
  * yaptırım sebebi — ve kullanıcıya karşı da yanlış.
  */
-export function StructuredData() {
+export async function StructuredData() {
+  // Fiyat yönetimden düzenlenir (185); yayımlanan teklif aynı satırdan.
+  const pricing = await loadPricingConfig()
   const graph = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -44,7 +46,7 @@ export function StructuredData() {
         description: BRAND.tagline,
         url: siteUrl(),
         publisher: { '@id': `${siteUrl()}/#organization` },
-        offers: OFFER,
+        offers: offerFor(pricing.basePerStudentMonthKurus),
         // Ürün turundaki ekranlarla aynı liste (landing yenilemesi 27.11.2026).
         featureList: [
           'Öğrenci ödev takibi ve öğretmen onaylı ilerleme',
@@ -92,12 +94,12 @@ export function StructuredData() {
  *
  * Kuruş tam sayısı yalnız burada, gösterim anında liraya çevriliyor.
  */
-const OFFER = {
+const offerFor = (basePerStudentMonthKurus: number) => ({
   '@type': 'Offer',
   priceCurrency: 'TRY',
   priceSpecification: {
     '@type': 'UnitPriceSpecification',
-    price: String(BASE_PER_STUDENT_MONTH_KURUS / 100),
+    price: String(basePerStudentMonthKurus / 100),
     priceCurrency: 'TRY',
     unitText: 'öğrenci/ay',
     referenceQuantity: {
@@ -106,4 +108,4 @@ const OFFER = {
       unitText: 'öğrenci/ay',
     },
   },
-}
+})

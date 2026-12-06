@@ -81,6 +81,24 @@ export const VOLUME_DISCOUNTS: { minStudents: number; percent: number }[] = [
   { minStudents: 100, percent: 25 },
 ]
 
+/**
+ * DÜZENLENEBİLİR FİYAT AYARI (185). Yönetim panelinden değişir; sunucu
+ * `loadPricingConfig` ile okur ve bileşenlere verir. Varsayılan, yukarıdaki
+ * sabitler: tablo okunamazsa vitrin bunlarla çalışır (ödeme tutarını yine
+ * SQL belirler).
+ */
+export interface PricingConfig {
+  basePerStudentMonthKurus: number
+  durationDiscounts: Record<number, number>
+  volumeDiscounts: { minStudents: number; percent: number }[]
+}
+
+export const DEFAULT_PRICING: PricingConfig = {
+  basePerStudentMonthKurus: BASE_PER_STUDENT_MONTH_KURUS,
+  durationDiscounts: DURATION_DISCOUNTS,
+  volumeDiscounts: VOLUME_DISCOUNTS,
+}
+
 export interface Quote {
   studentCount: number
   months: number
@@ -96,13 +114,13 @@ export interface Quote {
   totalDiscountPercent: number
 }
 
-export function durationDiscountPercent(months: number): number {
-  return DURATION_DISCOUNTS[months] ?? 0
+export function durationDiscountPercent(months: number, cfg: PricingConfig = DEFAULT_PRICING): number {
+  return cfg.durationDiscounts[months] ?? 0
 }
 
-export function volumeDiscountPercent(studentCount: number): number {
+export function volumeDiscountPercent(studentCount: number, cfg: PricingConfig = DEFAULT_PRICING): number {
   let percent = 0
-  for (const tier of VOLUME_DISCOUNTS) {
+  for (const tier of cfg.volumeDiscounts) {
     if (studentCount >= tier.minStudents) percent = tier.percent
   }
   return percent
@@ -119,10 +137,11 @@ export function volumeDiscountPercent(studentCount: number): number {
  * En üst kademedeyken null döner — gösterilecek bir sonraki adım yok.
  */
 export function nextVolumeTier(
-  studentCount: number
+  studentCount: number,
+  cfg: PricingConfig = DEFAULT_PRICING
 ): { minStudents: number; percent: number; needed: number } | null {
-  const current = volumeDiscountPercent(studentCount)
-  const next = VOLUME_DISCOUNTS.find(
+  const current = volumeDiscountPercent(studentCount, cfg)
+  const next = cfg.volumeDiscounts.find(
     (t) => t.minStudents > studentCount && t.percent > current
   )
   if (!next) return null
@@ -140,7 +159,7 @@ export function nextVolumeTier(
  *
  * @throws Geçersiz girdide — sessizce 0 döndürmek, bedava lisans demek.
  */
-export function quote(studentCount: number, months: number): Quote {
+export function quote(studentCount: number, months: number, cfg: PricingConfig = DEFAULT_PRICING): Quote {
   if (!Number.isInteger(studentCount) || studentCount < 1) {
     throw new Error(`Geçersiz öğrenci sayısı: ${studentCount}`)
   }
@@ -148,10 +167,10 @@ export function quote(studentCount: number, months: number): Quote {
     throw new Error(`Geçersiz süre: ${months}`)
   }
 
-  const listGrossKurus = BASE_PER_STUDENT_MONTH_KURUS * studentCount * months
+  const listGrossKurus = cfg.basePerStudentMonthKurus * studentCount * months
 
-  const duration = durationDiscountPercent(months)
-  const volume = volumeDiscountPercent(studentCount)
+  const duration = durationDiscountPercent(months, cfg)
+  const volume = volumeDiscountPercent(studentCount, cfg)
 
   const multiplier = ((100 - duration) / 100) * ((100 - volume) / 100)
   const grossKurus = Math.round(listGrossKurus * multiplier)

@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
+import { loadPricingConfig } from '@/lib/billing/pricing-config'
 import Link from 'next/link'
 import { LegalShell, LegalHeading } from '@/components/marketing/legal-shell'
 import { BRAND } from '@/lib/brand'
 import { TRIAL_DAYS } from '@/lib/plans'
 import {
-  BASE_PER_STUDENT_MONTH_KURUS,
   MAX_SELF_SERVICE_STUDENTS,
   MAX_MONTHS,
   formatKurus,
@@ -33,7 +33,9 @@ export const metadata: Metadata = {
   description: 'Satın alma öncesi bilinmesi gereken bilgiler: hizmet, fiyat, ödeme ve cayma hakkı.',
 }
 
-export default function PreliminaryInfoPage() {
+export default async function PreliminaryInfoPage() {
+  // Fiyat yönetimden düzenlenir (185); form güncel tabloyu yazar.
+  const pricing = await loadPricingConfig()
   return (
     <LegalShell title="Ön Bilgilendirme Formu" updatedAt="4 Eylül 2026">
       <p>
@@ -79,7 +81,7 @@ export default function PreliminaryInfoPage() {
         ve <strong className="text-foreground">kullanım süresine</strong> göre
         hesaplanır. Taban birim fiyat{' '}
         <strong className="text-foreground">
-          {formatKurus(BASE_PER_STUDENT_MONTH_KURUS)} / öğrenci / ay
+          {formatKurus(pricing.basePerStudentMonthKurus)} / öğrenci / ay
         </strong>
         &apos;dır; öğrenci sayısı ve süre arttıkça birim fiyat kademeli olarak düşer.
         Süre en fazla {MAX_MONTHS} ay seçilebilir.
@@ -87,11 +89,11 @@ export default function PreliminaryInfoPage() {
       <p>Örnek tutarlar:</p>
       <ul className="ml-5 list-disc space-y-2">
         <li>
-          1 öğrenci · 1 ay — {formatKurus(quote(1, 1).grossKurus)}
+          1 öğrenci · 1 ay — {formatKurus(quote(1, 1, pricing).grossKurus)}
         </li>
         <li>
-          10 öğrenci · 12 ay — {formatKurus(quote(10, 12).grossKurus)} (öğrenci başına
-          ayda {formatKurus(quote(10, 12).perStudentPerMonthKurus)})
+          10 öğrenci · 12 ay — {formatKurus(quote(10, 12, pricing).grossKurus)} (öğrenci başına
+          ayda {formatKurus(quote(10, 12, pricing).perStudentPerMonthKurus)})
         </li>
         <li>
           {MAX_SELF_SERVICE_STUDENTS} üzeri öğrenci — fiyat görüşmeye tabidir.

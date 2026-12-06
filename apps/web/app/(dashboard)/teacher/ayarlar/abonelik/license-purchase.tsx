@@ -1,7 +1,7 @@
 'use client'
 
 import { LicenseConfigurator } from '@/components/billing/license-configurator'
-import type { PartnerDiscount } from '@/lib/billing/pricing'
+import type { PartnerDiscount, PricingConfig } from '@/lib/billing/pricing'
 import { purchaseLicenseAction } from './actions'
 
 // Sunucu aksiyonunu yapılandırıcıya bağlayan ince katman.
@@ -13,15 +13,18 @@ import { purchaseLicenseAction } from './actions'
 export function LicensePurchase({
   currentStudents,
   partnerDiscount,
+  pricing,
 }: {
   currentStudents: number
   partnerDiscount: PartnerDiscount | null
+  pricing: PricingConfig
 }) {
   return (
     <LicenseConfigurator
       onPurchase={purchaseLicenseAction}
       currentStudents={currentStudents}
       partnerDiscount={partnerDiscount}
+      pricing={pricing}
     />
   )
 }

@@ -1,3 +1,4 @@
+import type { PricingConfig } from '@/lib/billing/pricing'
 import { Navbar } from './navbar'
 import { HeroSection } from './hero-section'
 import { BeforeAfterSection } from './before-after-section'
@@ -84,7 +85,7 @@ import { SetupSection } from './setup-section'
 //     inmeden karşılanır; HowItWorks'ün üç adımı onu tamamlar.
 // ============================================================
 
-export function LandingPage() {
+export function LandingPage({ pricing }: { pricing?: PricingConfig } = {}) {
   return (
     <div className="min-h-screen">
       <Navbar />
@@ -99,7 +100,7 @@ export function LandingPage() {
       <TestimonialsSection />
       <HowItWorks />
       <CommitmentsSection />
-      <PricingSection />
+      <PricingSection pricing={pricing} />
       <FaqSection />
       <ClosingCta />
       <Footer />

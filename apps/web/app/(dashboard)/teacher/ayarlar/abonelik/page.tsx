@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { loadPricingConfig } from '@/lib/billing/pricing-config'
 import Link from 'next/link'
 import { PageHeader } from '@/components/shared/page-header'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -318,7 +319,7 @@ export default async function LicensePage({
               ? 'Yeni alım mevcut planınızın üstüne eklenir; kalan günlerinizi kaybetmezsiniz.'
               : 'Öğrenci sayınızı ve kullanım sürenizi seçin. Uzun süreli kullanımda öğrenci başına maliyetiniz düşer.'}
           </p>
-          <LicensePurchase currentStudents={usage.activeStudents} partnerDiscount={partnerDiscount} />
+          <LicensePurchase currentStudents={usage.activeStudents} partnerDiscount={partnerDiscount} pricing={await loadPricingConfig()} />
         </div>
         )}
 
