@@ -95,6 +95,9 @@ const LOCKED_TABLES = [
   // raporu bulgusu 1). Öğrenci ücreti ve tahsilat, kiracının en hassas
   // ticari verisi; listeye girmeyen bir tablo bu dosyanın hiç
   // bakmadığı bir tablodur.
+  // 181: deneme karnesi (öğrenci sonuçları, reşit olmayan kişiye ait).
+  'student_mock_exams',
+  'student_mock_exam_subjects',
   'student_fees',
   'finance_lessons',
   'finance_payments',
