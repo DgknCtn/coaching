@@ -4,7 +4,8 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { processStorageCleanup } from '@/lib/storage-cleanup'
 import { checkCronAuth } from '@/lib/cron-auth'
 import { reminderFor, type Reminder } from '@/lib/reminders'
-import { reminderEmail } from '@/lib/email-templates'
+import { activationEmail, reminderEmail } from '@/lib/email-templates'
+import { activationFor, ACTIVATION_WINDOW_DAYS, type Activation } from '@/lib/activation-emails'
 import { emailConfigured, sendEmail, type SendStatus } from '@/lib/email'
 import { calendarConfigured } from '@/lib/google/calendar'
 import { syncConnection } from '@/lib/calendar/sync'
@@ -56,7 +57,7 @@ export async function GET(request: NextRequest) {
   const [wsRes, licRes] = await Promise.all([
     supabase
       .from('workspaces')
-      .select('id, plan, status, is_library, trial_ends_at, owner_profile_id')
+      .select('id, plan, status, is_library, trial_ends_at, owner_profile_id, created_at')
       .in('plan', ['trial', 'licensed'])
       .eq('status', 'active')
       .eq('is_library', false),
@@ -75,7 +76,7 @@ export async function GET(request: NextRequest) {
     ((licRes.data ?? []) as { workspace_id: string; ends_at: string }[]).map((l) => [l.workspace_id, l.ends_at])
   )
 
-  type Ws = { id: string; plan: string; status: string; is_library: boolean; trial_ends_at: string | null; owner_profile_id: string | null }
+  type Ws = { id: string; plan: string; status: string; is_library: boolean; trial_ends_at: string | null; owner_profile_id: string | null; created_at: string }
   const due: { ws: Ws; reminder: Reminder }[] = []
   for (const ws of (wsRes.data ?? []) as Ws[]) {
     const reminder = reminderFor(
@@ -92,7 +93,16 @@ export async function GET(request: NextRequest) {
     if (reminder && ws.owner_profile_id) due.push({ ws, reminder })
   }
 
-  const ownerIds = [...new Set(due.map((d) => d.ws.owner_profile_id!))]
+  // AKTİVASYON (S3-4): ilk haftadaki deneme alanları, durumlarına göre.
+  // Bugün deneme hatırlatması alacak alan aktivasyon iletisi almaz.
+  const reminded = new Set(due.map((d) => d.ws.id))
+  const windowStart = new Date(now.getTime() - (ACTIVATION_WINDOW_DAYS + 1) * 86_400_000).toISOString()
+  const fresh = ((wsRes.data ?? []) as Ws[]).filter(
+    (ws) => ws.plan === 'trial' && ws.owner_profile_id && !reminded.has(ws.id) && ws.created_at >= windowStart
+  )
+  const activations = await loadActivations(supabase, fresh, now)
+
+  const ownerIds = [...new Set([...due.map((d) => d.ws.owner_profile_id!), ...activations.map((a) => a.ws.owner_profile_id!)])]
   const { data: owners } = ownerIds.length
     ? await supabase.from('profiles').select('id, full_name, email, email_notifications').in('id', ownerIds)
     : { data: [] }
@@ -106,6 +116,11 @@ export async function GET(request: NextRequest) {
     .map(({ ws, reminder }) => ({ ws, reminder, owner: ownerById.get(ws.owner_profile_id!) }))
     .filter((p) => p.owner?.email && p.owner.email_notifications !== false)
     .slice(0, GUNLUK_TAVAN)
+  // Günlük tavan ortak: deneme/lisans hatırlatmaları önce.
+  const activationPlan = activations
+    .map(({ ws, activation }) => ({ ws, activation, owner: ownerById.get(ws.owner_profile_id!) }))
+    .filter((p) => p.owner?.email && p.owner.email_notifications !== false)
+    .slice(0, Math.max(0, GUNLUK_TAVAN - plan.length))
 
   if (kuru) {
     return NextResponse.json({
@@ -118,6 +133,7 @@ export async function GET(request: NextRequest) {
         days_left: p.reminder.daysLeft,
         to: maskEmail(p.owner!.email!),
       })),
+      activation: activationPlan.map((p) => ({ workspace_id: p.ws.id, kind: p.activation.kind, to: maskEmail(p.owner!.email!) })),
     })
   }
 
@@ -130,6 +146,17 @@ export async function GET(request: NextRequest) {
       profileId: p.owner!.id,
       workspaceId: p.ws.id,
       content: reminderEmail({ kind: p.reminder.kind, teacherName: p.owner!.full_name, endsAt: p.reminder.endsAt }),
+    })
+    counts[status]++
+  }
+  for (const p of activationPlan) {
+    const status = await sendEmail({
+      kind: p.activation.kind,
+      dedupeKey: p.activation.dedupeKey,
+      to: p.owner!.email!,
+      profileId: p.owner!.id,
+      workspaceId: p.ws.id,
+      content: activationEmail({ kind: p.activation.kind, teacherName: p.owner!.full_name }),
     })
     counts[status]++
   }
@@ -240,4 +267,52 @@ async function syncAllCalendars(supabase: SupabaseClient): Promise<{ synced: num
     else result.failed++
   }
   return result
+}
+
+/**
+ * Aktivasyon adayları için öğrenci, ödev ve veli sayıları — dört sorgu,
+ * alan sayısından bağımsız. Okunamayan sayı "0" sayılmaz: o alan bugün
+ * atlanır (yanlış "ilk öğrencini ekle" iletisi gitmesin).
+ */
+async function loadActivations(
+  db: SupabaseClient,
+  workspaces: { id: string; plan: string; status: string; is_library: boolean; owner_profile_id: string | null; created_at: string }[],
+  now: Date
+): Promise<{ ws: (typeof workspaces)[number]; activation: Activation }[]> {
+  if (!workspaces.length) return []
+  const ids = workspaces.map((w) => w.id)
+  const [students, batches, invites, links] = await Promise.all([
+    db.from('students').select('workspace_id').in('workspace_id', ids).neq('status', 'archived'),
+    db.from('homework_batches').select('workspace_id').in('workspace_id', ids).neq('status', 'cancelled'),
+    db.from('invitations').select('workspace_id').in('workspace_id', ids).eq('role', 'parent'),
+    db.from('parent_student_links').select('workspace_id').in('workspace_id', ids),
+  ])
+  if (students.error || batches.error || invites.error || links.error) {
+    console.error('[cron/hatirlatmalar] aktivasyon sayıları okunamadı; bugün atlanıyor')
+    return []
+  }
+  const count = (rows: { workspace_id: string }[] | null) => {
+    const m = new Map<string, number>()
+    for (const r of rows ?? []) m.set(r.workspace_id, (m.get(r.workspace_id) ?? 0) + 1)
+    return m
+  }
+  const s = count(students.data), b = count(batches.data), i = count(invites.data), l = count(links.data)
+  const out: { ws: (typeof workspaces)[number]; activation: Activation }[] = []
+  for (const ws of workspaces) {
+    const activation = activationFor(
+      {
+        workspaceId: ws.id,
+        plan: ws.plan,
+        status: ws.status,
+        isLibrary: ws.is_library,
+        createdAt: ws.created_at,
+        students: s.get(ws.id) ?? 0,
+        homeworkBatches: b.get(ws.id) ?? 0,
+        parentLinks: (i.get(ws.id) ?? 0) + (l.get(ws.id) ?? 0),
+      },
+      now
+    )
+    if (activation) out.push({ ws, activation })
+  }
+  return out
 }

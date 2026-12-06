@@ -9,6 +9,7 @@
 
 import { BRAND, absoluteUrl } from '@/lib/brand'
 import type { ReminderKind } from '@/lib/reminders'
+import type { ActivationKind } from '@/lib/activation-emails'
 
 export interface EmailContent {
   subject: string
@@ -120,6 +121,47 @@ export function reminderEmail(input: {
         greetingName: name,
         paragraphs: ['Lisansının süresi doldu ve çalışma alanın şu an erişime kapalı.', keep],
         cta: renew,
+        optOut: true,
+      })
+  }
+}
+
+// ------------------------------------------------------------
+// Aktivasyon (S3-4): deneme haftasında bir sonraki adım
+// ------------------------------------------------------------
+
+export function activationEmail(input: { kind: ActivationKind; teacherName: string | null }): EmailContent {
+  const name = input.teacherName?.trim().split(/\s+/)[0] ?? null
+
+  switch (input.kind) {
+    case 'activation_student':
+      return render('İlk öğrencini ekle', {
+        greetingName: name,
+        paragraphs: [
+          `${BRAND.name}'i denemenin en kısa yolu bir öğrenciyle başlamak. Ad, sınıf ve veli telefonu yeterli; birkaç dakika sürer.`,
+          'Öğrenciyi ekledikten sonra ödev verebilir, haftalık akışını takip edebilirsin.',
+        ],
+        cta: { label: 'Öğrenci ekle', path: '/teacher/students/new' },
+        optOut: true,
+      })
+    case 'activation_homework':
+      return render('İlk ödevi ver', {
+        greetingName: name,
+        paragraphs: [
+          'Öğrencin hazır. Şimdi ona ilk ödevi ver: kitaptan sayfa aralığı ya da kendi görevin. Öğrenci teslim ettiğinde onayını bekleyen işler panonda görünür.',
+          'Kimin ödevini yaptığını, kimin geride kaldığını buradan izlersin.',
+        ],
+        cta: { label: 'Öğrencilerime git', path: '/teacher/students' },
+        optOut: true,
+      })
+    case 'activation_parent':
+      return render('Veli bağlantısını gönder', {
+        greetingName: name,
+        paragraphs: [
+          'Ödevler akmaya başladı. Veliyi de dahil et: davet bağlantısıyla veli, çocuğunun teslim ve ilerleme durumunu uygulama indirmeden web\'den görür.',
+          'Velinin "ödevini yaptı mı?" sorusu böylece sana gelmeden cevaplanır.',
+        ],
+        cta: { label: 'Öğrencilerime git', path: '/teacher/students' },
         optOut: true,
       })
   }
