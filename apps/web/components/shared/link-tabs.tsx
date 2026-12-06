@@ -112,6 +112,7 @@ export function LinkTabs({
               key={tab.key}
               href={tab.href}
               aria-current={active ? 'page' : undefined}
+              data-active={active || undefined}
               className={tabLinkClass(active)}
             >
               {tab.label}

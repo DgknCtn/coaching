@@ -41,7 +41,7 @@ export function TabGroupMenu({ tab, active }: { tab: LinkTab; active: boolean })
     // oluşuyor ve yükseklikleri eşitlenmediğinden hizaları kayıyordu.
     // items-stretch, ikisinin de kapsayıcıyı aynı yüksekliğe kadar
     // doldurmasını ve çizginin tek bir düz hat kalmasını sağlar.
-    <div className={cn(tabUnderlineClass(active), 'flex items-stretch')}>
+    <div data-active={active || undefined} className={cn(tabUnderlineClass(active), 'flex items-stretch')}>
       {tab.href ? (
         <Link
           href={tab.href}

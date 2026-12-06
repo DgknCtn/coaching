@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { LinkTabs } from '@/components/shared/link-tabs'
 import { activeStudentTab, studentTabs } from '@/components/nav-config'
@@ -46,12 +46,25 @@ export function StudentTabs({ studentId }: { studentId: string }) {
     base
   )
 
+  // DAR EKRANDA AKTİF SEKME GÖRÜNÜR (İnceleme raporu F3): şerit yatay
+  // kayıyor; "Sınavlar"dayken şerit başta kalırsa öğretmen nerede
+  // olduğunu göremiyordu. `nearest`: sayfa dikeyde kıpırdamaz, sekme
+  // zaten görünüyorsa şerit de kıpırdamaz.
+  const stripRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    stripRef.current
+      ?.querySelector('[data-active]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [activeKey])
+
   return (
-    <LinkTabs
-      tabs={tabs}
-      activeKey={activeKey}
-      ariaLabel="Öğrenci ekranları"
-      className="px-6 md:px-8"
-    />
+    <div ref={stripRef}>
+      <LinkTabs
+        tabs={tabs}
+        activeKey={activeKey}
+        ariaLabel="Öğrenci ekranları"
+        className="px-6 md:px-8"
+      />
+    </div>
   )
 }
