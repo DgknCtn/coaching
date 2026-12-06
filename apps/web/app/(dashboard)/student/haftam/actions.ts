@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getStudentContext } from '@/lib/workspace'
 import * as haftam from '@iz/shared/services/student-haftam'
+import { recordFocusSession } from '@iz/shared/focus'
 
 // ÖĞRENCİNİN GÜNLÜK DAĞITIMI VE HAFTAM V2 (R7-06.03, R8).
 //
@@ -102,4 +103,13 @@ export async function updateOwnTaskAction(taskId: string, title: string) {
 export async function deleteOwnTaskAction(taskId: string) {
   const c = await ctx()
   return done(await haftam.deleteOwnTask(c.db, taskId))
+}
+
+// ODAK ZAMANLAYICISI (183). Süreyi istemci ölçer; veritabanı 1–180 dk
+// ve başlangıç zamanını sınırlar.
+export async function recordFocusAction(startedAt: string, minutes: number) {
+  const c = await ctx()
+  const result = await recordFocusSession(c.db, c.ctx, { startedAt, minutes })
+  if (result.success) revalidatePath('/student/haftam')
+  return result
 }

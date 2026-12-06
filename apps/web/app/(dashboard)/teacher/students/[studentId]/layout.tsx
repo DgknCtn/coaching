@@ -10,6 +10,7 @@ import { StudentTabs } from './student-tabs'
 import { StudentHeaderBadges } from './student-header-badges'
 import { StudentTagPicker } from './student-tag-picker'
 import { loadStudentTags } from '@/lib/student-tags'
+import { formatFocusMinutes, loadFocusSummary } from '@iz/shared/focus'
 
 /**
  * ÖĞRENCİ ÇALIŞMA MASASI (067).
@@ -67,7 +68,7 @@ export default async function StudentWorkbenchLayout({
   // Üç okuma birbirinden bağımsız; sırayla beklenince her öğrenci
   // sekmesine iki gidiş-dönüş ekliyordu (B1). Öğrenci bulunamazsa diğer
   // ikisi RLS altında boş döner ve sonuç atılır.
-  const [{ data: student }, tagData, { data: nextExam }] = await Promise.all([
+  const [{ data: student }, tagData, { data: nextExam }, focus] = await Promise.all([
     supabase
       .from('students')
       .select('id, full_name, grade_level, exam_type, status')
@@ -85,6 +86,8 @@ export default async function StudentWorkbenchLayout({
       .order('exam_date')
       .limit(1)
       .maybeSingle(),
+    // Odak süresi (183, §5.1-5): öğrencinin beyan ettiği son 7 gün.
+    loadFocusSummary(supabase, studentId, new Date(Date.now() - 7 * 86_400_000)),
   ])
 
   // Başka bir çalışma alanının öğrencisi RLS tarafından zaten süzülür;
@@ -119,6 +122,14 @@ export default async function StudentWorkbenchLayout({
             >
               {[examScope, nextExam.name].filter(Boolean).join(' · ')} · {examDays === 0 ? 'bugün' : `${examDays} gün`}
             </Link>
+          )}
+          {focus.available && focus.minutes > 0 && (
+            <span
+              className="rounded-full border px-2 py-0.5 text-xs tabular-nums text-muted-foreground print:hidden"
+              title="Öğrencinin odak zamanlayıcısıyla kaydettiği süre (son 7 gün, beyan)"
+            >
+              Odak · {formatFocusMinutes(focus.minutes)}
+            </span>
           )}
           {tagData && (
             <StudentTagPicker
