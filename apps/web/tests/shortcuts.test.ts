@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { GO_SHORTCUTS, isTypingTarget, newHomeworkHref, resolveShortcut } from '@/lib/shortcuts'
+import { GO_SHORTCUTS, isTypingTarget, newHomeworkHref, paletteItems, resolveShortcut, searchKey } from '@/lib/shortcuts'
 
 // §6.8 klavye kısayolları.
 const ID = '3f2c1b4a-1111-4222-8333-444455556666'
@@ -48,5 +48,33 @@ describe('klavye kısayolları', () => {
       expect(existsSync(join(dir, 'page.tsx')), s.href).toBe(true)
     }
     expect(existsSync(join(process.cwd(), 'app/(dashboard)/teacher/students/[studentId]/homework/new/page.tsx'))).toBe(true)
+  })
+})
+
+describe('komut paleti', () => {
+  const students = [
+    { id: 'a', fullName: 'Ahmet Demir', gradeLevel: '8' },
+    { id: 'b', fullName: 'Deniz Işık', gradeLevel: '12' },
+    { id: 'c', fullName: 'İrem Çelik', gradeLevel: null },
+  ]
+
+  it('Türkçe harf ve büyük/küçük farkını yok sayar', () => {
+    expect(searchKey('İrem ÇELİK')).toBe('irem celik')
+    expect(searchKey('Işık')).toBe('isik')
+    expect(paletteItems('isik', students).map(i => i.label)).toEqual(['Deniz Işık'])
+    expect(paletteItems('irem', students)[0].href).toBe('/teacher/students/c')
+  })
+
+  it('kelime başı eşleşme önce; öğrenciler sayfalardan önce', () => {
+    const labels = paletteItems('de', students).map(i => i.label)
+    expect(labels.indexOf('Deniz Işık')).toBeLessThan(labels.indexOf('Ahmet Demir'))
+    expect(paletteItems('fin', students)[0]).toMatchObject({ kind: 'page', href: '/teacher/finans' })
+  })
+
+  it('boş sorgu ilk öğrencileri ve sayfaları gösterir, sınıra uyar', () => {
+    const items = paletteItems('', students, 6)
+    expect(items).toHaveLength(6)
+    expect(items[0].kind).toBe('student')
+    expect(paletteItems('zzz', students)).toEqual([])
   })
 })

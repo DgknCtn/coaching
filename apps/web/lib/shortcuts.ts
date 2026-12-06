@@ -58,3 +58,58 @@ export function isTypingTarget(el: { tagName?: string; isContentEditable?: boole
   // Onay kutusu ve düğme benzeri girişlerde yazı yazılmaz.
   return !['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file'].includes((el.type ?? 'text').toLowerCase())
 }
+
+// ------------------------------------------------------------
+// KOMUT PALETİ (Ctrl/Cmd + K) — öğrenci ve sayfa araması
+// ------------------------------------------------------------
+
+export type PaletteItem = { kind: 'student' | 'page'; label: string; hint?: string; href: string }
+
+const PALETTE_PAGES: PaletteItem[] = [
+  ...GO_SHORTCUTS.map(s => ({ kind: 'page' as const, label: s.label, href: s.href })),
+  { kind: 'page', label: 'Yeni Öğrenci', href: '/teacher/students/new' },
+  { kind: 'page', label: 'Görevler', href: '/teacher/tasks' },
+  { kind: 'page', label: 'Soru & Hata Takibi', href: '/teacher/hata-defteri' },
+  { kind: 'page', label: 'Destek', href: '/teacher/destek' },
+]
+
+/** Türkçe büyük/küçük harf ve aksan farkını yok sayan arama anahtarı. */
+export function searchKey(s: string): string {
+  return s
+    .toLocaleLowerCase('tr')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/ı/g, 'i')
+}
+
+/**
+ * Sorguya uyan öğeler: önce öğrenciler (en sık aranan), sonra sayfalar.
+ * Kelime başında eşleşen önce gelir ("de" → "Deniz", sonra "Ademoğlu").
+ */
+export function paletteItems(
+  query: string,
+  students: { id: string; fullName: string; gradeLevel?: string | null }[],
+  limit = 8
+): PaletteItem[] {
+  const q = searchKey(query.trim())
+  const studentItems: PaletteItem[] = students.map(s => ({
+    kind: 'student',
+    label: s.fullName,
+    hint: s.gradeLevel ?? undefined,
+    href: `/teacher/students/${s.id}`,
+  }))
+  const all = [...studentItems, ...PALETTE_PAGES]
+  if (!q) return [...studentItems.slice(0, 5), ...PALETTE_PAGES].slice(0, limit)
+  const score = (label: string) => {
+    const k = searchKey(label)
+    if (k.startsWith(q)) return 0
+    if (k.split(/\s+/).some(w => w.startsWith(q))) return 1
+    return k.includes(q) ? 2 : -1
+  }
+  return all
+    .map((item, i) => ({ item, s: score(item.label), i }))
+    .filter(x => x.s >= 0)
+    .sort((a, b) => a.s - b.s || a.i - b.i)
+    .slice(0, limit)
+    .map(x => x.item)
+}
