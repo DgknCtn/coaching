@@ -99,6 +99,27 @@ test('Tanıtım sayfası koyu temada da WCAG 2.1 AA geçiyor', async ({ page }) 
   expect(results.violations, `Koyu tema ihlalleri:${summary}`).toEqual([])
 })
 
+// PANELLERİN VEKİLİ: /demo (İnceleme raporu F6). Öğrenci ve veli
+// panelleri oturum ister; demo aynı bileşen dilini oturumsuz gösteriyor.
+// Yukarıdaki /demo denetimi yalnız varsayılan (koç) görünümü ölçüyordu.
+for (const view of ['Öğrenci', 'Veli'] as const) {
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`Demo · ${view} görünümü (${scheme === 'dark' ? 'koyu' : 'açık'} tema) WCAG 2.1 AA geçiyor`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.goto('/demo')
+      const tab = page.getByRole('tab', { name: new RegExp(`^${view} Görünümü`) })
+      await tab.click()
+      await expect(tab).toHaveAttribute('aria-selected', 'true')
+
+      const results = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze()
+      const summary = results.violations
+        .map(v => `\n  [${v.impact ?? 'bilinmiyor'}] ${v.id}: ${v.help}\n` + v.nodes.map(n => `    ${n.target.join(' ')}`).join('\n'))
+        .join('')
+      expect(results.violations, `Demo ${view} (${scheme}) ihlalleri:${summary}`).toEqual([])
+    })
+  }
+}
+
 // Klavye kullanıcısı için en temel iki güvence. Axe bunları göremez:
 // odak halkasının GÖRÜNÜR olup olmadığı hesaplanmış stil işidir.
 test('Giriş formu klavyeyle gezilebilir ve odak görünür', async ({ page }) => {
