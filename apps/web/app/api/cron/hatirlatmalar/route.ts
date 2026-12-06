@@ -10,6 +10,7 @@ import { calendarConfigured } from '@/lib/google/calendar'
 import { syncConnection } from '@/lib/calendar/sync'
 import { abandonTokenlessOrders } from '@/lib/billing/abandon'
 import { reconcileTokenedOrders } from '@/lib/billing/reconcile'
+import { approveMaturedCommissions } from '@/lib/billing/maturity'
 import { retrieveCheckoutResult, verifyCheckoutResult, isPaymentSuccessful } from '@/lib/billing/iyzico'
 
 export const dynamic = 'force-dynamic'
@@ -184,6 +185,18 @@ export async function GET(request: NextRequest) {
     error: reconciled.error ?? (reconciled.pending ? `bekleyen:${reconciled.pending}` : null),
   })
 
+  // 180: 14 günlük iade süresi dolan partner hakedişleri ödenebilir olur.
+  const matured = await approveMaturedCommissions(supabase)
+  if (matured.error) console.error('[cron/hatirlatmalar] partner hakedişi onaylanamadı:', matured.error)
+  await supabase.from('cron_runs').insert({
+    job: 'partner-hakedis',
+    started_at: startedAt,
+    finished_at: new Date().toISOString(),
+    ok: !matured.error,
+    affected: matured.approved,
+    error: matured.error ?? null,
+  })
+
   const ok = counts.failed === 0
   const { error: logError } = await supabase.from('cron_runs').insert({
     job: 'hatirlatmalar',
@@ -202,7 +215,7 @@ export async function GET(request: NextRequest) {
   // işini etkilemez; bağlantıya yazılır.
   const calendar = await syncAllCalendars(supabase)
 
-  console.log(`[cron/hatirlatmalar] ${JSON.stringify(counts)} siparis-terk=${abandoned.cancelled} mutabakat=${JSON.stringify(reconciled)} calendar=${JSON.stringify(calendar)} storage=${JSON.stringify(storageCleanup)}`)
+  console.log(`[cron/hatirlatmalar] ${JSON.stringify(counts)} siparis-terk=${abandoned.cancelled} mutabakat=${JSON.stringify(reconciled)} partner-hakedis=${matured.approved} calendar=${JSON.stringify(calendar)} storage=${JSON.stringify(storageCleanup)}`)
   return NextResponse.json({ ok, ...counts, calendar, storageCleanup, time: new Date().toISOString() })
 }
 

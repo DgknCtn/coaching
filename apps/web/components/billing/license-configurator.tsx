@@ -27,6 +27,8 @@ import {
   formatKurusShort,
   MONTH_OPTIONS,
   MAX_SELF_SERVICE_STUDENTS,
+  withPartnerDiscount,
+  type PartnerDiscount,
   type Quote,
 } from '@/lib/billing/pricing'
 import { BRAND, contactMailto } from '@/lib/brand'
@@ -60,12 +62,18 @@ interface LicenseConfiguratorProps {
   currentStudents?: number
   /** Satın alma düğmesinin metni. */
   ctaLabel?: string
+  /**
+   * Partner koduyla gelen alanın ilk ödeme indirimi (180). Gösterim
+   * içindir; tutar yine sunucuda aynı kuralla hesaplanır.
+   */
+  partnerDiscount?: PartnerDiscount | null
 }
 
 export function LicenseConfigurator({
   onPurchase,
   currentStudents = 0,
   ctaLabel = 'Güvenli Ödemeye Geç',
+  partnerDiscount = null,
 }: LicenseConfiguratorProps) {
   // Varsayılan: mevcut öğrenci sayısı (en az 1). Kullanıcının bugün
   // kaç öğrencisi varsa muhtemelen o kadarına lisans alacak.
@@ -77,10 +85,10 @@ export function LicenseConfigurator({
   const valid = Number.isInteger(studentCount) && studentCount >= 1
   const selfService = valid && isSelfService(studentCount)
 
-  const q: Quote | null = useMemo(() => {
+  const q: (Quote & { partnerDiscountKurus: number }) | null = useMemo(() => {
     if (!valid || !selfService) return null
-    return quote(studentCount, months)
-  }, [valid, selfService, studentCount, months])
+    return withPartnerDiscount(quote(studentCount, months), partnerDiscount)
+  }, [valid, selfService, studentCount, months, partnerDiscount])
 
   const tier = useMemo(
     () => (valid && selfService ? nextVolumeTier(studentCount) : null),
@@ -304,7 +312,7 @@ export function LicenseConfigurator({
 
               {/* İndirimin NEREDEN geldiği ayrı ayrı: kullanıcı hangi
                   kaldıracı çevirirse ne kazanacağını görsün. */}
-              {(q.durationDiscountPercent > 0 || q.volumeDiscountPercent > 0) && (
+              {(q.durationDiscountPercent > 0 || q.volumeDiscountPercent > 0 || q.partnerDiscountKurus > 0) && (
                 <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
                   {q.durationDiscountPercent > 0 && (
                     <li>
@@ -314,6 +322,13 @@ export function LicenseConfigurator({
                   {q.volumeDiscountPercent > 0 && (
                     <li>
                       {q.studentCount} öğrenci: %{q.volumeDiscountPercent} indirim
+                    </li>
+                  )}
+                  {/* Partner kodu: ayrı satır ve TUTAR olarak — hangi
+                      koddan geldiği ve ne kadar düştüğü açık olsun (180). */}
+                  {q.partnerDiscountKurus > 0 && partnerDiscount && (
+                    <li className="font-medium text-success-foreground">
+                      Partner indirimi ({partnerDiscount.code}, %{Math.round(partnerDiscount.rate * 100)}, ilk ödeme): −{formatKurus(q.partnerDiscountKurus)}
                     </li>
                   )}
                 </ul>

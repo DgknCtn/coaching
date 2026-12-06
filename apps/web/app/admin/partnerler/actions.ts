@@ -72,6 +72,26 @@ export async function createPartnerAction(input: {
  * GEÇMİŞE ETKİ ETMEZ: hakediş satırları o anki oranı kendi içinde
  * saklıyor, oranı düşürmek hak edilmiş komisyonu geri almaz.
  */
+/**
+ * Partner kodlu koçun ilk ödeme indirimi (180). Ayrı RPC: 129'daki
+ * admin_update_partner imzası değişmesin. Gerekçeli, yönetim kaydına girer.
+ */
+export async function setPartnerDiscountAction(input: {
+  partnerId: string
+  discountPercent: number
+  reason: string
+}): Promise<{ error?: string }> {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('admin_set_partner_discount', {
+    p_partner_id: input.partnerId,
+    p_reason: input.reason,
+    p_rate: input.discountPercent / 100,
+  })
+  if (error) return { error: dbErrorToTr(error.message) }
+  revalidatePath('/admin/partnerler')
+  return {}
+}
+
 export async function updatePartnerAction(input: {
   partnerId: string
   commissionPercent?: number

@@ -17,6 +17,7 @@ import { AlertTriangle } from 'lucide-react'
 import { formatKurus } from '@/lib/billing/pricing'
 import { formatDateTr } from '@/lib/format'
 import { LicensePurchase } from './license-purchase'
+import { loadPartnerDiscount } from '@/lib/billing/partner-discount'
 
 export const metadata: Metadata = { title: 'Plan' }
 
@@ -97,14 +98,19 @@ export default async function LicensePage({
   // bardaki geri sayım zaten ona da görünüyor.
   const isOwner = role === 'owner'
 
-  const { data: orders } = isOwner
-    ? await supabase
-        .from('billing_orders')
-        .select('id, student_count, months, gross_kurus, status, created_at, paid_at')
-        .eq('workspace_id', workspaceId)
-        .order('created_at', { ascending: false })
-        .limit(10)
-    : { data: null }
+  // Partner indirimi (180) sipariş listesiyle aynı dalgada; yalnız sahip
+  // satın alabildiği için yalnız sahipte sorulur.
+  const [{ data: orders }, partnerDiscount] = isOwner
+    ? await Promise.all([
+        supabase
+          .from('billing_orders')
+          .select('id, student_count, months, gross_kurus, status, created_at, paid_at')
+          .eq('workspace_id', workspaceId)
+          .order('created_at', { ascending: false })
+          .limit(10),
+        loadPartnerDiscount(supabase, workspaceId),
+      ])
+    : [{ data: null }, null]
 
   const state = licenseState(usage)
   const isTrial = state === 'trialing' || state === 'trial_expired'
@@ -312,7 +318,7 @@ export default async function LicensePage({
               ? 'Yeni alım mevcut planınızın üstüne eklenir; kalan günlerinizi kaybetmezsiniz.'
               : 'Öğrenci sayınızı ve kullanım sürenizi seçin. Uzun süreli kullanımda öğrenci başına maliyetiniz düşer.'}
           </p>
-          <LicensePurchase currentStudents={usage.activeStudents} />
+          <LicensePurchase currentStudents={usage.activeStudents} partnerDiscount={partnerDiscount} />
         </div>
         )}
 

@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { createClient } from '@/lib/supabase/server'
 import { formatKurus } from '@/lib/billing/pricing'
-import { BRAND } from '@/lib/brand'
+import { BRAND, contactMailto } from '@/lib/brand'
 import { ReferralLink } from './referral-link'
 
 export const metadata: Metadata = { title: 'Partner Paneli' }
@@ -35,10 +35,29 @@ export default async function PartnerPage() {
   // bağımsız olduğu için middleware'de değil burada kontrol ediliyor.
   const { data: partner } = await supabase
     .from('partners')
-    .select('code, name, commission_rate, status')
+    .select('code, name, commission_rate, customer_discount_rate, status')
     .maybeSingle()
 
-  if (!partner) redirect('/')
+  // Partner olmayan kullanıcı ana sayfaya fırlatılmıyor: bu adrese
+  // genellikle "partner olmak istiyorum" diye gelinir (İnceleme raporu §4.4).
+  if (!partner) {
+    return (
+      <div className="mx-auto max-w-xl px-6 py-16 text-center">
+        <p className="text-xs font-medium uppercase tracking-wider text-primary">{BRAND.name} Partner</p>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Henüz partner değilsiniz</h1>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          Partnerler kendi bağlantılarıyla gelen koçların lisans alımlarından komisyon kazanır;
+          getirdikleri koçlar da ilk ödemede indirim alır. Başvurmak için bize yazın.
+        </p>
+        <a
+          href={contactMailto(`${BRAND.name} partner başvurusu`)}
+          className="mt-6 inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+        >
+          Partner başvurusu yap
+        </a>
+      </div>
+    )
+  }
 
   const { data: referrals } = await supabase.rpc('get_partner_referrals')
   const rows = (referrals ?? []) as {
@@ -50,9 +69,11 @@ export default async function PartnerPage() {
   }[]
 
   const total = rows.reduce((sum, r) => sum + Number(r.commission_kurus ?? 0), 0)
-  const paid = rows
-    .filter((r) => r.commission_status === 'paid')
-    .reduce((sum, r) => sum + Number(r.commission_kurus ?? 0), 0)
+  const sumBy = (status: string) =>
+    rows.filter((r) => r.commission_status === status).reduce((sum, r) => sum + Number(r.commission_kurus ?? 0), 0)
+  const paid = sumBy('paid')
+  // 180: 14 günlük iade süresi dolan hakediş 'approved' (ödenebilir) olur.
+  const payable = sumBy('approved')
   const purchased = rows.filter((r) => r.has_purchased).length
 
   return (
@@ -70,7 +91,11 @@ export default async function PartnerPage() {
       </header>
 
       <div className="space-y-6">
-        <ReferralLink code={partner.code} rate={Number(partner.commission_rate)} />
+        <ReferralLink
+          code={partner.code}
+          rate={Number(partner.commission_rate)}
+          discountRate={Number(partner.customer_discount_rate ?? 0)}
+        />
 
         <div className="grid gap-4 sm:grid-cols-3">
           <Card>
@@ -101,9 +126,11 @@ export default async function PartnerPage() {
             </CardHeader>
             <CardContent>
               <p className="text-2xl font-semibold tabular-nums">{formatKurus(total)}</p>
-              {paid > 0 && (
+              {(paid > 0 || payable > 0) && (
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {formatKurus(paid)} ödendi
+                  {[payable > 0 && `${formatKurus(payable)} ödenebilir`, paid > 0 && `${formatKurus(paid)} ödendi`]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </p>
               )}
             </CardContent>
@@ -145,8 +172,12 @@ export default async function PartnerPage() {
                             <Badge variant="neutral">Denemede</Badge>
                           ) : r.commission_status === 'paid' ? (
                             <Badge variant="success">Ödendi</Badge>
+                          ) : r.commission_status === 'approved' ? (
+                            <Badge variant="info">Ödenebilir</Badge>
+                          ) : r.commission_status === 'cancelled' ? (
+                            <Badge variant="neutral">İptal</Badge>
                           ) : (
-                            <Badge variant="info">Hakediş bekliyor</Badge>
+                            <Badge variant="neutral">İade süresinde</Badge>
                           )}
                         </td>
                         <td className="py-2 tabular-nums">
@@ -162,8 +193,8 @@ export default async function PartnerPage() {
         </Card>
 
         <p className="text-xs text-muted-foreground">
-          Hakediş, KDV hariç tutar üzerinden hesaplanır. Ödemeler elle yapılır;
-          sorularınız için bize yazabilirsiniz.
+          Hakediş, KDV hariç tutar üzerinden hesaplanır ve ödemeden 14 gün sonra
+          ödenebilir olur. Ödemeler elle yapılır; sorularınız için bize yazabilirsiniz.
         </p>
       </div>
     </div>

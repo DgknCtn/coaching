@@ -172,6 +172,40 @@ export function quote(studentCount: number, months: number): Quote {
   }
 }
 
+/** Partner koduyla gelen alanın ilk ödemesindeki indirim (180). */
+export interface PartnerDiscount {
+  code: string
+  /** 0–0.5 arası oran (0.10 = %10). */
+  rate: number
+}
+
+/**
+ * Partner indirimi: süre/adet indirimli tutara uygulanır, BİR KEZ
+ * yuvarlanır. SQL karşılığı create_billing_order (180):
+ * gross = list − ROUND(list × oran). Pozitif sayılarda PostgreSQL ROUND ile
+ * Math.round aynı yöne yuvarlar; eşitlik tests/partner-discount.test.ts'te.
+ */
+export function applyPartnerDiscount(listKurus: number, rate: number): { discountKurus: number; grossKurus: number } {
+  const discountKurus = rate > 0 ? Math.round(listKurus * rate) : 0
+  return { discountKurus, grossKurus: listKurus - discountKurus }
+}
+
+/**
+ * Teklif + partner indirimi. İndirim yoksa teklif aynen döner.
+ * `partnerDiscountKurus` ödeme ekranında ayrı satır olarak gösterilir.
+ */
+export function withPartnerDiscount(q: Quote, discount: PartnerDiscount | null | undefined): Quote & { partnerDiscountKurus: number } {
+  if (!discount || discount.rate <= 0) return { ...q, partnerDiscountKurus: 0 }
+  const { discountKurus, grossKurus } = applyPartnerDiscount(q.grossKurus, discount.rate)
+  return {
+    ...q,
+    grossKurus,
+    partnerDiscountKurus: discountKurus,
+    perStudentPerMonthKurus: Math.round(grossKurus / (q.studentCount * q.months)),
+    totalDiscountPercent: Math.floor(((q.listGrossKurus - grossKurus) / q.listGrossKurus) * 100),
+  }
+}
+
 /** Self-servis satın alınabilir mi, yoksa görüşme mi gerekiyor? */
 export function isSelfService(studentCount: number): boolean {
   return studentCount >= 1 && studentCount <= MAX_SELF_SERVICE_STUDENTS

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getTeacherContext } from '@/lib/workspace'
 import { LicenseStep } from './license-step'
+import { loadPartnerDiscount } from '@/lib/billing/partner-discount'
 
 export const metadata: Metadata = { title: 'Planınızı seçin' }
 
@@ -21,5 +22,5 @@ export default async function LicenseSetupPage() {
 
   if (existing) redirect('/teacher/ayarlar/abonelik')
 
-  return <LicenseStep />
+  return <LicenseStep partnerDiscount={await loadPartnerDiscount(supabase, workspaceId)} />
 }

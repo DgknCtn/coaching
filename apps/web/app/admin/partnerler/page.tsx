@@ -41,11 +41,14 @@ interface PartnerRow {
   name: string
   email: string | null
   commission_rate: number
+  customer_discount_rate: number
   status: string
   referral_count: number
   paying_count: number
   total_kurus: number
   unpaid_kurus: number
+  /** 14 günlük iade süresi dolmuş, ödenebilir (180). */
+  payable_kurus: number
 }
 
 export default async function AdminPartnersPage() {
@@ -84,6 +87,20 @@ export default async function AdminPartnersPage() {
       ),
     },
     {
+      key: 'discount',
+      header: 'Koç indirimi',
+      align: 'right',
+      hideBelow: 'md',
+      render: (r) => (
+        <CommissionRateCell
+          kind="discount"
+          partnerId={r.partner_id}
+          partnerName={r.name}
+          rate={Number(r.customer_discount_rate ?? 0)}
+        />
+      ),
+    },
+    {
       key: 'referrals',
       header: 'Getirdiği',
       align: 'right',
@@ -110,10 +127,19 @@ export default async function AdminPartnersPage() {
       key: 'unpaid',
       header: 'Ödenmemiş',
       align: 'right',
+      // 180: ödenmemişin ödenebilir (14 gün dolmuş) kısmı ayrı; kalan
+      // iade süresinde bekliyor.
       render: (r) =>
         Number(r.unpaid_kurus) > 0 ? (
-          <span className="font-medium tabular-nums text-warning-foreground">
-            {formatKurus(Number(r.unpaid_kurus))}
+          <span className="flex flex-col items-end">
+            <span className="font-medium tabular-nums text-warning-foreground">
+              {formatKurus(Number(r.payable_kurus ?? 0))} ödenebilir
+            </span>
+            {Number(r.unpaid_kurus) > Number(r.payable_kurus ?? 0) && (
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {formatKurus(Number(r.unpaid_kurus) - Number(r.payable_kurus ?? 0))} iade süresinde
+              </span>
+            )}
           </span>
         ) : (
           <span className="text-muted-foreground">—</span>
@@ -128,11 +154,11 @@ export default async function AdminPartnersPage() {
           {r.status !== 'active' && <Badge variant="neutral">Askıda</Badge>}
           {/* ÖDEME ÖNCE: askıya alınmış bir partnerin birikmiş hakedişi
               yerinde duruyor ve hâlâ ödenmesi gerekiyor. */}
-          {Number(r.unpaid_kurus) > 0 && (
+          {Number(r.payable_kurus ?? 0) > 0 && (
             <MarkPaidButton
               partnerId={r.partner_id}
               partnerName={r.name}
-              amount={formatKurus(Number(r.unpaid_kurus))}
+              amount={formatKurus(Number(r.payable_kurus))}
             />
           )}
           <PartnerStatusButton

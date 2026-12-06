@@ -5,6 +5,7 @@ import { Check } from 'lucide-react'
 import { LicenseConfigurator } from '@/components/billing/license-configurator'
 import { purchaseLicenseAction } from '@/app/(dashboard)/teacher/ayarlar/abonelik/actions'
 import { TRIAL_DAYS } from '@/lib/plans'
+import type { PartnerDiscount } from '@/lib/billing/pricing'
 
 // KAYIT SONRASI LİSANS ADIMI.
 //
@@ -22,7 +23,7 @@ import { TRIAL_DAYS } from '@/lib/plans'
 // kaybetmek olurdu.
 // ============================================================
 
-export function LicenseStep() {
+export function LicenseStep({ partnerDiscount }: { partnerDiscount: PartnerDiscount | null }) {
   return (
     <div className="mx-auto w-full max-w-2xl px-6 py-12">
       <div className="text-center">
@@ -40,7 +41,7 @@ export function LicenseStep() {
       </div>
 
       <div className="mt-8">
-        <LicenseConfigurator onPurchase={purchaseLicenseAction} />
+        <LicenseConfigurator onPurchase={purchaseLicenseAction} partnerDiscount={partnerDiscount} />
       </div>
 
       {/* İKİNCİL AMA GÖRÜNÜR. Ücretsiz deneme dururken satın
