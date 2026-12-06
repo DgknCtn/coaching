@@ -79,3 +79,14 @@ describe('partner hakedişi cron bağlantısı', () => {
     expect(page).toContain('Henüz partner değilsiniz')
   })
 })
+
+describe('partner QR kodu', () => {
+  it('sunucuda SVG üretilir, istemciye paket inmez, innerHTML yok', () => {
+    const qr = readRepo('apps/web/lib/qr.ts')
+    expect(qr).toMatch(/^import 'server-only'/)
+    expect(qr).toContain("type: 'svg'")
+    const page = readRepo('apps/web/app/partner/page.tsx')
+    expect(page).toContain('qrDataUri(partnerLink)')
+    expect(page).not.toContain('dangerouslySetInnerHTML')
+  })
+})

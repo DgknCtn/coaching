@@ -4,7 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { createClient } from '@/lib/supabase/server'
 import { formatKurus } from '@/lib/billing/pricing'
-import { BRAND, contactMailto } from '@/lib/brand'
+import { BRAND, absoluteUrl, contactMailto } from '@/lib/brand'
+import { qrDataUri } from '@/lib/qr'
 import { ReferralLink } from './referral-link'
 
 export const metadata: Metadata = { title: 'Partner Paneli' }
@@ -59,7 +60,13 @@ export default async function PartnerPage() {
     )
   }
 
-  const { data: referrals } = await supabase.rpc('get_partner_referrals')
+  // QR: partner bağlantısını basılı materyalde, sınıf ekranında ya da
+  // sunumda paylaşmak için (İnceleme raporu §4.4).
+  const partnerLink = absoluteUrl(`/?ref=${partner.code}`)
+  const [{ data: referrals }, qr] = await Promise.all([
+    supabase.rpc('get_partner_referrals'),
+    qrDataUri(partnerLink).catch(() => null),
+  ])
   const rows = (referrals ?? []) as {
     workspace_name: string
     referred_at: string | null
@@ -96,6 +103,24 @@ export default async function PartnerPage() {
           rate={Number(partner.commission_rate)}
           discountRate={Number(partner.customer_discount_rate ?? 0)}
         />
+
+        {qr && (
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">QR kodunuz</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-wrap items-center gap-6">
+              {/* eslint-disable-next-line @next/next/no-img-element -- data: URI, optimize edilecek dosya yok */}
+              <img src={qr} alt={`${partnerLink} adresine giden QR kodu`} width={160} height={160} className="rounded-md border bg-white p-2" />
+              <div className="space-y-2 text-sm text-muted-foreground">
+                <p>Telefon kamerasıyla okutulunca partner bağlantınız açılır.</p>
+                <a href={qr} download={`partner-qr-${partner.code}.svg`} className="inline-flex text-sm font-medium text-primary underline-offset-2 hover:underline">
+                  QR kodunu indir (SVG)
+                </a>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-3">
           <Card>
