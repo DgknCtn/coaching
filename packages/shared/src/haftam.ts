@@ -186,3 +186,22 @@ export function sortCardsForDay(cards: HaftamCard[]): HaftamCard[] {
   const done = cards.filter(c => c.submitted)
   return [...open, ...done]
 }
+
+/**
+ * ÇALIŞMA SERİSİ (İnceleme raporu §6.9): bugünden geriye, en az bir
+ * teslim yapılmış ardışık gün sayısı. Bugün henüz teslim yoksa seri
+ * dünden sayılır — sabah açan öğrenci serisini "kaybolmuş" görmesin.
+ * Gün, öğrencinin yerel takvimiyle (localDateString).
+ */
+export function studyStreak(submittedAts: string[], today: Date, toDay: (d: Date) => string): number {
+  const days = new Set(submittedAts.map(s => toDay(new Date(s))))
+  const DAY = 86_400_000
+  let cursor = today.getTime()
+  if (!days.has(toDay(today))) cursor -= DAY
+  let streak = 0
+  while (days.has(toDay(new Date(cursor)))) {
+    streak++
+    cursor -= DAY
+  }
+  return streak
+}

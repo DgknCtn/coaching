@@ -75,6 +75,15 @@ export default async function HaftamPage() {
       <PageHeader
         title="Haftam"
         subtitle="Bu haftanın yükü, kendi planın ve resmi son teslimin."
+        // ÇALIŞMA SERİSİ (§6.9): yalnız seri varken. "0 gün" yazmak
+        // cezalandırıcı olurdu; seri yoksa hiçbir şey görünmez.
+        badges={
+          view.streakDays ? (
+            <span className="rounded-full border border-success-border bg-success-subtle px-2 py-0.5 text-xs font-medium text-success-foreground">
+              {view.streakDays} gün üst üste teslim
+            </span>
+          ) : undefined
+        }
       />
       <HaftamClient view={view} />
     </div>
