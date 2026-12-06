@@ -73,6 +73,13 @@ export function StudentListMock({ rows = 4 }: { rows?: number }) {
             )
           })}
         </ul>
+        {/* Başlık "{n} öğrenci" diyor; kesilen satırlar söylenmeli, yoksa
+            vitrin kendi içinde çelişir (İnceleme raporu §6.4). */}
+        {demoStudents.length > rows && (
+          <p className="border-t px-4 py-2 text-xs text-muted-foreground">
+            +{demoStudents.length - rows} öğrenci daha
+          </p>
+        )}
       </div>
     </BrowserWindow>
   )

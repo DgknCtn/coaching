@@ -159,7 +159,7 @@ export function Footer() {
         {/* Bottom */}
         <div className="mt-8 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted-foreground">
           <span>© {BRAND.since} {BRAND.name}. Tüm hakları saklıdır.</span>
-          <span>Türkiye&apos;nin koçluk takip platformu</span>
+          <span>Öğretmen ve koçlar için öğrenci takip platformu</span>
         </div>
       </div>
     </footer>
