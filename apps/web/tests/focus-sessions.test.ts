@@ -8,7 +8,7 @@ const sql = readRepo('supabase/migrations/183_focus_sessions.sql')
 describe('183 odak oturumları', () => {
   it('RLS açık, anon kapalı, güncelleme yetkisi yok', () => {
     expect(sql).toMatch(/ENABLE ROW LEVEL SECURITY/)
-    expect(sql).toMatch(/REVOKE ALL ON public\.student_focus_sessions FROM PUBLIC, anon;/)
+    expect(sql).toMatch(/REVOKE ALL ON public\.student_focus_sessions FROM PUBLIC, anon, authenticated;/)
     expect(sql).toMatch(/GRANT SELECT, INSERT, DELETE ON public\.student_focus_sessions TO authenticated;/)
     expect(sql).not.toMatch(/FOR UPDATE/)
   })
