@@ -113,3 +113,19 @@ export function homeForRoles(roles: readonly string[]): string {
         ? '/teacher'
         : '/erisim'
 }
+
+/** İkinci aşamanın kendisini çözen sayfalar: buraya yönlendirme döngü olurdu. */
+const SECOND_FACTOR_PAGES = new Set(['/iki-asamali', '/yonetici-dogrulama'])
+
+/**
+ * Doğrulayıcı kurmuş (nextLevel aal2) ama oturumu aal1'de kalan hesap
+ * ikinci aşamaya gönderilir (İnceleme raporu §6.1). Doğrulayıcısı
+ * olmayan hesabı etkilemez: o hesapta nextLevel aal1'dir.
+ */
+export function needsSecondFactor(
+  pathname: string,
+  aal: { currentLevel: string | null; nextLevel: string | null } | null
+): boolean {
+  if (!aal || SECOND_FACTOR_PAGES.has(pathname)) return false
+  return aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2'
+}

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { MfaForm } from './mfa-form'
+import { MfaForm } from '@/components/shared/mfa-form'
 
 // YÖNETİCİ İKİ AŞAMALI DOĞRULAMA (İnceleme raporu P0-2, migration 177).
 //
@@ -38,7 +38,7 @@ export default async function AdminMfaPage() {
           Authenticator, 1Password, Authy…) 6 haneli kod istenir.
         </p>
       </div>
-      <MfaForm factorId={verified?.id ?? null} />
+      <MfaForm factorId={verified?.id ?? null} redirectTo="/admin" friendlyName="İZ yönetici" />
     </main>
   )
 }

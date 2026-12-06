@@ -8,13 +8,23 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { createClient } from '@/lib/supabase/client'
 
-// Supabase MFA (TOTP). Doğrulama başarılı olunca oturum aal2'ye çıkar ve
-// is_platform_admin() true döner (177). Kayıt yarım kalırsa doğrulanmamış
-// eski kayıt temizlenip yeniden başlanır.
+// Supabase MFA (TOTP). Doğrulama başarılı olunca oturum aal2'ye çıkar:
+// yöneticide is_platform_admin() true döner (177), doğrulayıcı kurmuş her
+// hesapta middleware paneli açar (/iki-asamali). Kayıt yarım kalırsa
+// doğrulanmamış eski kayıt temizlenip yeniden başlanır.
 
 type Enroll = { factorId: string; qr: string; secret: string }
 
-export function MfaForm({ factorId }: { factorId: string | null }) {
+export function MfaForm({
+  factorId,
+  redirectTo,
+  friendlyName = 'İZ',
+}: {
+  factorId: string | null
+  /** Doğrulama sonrası gidilecek adres. */
+  redirectTo: string
+  friendlyName?: string
+}) {
   const router = useRouter()
   const [pending, start] = useTransition()
   const [enroll, setEnroll] = useState<Enroll | null>(null)
@@ -30,7 +40,7 @@ export function MfaForm({ factorId }: { factorId: string | null }) {
       for (const f of list?.all ?? []) {
         if (f.factor_type === 'totp' && f.status !== 'verified') await supabase.auth.mfa.unenroll({ factorId: f.id })
       }
-      const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'İZ yönetici' })
+      const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName })
       if (error || !data) {
         setError('Doğrulayıcı kaydı başlatılamadı. Supabase projesinde TOTP açık olmalı; tekrar deneyin.')
         return
@@ -48,7 +58,7 @@ export function MfaForm({ factorId }: { factorId: string | null }) {
         setError('Kod doğrulanamadı. Uygulamadaki güncel 6 haneli kodu girin.')
         return
       }
-      router.replace('/admin')
+      router.replace(redirectTo)
       router.refresh()
     })
   }

@@ -140,10 +140,10 @@ export default async function SettingsPage({
           veri"nin içinde değil. "Hesabıma başkası mı girdi" endişesiyle
           gelen kullanıcı önce şifresine bakar; cevabın onun yanında
           olması gerekir. */}
-      <Section title="Hesap hareketleri" variant="card" contentClassName="p-5">
+      <Section title="Güvenlik ve hesap hareketleri" variant="card" contentClassName="p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="min-w-0 text-sm text-muted-foreground">
-            Çalışma alanınıza yapılan giriş ve çıkışlar; IP, konum ve cihaz bilgisiyle.
+            İki aşamalı doğrulama ve çalışma alanınıza yapılan giriş ve çıkışlar; IP, konum ve cihaz bilgisiyle.
           </p>
           <Button
             variant="outline"

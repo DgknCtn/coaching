@@ -10,6 +10,7 @@ import { getTeacherContext } from '@/lib/workspace'
 import { authEventLabel } from '@/lib/auth-audit'
 import { formatRelativeTr } from '@/lib/format'
 import { eventTone, shortUserAgent, locationLabel } from '@/lib/auth-event-display'
+import { TwoFactorCard } from './two-factor-card'
 
 export const metadata: Metadata = { title: 'Hesap Hareketleri' }
 export const dynamic = 'force-dynamic'
@@ -60,6 +61,9 @@ export default async function TeacherSecurityPage({
     p_limit: PAGE_SIZE,
     p_offset: (page - 1) * PAGE_SIZE,
   })
+
+  const { data: factors } = await supabase.auth.mfa.listFactors()
+  const verifiedFactor = (factors?.totp ?? []).find((f) => f.status === 'verified')
 
   const rows = (data ?? []) as Row[]
   const total = rows[0]?.toplam ?? 0
@@ -127,6 +131,8 @@ export default async function TeacherSecurityPage({
           </Button>
         }
       />
+
+      <TwoFactorCard factorId={verifiedFactor?.id ?? null} />
 
       {/* SAKLAMA SÜRESİ EKRANDA YAZIYOR. Kullanıcıya "IP'nizi tutuyoruz"
           demek yetmez; ne kadar tuttuğumuzu da aynı yerde söylemek

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
-import { areaFor, hasAreaAccess, homeForRoles, isPublicPath } from '@/lib/route-access'
+import { areaFor, hasAreaAccess, homeForRoles, isPublicPath, needsSecondFactor } from '@/lib/route-access'
+import { safeNextPath } from '@/lib/safe-next'
 
 // ROL × ROTA MATRİSİ (İnceleme raporu §5.3).
 //
@@ -107,7 +108,7 @@ function guardChain(file: string): string {
 const GUARD = /get(Teacher|Student|Parent)Context\(|redirect\('\/login'\)/
 
 // Rol alanı dışında, oturum isteyen ve korumasını kendisi yapan adresler.
-const CONTEXT_GUARDED = ['/admin', '/partner', '/kurulum', '/erisim', '/hosgeldin', '/yonetici-dogrulama']
+const CONTEXT_GUARDED = ['/admin', '/partner', '/kurulum', '/erisim', '/hosgeldin', '/yonetici-dogrulama', '/iki-asamali']
 // İstemci sayfası; şifre sıfırlama bağlantısının açtığı oturumla gelinir,
 // oturumsuz istek middleware'de /login'e döner.
 const CLIENT_ONLY = ['/update-password']
@@ -145,5 +146,28 @@ describe('sayfa envanteri', () => {
   it('yönetim sayfaları platform yöneticisi denetiminden geçer', () => {
     const layout = readFileSync(join(APP, 'admin/layout.tsx'), 'utf8')
     expect(layout).toMatch(/is_platform_admin/)
+  })
+})
+
+describe('iki aşamalı doğrulama yönlendirmesi', () => {
+  it('doğrulayıcısı olan aal1 oturum ikinci aşamaya gider', () => {
+    expect(needsSecondFactor('/teacher', { currentLevel: 'aal1', nextLevel: 'aal2' })).toBe(true)
+    expect(needsSecondFactor('/admin', { currentLevel: 'aal1', nextLevel: 'aal2' })).toBe(true)
+  })
+  it('doğrulayıcısı olmayan ya da aal2 oturum etkilenmez', () => {
+    expect(needsSecondFactor('/teacher', { currentLevel: 'aal1', nextLevel: 'aal1' })).toBe(false)
+    expect(needsSecondFactor('/teacher', { currentLevel: 'aal2', nextLevel: 'aal2' })).toBe(false)
+    expect(needsSecondFactor('/teacher', null)).toBe(false)
+  })
+  it('doğrulama sayfalarının kendisi döngüye girmez', () => {
+    expect(needsSecondFactor('/iki-asamali', { currentLevel: 'aal1', nextLevel: 'aal2' })).toBe(false)
+    expect(needsSecondFactor('/yonetici-dogrulama', { currentLevel: 'aal1', nextLevel: 'aal2' })).toBe(false)
+  })
+  it('dönüş adresi yalnız site içi', () => {
+    expect(safeNextPath('/teacher/finans?ay=2026-12')).toBe('/teacher/finans?ay=2026-12')
+    expect(safeNextPath('//evil.com')).toBe('/')
+    expect(safeNextPath('https://evil.com')).toBe('/')
+    expect(safeNextPath('/\\evil.com')).toBe('/')
+    expect(safeNextPath(undefined)).toBe('/')
   })
 })
