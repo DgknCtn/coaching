@@ -11,7 +11,7 @@ name: Migration smoke
 
 on:
   push:
-    branches: [master, ci-migration-smoke]
+    branches: [master]
     paths:
       - 'supabase/migrations/**'
       - '.github/workflows/migration-smoke.yml'
@@ -33,7 +33,8 @@ jobs:
 
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Sabit sürüm: yeni CLI'nin yerel yığını değişirse iş sebepsiz kırılmasın.
+          version: 3.5.0
 
       - name: Boş Supabase
         # Repo kökünde DEĞİL: CLI oradaki supabase/migrations'ı kendisi
