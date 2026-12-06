@@ -15,6 +15,7 @@ import { MARKETING_EVENTS, marketingEventSchema, deviceFromWidth } from '@/lib/m
 import { PUBLIC_ROUTES } from '@/lib/brand'
 import { normalizeSignupSource } from '@/lib/signup-source'
 import { readRepo } from './helpers/repo'
+import { isPublicPath } from '@/lib/route-access'
 
 // FEATURE SHOWCASE PRD — kabul kriterleri (§17) ve riskler (§16).
 
@@ -75,7 +76,7 @@ describe('/ozellikler sayfası', () => {
   })
 
   it('herkese açık yol, site haritasında ve kendi metadata’sı var', () => {
-    expect(read('middleware.ts')).toMatch(/pathname === '\/ozellikler'/)
+    expect(isPublicPath('/ozellikler')).toBe(true)
     expect(PUBLIC_ROUTES.some(r => r.path === '/ozellikler')).toBe(true)
     expect(page).toMatch(/İZ Özellikleri \| Öğrenci, Ödev ve Kitap Takibi/)
     expect(page).toMatch(/canonical: '\/ozellikler'/)
