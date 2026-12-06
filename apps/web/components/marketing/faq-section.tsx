@@ -99,6 +99,16 @@ export const FAQS: Faq[] = [
     q: 'Öğrenciler telefondan kullanabilir mi?',
     a: 'Evet. Arayüz telefon için tasarlandı ve uygulamayı ana ekrana ekleyebilirsiniz; tarayıcı çubuğu olmadan, uygulama gibi açılır.',
   },
+  // İTİRAZ SORULARI (İnceleme raporu §6.5): satış görüşmesinde en sık
+  // gelen iki itiraz. Cevap bugünkü ürünü anlatır, rakibi kötülemez.
+  {
+    q: 'WhatsApp grubu ve Excel ile takipten farkı ne?',
+    a: 'Mesajlaşma ve tablo ayrı yerlerde durur; kimin ödevi yaptığını görmek için ikisini de taramanız gerekir. İZ’de ödev, teslim, onay, kitap ilerlemesi ve ders ücreti aynı öğrenci kaydında birleşir; geride kalan öğrenci panoda kendiliğinden öne çıkar. Öğrencinizle yazışmanız yine kendi WhatsApp’ınızda kalır.',
+  },
+  {
+    q: 'Veliler uygulama indirmek zorunda mı?',
+    a: 'Hayır. Veli, gönderdiğiniz davetle web tarayıcısından girer ve çocuğunun durumunu oradan görür. Telefonda ana ekrana ekleyip uygulama gibi açabilir.',
+  },
   // --- /ozellikler (PRD listesi) --------------------------------------------
   {
     q: 'İZ hangi öğretmenler için?',
