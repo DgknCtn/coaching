@@ -58,11 +58,14 @@ jobs:
                  SELECT vault.create_secret('smoke', 'push_dispatch_secret');" >/dev/null
             fi
             echo "::group::$name"
-            if ! psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$f"; then
+            if ! psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$f" 2> err.txt; then
+              cat err.txt
               echo "::endgroup::"
-              echo "::error file=$f::$name uygulanamadı"
+              # Hata metni annotation'da: koşu günlüğü açılmadan okunabilsin.
+              echo "::error file=$f::$name uygulanamadı: $(tr '\n' ' ' < err.txt | cut -c1-900)"
               exit 1
             fi
+            cat err.txt
             echo "::endgroup::"
           done
           echo "$(ls supabase/migrations/*.sql | wc -l) migration uygulandı."
