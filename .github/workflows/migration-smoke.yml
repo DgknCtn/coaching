@@ -1,0 +1,79 @@
+name: Migration smoke
+
+# İnceleme raporu B6: migration'lar elle SQL Editor'de uygulanıyor. Bu iş
+# boş bir yerel Supabase'e (auth, storage, vault, pg_cron, pg_net dahil)
+# TÜM migration'ları sırayla, SQL Editor'ün rolüyle (postgres) uygular.
+# Kırılan, sırası bozuk ya da canlıda elle yapılmış bir adıma dayanan
+# migration burada yakalanır — canlıya girmeden.
+#
+# Ana CI'dan ayrı: Supabase yığınını başlatmak birkaç dakika sürer ve
+# yalnız migration değişince gerekir.
+
+on:
+  push:
+    branches: [master, ci-migration-smoke]
+    paths:
+      - 'supabase/migrations/**'
+      - '.github/workflows/migration-smoke.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: migration-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Migration'lar boş veritabanına
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Boş Supabase
+        # Repo kökünde DEĞİL: CLI oradaki supabase/migrations'ı kendisi
+        # uygulamaya çalışırdı (171'in Vault ön koşulunu bilmeden).
+        run: |
+          supabase --version
+          mkdir -p "$RUNNER_TEMP/sb" && cd "$RUNNER_TEMP/sb"
+          supabase init </dev/null
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta
+
+      - name: Migration'ları uygula
+        env:
+          PGOPTIONS: '--client-min-messages=warning'
+        run: |
+          set -euo pipefail
+          for f in supabase/migrations/*.sql; do
+            name=$(basename "$f")
+            if [[ "$name" == 171_* ]]; then
+              # 171 Vault'ta iki sır bekler (canlıda elle eklenir).
+              psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c \
+                "SELECT vault.create_secret('http://127.0.0.1:9/api/push/dispatch', 'push_dispatch_url');
+                 SELECT vault.create_secret('smoke', 'push_dispatch_secret');" >/dev/null
+            fi
+            echo "::group::$name"
+            if ! psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$f"; then
+              echo "::endgroup::"
+              echo "::error file=$f::$name uygulanamadı"
+              exit 1
+            fi
+            echo "::endgroup::"
+          done
+          echo "$(ls supabase/migrations/*.sql | wc -l) migration uygulandı."
+
+      - name: Son durum
+        run: |
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -c "
+            SELECT count(*) AS tablo,
+                   count(*) FILTER (WHERE NOT c.relrowsecurity) AS rls_kapali
+            FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = 'public' AND c.relkind = 'r';"
+          test "$(psql "$DB_URL" -tAc "
+            SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+            WHERE n.nspname = 'public' AND c.relkind = 'r' AND NOT c.relrowsecurity")" = "0"
