@@ -269,3 +269,24 @@ LOAD_STAGE=taban npm run load
 | Alarm sahipliği | **Kapandı** | Birincil, yedek (yok) ve kanal §2'de yazılı |
 | **Panel sorgu maliyeti** | **YENİ — açık** | Yük testinin bulgusu: `teacher_student_overview_view` 8 sn zaman aşımını aşıp `25P02` ile TÜM API'yi düşürüyor (§5). PRD'nin B13 kalemiyle aynı yer, ondan ciddi |
 | SEC-01 | **Kapandı** | Teşhis 108 ile düzeltildi; kalıcı bekçi `tests/anon-endpoint-probe.test.ts`, geçmiş kanıtı `sec-01-log-sorgusu.md` |
+
+## 7. Gizli anahtarlar — sahiplik ve rotasyon (İnceleme raporu §5.2)
+
+**Takvim:** 6 ayda bir (Haziran ve Aralık ilk haftası) ve her şüphede hemen. **Sahip:** Doğukan Çetin. Değer yalnız Vercel ortam değişkenlerinde ve Supabase Vault'ta durur; repoda, sohbette, e-postada durmaz (CI'da `gitleaks`).
+
+| Anahtar | Nerede | Döndürünce ne kırılır | Yöntem |
+|---|---|---|---|
+| `SUPABASE_SERVICE_ROLE_KEY` | Vercel | Hiçbir kullanıcı akışı; eski anahtarla çalışan betikler | Supabase → API Keys'te yeni gizli anahtar üret, Vercel'e yaz, yeniden dağıt, eskisini iptal et |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Vercel, mobil derleme | Eski mobil sürümler (anahtar uygulamaya gömülü) | Yalnız sızıntıda; önce yeni mobil sürüm, sonra eskisini kapat |
+| `CRON_SECRET` | Vercel | Yok (Vercel Cron yeni değeri okur) | Değeri değiştir, yeniden dağıt |
+| `PUSH_DISPATCH_SECRET` | Vercel + Vault `push_dispatch_secret` | İkisi farklıysa push gönderimi durur (171) | Önce Vault'ta `vault.update_secret`, hemen ardından Vercel; aradaki dakikalarda kuyruk bekler, kaybolmaz |
+| `IYZICO_API_KEY` / `IYZICO_SECRET_KEY` | Vercel | Açık ödeme oturumları | Gece, açık sipariş yokken; iyzico panelinden |
+| `CALENDAR_TOKEN_KEY` | Vercel | **Kayıtlı Google bağlantılarının hepsi** (şifreli token çözülemez); öğretmenler yeniden bağlar | Yalnız sızıntıda. Biçimde sürüm öneki (`v1:`) var; iki anahtarlı geçiş yazılmadan düzenli rotasyon yapılmaz |
+| `STUDENT_LOGIN_SECRET` | Vercel | **Kullanıcı adı + PIN ile giren herkes** (şifre bu anahtardan türetiliyor) | Yalnız sızıntıda; ardından tüm üye şifreleri yeniden yazılmalı. Düzenli rotasyon dışı |
+| `AI_GATEWAY_API_KEY`, `EXPO_ACCESS_TOKEN` | Vercel | Yok | Sağlayıcı panelinden yenile, yaz, yeniden dağıt |
+
+**Rotasyon kaydı:** her döndürmeden sonra tarih ve anahtar adı aşağıya eklenir (değer değil).
+
+| Tarih | Anahtar | Not |
+|---|---|---|
+| — | — | İlk düzenli rotasyon Haziran 2027 |
