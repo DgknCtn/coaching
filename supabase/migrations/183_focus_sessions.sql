@@ -33,7 +33,9 @@ CREATE INDEX IF NOT EXISTS idx_focus_sessions_student_started
   ON public.student_focus_sessions (student_id, started_at DESC);
 
 ALTER TABLE public.student_focus_sessions ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.student_focus_sessions FROM PUBLIC, anon;
+-- authenticated DA geri alınır: Supabase'in varsayılan yetkileri yeni
+-- tabloda ona UPDATE de verir (migration smoke yakaladı).
+REVOKE ALL ON public.student_focus_sessions FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, DELETE ON public.student_focus_sessions TO authenticated;
 
 DROP POLICY IF EXISTS focus_sessions_select ON public.student_focus_sessions;
