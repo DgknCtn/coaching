@@ -14,6 +14,8 @@ import { formatDateTr, formatRelativeTr } from '@/lib/format'
 import { AUDIT_ACTION_LABEL, auditActionLabel } from '@/lib/audit'
 import { lastReachedStep, type ActivationRow } from '@/lib/activation'
 import type { FeatureUsage } from '@/lib/admin/types'
+import { followupMailto, trialFollowups, FOLLOWUP_WINDOW_HOURS, type TrialWorkspaceRow } from '@/lib/admin/trial-followup'
+import { BRAND } from '@/lib/brand'
 
 export const metadata: Metadata = { title: 'Kullanım' }
 export const dynamic = 'force-dynamic'
@@ -90,12 +92,16 @@ export default async function AdminUsage({
   const days = parseWindow((await searchParams).gun, 30)
   const supabase = await createClient()
 
-  const [usageRes, funnelRes, pilotRes] = await Promise.all([
+  const [usageRes, funnelRes, pilotRes, trialRes] = await Promise.all([
     supabase.rpc('admin_feature_usage', { p_days: days }),
     supabase.rpc('admin_activation_funnel', { p_days: days }),
     // 145: fonksiyon en fazla 90 gün kabul ediyor.
     supabase.rpc('admin_pilot_metrics', { p_days: Math.min(days, 90) }),
+    // §6.5: denemesi bitmek üzere olanlar (pencereden bağımsız, bugüne göre).
+    supabase.rpc('admin_list_workspaces', { p_plan: 'trial', p_status: 'active', p_limit: 300 }),
   ])
+  const trialR = listResult(trialRes, 'admin.trial_followup')
+  const followups = trialFollowups((trialR.ok ? trialR.data : []) as TrialWorkspaceRow[])
   const usageR = listResult(usageRes, 'admin.feature_usage')
   const funnelR = listResult(funnelRes, 'admin.activation_funnel')
   const pilotR = listResult(pilotRes, 'admin.pilot_metrics')
@@ -219,6 +225,40 @@ export default async function AdminUsage({
           </ul>
         </Section>
       )}
+
+      <Section
+        title="Denemesi bitiyor, takip et"
+        description={`Denemesi ${FOLLOWUP_WINDOW_HOURS} saat içinde bitecek ve son 7 günde ödev vermemiş alanlar. E-posta bağlantısı kendi posta istemcinizde bir taslak açar.`}
+      >
+        {!trialR.ok ? (
+          <SectionUnavailable title="Deneme listesi alınamadı" retryHref="/admin/kullanim" />
+        ) : followups.length === 0 ? (
+          <EmptyState icon={Rocket} title="Takip gerektiren deneme yok" />
+        ) : (
+          <ul className="divide-y overflow-hidden rounded-lg border bg-card">
+            {followups.map((f) => {
+              const mail = followupMailto(f, BRAND.name)
+              return (
+                <li key={f.row.workspace_id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
+                  <div className="min-w-0">
+                    <Link href={`/admin/calisma-alanlari/${f.row.workspace_id}`} className="font-medium underline-offset-4 hover:underline">
+                      {f.row.workspace_name}
+                    </Link>
+                    <p className="text-xs text-muted-foreground">
+                      {f.reason} · {f.hoursLeft} saat kaldı{f.row.owner_name ? ` · ${f.row.owner_name}` : ''}
+                    </p>
+                  </div>
+                  {mail && (
+                    <a href={mail} className="text-sm font-medium text-primary underline-offset-2 hover:underline">
+                      E-posta taslağı
+                    </a>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Section>
 
       <Section
         title="Aktivasyon hunisi"
