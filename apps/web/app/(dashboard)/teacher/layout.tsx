@@ -106,7 +106,7 @@ export default async function TeacherLayout({ children }: { children: React.Reac
         />
         <div className="flex-1">{children}</div>
       </main>
-      <KeyboardShortcuts />
+      <KeyboardShortcuts students={students} />
     </div>
   )
 }
