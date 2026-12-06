@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { AppSidebar } from '@/components/shared/app-sidebar'
 import { TopBar } from '@/components/shared/top-bar'
+import { KeyboardShortcuts } from '@/components/shared/keyboard-shortcuts'
 import { licenseBadgeProps } from '@/lib/plans'
 import { BRAND } from '@/lib/brand'
 import { getSidebarCollapsed } from '@/lib/sidebar-prefs'
@@ -105,6 +106,7 @@ export default async function TeacherLayout({ children }: { children: React.Reac
         />
         <div className="flex-1">{children}</div>
       </main>
+      <KeyboardShortcuts />
     </div>
   )
 }
