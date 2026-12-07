@@ -12,6 +12,8 @@ export interface ExamQuestion {
   points: number | null
   topicId: string | null
   recommendationText: string | null
+  /** Resmî öğrenme çıktısı (188); bağ yoksa ya da tablo yoksa null. */
+  outcomeId?: string | null
 }
 
 export interface StudentExam {
@@ -26,6 +28,8 @@ export interface StudentExam {
   source: 'manual' | 'OYSS' | null
   filePath: string | null
   topicIds: string[]
+  /** Resmî müfredat temaları (188). */
+  themeIds?: string[]
   questions: ExamQuestion[]
 }
 
@@ -64,6 +68,42 @@ export async function loadStudentExams(db: SupabaseClient, workspaceId: string, 
       }))
       .sort((a, b) => a.questionNo - b.questionNo),
   }))
+}
+
+/**
+ * RESMÎ MÜFREDAT BAĞLARI (188): sınav temaları ve soru → çıktı. Ayrı
+ * sorguda, çünkü 188 uygulanmamışsa sayfa bozulmamalı: tablo/kolon yoksa
+ * available=false ve sınavlar olduğu gibi döner.
+ */
+export async function attachExamCurriculum(
+  db: SupabaseClient,
+  exams: StudentExam[]
+): Promise<{ available: boolean; exams: StudentExam[] }> {
+  if (exams.length === 0) return { available: true, exams }
+  const ids = exams.map(e => e.id)
+  const [themes, questions] = await Promise.all([
+    db.from('student_exam_themes').select('exam_id, theme_id').in('exam_id', ids),
+    db.from('student_exam_questions').select('exam_id, question_no, outcome_id').in('exam_id', ids),
+  ])
+  if (themes.error || questions.error) return { available: false, exams }
+  const themesByExam = new Map<string, string[]>()
+  for (const t of (themes.data ?? []) as { exam_id: string; theme_id: string }[]) {
+    themesByExam.set(t.exam_id, [...(themesByExam.get(t.exam_id) ?? []), t.theme_id])
+  }
+  const outcomeOf = new Map(
+    ((questions.data ?? []) as { exam_id: string; question_no: number; outcome_id: string | null }[]).map(q => [
+      `${q.exam_id}:${q.question_no}`,
+      q.outcome_id,
+    ])
+  )
+  return {
+    available: true,
+    exams: exams.map(e => ({
+      ...e,
+      themeIds: themesByExam.get(e.id) ?? [],
+      questions: e.questions.map(q => ({ ...q, outcomeId: outcomeOf.get(`${e.id}:${q.questionNo}`) ?? null })),
+    })),
+  }
 }
 
 /**

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { firstIssue, uuidSchema } from '../validation'
 import { dbErrorToTr } from '../errors'
 import { questionTotals, type ExamQuestionInput } from '../exam-paste'
+import { parseOutcomeCode } from '../curriculum-catalog'
 
 // OKUL SINAVI — kayıt, kapsam ve sonuç (İz Revize 3.0 · Ekran 1, 2).
 // Web eylemleri ve ileride mobil aynı servisi kullanır. Yetki RLS'te
@@ -25,6 +26,8 @@ const examSchema = z.object({
   name: z.string().trim().min(1, 'Sınavın adını yazın.').max(120, 'Sınav adı en fazla 120 karakter olabilir.'),
   examDate: isoDate,
   topicIds: z.array(uuidSchema).max(100),
+  /** Resmî müfredat temaları (188); verilmezse yazılmaz. */
+  themeIds: z.array(uuidSchema).max(30).optional(),
 })
 
 /** Sınavı ve kapsamını kaydeder. Aynı sınav (öğrenci, ders, tarih, ad) varsa yenisi açılmaz. */
@@ -55,6 +58,10 @@ export async function createExam(
   const examId = (data as { id: string }).id
   const scope = await setExamScope(db, ctx.workspaceId, examId, v.topicIds)
   if (scope.error) return scope
+  if (v.themeIds?.length) {
+    const themes = await setExamThemes(db, ctx.workspaceId, examId, v.themeIds)
+    if (themes.error) return themes
+  }
   return { success: true, examId }
 }
 
@@ -73,6 +80,21 @@ export async function setExamScope(db: SupabaseClient, workspaceId: string, exam
   return { success: true }
 }
 
+/** Sınavın resmî müfredat temaları (188; tamamı yeniden yazılır). */
+export async function setExamThemes(db: SupabaseClient, workspaceId: string, examId: string, themeIds: string[]): Promise<Ok> {
+  const ids = z.array(uuidSchema).max(30).safeParse(themeIds)
+  if (!ids.success || !uuidSchema.safeParse(examId).success) return { error: 'Geçersiz tema seçimi.' }
+  const del = await db.from('student_exam_themes').delete().eq('exam_id', examId)
+  if (del.error) return { error: dbErrorToTr(del.error.message) }
+  if (ids.data.length) {
+    const ins = await db
+      .from('student_exam_themes')
+      .insert([...new Set(ids.data)].map(theme_id => ({ exam_id: examId, theme_id, workspace_id: workspaceId })))
+    if (ins.error) return { error: dbErrorToTr(ins.error.message) }
+  }
+  return { success: true }
+}
+
 const questionSchema = z.object({
   questionNo: z.number().int().min(1).max(200),
   outcomeText: z.string().max(500).nullable(),
@@ -80,6 +102,8 @@ const questionSchema = z.object({
   points: z.number().min(0).nullable(),
   recommendationText: z.string().max(1000).nullable(),
   topicId: uuidSchema.nullable().optional(),
+  /** Resmî öğrenme çıktısı (188). undefined: kolon yazılmaz (188 öncesi). */
+  outcomeId: uuidSchema.nullable().optional(),
 })
 
 const resultSchema = z.object({
@@ -121,8 +145,14 @@ export async function saveExamResult(
     const del = await db.from('student_exam_questions').delete().eq('exam_id', v.examId)
     if (del.error) return { error: dbErrorToTr(del.error.message) }
     if (v.questions.length) {
+      // Müfredat kolonları yalnız arayüz çıktı seçimi gönderdiyse yazılır:
+      // 188 uygulanmamış bir veritabanında kayıt yine çalışır.
+      const withOutcomes = v.questions.some(q => q.outcomeId !== undefined)
       const ins = await db.from('student_exam_questions').insert(
         v.questions.map(q => ({
+          ...(withOutcomes
+            ? { outcome_id: q.outcomeId ?? null, outcome_code: parseOutcomeCode(q.outcomeText)?.code ?? null }
+            : {}),
           exam_id: v.examId,
           workspace_id: workspaceId,
           question_no: q.questionNo,

@@ -10,7 +10,9 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect } from '@/components/ui/native-select'
 import { formatDateTr } from '@/lib/format'
 import { suggestScope } from '@iz/shared/loaders/student-exams'
+import type { CurriculumCourse } from '@iz/shared/curriculum-catalog'
 import { createExamAction } from './actions'
+import { ThemePicker, guessCourse } from './theme-picker'
 
 // SINAV EKLE (Revize 3.0 · Ekran 1): ders, ad, tarih zorunlu. Kapsam
 // öğrencinin bu dersteki müfredatından önerilir; öğretmen çıkarır ya da
@@ -20,13 +22,24 @@ export type ScopeCandidate = { id: string; name: string; items: { topicId: strin
 
 const short = (d: string) => formatDateTr(d).replace(/ \d{4}$/, '')
 
-export function AddExamDialog({ studentId, scopes }: { studentId: string; scopes: ScopeCandidate[] }) {
+export function AddExamDialog({
+  studentId,
+  scopes,
+  courses = [],
+}: {
+  studentId: string
+  scopes: ScopeCandidate[]
+  /** Resmî müfredat (186); boşsa tema bölümü çizilmez. */
+  courses?: CurriculumCourse[]
+}) {
   const [open, setOpen] = useState(false)
   const [pending, start] = useTransition()
   const [scopeId, setScopeId] = useState(scopes[0]?.id ?? '')
   const [name, setName] = useState('')
   const [date, setDate] = useState('')
   const [picked, setPicked] = useState<Set<string> | null>(null)
+  const [courseId, setCourseId] = useState(() => guessCourse(courses, scopes[0]?.name ?? ''))
+  const [themes, setThemes] = useState<Set<string>>(new Set())
   const scope = scopes.find(s => s.id === scopeId)
   const suggestion = useMemo(() => (scope && date ? suggestScope(scope.items, date) : []), [scope, date])
   const selected = picked ?? new Set(suggestion.filter(s => s.suggested).map(s => s.topicId))
@@ -40,13 +53,14 @@ export function AddExamDialog({ studentId, scopes }: { studentId: string; scopes
 
   function save() {
     start(async () => {
-      const r = await createExamAction({ studentId, scopeId, name, examDate: date, topicIds: [...selected] })
+      const r = await createExamAction({ studentId, scopeId, name, examDate: date, topicIds: [...selected], themeIds: [...themes] })
       if (r.error) return void toast.error(r.error)
       toast.success('Sınav eklendi.')
       setOpen(false)
       setName('')
       setDate('')
       setPicked(null)
+      setThemes(new Set())
     })
   }
 
@@ -73,6 +87,8 @@ export function AddExamDialog({ studentId, scopes }: { studentId: string; scopes
                 onChange={e => {
                   setScopeId(e.target.value)
                   setPicked(null)
+                  setCourseId(guessCourse(courses, scopes.find(x => x.id === e.target.value)?.name ?? ''))
+                  setThemes(new Set())
                 }}
               >
                 {scopes.map(s => (
@@ -121,6 +137,31 @@ export function AddExamDialog({ studentId, scopes }: { studentId: string; scopes
               </ul>
             )}
           </div>
+          {courses.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Resmî müfredat · sınavın temaları (isteğe bağlı)</p>
+              <p className="text-xs text-muted-foreground">
+                Seçerseniz sonuç tema ve öğrenme çıktısı düzeyinde okunur; kitap sayfaları resmî eşlemeden sayılır.
+              </p>
+              <ThemePicker
+                courses={courses}
+                courseId={courseId}
+                onCourse={id => {
+                  setCourseId(id)
+                  setThemes(new Set())
+                }}
+                selected={themes}
+                onToggle={id =>
+                  setThemes(prev => {
+                    const next = new Set(prev)
+                    if (next.has(id)) next.delete(id)
+                    else next.add(id)
+                    return next
+                  })
+                }
+              />
+            </div>
+          )}
           <div className="flex justify-end border-t pt-4">
             <Button disabled={pending || !name.trim() || !date || !scopeId} onClick={save}>
               {pending && <Loader2 className="animate-spin" />}
