@@ -7,6 +7,12 @@ import { Button } from '@/components/ui/button'
 import { BookEditForm } from './book-edit-form'
 import { loadBookTopicOptions } from '@/lib/book-topic-options'
 import { fetchAllRows } from '@/lib/fetch-all'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { loadCurriculumCatalog } from '@/lib/curriculum-catalog'
+import type { CurriculumNode } from '@iz/shared/curriculum-catalog'
+import { computeBookCoverage } from '@iz/shared/curriculum-coverage'
+import { formatRanges, rangesFromPages } from '@iz/shared/page-ranges'
+import { CurriculumPanel, type PanelSection } from './curriculum-panel'
 
 export const metadata: Metadata = { title: 'Kitabı düzenle' }
 
@@ -34,7 +40,7 @@ export default async function BookEditPage({
       book_sections(
         id, title, order_index, group_label, theme_label, topic_id,
         part_id, page_start, page_end, parent_section_id, test_start, test_end,
-        book_tests(id, homework_items(id), test_completions(id)),
+        book_tests(id, page_start, homework_items(id), test_completions(id)),
         book_section_topics(topic_id)
       )
     `)
@@ -149,6 +155,47 @@ export default async function BookEditPage({
       topicIds: (s.book_section_topics ?? []).map((t) => t.topic_id),
     }))
 
+  // RESMÎ MÜFREDAT (187): katalog + bu kitabın bölüm bağları. Tablolar
+  // yoksa (186/187 uygulanmamış) panel çizilmez.
+  const anyDb = supabase as unknown as SupabaseClient
+  const [catalog, mappingRes] = await Promise.all([
+    loadCurriculumCatalog(anyDb),
+    anyDb.from('book_section_curriculum').select('section_id, theme_id, outcome_id').eq('book_id', bookId),
+  ])
+  const mappings = new Map<string, CurriculumNode>(
+    ((mappingRes.data ?? []) as { section_id: string; theme_id: string; outcome_id: string | null }[]).map((m) => [
+      m.section_id,
+      { themeId: m.theme_id, outcomeId: m.outcome_id },
+    ])
+  )
+  const curriculumReady = catalog.available && !mappingRes.error
+  const coverage = computeBookCoverage({
+    sections: allSectionRows.map((r) => ({ id: r.id, parentId: r.parent_section_id ?? null })),
+    units: allSectionRows.flatMap((r) =>
+      (r.book_tests ?? []).map((t) => ({ id: t.id, sectionId: r.id, pageStart: (t as { page_start: number | null }).page_start ?? null }))
+    ),
+    mappings,
+  })
+  const pagesOf = (r: (typeof allSectionRows)[number]) => {
+    const pages = (r.book_tests ?? []).map((t) => (t as { page_start: number | null }).page_start).filter((p): p is number => p !== null)
+    if (pages.length) return formatRanges(rangesFromPages(pages))
+    return r.page_start && r.page_end ? `${r.page_start}-${r.page_end}` : ''
+  }
+  const panelSections: PanelSection[] = allSectionRows
+    .filter((r) => !r.parent_section_id)
+    .flatMap((r) => [
+      { id: r.id, title: r.title, depth: 0 as const, pages: pagesOf(r), node: mappings.get(r.id) ?? null, inherited: false },
+      ...(subsectionsByParent.get(r.id) ?? []).map((c) => ({
+        id: c.id,
+        title: c.title,
+        depth: 1 as const,
+        pages: pagesOf(c),
+        node: mappings.get(c.id) ?? mappings.get(r.id) ?? null,
+        inherited: !mappings.has(c.id) && mappings.has(r.id),
+      })),
+    ])
+  const matchedCourse = catalog.courses.find((c) => c.subject === book.subject && c.levelExam === book.level_exam)
+
   return (
     <div className="mx-auto max-w-3xl p-6">
       <div className="mb-6 flex items-center gap-2">
@@ -188,6 +235,16 @@ export default async function BookEditPage({
         hasProgress={hasProgress === true}
         usedPagesBySection={usedPagesBySection}
       />
+
+      {curriculumReady && (
+        <CurriculumPanel
+          bookId={book.id}
+          courses={catalog.courses}
+          matchedCourseId={matchedCourse?.id ?? null}
+          sections={panelSections}
+          coverage={coverage}
+        />
+      )}
     </div>
   )
 }

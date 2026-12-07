@@ -814,3 +814,32 @@ export async function sectionSplitPreviewAction(
   if (r.first_page === null || r.last_page === null) return { error: 'Bölümde sayfa yok.' }
   return { firstPage: r.first_page, lastPage: r.last_page, batches: r.batches, completedUnits: r.completed_units }
 }
+
+/**
+ * RESMÎ MÜFREDAT EŞLEMESİ (187). Bölüm (ya da sayfa aralığı) bir öğrenme
+ * çıktısına ya da yalnız temaya bağlanır; tema boşsa bağ kaldırılır.
+ * Yetki, çalışma alanı ve "çıktı bu temaya ait mi" RPC'de.
+ */
+export async function setSectionCurriculumAction(
+  bookId: string,
+  sectionId: string,
+  node: { themeId: string; outcomeId: string | null } | null,
+  source: 'manual' | 'suggest' = 'manual'
+) {
+  const ids = z.object({ bookId: uuidSchema, sectionId: uuidSchema }).safeParse({ bookId, sectionId })
+  if (!ids.success) return { error: firstIssue(ids.error) }
+  if (node && (!uuidSchema.safeParse(node.themeId).success || (node.outcomeId && !uuidSchema.safeParse(node.outcomeId).success))) {
+    return { error: 'Geçersiz müfredat seçimi.' }
+  }
+  await getTeacherContext()
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('set_section_curriculum' as never, {
+    p_section_id: sectionId,
+    p_theme_id: node?.themeId ?? null,
+    p_outcome_id: node?.outcomeId ?? null,
+    p_source: source,
+  } as never)
+  if (error) return { error: dbErrorToTr(error.message) }
+  revalidatePath(`/teacher/books/${bookId}/edit`)
+  return { success: true }
+}
