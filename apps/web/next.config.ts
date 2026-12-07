@@ -1,3 +1,4 @@
+// Canlı, müfredat çatısından (tymm-mufredat dalı) önceki hâlde; 07.12.2026 yerel test.
 import type { NextConfig } from "next";
 
 /**
