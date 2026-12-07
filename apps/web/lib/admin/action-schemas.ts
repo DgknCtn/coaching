@@ -161,6 +161,10 @@ export const ADMIN_ACTION_LABEL: Record<string, string> = {
   'blog.publish': 'Blog yazısı yayınlandı',
   'blog.unpublish': 'Blog yazısı geri çekildi',
   'blog.delete': 'Blog yazısı silindi',
+  // 180, 185, 186:
+  'partner.discount': 'Partner indirim oranı değişti',
+  'pricing.update': 'Fiyatlar güncellendi',
+  'curriculum.save': 'Resmî müfredat güncellendi',
 }
 
 export function adminActionLabel(action: string): string {
