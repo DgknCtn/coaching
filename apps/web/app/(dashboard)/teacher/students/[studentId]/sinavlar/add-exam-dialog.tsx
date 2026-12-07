@@ -26,11 +26,17 @@ export function AddExamDialog({
   studentId,
   scopes,
   courses = [],
+  scopeCourse = {},
+  topicThemes = {},
 }: {
   studentId: string
   scopes: ScopeCandidate[]
   /** Resmî müfredat (186); boşsa tema bölümü çizilmez. */
   courses?: CurriculumCourse[]
+  /** Kapsam → bağlı resmî ders (188). */
+  scopeCourse?: Record<string, string>
+  /** Konu → bağlı olduğu temalar (188). */
+  topicThemes?: Record<string, string[]>
 }) {
   const [open, setOpen] = useState(false)
   const [pending, start] = useTransition()
@@ -38,11 +44,18 @@ export function AddExamDialog({
   const [name, setName] = useState('')
   const [date, setDate] = useState('')
   const [picked, setPicked] = useState<Set<string> | null>(null)
-  const [courseId, setCourseId] = useState(() => guessCourse(courses, scopes[0]?.name ?? ''))
-  const [themes, setThemes] = useState<Set<string>>(new Set())
+  const courseFor = (sid: string) => scopeCourse[sid] ?? guessCourse(courses, scopes.find(x => x.id === sid)?.name ?? '')
+  const [courseId, setCourseId] = useState(() => courseFor(scopes[0]?.id ?? ''))
+  // Temalar elle değiştirilene kadar işaretli konuların bağlarından gelir.
+  const [pickedThemes, setPickedThemes] = useState<Set<string> | null>(null)
   const scope = scopes.find(s => s.id === scopeId)
   const suggestion = useMemo(() => (scope && date ? suggestScope(scope.items, date) : []), [scope, date])
   const selected = picked ?? new Set(suggestion.filter(s => s.suggested).map(s => s.topicId))
+
+  const courseThemeIds = new Set(courses.find(c => c.id === courseId)?.themes.map(t => t.id) ?? [])
+  const themes =
+    pickedThemes ?? new Set([...selected].flatMap(topicId => topicThemes[topicId] ?? []).filter(id => courseThemeIds.has(id)))
+  const setThemes = (update: (prev: Set<string>) => Set<string>) => setPickedThemes(update(themes))
 
   const toggle = (id: string) => {
     const next = new Set(selected)
@@ -60,7 +73,7 @@ export function AddExamDialog({
       setName('')
       setDate('')
       setPicked(null)
-      setThemes(new Set())
+      setPickedThemes(null)
     })
   }
 
@@ -87,8 +100,8 @@ export function AddExamDialog({
                 onChange={e => {
                   setScopeId(e.target.value)
                   setPicked(null)
-                  setCourseId(guessCourse(courses, scopes.find(x => x.id === e.target.value)?.name ?? ''))
-                  setThemes(new Set())
+                  setCourseId(courseFor(e.target.value))
+                  setPickedThemes(null)
                 }}
               >
                 {scopes.map(s => (
@@ -148,7 +161,7 @@ export function AddExamDialog({
                 courseId={courseId}
                 onCourse={id => {
                   setCourseId(id)
-                  setThemes(new Set())
+                  setPickedThemes(new Set())
                 }}
                 selected={themes}
                 onToggle={id =>

@@ -17,17 +17,25 @@ export function ExamThemesDialog({
   scopeName,
   themeIds,
   courses,
+  suggestedThemeIds = [],
+  scopeCourseId,
 }: {
   studentId: string
   examId: string
   scopeName: string
   themeIds: string[]
   courses: CurriculumCourse[]
+  /** Teması yoksa: kapsam konularının bağlarından gelen temalar (188). */
+  suggestedThemeIds?: string[]
+  /** Kapsamın bağlı olduğu resmî ders (188). */
+  scopeCourseId?: string
 }) {
-  const initialCourse = courses.find(c => c.themes.some(t => themeIds.includes(t.id)))?.id ?? guessCourse(courses, scopeName)
+  const initialThemes = themeIds.length ? themeIds : suggestedThemeIds
+  const initialCourse =
+    courses.find(c => c.themes.some(t => initialThemes.includes(t.id)))?.id ?? scopeCourseId ?? guessCourse(courses, scopeName)
   const [open, setOpen] = useState(false)
   const [courseId, setCourseId] = useState(initialCourse)
-  const [selected, setSelected] = useState<Set<string>>(new Set(themeIds))
+  const [selected, setSelected] = useState<Set<string>>(new Set(initialThemes))
   const [pending, start] = useTransition()
 
   function save() {

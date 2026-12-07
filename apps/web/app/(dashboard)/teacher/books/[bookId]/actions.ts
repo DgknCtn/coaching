@@ -776,6 +776,9 @@ const splitPartSchema = z.object({
   pageStart: z.number().int().min(1),
   pageEnd: z.number().int().min(1),
   topicIds: z.array(z.string().uuid()).max(5),
+  /** Resmî müfredat düğümü (187); verilmezse parça üst bölümün bağını alır. */
+  themeId: z.string().uuid().nullable().optional(),
+  outcomeId: z.string().uuid().nullable().optional(),
 })
 
 export async function splitSectionByPagesAction(
@@ -792,7 +795,14 @@ export async function splitSectionByPagesAction(
   const supabase = await createClient()
   const { data, error } = await supabase.rpc('split_section_by_pages', {
     p_section_id: parsed.data.sectionId,
-    p_parts: parsed.data.parts.map(p => ({ title: p.title, page_start: p.pageStart, page_end: p.pageEnd, topic_ids: p.topicIds })),
+    p_parts: parsed.data.parts.map(p => ({
+      title: p.title,
+      page_start: p.pageStart,
+      page_end: p.pageEnd,
+      topic_ids: p.topicIds,
+      // Müfredat anahtarları yalnız seçildiyse gider (187 öncesi RPC'yi bozmasın).
+      ...(p.themeId ? { theme_id: p.themeId, outcome_id: p.outcomeId ?? null } : {}),
+    })),
   })
   if (error) return { error: dbErrorToTr(error.message) }
   const r = data as { units: number; homework_items: number }

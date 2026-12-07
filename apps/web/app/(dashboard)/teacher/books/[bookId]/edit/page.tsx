@@ -13,6 +13,7 @@ import type { CurriculumNode } from '@iz/shared/curriculum-catalog'
 import { computeBookCoverage } from '@iz/shared/curriculum-coverage'
 import { formatRanges, rangesFromPages } from '@iz/shared/page-ranges'
 import { CurriculumPanel, type PanelSection } from './curriculum-panel'
+import { CurriculumThemesProvider } from './curriculum-context'
 
 export const metadata: Metadata = { title: 'Kitabı düzenle' }
 
@@ -212,6 +213,7 @@ export default async function BookEditPage({
         </Button>
       </div>
 
+      <CurriculumThemesProvider themes={curriculumReady ? (matchedCourse?.themes ?? []) : []}>
       <BookEditForm
         bookId={book.id}
         defaultValues={{
@@ -235,6 +237,7 @@ export default async function BookEditPage({
         hasProgress={hasProgress === true}
         usedPagesBySection={usedPagesBySection}
       />
+      </CurriculumThemesProvider>
 
       {curriculumReady && (
         <CurriculumPanel

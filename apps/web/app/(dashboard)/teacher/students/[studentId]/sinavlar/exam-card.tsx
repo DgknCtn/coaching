@@ -27,6 +27,8 @@ export function ExamCard({
   topics,
   courses = [],
   outcomes = [],
+  suggestedThemeIds,
+  scopeCourseId,
   children,
 }: {
   exam: StudentExam
@@ -37,6 +39,8 @@ export function ExamCard({
   courses?: CurriculumCourse[]
   /** Sınavın temalarındaki çıktılar (sonuç girişinde eşleme için). */
   outcomes?: OutcomeOption[]
+  suggestedThemeIds?: string[]
+  scopeCourseId?: string
   children?: React.ReactNode
 }) {
   const [pending, start] = useTransition()
@@ -70,7 +74,7 @@ export function ExamCard({
             </Button>
           )}
           {courses.length > 0 && (
-            <ExamThemesDialog studentId={studentId} examId={exam.id} scopeName={exam.scopeName} themeIds={exam.themeIds ?? []} courses={courses} />
+            <ExamThemesDialog studentId={studentId} examId={exam.id} scopeName={exam.scopeName} themeIds={exam.themeIds ?? []} courses={courses} suggestedThemeIds={suggestedThemeIds} scopeCourseId={scopeCourseId} />
           )}
           <ResultDialog exam={exam} studentId={studentId} workspaceId={workspaceId} topics={topics} outcomes={outcomes} />
           {confirming ? (

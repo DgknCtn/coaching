@@ -38,6 +38,22 @@ export default async function StudentExamsPage({ params }: { params: Promise<{ s
   const linked = await attachExamCurriculum(supabase as unknown as SupabaseClient, rawExams)
   const exams = linked.exams
   const courses = catalog.available && linked.available ? catalog.courses : []
+  // Sınav eklerken öneri (188): kapsamın resmî dersi ve konuların bağları.
+  // Okunamazsa öneri yok; seçim yine elle yapılır.
+  const [scopeLinks, topicLinks] = courses.length
+    ? await Promise.all([
+        (supabase as unknown as SupabaseClient).from('academic_scopes').select('id, curriculum_course_id').eq('workspace_id', workspaceId),
+        (supabase as unknown as SupabaseClient).from('topic_curriculum_links').select('topic_id, theme_id').eq('workspace_id', workspaceId),
+      ])
+    : [null, null]
+  const scopeCourse: Record<string, string> = {}
+  for (const r of (scopeLinks?.data ?? []) as { id: string; curriculum_course_id: string | null }[]) {
+    if (r.curriculum_course_id) scopeCourse[r.id] = r.curriculum_course_id
+  }
+  const topicThemes: Record<string, string[]> = {}
+  for (const r of (topicLinks?.data ?? []) as { topic_id: string; theme_id: string }[]) {
+    topicThemes[r.topic_id] = [...new Set([...(topicThemes[r.topic_id] ?? []), r.theme_id])]
+  }
   const allThemes = courses.flatMap(c => c.themes)
   // Deneme türü varsayılanı: öğrencinin sınav türü (LGS öğrencisinde LGS).
   const defaultMockType: MockExamType = String(student?.exam_type ?? '').toUpperCase().includes('LGS') ? 'LGS' : 'TYT'
@@ -71,7 +87,7 @@ export default async function StudentExamsPage({ params }: { params: Promise<{ s
         <p className="max-w-prose text-sm text-muted-foreground">
           Okul sınavını ve sonucunu girin; İz, sınavın kapsadığı konularda sınava kadar yapılan çalışmayı yanında gösterir.
         </p>
-        <AddExamDialog studentId={studentId} scopes={scopes} courses={courses} />
+        <AddExamDialog studentId={studentId} scopes={scopes} courses={courses} scopeCourse={scopeCourse} topicThemes={topicThemes} />
       </div>
       {scopes.length === 0 && (
         <p className="text-sm text-muted-foreground">
@@ -93,6 +109,8 @@ export default async function StudentExamsPage({ params }: { params: Promise<{ s
               topics={uniqTopics}
               courses={courses}
               outcomes={outcomesFor(exam.themeIds)}
+              suggestedThemeIds={[...new Set(exam.topicIds.flatMap(id => topicThemes[id] ?? []))]}
+              scopeCourseId={scopeCourse[exam.scopeId]}
             >
               {/* Sınavın teması varsa resmî müfredat tablosu; yoksa konu tablosu. */}
               {curriculumTables[i] ? (
