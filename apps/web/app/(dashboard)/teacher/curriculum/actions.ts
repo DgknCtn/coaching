@@ -98,3 +98,42 @@ export async function deleteTemplateAction(templateId: string) {
   revalidatePath('/teacher/curriculum')
   return { success: true }
 }
+
+// ------------------------------------------------------------
+// RESMÎ MÜFREDAT BAĞLARI (188) — konu → öğrenme çıktısı / tema,
+// ders (kapsam) → resmî ders. Yetki RLS ve RPC'de.
+// ------------------------------------------------------------
+
+export async function setScopeCourseAction(scopeId: string, courseId: string | null) {
+  if (!uuidSchema.safeParse(scopeId).success || (courseId && !uuidSchema.safeParse(courseId).success)) {
+    return { error: 'Geçersiz seçim.' }
+  }
+  const { workspaceId } = await getTeacherContext()
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from('academic_scopes')
+    .update({ curriculum_course_id: courseId } as never)
+    .eq('id', scopeId)
+    .eq('workspace_id', workspaceId)
+  if (error) return { error: dbErrorToTr(error.message) }
+  revalidatePath('/teacher/curriculum/resmi')
+  return { success: true }
+}
+
+export async function setTopicCurriculumLinksAction(topicId: string, nodes: { themeId: string; outcomeId: string | null }[]) {
+  if (!uuidSchema.safeParse(topicId).success || nodes.length > 20) return { error: 'Geçersiz seçim.' }
+  for (const n of nodes) {
+    if (!uuidSchema.safeParse(n.themeId).success || (n.outcomeId && !uuidSchema.safeParse(n.outcomeId).success)) {
+      return { error: 'Geçersiz müfredat seçimi.' }
+    }
+  }
+  await getTeacherContext()
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('set_topic_curriculum_links' as never, {
+    p_topic_id: topicId,
+    p_nodes: nodes.map(n => ({ theme_id: n.themeId, outcome_id: n.outcomeId })),
+  } as never)
+  if (error) return { error: dbErrorToTr(error.message) }
+  revalidatePath('/teacher/curriculum/resmi')
+  return { success: true }
+}
