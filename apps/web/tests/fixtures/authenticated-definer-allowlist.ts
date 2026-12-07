@@ -11,6 +11,7 @@
 /** Gövdesinde ad bazlı rol yardımcısı görünmeyen, denetimde TEK TEK incelenenler. */
 export const INCELENMIS: Record<string, string> = {
   accept_ai_disclosure: 'yalnız auth.uid()\'nin kendi profili (167)',
+  set_mfa_panel_skip: 'yalnız auth.uid()\'nin kendi tercihi; kapatma aal2 ister (189)',
   request_own_account_deletion: 'yalnız çağıranın kendi hesabı; üyelik workspace_members, sahip hariç (172)',
   cancel_own_account_deletion: 'yalnız çağıranın açtığı talep (172)',
   section_split_preview: 'has_workspace_role owner/teacher; yalnız okur (175)',

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
-import { areaFor, hasAreaAccess, homeForRoles, isPublicPath, needsSecondFactor } from '@/lib/route-access'
+import { areaFor, canSkipSecondFactor, hasAreaAccess, homeForRoles, isPublicPath, needsSecondFactor } from '@/lib/route-access'
 import { safeNextPath } from '@/lib/safe-next'
 
 // ROL × ROTA MATRİSİ (İnceleme raporu §5.3).
@@ -169,5 +169,26 @@ describe('iki aşamalı doğrulama yönlendirmesi', () => {
     expect(safeNextPath('https://evil.com')).toBe('/')
     expect(safeNextPath('/\\evil.com')).toBe('/')
     expect(safeNextPath(undefined)).toBe('/')
+  })
+})
+
+describe('öğretmen panelinde kod sorulmaması (189)', () => {
+  it('muafiyet yönetim panelinde geçerli değil', () => {
+    expect(canSkipSecondFactor('/teacher')).toBe(true)
+    expect(canSkipSecondFactor('/teacher/ayarlar')).toBe(true)
+    expect(canSkipSecondFactor('/admin')).toBe(false)
+    expect(canSkipSecondFactor('/admin/fiyatlar')).toBe(false)
+    expect(canSkipSecondFactor('/administrator')).toBe(true)
+  })
+  it('middleware tercihi yalnız ikinci aşama gerektiğinde ve yönetim dışında okur', () => {
+    const mw = readFileSync(join(process.cwd(), 'middleware.ts'), 'utf8')
+    expect(mw).toMatch(/if \(needsSecondFactor\(pathname, aal\) && canSkipSecondFactor\(pathname\)\) \{\s+const \{ data: pref \}/)
+    expect(mw).toMatch(/if \(needsSecondFactor\(pathname, aal\) && !skipByPreference\)/)
+  })
+  it('189: tercih doğrudan yazılamaz; kapatma aal2 ister', () => {
+    const sql = readFileSync(join(process.cwd(), '../../supabase/migrations/189_mfa_panel_preference.sql'), 'utf8')
+    expect(sql).toMatch(/REVOKE ALL ON public\.mfa_preferences FROM PUBLIC, anon, authenticated;/)
+    expect(sql).toMatch(/GRANT SELECT ON public\.mfa_preferences TO authenticated, service_role;/)
+    expect(sql).toMatch(/IF p_skip AND COALESCE\(auth\.jwt\(\) ->> 'aal', ''\) <> 'aal2' THEN/)
   })
 })
