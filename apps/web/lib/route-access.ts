@@ -122,6 +122,15 @@ const SECOND_FACTOR_PAGES = new Set(['/iki-asamali', '/yonetici-dogrulama'])
  * ikinci aşamaya gönderilir (İnceleme raporu §6.1). Doğrulayıcısı
  * olmayan hesabı etkilemez: o hesapta nextLevel aal1'dir.
  */
+/**
+ * Öğretmen panelinde kod sorulmamasını seçen kullanıcı (189) için muafiyet
+ * yalnız YÖNETİM DIŞI yollarda geçerli: /admin bütün alanların verisini
+ * taşır ve kod istemeye devam eder (177).
+ */
+export function canSkipSecondFactor(pathname: string): boolean {
+  return pathname !== '/admin' && !pathname.startsWith('/admin/')
+}
+
 export function needsSecondFactor(
   pathname: string,
   aal: { currentLevel: string | null; nextLevel: string | null } | null

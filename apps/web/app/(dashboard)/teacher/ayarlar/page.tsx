@@ -12,6 +12,9 @@ import { NotificationToggle } from './notification-toggle'
 import { CalendarCard, type CalendarConnectionView } from './calendar-card'
 import { calendarConfigured } from '@/lib/google/calendar'
 import { createClient } from '@/lib/supabase/server'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { loadMfaStatus } from '@/lib/mfa-status'
+import { TwoFactorCard } from './guvenlik/two-factor-card'
 
 export const metadata: Metadata = { title: 'Ayarlar' }
 export const dynamic = 'force-dynamic'
@@ -51,6 +54,10 @@ export default async function SettingsPage({
   // Tercih ayrı okunuyor: bağlam sorgusunu (her sayfada çalışan) bir
   // sütun için genişletmeye değmez. Okunamazsa bölüm çizilmez — yanlış
   // değeri gösteren bir kutu, yanlış bir tercih kaydettirir.
+  // İki aşamalı doğrulama ve öğretmen paneli tercihi (189) ayarların
+  // ana sayfasında: "Hesap hareketleri" sayfasının içinde gözden kaçıyordu.
+  const mfa = await loadMfaStatus((await createClient()) as unknown as SupabaseClient)
+
   const { data: notifRow, error: notifError } = await (await createClient())
     .from('profiles')
     .select('email_notifications')
@@ -140,10 +147,11 @@ export default async function SettingsPage({
           veri"nin içinde değil. "Hesabıma başkası mı girdi" endişesiyle
           gelen kullanıcı önce şifresine bakar; cevabın onun yanında
           olması gerekir. */}
-      <Section title="Güvenlik ve hesap hareketleri" variant="card" contentClassName="p-5">
+      <Section title="Güvenlik ve hesap hareketleri" variant="card" contentClassName="space-y-4 p-5">
+        <TwoFactorCard factorId={mfa.factorId} skipPanel={mfa.skipPanel} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="min-w-0 text-sm text-muted-foreground">
-            İki aşamalı doğrulama ve çalışma alanınıza yapılan giriş ve çıkışlar; IP, konum ve cihaz bilgisiyle.
+            Çalışma alanınıza yapılan giriş ve çıkışlar; IP, konum ve cihaz bilgisiyle.
           </p>
           <Button
             variant="outline"

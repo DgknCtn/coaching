@@ -18,7 +18,7 @@ import {
   REFERRAL_MAX_AGE_SECONDS,
   normalizeReferralCode,
 } from '@/lib/referral-code'
-import { areaFor, hasAreaAccess, homeForRoles, isPublicPath, needsSecondFactor } from '@/lib/route-access'
+import { areaFor, hasAreaAccess, canSkipSecondFactor, homeForRoles, isPublicPath, needsSecondFactor } from '@/lib/route-access'
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -134,7 +134,18 @@ export async function middleware(request: NextRequest) {
   // olmadan hiçbir panele giremez. Seviye oturum çerezinden okunur; ağ
   // turu yok. Rol alanından ÖNCE: /admin ve /partner da kapsamda.
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-  if (needsSecondFactor(pathname, aal)) {
+  // Kullanıcı öğretmen panelinde kod sorulmamasını seçtiyse (189) yönetim
+  // dışı yollarda geçilir. Tercih YALNIZ bu durumda okunur (tek sorgu).
+  let skipByPreference = false
+  if (needsSecondFactor(pathname, aal) && canSkipSecondFactor(pathname)) {
+    const { data: pref } = await supabase
+      .from('mfa_preferences' as never)
+      .select('skip_teacher_panel')
+      .eq('auth_user_id', userId)
+      .maybeSingle()
+    skipByPreference = (pref as { skip_teacher_panel?: boolean } | null)?.skip_teacher_panel === true
+  }
+  if (needsSecondFactor(pathname, aal) && !skipByPreference) {
     const url = request.nextUrl.clone()
     url.pathname = '/iki-asamali'
     url.search = ''

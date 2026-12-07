@@ -30,3 +30,20 @@ export async function updateEmailNotificationsAction(enabled: boolean): Promise<
 export async function changePasswordAction(currentPassword: string, password: string, passwordConfirm: string): Promise<{ error?: string; success?: boolean }> {
   return svc.changePassword(await createClient(), currentPassword, password, passwordConfirm)
 }
+
+/**
+ * Öğretmen paneline girerken iki aşamalı doğrulama kodu sorulsun mu (189).
+ * skip=true (sorulmasın) yalnız kodla doğrulanmış oturumda kabul edilir;
+ * kural RPC'de. Yönetim paneli her durumda kod ister.
+ */
+export async function setMfaPanelSkipAction(skip: boolean): Promise<{ error?: string; success?: boolean }> {
+  await getTeacherContext()
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('set_mfa_panel_skip' as never, { p_skip: skip } as never)
+  if (error) {
+    return { error: /doğrulama kodunu/.test(error.message) ? error.message : 'Ayar kaydedilemedi; tekrar deneyin.' }
+  }
+  revalidatePath('/teacher/ayarlar')
+  revalidatePath('/teacher/ayarlar/guvenlik')
+  return { success: true }
+}
