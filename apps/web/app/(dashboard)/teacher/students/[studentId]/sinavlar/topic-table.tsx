@@ -22,7 +22,7 @@ type Score = { got: number | null; max: number } | null
 
 const NUM = 'px-3 py-2.5 text-right align-top tabular-nums whitespace-nowrap'
 
-function Note({ children }: { children: React.ReactNode }) {
+export function Note({ children }: { children: React.ReactNode }) {
   return <span className="mt-0.5 block whitespace-nowrap text-[11px] font-normal leading-4 text-muted-foreground">{children}</span>
 }
 
@@ -44,7 +44,7 @@ function ExamCell({ exam }: { exam: Score | undefined }) {
   )
 }
 
-function Cells({ m, unit, exam, level }: { m: Metrics; unit: string; exam?: Score; level: 'topic' | 'section' | 'total' }) {
+export function Cells({ m, unit, exam, level }: { m: Metrics; unit: string; exam?: Score; level: 'topic' | 'section' | 'total' }) {
   const dash = <span className="text-muted-foreground">—</span>
   return (
     <>

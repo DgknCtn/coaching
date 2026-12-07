@@ -62,3 +62,11 @@ export async function deleteMockExamAction(studentId: string, examId: string) {
   if (r.success) revalidatePath(path(studentId))
   return r
 }
+
+/** Sınavın resmî müfredat temaları (188). */
+export async function setExamThemesAction(studentId: string, examId: string, themeIds: string[]) {
+  const { workspaceId } = await getTeacherContext()
+  const r = await svc.setExamThemes(await createClient(), workspaceId, examId, themeIds)
+  if (r.success) revalidatePath(path(studentId))
+  return r
+}

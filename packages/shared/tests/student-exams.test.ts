@@ -144,6 +144,20 @@ describe('sonuç kaydı', () => {
     })
     expect(r).toMatchObject({ success: true, warning: 'Soru dökümünün toplamı (56) puanla (60) tutmuyor; kontrol edin.' })
   })
+  it('resmî çıktı yalnız gönderildiyse yazılır; ham kod metinden ayrıştırılır (188)', async () => {
+    const OUT = '22222222-2222-4222-8222-222222222222'
+    const base = { examId: EXAM, score: 30, classAverage: null, source: 'OYSS' as const }
+    const q = { questionNo: 1, outcomeText: 'MAT.10.1.2 Üçgenin yardımcı elemanları', maxPoints: 30, points: 30, recommendationText: null }
+    const withOutcome = db()
+    await saveExamResult(withOutcome.client, 'ws', { ...base, questions: [{ ...q, outcomeId: OUT }] })
+    const ins = withOutcome.calls.find(c => c.op === 'insert')!.payload as Record<string, unknown>[]
+    expect(ins[0]).toMatchObject({ outcome_id: OUT, outcome_code: 'MAT.10.1.2' })
+    const legacy = db()
+    await saveExamResult(legacy.client, 'ws', { ...base, questions: [q] })
+    const ins2 = legacy.calls.find(c => c.op === 'insert')!.payload as Record<string, unknown>[]
+    expect(ins2[0]).not.toHaveProperty('outcome_id')
+    expect(ins2[0]).not.toHaveProperty('outcome_code')
+  })
   it('puan zorunlu; aynı soru iki kez olamaz', async () => {
     const d = db()
     expect((await saveExamResult(d.client, 'ws', { examId: EXAM, score: undefined as never, classAverage: null, source: 'manual' })).error).toBe('Puanı girin.')

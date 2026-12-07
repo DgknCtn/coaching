@@ -72,3 +72,21 @@ describe('187 kitap sayfası → müfredat', () => {
     expect(stripped).toBe(before)
   })
 })
+
+const m188 = readRepo('supabase/migrations/188_curriculum_links_exams.sql')
+
+describe('188 sınav ve konu bağları', () => {
+  it('sınav temaları yalnız öğretmende; anon ve doğrudan bağ yazma kapalı', () => {
+    expect(m188).toMatch(/REVOKE ALL ON public\.student_exam_themes FROM PUBLIC, anon, authenticated;/)
+    expect(m188).toMatch(/student_exam_themes_teacher ON public\.student_exam_themes\s+FOR ALL TO authenticated\s+USING \(\(SELECT public\.has_workspace_role\(workspace_id, ARRAY\['owner', 'teacher'\]\)\)\)/)
+    expect(m188).toMatch(/REVOKE ALL ON public\.topic_curriculum_links FROM PUBLIC, anon, authenticated;/)
+    expect(m188).toMatch(/GRANT SELECT ON public\.topic_curriculum_links TO authenticated;/)
+  })
+  it('soru çıktı bağı ve ham kod; konu bağı RPC rol denetler', () => {
+    expect(m188).toMatch(/ADD COLUMN IF NOT EXISTS outcome_id UUID REFERENCES public\.curriculum_outcomes\(id\) ON DELETE SET NULL/)
+    expect(m188).toMatch(/ADD COLUMN IF NOT EXISTS outcome_code TEXT/)
+    const fn = m188.slice(m188.indexOf('FUNCTION public.set_topic_curriculum_links'))
+    expect(fn).toMatch(/has_workspace_role\(v_ws, ARRAY\['owner', 'teacher'\]\)/)
+    expect(fn).toMatch(/_check_curriculum_node/)
+  })
+})
