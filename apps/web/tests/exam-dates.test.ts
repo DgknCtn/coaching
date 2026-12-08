@@ -91,3 +91,17 @@ describe('formatCountdown', () => {
     expect(formatCountdown({ days: 0, hours: 0, minutes: 0, passed: true })).toBe('doldu')
   })
 })
+
+describe('humanCountdown', () => {
+  const c = (days: number, hours: number, minutes = 0) => ({ days, hours, minutes, passed: false })
+  it('uzak tarih yalnız gün, son günlerde saat ve dakika', async () => {
+    const { humanCountdown } = await import('@/lib/exam-dates')
+    expect(humanCountdown(c(184, 16, 42))).toBe('184 gün')
+    expect(humanCountdown(c(1, 6))).toBe('1 gün 6 sa')
+    expect(humanCountdown(c(0, 5, 20))).toBe('5 sa 20 dk')
+    expect(humanCountdown(c(0, 9, 20))).toBe('9 sa')
+    expect(humanCountdown(c(5, 3, 10), true)).toBe('5 gün 3 sa')
+    expect(humanCountdown(c(20, 3, 10), true)).toBe('20 gün')
+    expect(humanCountdown({ days: 0, hours: 0, minutes: 0, passed: true })).toBe('doldu')
+  })
+})

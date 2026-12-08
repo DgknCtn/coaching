@@ -30,7 +30,6 @@ import {
   type NavItem,
   type Role,
 } from '@/components/nav-config'
-import { StudentSwitcher, type SwitcherStudent } from '@/components/shared/student-switcher'
 import { WorkspaceSwitcher, type WorkspaceOption } from '@/components/shared/workspace-switcher'
 import {
   DropdownMenu,
@@ -62,11 +61,6 @@ interface AppSidebarProps {
   /** Nav altındaki bilgi kutusu (aktif dönem, takip edilen öğrenciler vb.). */
   panel?: Panel
   /**
-   * Öğretmenin öğrencileri. Verilirse ve geçerli rota bir öğrenci bağlamındaysa
-   * markanın altında aktif öğrenci seçici gösterilir.
-   */
-  students?: SwitcherStudent[]
-  /**
    * Kullanıcının üye olduğu çalışma alanları (Faz 3). İkiden azsa seçici
    * hiç çizilmez — seçenek sunmayan bir seçici, olmayan bir karar varmış
    * gibi gösterir.
@@ -95,7 +89,6 @@ export function AppSidebar({
   roleLabel,
   userName,
   panel,
-  students,
   workspaces,
   activeWorkspaceId,
   defaultCollapsed = false,
@@ -120,8 +113,12 @@ export function AppSidebar({
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   const drawerRef = useRef<HTMLElement>(null)
 
-  // Seçici yalnız öğrenci bağlamındaki rotalarda görünür. Layout bir server
+  // Öğrenci bağlamı (Genel Bakış'a dönüş satırı). Layout bir server
   // component olduğu için pathname'i okuyamaz; türetme burada yapılır.
+  //
+  // ÖĞRENCİ SEÇİCİ KALDIRILDI: markanın altında öğrencinin adı ve sınıfıyla
+  // açılan büyük bir düğmeydi; aynı bilgi öğrenci başlığında zaten var ve
+  // menüyü kalabalıklaştırıyordu. Öğrenciler arası geçiş: Ctrl/Cmd+K.
   const activeStudentId = pathname.match(/^\/teacher\/students\/([0-9a-fA-F-]{36})/)?.[1]
 
   function isActive(item: NavItem) {
@@ -190,12 +187,6 @@ export function AppSidebar({
       </div>
     )
 
-    // Dar rail'de seçici okunamayacak kadar sıkışıyor; gizleniyor.
-    const switcher = !compact && students && students.length > 0 && activeStudentId && (
-      <div className="mb-4">
-        <StudentSwitcher students={students} activeStudentId={activeStudentId} />
-      </div>
-    )
 
     // Çalışma alanı seçici markanın hemen altında: hangi kurumun verisine
     // bakıldığı, ekrandaki her sayının bağlamı. Bileşen tek alanda kendini
@@ -417,7 +408,6 @@ export function AppSidebar({
       <>
         {brand}
         {workspacePicker}
-        {switcher}
 
         {/* GEZİNME KENDİ İÇİNDE KAYAR.
             Kenar çubuğu `h-screen` ama hiçbir yerinde taşma kuralı yoktu.

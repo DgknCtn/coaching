@@ -150,3 +150,17 @@ export function formatCountdown(c: Countdown, withMinutes = false): string {
 
   return parts.join(' ')
 }
+
+/**
+ * Okunur kalan süre: "184 gün", "1 gün 6 sa", "5 sa 20 dk".
+ *
+ * ÖNCE "184g 16s" yazıyordu: harf kısaltmaları (g/s/d) ilk bakışta
+ * çözülmüyordu ve aylar uzaktaki bir sınavın saati yalnız gürültüydü.
+ * Saat ancak son iki günde, dakika yalnız son gün ya da istenince.
+ */
+export function humanCountdown(c: Countdown, withMinutes = false): string {
+  if (c.passed) return 'doldu'
+  if (c.days >= 2 && !(withMinutes && c.days <= 7)) return `${c.days} gün`
+  if (c.days >= 1) return `${c.days} gün ${c.hours} sa`
+  return withMinutes || c.hours < 6 ? `${c.hours} sa ${c.minutes} dk` : `${c.hours} sa`
+}

@@ -1,5 +1,9 @@
 import type { Metadata } from 'next'
-import { ClipboardCheck } from 'lucide-react'
+import Link from 'next/link'
+import { CalendarClock, ClipboardCheck, Hourglass, Trophy } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { formatDateTr } from '@/lib/format'
+import { todayDateString } from '@iz/shared/homework-status'
 import { EmptyState } from '@/components/shared/empty-state'
 import { getTeacherContext } from '@/lib/workspace'
 import { attachExamCurriculum, loadScopeCandidates, loadStudentExams } from '@iz/shared/loaders/student-exams'
@@ -10,7 +14,7 @@ import { CurriculumTable } from './curriculum-table'
 import { loadExamTopicTable } from '@iz/shared/loaders/exam-topic-table'
 import { TopicTable } from './topic-table'
 import { AddExamDialog } from './add-exam-dialog'
-import { ExamCard } from './exam-card'
+import { ExamCard, type ExamTiming } from './exam-card'
 import { loadMockExams } from '@iz/shared/loaders/mock-exams'
 import { MockExamSection } from './mock-exam-section'
 import { AddMockExamDialog } from './add-mock-exam-dialog'
@@ -23,8 +27,15 @@ export const dynamic = 'force-dynamic'
 // konularda yapılan çalışma. Sonuç bir kanıttır, hüküm değildir: ekran
 // sayıları yan yana koyar, yorum üretmez.
 
-export default async function StudentExamsPage({ params }: { params: Promise<{ studentId: string }> }) {
+export default async function StudentExamsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ studentId: string }>
+  searchParams: Promise<{ tur?: string }>
+}) {
   const { studentId } = await params
+  const tab = (await searchParams).tur === 'deneme' ? 'deneme' : 'okul'
   const { supabase, workspaceId } = await getTeacherContext()
   const [rawExams, scopes, mock, { data: student }, catalog] = await Promise.all([
     loadStudentExams(supabase, workspaceId, studentId),
@@ -70,67 +81,156 @@ export default async function StudentExamsPage({ params }: { params: Promise<{ s
   const topics = scopes.flatMap(s => s.items.map(i => ({ id: i.topicId, name: i.name })))
   const uniqTopics = [...new Map(topics.map(t => [t.id, t])).values()]
 
+  // ZAMANLAMA: sınav günü ile bugün (yerel takvim günü). Kart durum
+  // etiketini ve "sıradaki adım" kutusunu buna göre seçer.
+  const dayNum = (iso: string) => {
+    const [y, m, d] = iso.split('-').map(Number)
+    return Date.UTC(y, m - 1, d) / 86_400_000
+  }
+  const today = dayNum(todayDateString())
+  const timingOf = (e: (typeof exams)[number]): ExamTiming => {
+    if (e.score !== null) return { kind: 'done' }
+    const diff = dayNum(e.examDate) - today
+    return diff > 0 ? { kind: 'upcoming', days: diff } : diff === 0 ? { kind: 'today' } : { kind: 'awaiting', days: -diff }
+  }
+  const timings = exams.map(timingOf)
+  // Liste yeniden eskiye; en yakın yaklaşan sınav en üstte değilse bile
+  // önce o, sonra sonuç bekleyen, sonra en son sonuç açılır.
+  const nextUp = exams
+    .map((e, i) => ({ e, t: timings[i], i }))
+    .filter(x => x.t.kind === 'upcoming' || x.t.kind === 'today')
+    .sort((a, b) => a.e.examDate.localeCompare(b.e.examDate))[0]
+  const awaiting = exams.map((e, i) => ({ e, t: timings[i], i })).filter(x => x.t.kind === 'awaiting')
+  const lastDone = exams.map((e, i) => ({ e, t: timings[i], i })).find(x => x.t.kind === 'done')
+  const openIndex = awaiting[0]?.i ?? nextUp?.i ?? lastDone?.i ?? 0
+  const base = `/teacher/students/${studentId}/sinavlar`
+
   return (
     <div className="max-w-5xl space-y-6 p-6 md:p-8">
-      {/* DENEME KARNESİ (181). Tablo henüz yoksa bölüm hiç çizilmez. */}
-      {mock.available && (
-        <section className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-semibold">Deneme karnesi</h2>
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b">
+        <nav aria-label="Sınav türü" className="-mb-px flex gap-1">
+          <TabLink href={base} active={tab === 'okul'} label="Okul sınavları" count={exams.length} />
+          {mock.available && <TabLink href={`${base}?tur=deneme`} active={tab === 'deneme'} label="Deneme karnesi" count={mock.exams.length} />}
+        </nav>
+        <div className="pb-2">
+          {tab === 'okul' ? (
+            <AddExamDialog studentId={studentId} scopes={scopes} courses={courses} scopeCourse={scopeCourse} topicThemes={topicThemes} />
+          ) : (
             <AddMockExamDialog studentId={studentId} defaultType={defaultMockType} lastTargets={lastTargets} />
-          </div>
-          <MockExamSection exams={mock.exams} studentId={studentId} />
-        </section>
-      )}
-      {mock.available && <h2 className="border-t pt-6 text-base font-semibold">Okul sınavları</h2>}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-prose text-sm text-muted-foreground">
-          Okul sınavını ve sonucunu girin; İz, sınavın kapsadığı konularda sınava kadar yapılan çalışmayı yanında gösterir.
-        </p>
-        <AddExamDialog studentId={studentId} scopes={scopes} courses={courses} scopeCourse={scopeCourse} topicThemes={topicThemes} />
+          )}
+        </div>
       </div>
-      {scopes.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          Sınav eklemek için önce öğrenciye Akademik Akış&apos;tan bir müfredat planı kurun; sınavın kapsamı oradan önerilir.
-        </p>
-      )}
-      {exams.length === 0 ? (
-        <div className="rounded-lg border bg-card">
-          <EmptyState icon={ClipboardCheck} title="Henüz sınav yok" description="Okul sınavını ekleyin; sonucu sınavdan sonra aynı kayda girersiniz." />
-        </div>
+
+      {tab === 'deneme' && mock.available ? (
+        <MockExamSection exams={mock.exams} studentId={studentId} />
       ) : (
-        <div className="space-y-4">
-          {exams.map((exam, i) => (
-            <ExamCard
-              key={exam.id}
-              exam={exam}
-              studentId={studentId}
-              workspaceId={workspaceId}
-              topics={uniqTopics}
-              courses={courses}
-              outcomes={outcomesFor(exam.themeIds)}
-              suggestedThemeIds={[...new Set(exam.topicIds.flatMap(id => topicThemes[id] ?? []))]}
-              scopeCourseId={scopeCourse[exam.scopeId]}
-            >
-              {/* Sınavın teması varsa resmî müfredat tablosu; yoksa konu tablosu. */}
-              {curriculumTables[i] ? (
-                <CurriculumTable
-                  table={curriculumTables[i]!}
-                  courseName={courses.find(c => c.themes.some(t => exam.themeIds?.includes(t.id)))?.name}
-                  examDate={exam.examDate}
-                  overall={exam.score === null ? null : { got: exam.score, max: exam.maxScore }}
-                />
-              ) : (
-                <TopicTable
-                  table={tables[i]}
-                  examDate={exam.examDate}
-                  overall={exam.score === null ? null : { got: exam.score, max: exam.maxScore }}
-                />
-              )}
-            </ExamCard>
-          ))}
-        </div>
+        <>
+          {exams.length > 0 && (
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Summary
+                icon={<CalendarClock className="size-4" aria-hidden />}
+                label="Sıradaki sınav"
+                value={nextUp ? (nextUp.t.kind === 'today' ? 'Bugün' : `${(nextUp.t as { days: number }).days} gün sonra`) : 'Planlı sınav yok'}
+                sub={nextUp ? `${nextUp.e.name} · ${formatDateTr(nextUp.e.examDate)}` : 'Yeni sınavı “Sınav ekle” ile girin.'}
+              />
+              <Summary
+                icon={<Hourglass className="size-4" aria-hidden />}
+                label="Sonucu bekleyen"
+                value={awaiting.length ? `${awaiting.length} sınav` : 'Yok'}
+                sub={awaiting.length ? awaiting.map(x => x.e.name).join(', ') : 'Yapılan bütün sınavların sonucu girildi.'}
+                tone={awaiting.length ? 'warning' : undefined}
+              />
+              <Summary
+                icon={<Trophy className="size-4" aria-hidden />}
+                label="Son sonuç"
+                value={lastDone ? `${lastDone.e.score!.toLocaleString('tr-TR', { maximumFractionDigits: 2 })} / ${lastDone.e.maxScore.toLocaleString('tr-TR')}` : '—'}
+                sub={lastDone ? `${lastDone.e.name} · ${formatDateTr(lastDone.e.examDate)}` : 'Henüz sonuç girilmedi.'}
+              />
+            </div>
+          )}
+
+          {scopes.length === 0 && (
+            <p className="rounded-lg border border-warning-border bg-warning-subtle px-4 py-3 text-sm text-warning-foreground">
+              Sınav eklemek için önce öğrenciye Akademik Akış&apos;tan bir müfredat planı kurun; sınavın kapsamı oradan önerilir.
+            </p>
+          )}
+
+          {exams.length === 0 ? (
+            <div className="rounded-xl border bg-card">
+              <EmptyState
+                icon={ClipboardCheck}
+                title="Henüz okul sınavı yok"
+                description="Sınavı tarihi ve kapsamıyla ekleyin. İz, sınava kadar o konularda yapılan çalışmayı gösterir; sonucu sınavdan sonra aynı karta girersiniz."
+              />
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {exams.map((exam, i) => (
+                <ExamCard
+                  key={exam.id}
+                  exam={exam}
+                  studentId={studentId}
+                  workspaceId={workspaceId}
+                  topics={uniqTopics}
+                  courses={courses}
+                  outcomes={outcomesFor(exam.themeIds)}
+                  suggestedThemeIds={[...new Set(exam.topicIds.flatMap(id => topicThemes[id] ?? []))]}
+                  scopeCourseId={scopeCourse[exam.scopeId]}
+                  timing={timings[i]}
+                  defaultOpen={i === openIndex}
+                >
+                  {/* Sınavın teması varsa resmî müfredat tablosu; yoksa konu tablosu. */}
+                  {curriculumTables[i] ? (
+                    <CurriculumTable
+                      table={curriculumTables[i]!}
+                      courseName={courses.find(c => c.themes.some(t => exam.themeIds?.includes(t.id)))?.name}
+                      examDate={exam.examDate}
+                      overall={exam.score === null ? null : { got: exam.score, max: exam.maxScore }}
+                    />
+                  ) : (
+                    <TopicTable
+                      table={tables[i]}
+                      examDate={exam.examDate}
+                      overall={exam.score === null ? null : { got: exam.score, max: exam.maxScore }}
+                    />
+                  )}
+                </ExamCard>
+              ))}
+            </div>
+          )}
+        </>
       )}
+    </div>
+  )
+}
+
+function TabLink({ href, active, label, count }: { href: string; active: boolean; label: string; count: number }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? 'page' : undefined}
+      className={cn(
+        'flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm transition-colors',
+        active ? 'border-primary font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
+      )}
+    >
+      {label}
+      <span className={cn('rounded-full px-1.5 text-xs tabular-nums', active ? 'bg-primary/10 text-primary' : 'bg-muted')}>{count}</span>
+    </Link>
+  )
+}
+
+function Summary({ icon, label, value, sub, tone }: { icon: React.ReactNode; label: string; value: string; sub: string; tone?: 'warning' }) {
+  return (
+    <div className={cn('rounded-xl border bg-card px-4 py-3', tone === 'warning' && 'border-warning-border bg-warning-subtle/60')}>
+      <p className={cn('flex items-center gap-1.5 text-xs text-muted-foreground', tone === 'warning' && 'text-warning-foreground')}>
+        {icon}
+        {label}
+      </p>
+      <p className="mt-1 text-lg font-semibold tabular-nums">{value}</p>
+      <p className="truncate text-xs text-muted-foreground" title={sub}>
+        {sub}
+      </p>
     </div>
   )
 }

@@ -19,7 +19,10 @@ export function ExamThemesDialog({
   courses,
   suggestedThemeIds = [],
   scopeCourseId,
+  prominent = false,
 }: {
+  /** Sıradaki adım kutusunda daha büyük düğme. */
+  prominent?: boolean
   studentId: string
   examId: string
   scopeName: string
@@ -49,7 +52,13 @@ export function ExamThemesDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="xs" variant="outline">{themeIds.length ? 'Müfredat temaları' : 'Müfredata bağla'}</Button>} />
+      <DialogTrigger
+        render={
+          <Button size={prominent ? 'sm' : 'xs'} variant="outline">
+            {themeIds.length ? 'Müfredat temaları' : 'Müfredata bağla'}
+          </Button>
+        }
+      />
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Sınavın resmî müfredat temaları</DialogTitle>
