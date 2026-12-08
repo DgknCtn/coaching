@@ -9,18 +9,18 @@ export const metadata: Metadata = { title: 'Müfredat' }
 export const dynamic = 'force-dynamic'
 
 // RESMÎ MÜFREDAT (186): ders → tema → öğrenme çıktısı. Kaynak
-// tymm.meb.gov.tr; tablo buraya yapıştırılır, önizlenir, gerekçeyle
-// kaydedilir. Kitap sayfaları ve sınav sonuçları bu katalog üzerinden
+// tymm.meb.gov.tr; bağlantıdan alınır ya da yapıştırılır, önizlenir,
+// gerekçeyle kaydedilir. Kitap sayfaları ve sınav sonuçları bu katalog üzerinden
 // okunur.
 export default async function AdminCurriculumPage() {
   const supabase = (await createClient()) as unknown as SupabaseClient
   const catalog = await loadCurriculumCatalog(supabase)
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-6 md:p-8">
+    <div className="space-y-6">
       <PageHeader
         title="Müfredat"
-        subtitle="Resmî TYMM temaları ve öğrenme çıktıları. Kaldırılan tema ve çıktılar silinmez, pasife alınır."
+        subtitle="Resmî TYMM temaları ve öğrenme çıktıları. Kitap sayfaları ve sınav sonuçları bu katalog üzerinden okunur; kaldırılan tema ve çıktılar silinmez, pasife alınır."
       />
       {catalog.available ? (
         <CurriculumEditor courses={catalog.courses} />
