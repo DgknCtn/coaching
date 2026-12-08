@@ -148,7 +148,7 @@ export default async function SettingsPage({
           gelen kullanıcı önce şifresine bakar; cevabın onun yanında
           olması gerekir. */}
       <Section title="Güvenlik ve hesap hareketleri" variant="card" contentClassName="space-y-4 p-5">
-        <TwoFactorCard factorId={mfa.factorId} skipPanel={mfa.skipPanel} />
+        <TwoFactorCard factorId={mfa.factorId} skipPanel={mfa.skipPanel} isAdmin={mfa.isAdmin} skipAdmin={mfa.skipAdmin} />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="min-w-0 text-sm text-muted-foreground">
             Çalışma alanınıza yapılan giriş ve çıkışlar; IP, konum ve cihaz bilgisiyle.

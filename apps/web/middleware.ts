@@ -18,7 +18,7 @@ import {
   REFERRAL_MAX_AGE_SECONDS,
   normalizeReferralCode,
 } from '@/lib/referral-code'
-import { areaFor, hasAreaAccess, canSkipSecondFactor, homeForRoles, isPublicPath, needsSecondFactor } from '@/lib/route-access'
+import { areaFor, hasAreaAccess, homeForRoles, isPublicPath, needsSecondFactor, secondFactorPreference } from '@/lib/route-access'
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -134,16 +134,18 @@ export async function middleware(request: NextRequest) {
   // olmadan hiçbir panele giremez. Seviye oturum çerezinden okunur; ağ
   // turu yok. Rol alanından ÖNCE: /admin ve /partner da kapsamda.
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
-  // Kullanıcı öğretmen panelinde kod sorulmamasını seçtiyse (189) yönetim
-  // dışı yollarda geçilir. Tercih YALNIZ bu durumda okunur (tek sorgu).
+  // Kullanıcı o panelde kod sorulmamasını seçtiyse geçilir: öğretmen
+  // paneli (189) ya da yönetim paneli (192), ayrı tercihler. Tercih YALNIZ
+  // kod gerekecekken okunur (tek sorgu).
   let skipByPreference = false
-  if (needsSecondFactor(pathname, aal) && canSkipSecondFactor(pathname)) {
+  if (needsSecondFactor(pathname, aal)) {
+    const column = secondFactorPreference(pathname)
     const { data: pref } = await supabase
       .from('mfa_preferences' as never)
-      .select('skip_teacher_panel')
+      .select(column)
       .eq('auth_user_id', userId)
       .maybeSingle()
-    skipByPreference = (pref as { skip_teacher_panel?: boolean } | null)?.skip_teacher_panel === true
+    skipByPreference = (pref as Record<string, boolean> | null)?.[column] === true
   }
   if (needsSecondFactor(pathname, aal) && !skipByPreference) {
     const url = request.nextUrl.clone()

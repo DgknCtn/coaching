@@ -123,12 +123,17 @@ const SECOND_FACTOR_PAGES = new Set(['/iki-asamali', '/yonetici-dogrulama'])
  * olmayan hesabı etkilemez: o hesapta nextLevel aal1'dir.
  */
 /**
- * Öğretmen panelinde kod sorulmamasını seçen kullanıcı (189) için muafiyet
- * yalnız YÖNETİM DIŞI yollarda geçerli: /admin bütün alanların verisini
- * taşır ve kod istemeye devam eder (177).
+ * Kod sorulmaması tercihinin hangi panel için okunacağı: öğretmen paneli
+ * (189) ya da yönetim paneli (192). İkisi ayrı tercih — yönetim bütün
+ * alanların verisini taşır ve ayrıca kapatılmadıkça kod ister.
  */
+export function secondFactorPreference(pathname: string): 'skip_admin_panel' | 'skip_teacher_panel' {
+  return pathname === '/admin' || pathname.startsWith('/admin/') ? 'skip_admin_panel' : 'skip_teacher_panel'
+}
+
+/** Öğretmen paneli tercihi bu yolda geçerli mi (yönetim dışı mı)? */
 export function canSkipSecondFactor(pathname: string): boolean {
-  return pathname !== '/admin' && !pathname.startsWith('/admin/')
+  return secondFactorPreference(pathname) === 'skip_teacher_panel'
 }
 
 export function needsSecondFactor(

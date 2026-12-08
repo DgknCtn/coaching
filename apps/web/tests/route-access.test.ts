@@ -180,15 +180,32 @@ describe('öğretmen panelinde kod sorulmaması (189)', () => {
     expect(canSkipSecondFactor('/admin/fiyatlar')).toBe(false)
     expect(canSkipSecondFactor('/administrator')).toBe(true)
   })
-  it('middleware tercihi yalnız ikinci aşama gerektiğinde ve yönetim dışında okur', () => {
+  it('middleware tercihi yalnız ikinci aşama gerektiğinde, yolun paneline göre okur (192)', () => {
     const mw = readFileSync(join(process.cwd(), 'middleware.ts'), 'utf8')
-    expect(mw).toMatch(/if \(needsSecondFactor\(pathname, aal\) && canSkipSecondFactor\(pathname\)\) \{\s+const \{ data: pref \}/)
+    expect(mw).toMatch(/if \(needsSecondFactor\(pathname, aal\)\) \{\s+const column = secondFactorPreference\(pathname\)/)
     expect(mw).toMatch(/if \(needsSecondFactor\(pathname, aal\) && !skipByPreference\)/)
+  })
+  it('192: yönetim tercihi yalnız yöneticinin kendisi, kapatma aal2; yetki aal2 şartını korur', () => {
+    const sql = readFileSync(join(process.cwd(), '../../supabase/migrations/192_mfa_admin_preference.sql'), 'utf8')
+    expect(sql).toMatch(/IF p_skip AND COALESCE\(auth\.jwt\(\) ->> 'aal', ''\) <> 'aal2' THEN/)
+    expect(sql).toMatch(/IF NOT COALESCE\(\(SELECT is_platform_admin FROM public\.profiles WHERE auth_user_id = v_auth_user_id\), FALSE\) THEN/)
+    expect(sql).toMatch(/COALESCE\(auth\.jwt\(\) ->> 'aal', 'aal1'\) = 'aal2'\s+OR EXISTS \(SELECT 1 FROM public\.mfa_preferences m WHERE m\.auth_user_id = auth\.uid\(\) AND m\.skip_admin_panel\)/)
+    expect(sql).toMatch(/REVOKE ALL ON FUNCTION public\.is_platform_admin\(\) FROM PUBLIC, anon;/)
   })
   it('189: tercih doğrudan yazılamaz; kapatma aal2 ister', () => {
     const sql = readFileSync(join(process.cwd(), '../../supabase/migrations/189_mfa_panel_preference.sql'), 'utf8')
     expect(sql).toMatch(/REVOKE ALL ON public\.mfa_preferences FROM PUBLIC, anon, authenticated;/)
     expect(sql).toMatch(/GRANT SELECT ON public\.mfa_preferences TO authenticated, service_role;/)
     expect(sql).toMatch(/IF p_skip AND COALESCE\(auth\.jwt\(\) ->> 'aal', ''\) <> 'aal2' THEN/)
+  })
+})
+
+describe('ikinci aşama tercihi (189/192)', () => {
+  it('yönetim yolları yönetim tercihine, diğerleri öğretmen tercihine bakar', async () => {
+    const { secondFactorPreference } = await import('@/lib/route-access')
+    expect(secondFactorPreference('/admin')).toBe('skip_admin_panel')
+    expect(secondFactorPreference('/admin/mufredat')).toBe('skip_admin_panel')
+    expect(secondFactorPreference('/teacher')).toBe('skip_teacher_panel')
+    expect(secondFactorPreference('/administrator')).toBe('skip_teacher_panel')
   })
 })
