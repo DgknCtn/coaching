@@ -58,6 +58,19 @@ describe('müfredat sonuç tablosu', () => {
     expect(t.total).toMatchObject({ bookUnits: 26, assigned: 11, completed: 6 })
   })
 
+  it('tema geneli kendi sayılarıyla; kitap bazında toplam; ayrılmış aralık işaretli', () => {
+    const t = buildCurriculumTable({
+      ...base,
+      sections: [...sections.slice(0, 2), { ...sec('trig', 'o4', units('t', 6)), bookTitle: 'Kondisyon', flagged: true }, sections[3]],
+      questions: [],
+    })
+    const theme = t.themes[0]
+    expect(theme.general).toMatchObject({ bookUnits: 4, assigned: 1, completed: 0 })
+    expect(theme.bookTotals).toEqual([{ bookTitle: 'Parkur', units: 20 }, { bookTitle: 'Kondisyon', units: 6 }])
+    expect(theme.outcomes[3].sections[0].flagged).toBe(true)
+    expect(theme.outcomes[1].sections[0].flagged).toBe(false)
+  })
+
   it('sınav temasına girmeyen bölüm sayılmaz', () => {
     const t = buildCurriculumTable({ ...base, sections: [...sections, { ...sec('baska', null, ['x1']), node: { themeId: 't2', outcomeId: null } }], questions: [] })
     expect(t.total.bookUnits).toBe(26)

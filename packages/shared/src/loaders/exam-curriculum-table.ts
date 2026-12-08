@@ -73,6 +73,12 @@ export async function loadExamCurriculumTable(
       unitLabel: unitLabel(book?.tracking_mode ?? null),
       unitIds: [],
       node,
+      // Üst bölümünün bağından farklı bir düğüme ayrılmış alt aralık.
+      flagged: (() => {
+        if (!s.parent_section_id || !mappings.has(s.id)) return false
+        const parent = mappings.get(s.parent_section_id)
+        return !!parent && (parent.themeId !== node.themeId || parent.outcomeId !== node.outcomeId)
+      })(),
     })
   }
   if (sections.size === 0) return buildCurriculumTable(empty)
