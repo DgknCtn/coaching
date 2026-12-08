@@ -853,3 +853,35 @@ export async function setSectionCurriculumAction(
   revalidatePath(`/teacher/books/${bookId}/edit`)
   return { success: true }
 }
+
+/**
+ * SAYFA ARALIĞI → MÜFREDAT (190). Bir temanın kitap içindeki aralıkları
+ * tek seferde yazılır (kapsam boşluksuz; kalan sayfalar tema geneli).
+ * Çakışma, yetki ve "çıktı bu temaya ait mi" RPC'de.
+ */
+export async function setBookPageCurriculumAction(
+  bookId: string,
+  themeId: string,
+  rows: { start: number; end: number; outcomeId: string | null }[]
+) {
+  const parsed = z
+    .object({
+      bookId: uuidSchema,
+      themeId: uuidSchema,
+      rows: z
+        .array(z.object({ start: z.number().int().min(1), end: z.number().int().min(1), outcomeId: uuidSchema.nullable() }))
+        .max(200),
+    })
+    .safeParse({ bookId, themeId, rows })
+  if (!parsed.success) return { error: firstIssue(parsed.error) }
+  await getTeacherContext()
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('set_book_page_curriculum' as never, {
+    p_book_id: parsed.data.bookId,
+    p_theme_id: parsed.data.themeId,
+    p_ranges: parsed.data.rows.map(r => ({ start: r.start, end: r.end, outcome_id: r.outcomeId })),
+  } as never)
+  if (error) return { error: dbErrorToTr(error.message) }
+  revalidatePath(`/teacher/books/${bookId}/edit`)
+  return { success: true }
+}

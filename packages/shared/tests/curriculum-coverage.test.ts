@@ -66,3 +66,52 @@ describe('müfredat eşleme önerisi', () => {
     expect(suggestNodeForSection('Polinomlar', themes)).toBeNull()
   })
 })
+
+import { buildPageMapping, nodeForUnit } from '../src/curriculum-coverage'
+
+describe('sayfa aralığı bağı (190)', () => {
+  const byId = new Map([['trig', { id: 'trig', parentId: null }]])
+  const sectionMap = new Map([['trig', { themeId: T1, outcomeId: 'o1' }]])
+  const ranges = [{ start: 22, end: 27, node: { themeId: T1, outcomeId: 'o4' } }]
+
+  it('sayfa aralığı bölüm bağından önce gelir', () => {
+    expect(nodeForUnit({ sectionId: 'trig', pageStart: 23 }, byId, sectionMap, ranges)).toEqual({ themeId: T1, outcomeId: 'o4' })
+    expect(nodeForUnit({ sectionId: 'trig', pageStart: 10 }, byId, sectionMap, ranges)).toEqual({ themeId: T1, outcomeId: 'o1' })
+    expect(nodeForUnit({ sectionId: 'trig', pageStart: null }, byId, sectionMap, ranges)).toEqual({ themeId: T1, outcomeId: 'o1' })
+  })
+
+  it('kapsam ve çıktı aralıkları → satırlar; kalan tema geneli', () => {
+    const r = buildPageMapping([{ start: 2, end: 97 }], [
+      { outcomeId: 'o1', ranges: [{ start: 2, end: 21 }] },
+      { outcomeId: 'o4', ranges: [{ start: 22, end: 27 }] },
+      { outcomeId: 'o2', ranges: [{ start: 28, end: 61 }] },
+    ])
+    expect(r).toEqual({
+      rows: [
+        { start: 2, end: 21, outcomeId: 'o1' },
+        { start: 22, end: 27, outcomeId: 'o4' },
+        { start: 28, end: 61, outcomeId: 'o2' },
+        { start: 62, end: 97, outcomeId: null },
+      ],
+    })
+  })
+
+  it('kapsam dışı ve çakışan aralık reddedilir', () => {
+    expect(buildPageMapping([{ start: 2, end: 97 }], [{ outcomeId: 'o1', ranges: [{ start: 90, end: 100 }] }])).toEqual({ error: 'Tema kapsamı dışında sayfa var: sf. 98-100' })
+    expect(buildPageMapping([{ start: 2, end: 97 }], [
+      { outcomeId: 'o1', ranges: [{ start: 2, end: 30 }] },
+      { outcomeId: 'o2', ranges: [{ start: 25, end: 40 }] },
+    ])).toEqual({ error: 'Aynı sayfa iki öğrenme çıktısına bağlanamaz.' })
+    expect(buildPageMapping([], [])).toEqual({ error: 'Önce temanın kapsadığı sayfaları girin.' })
+  })
+
+  it('kapsama hesabı aralıkları da sayar', () => {
+    const c = computeBookCoverage({
+      sections: [{ id: 'bos', parentId: null }],
+      units: [unit('u1', 'bos', 22), unit('u2', 'bos', 23), unit('u3', 'bos', 40)],
+      mappings: new Map(),
+      ranges,
+    })
+    expect(c).toMatchObject({ outcomeUnits: 2, unmappedUnits: 1, unmappedPages: '40' })
+  })
+})
