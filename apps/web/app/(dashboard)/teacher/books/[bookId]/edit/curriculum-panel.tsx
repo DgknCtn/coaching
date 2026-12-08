@@ -78,6 +78,23 @@ export function CurriculumPanel({
     })
   }
 
+  // Önerilerin hepsi tek seferde (bölüm adında "T1 |B1·" gibi tema
+  // numarası taşıyan kitaplarda bütün kitap bir tıkla bağlanır).
+  const [applyingAll, setApplyingAll] = useState(false)
+  function applyAll() {
+    setApplyingAll(true)
+    start(async () => {
+      let failed = 0
+      for (const [sectionId, node] of suggestions) {
+        const r = await setSectionCurriculumAction(bookId, sectionId, node, 'suggest')
+        if (r?.error) failed++
+      }
+      setApplyingAll(false)
+      if (failed) toast.error(`${failed} bölüm kaydedilemedi.`)
+      else toast.success(`${suggestions.size} bölüm bağlandı. Kontrol edip gerekirse tek tek değiştirin.`)
+    })
+  }
+
   const labelOf = (n: CurriculumNode) => {
     for (const c of courses) {
       const t = c.themes.find(x => x.id === n.themeId)
@@ -137,6 +154,18 @@ export function CurriculumPanel({
         </p>
       ) : (
         <>
+        {suggestions.size > 0 && (
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-primary/25 bg-primary/5 px-4 py-3 text-sm">
+            <Sparkles className="size-4 shrink-0 text-primary" aria-hidden />
+            <span className="min-w-0 flex-1">
+              {suggestions.size} bölüm için öneri var (bölüm adındaki tema numarasından ya da adın benzerliğinden).
+            </span>
+            <Button type="button" size="sm" disabled={applyingAll} onClick={applyAll}>
+              {applyingAll && <Loader2 className="animate-spin" />}
+              Önerilerin hepsini uygula
+            </Button>
+          </div>
+        )}
         {pageMode && <PageRangeMapper key={course.id} bookId={bookId} themes={course.themes} saved={savedRanges} pageBounds={pageBounds} />}
         {/* Sayfa kitabında önerilen yol sayfa aralığı; bölüm bölüm bağ
             yalnız aralığa girmeyen sayfalar için geçerli, bu yüzden kapalı
