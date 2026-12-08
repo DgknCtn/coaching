@@ -3,11 +3,13 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
+  CalendarDays,
   ChevronDown,
   LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Plus,
   ShieldCheck,
   X,
 } from 'lucide-react'
@@ -21,7 +23,7 @@ import { cn } from '@/lib/utils'
 import { logoutAction } from '@/app/(auth)/actions'
 import {
   isNavGroup,
-  navByRole,
+  navSectionsByRole,
   studentOverviewNav,
   type NavEntry,
   type NavGroup,
@@ -99,7 +101,7 @@ export function AppSidebar({
   defaultCollapsed = false,
   isPlatformAdmin = false,
 }: AppSidebarProps) {
-  const items = navByRole[role]
+  const { sections, utility } = navSectionsByRole[role]
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
@@ -173,15 +175,18 @@ export function AppSidebar({
    * Rail içeriği. `compact` yalnız masaüstü daraltılmış rail için true olur;
    * mobil çekmece her zaman tam etiketli render edilir.
    */
-  function inner(compact: boolean, beforeFooter?: ReactNode) {
+  function inner(compact: boolean, collapseButton?: ReactNode) {
+    // DARALT MARKANIN YANINDA (masaüstü). Dipteydi ve menünün en değerli
+    // dikey alanından bir satır yiyordu; dar rail'de logonun altına iner.
     const brand = (
-      <div className={cn('mb-4 flex items-center gap-2.5', compact ? 'justify-center px-3' : 'px-5')}>
+      <div className={cn('mb-4 flex items-center gap-2.5', compact ? 'flex-col px-3' : 'pr-3 pl-5')}>
         <BrandMark size={32} />
         {!compact && (
-          <p className="truncate text-base font-semibold tracking-tight text-sidebar-foreground">
+          <p className="min-w-0 flex-1 truncate text-base font-semibold tracking-tight text-sidebar-foreground">
             {title}
           </p>
         )}
+        {collapseButton}
       </div>
     )
 
@@ -208,69 +213,76 @@ export function AppSidebar({
 
     // Tek bir nav bloğu. İki yerde kullanılıyor (ana menü ve öğrenci
     // bağlamı), bu yüzden link görünümü tek yerde tanımlı.
+    //
+    // AKTİF SAYFA: silik bir arka plan yetmiyordu — koyu menüde bütün
+    // satırlar birbirine benziyordu. Artık soldaki turuncu çizgi ve
+    // turuncu ikon "buradasın" der; renk tek başına taşımasın diye
+    // yazı da kalınlaşır.
     function navLink(item: NavItem, nested = false) {
       const active = isActive(item)
+      const actionActive = item.action ? pathname === item.action.href : false
       return (
-        <Link
-          key={item.href}
-          href={item.href}
-          // PREFETCH KAPALI — ölçülerek eklendi (R8 · APP-01).
-          //
-          // Next.js görünür her linki önceden çeker. Bu ekranların
-          // TAMAMI `force-dynamic`, yani bir prefetch "önbellekten
-          // getir" değil, sunucuda TAM BİR SAYFA RENDER'I demek: o
-          // sayfanın 7-18 Supabase sorgusu, kullanıcı linke hiç
-          // tıklamasa bile çalışıyor.
-          //
-          // Kenar çubuğu her ekranda açık ve içinde ~15 link var; yani
-          // her gezinme, gidilmeyen sayfaların yükünü de üretiyordu.
-          // Dış denetimin "3-4 test kullanıcısıyla 24 saatte 8.102
-          // istek" bulgusunun ana kalemlerinden biri buydu.
-          //
-          // KULLANICI KAYBI YOK: tıklanan sayfa yine normal şekilde
-          // yükleniyor. Kapanan tek şey "görünür olduğu için önceden
-          // çek" davranışı — ki kullanıcıların çoğu o linklerin
-          // çoğuna hiç tıklamıyor.
-          prefetch={false}
-          aria-current={active ? 'page' : undefined}
-          aria-label={compact ? item.label : undefined}
-          title={compact ? item.label : undefined}
-          onClick={() => setMobileOpen(false)}
-          className={cn(
-            // py-2.5 md:py-2 — mobil çekmecede dokunma hedefini büyütür,
-            // masaüstü rail (md ve üzeri) eski yoğunluğunda kalır.
-            'flex items-center gap-3 rounded-lg py-2.5 text-sm transition-colors md:py-2',
-            compact ? 'justify-center px-0' : nested ? 'pl-9 pr-3' : 'px-3',
-            active
-              ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
-              : 'text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'
+        <div key={item.href} className="group/row relative flex items-center">
+          <Link
+            href={item.href}
+            // PREFETCH KAPALI — ölçülerek eklendi (R8 · APP-01).
+            //
+            // Next.js görünür her linki önceden çeker. Bu ekranların
+            // TAMAMI `force-dynamic`, yani bir prefetch "önbellekten
+            // getir" değil, sunucuda TAM BİR SAYFA RENDER'I demek: o
+            // sayfanın 7-18 Supabase sorgusu, kullanıcı linke hiç
+            // tıklamasa bile çalışıyor. Dış denetimin "3-4 test
+            // kullanıcısıyla 24 saatte 8.102 istek" bulgusunun ana
+            // kalemlerinden biri buydu. Tıklanan sayfa yine normal yüklenir.
+            prefetch={false}
+            aria-current={active ? 'page' : undefined}
+            aria-label={compact ? item.label : undefined}
+            title={compact ? item.label : undefined}
+            onClick={() => setMobileOpen(false)}
+            className={cn(
+              // py-2.5 md:py-2 — mobil çekmecede dokunma hedefini büyütür.
+              'relative flex flex-1 items-center gap-3 rounded-lg py-2.5 text-sm transition-colors md:py-[7px]',
+              compact ? 'justify-center px-0' : nested ? 'px-3 text-[13px]' : 'px-3',
+              item.action && !compact && 'pr-10',
+              active
+                ? 'bg-sidebar-accent font-medium text-sidebar-accent-foreground before:absolute before:inset-y-1.5 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-sidebar-primary'
+                : 'text-sidebar-foreground/65 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'
+            )}
+          >
+            <item.icon className={cn('size-4 shrink-0', active ? 'text-sidebar-primary' : 'opacity-80')} />
+            {!compact && <span className="truncate">{item.label}</span>}
+          </Link>
+          {item.action && !compact && (
+            <Link
+              href={item.action.href}
+              prefetch={false}
+              aria-label={item.action.label}
+              title={item.action.label}
+              aria-current={actionActive ? 'page' : undefined}
+              onClick={() => setMobileOpen(false)}
+              className={cn(
+                'absolute right-1.5 flex size-7 items-center justify-center rounded-md transition-colors',
+                actionActive
+                  ? 'bg-sidebar-primary text-sidebar-primary-foreground'
+                  : 'text-sidebar-foreground/55 hover:bg-sidebar-border hover:text-sidebar-foreground'
+              )}
+            >
+              <Plus className="size-4" aria-hidden />
+            </Link>
           )}
-        >
-          <item.icon className="size-4 shrink-0" />
-          {!compact && item.label}
-        </Link>
+        </div>
       )
     }
 
-    // KATLANABİLİR GRUP — <details> ile.
+    // KATLANABİLİR GRUP — <details> ile (klavye, ekran okuyucu ve
+    // JavaScript kapalıyken çalışma yerleşik).
     //
-    // Yeni bir bağımlılık ya da elle yazılmış açılır kapanır mantığı
-    // yerine tarayıcının kendi öğesi kullanılıyor: klavye desteği,
-    // ekran okuyucu davranışı ve JavaScript kapalıyken çalışması
-    // yerleşik olarak geliyor.
-    //
-    // DAR RAIL'DE GRUP AÇILMAZ: yalnız ikonların göründüğü genişlikte
-    // katlanabilir bir başlık anlamsız; alt öğeler doğrudan listelenir.
+    // DAR RAIL'DE GRUP ÇİZİLMEZ: ikonlardan oluşan on satırlık bir sütun
+    // menüyü boğuyordu. Gruptaki kısayolların hepsi öğrenci listesine
+    // gider; dar rail'de "Öğrenciler" ikonu aynı yere götürür.
     function navGroupBlock(group: NavGroup) {
+      if (compact) return null
       const hasActiveChild = group.items.some((i) => isActive(i))
-
-      if (compact) {
-        return (
-          <div key={group.id} className="flex flex-col gap-1">
-            {group.items.map((item) => navLink(item))}
-          </div>
-        )
-      }
 
       return (
         <details
@@ -283,21 +295,20 @@ export function AppSidebar({
         >
           <summary
             className={cn(
-              'flex cursor-pointer list-none items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors md:py-2',
+              'flex cursor-pointer list-none items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors md:py-[7px]',
               'marker:hidden [&::-webkit-details-marker]:hidden',
               hasActiveChild
                 ? 'font-medium text-sidebar-foreground'
-                : 'text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'
+                : 'text-sidebar-foreground/65 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'
             )}
           >
-            <group.icon className="size-4 shrink-0" />
-            <span className="flex-1">{group.label}</span>
-            <ChevronDown
-              aria-hidden
-              className="size-3.5 shrink-0 transition-transform group-open/nav:rotate-180"
-            />
+            <group.icon className="size-4 shrink-0 opacity-80" />
+            <span className="min-w-0 flex-1 truncate">{group.label}</span>
+            <ChevronDown aria-hidden className="size-3.5 shrink-0 transition-transform group-open/nav:rotate-180" />
           </summary>
-          <div className="mt-1 flex flex-col gap-1">
+          {/* Alt öğeler dikey bir kılavuz çizgisine asılı: hangi başlığa
+              ait oldukları girinti saymadan okunur. */}
+          <div className="mt-0.5 ml-[21px] flex flex-col gap-0.5 border-l border-sidebar-border pl-2">
             {group.items.map((item) => navLink(item, true))}
           </div>
         </details>
@@ -307,102 +318,98 @@ export function AppSidebar({
     function navBlock(navItems: NavEntry[], label: string, heading?: string) {
       if (navItems.length === 0) return null
       return (
-        <nav aria-label={label} className="flex flex-col gap-1 px-3">
-          {heading && !compact && (
-            <p className="px-3 pb-1 pt-1 text-[11px] font-medium uppercase tracking-wide text-sidebar-foreground/60">
-              {heading}
-            </p>
-          )}
-          {navItems.map((entry) =>
-            isNavGroup(entry) ? navGroupBlock(entry) : navLink(entry)
-          )}
+        <nav aria-label={label} className="flex flex-col gap-0.5 px-3">
+          {heading &&
+            (compact ? (
+              // Dar rail'de başlık yerine ince bir ayraç: grupların sınırı yine görünür.
+              <div aria-hidden className="mx-2 my-2 border-t border-sidebar-border" />
+            ) : (
+              <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold tracking-wider text-sidebar-foreground/45 uppercase">
+                {heading}
+              </p>
+            ))}
+          {navItems.map((entry) => (isNavGroup(entry) ? navGroupBlock(entry) : navLink(entry)))}
         </nav>
       )
     }
 
-    const nav = navBlock(items, 'Ana menü')
+    const nav = sections.map((section) => (
+      <div key={section.id}>{navBlock(section.entries, section.label ?? 'Ana menü', section.label)}</div>
+    ))
 
-    // YÖNETİM BAĞLANTISI — yalnız keşfedilebilirlik için.
-    //
-    // /admin hiçbir yerden bağlantılı değildi; adresi elle yazmak
-    // gerekiyordu. Bu bağlantı bir YETKİ KAPISI DEĞİL: asıl kontrol
-    // /admin layout'unda ve her admin RPC'sinin içinde (060).
-    // Bayrak istemcide değiştirilse bile hiçbir veri görünmez.
-    const adminBlock = isPlatformAdmin && (
-      <div className="mt-4 border-t border-sidebar-border pt-4">
-        {navBlock([{ href: '/admin', label: 'Yönetim', icon: ShieldCheck }], 'Yönetim')}
-      </div>
+    // YÖNETİM BAĞLANTISI — yalnız keşfedilebilirlik için. Bir YETKİ
+    // KAPISI DEĞİL: asıl kontrol /admin layout'unda ve her admin
+    // RPC'sinin içinde (060). Bayrak istemcide değiştirilse bile hiçbir
+    // veri görünmez.
+    const bottomNav = [...utility, ...(isPlatformAdmin ? [{ href: '/admin', label: 'Yönetim', icon: ShieldCheck }] : [])]
+    const utilityBlock = bottomNav.length > 0 && (
+      <div className="border-t border-sidebar-border pt-2 pb-1">{navBlock(bottomNav, 'Destek ve ayarlar')}</div>
     )
 
-    // Öğrenci bağlamı: yalnız çalışma masasının köküne dönüş yolu.
-    //
-    // 067'ye kadar burada öğrencinin BEŞ EKRANI da listeleniyordu. Artık
-    // aynı beşi içerik alanının üstündeki sekme şeridi gösteriyor
-    // (student-tabs.tsx); ikisini birden çizmek, ekranda aynı bağlantıyı
-    // iki kez göstermek ve kullanıcıya hangisinin "asıl" olduğunu tahmin
-    // ettirmek olurdu. Öğrenci dışındaki sayfalarda blok hiç render
-    // edilmez.
+    // Öğrenci bağlamı: yalnız çalışma masasının köküne dönüş yolu (067).
+    // Öğrencinin ekranlarını içerik alanının üstündeki sekme şeridi
+    // gösteriyor (student-tabs.tsx); ikisini birden çizmek aynı bağlantıyı
+    // iki kez göstermek olurdu.
     const studentNavBlock = role === 'teacher' && activeStudentId && (
-      <div className="mt-4 border-t border-sidebar-border pt-4">
-        {navBlock(studentOverviewNav(activeStudentId), 'Öğrenci menüsü', 'Öğrenci')}
-      </div>
+      <div className="mt-2">{navBlock(studentOverviewNav(activeStudentId), 'Öğrenci menüsü', 'Seçili öğrenci')}</div>
     )
 
+    // Aktif dönem: menünün ortasında yüzen iki satır yazı yerine dipte
+    // küçük bir kart — her sayının hangi döneme ait olduğunu söyler.
     const panelBlock = !compact && panel && panel.items.length > 0 && (
-      <div className="mt-6 px-6">
-        <p className="text-xs text-sidebar-foreground/60">{panel.label}</p>
-        <div className="mt-2 space-y-1">
-          {panel.items.map((value) => (
-            <p key={value} className="truncate text-sm text-sidebar-foreground/80">
-              {value}
-            </p>
-          ))}
-        </div>
+      <div
+        className="mx-3 mb-2 flex items-center gap-2 rounded-lg border border-sidebar-border px-3 py-1.5 text-xs"
+        title={`${panel.label}: ${panel.items.join(', ')}`}
+      >
+        <CalendarDays className="size-3.5 shrink-0 text-sidebar-primary" aria-hidden />
+        <span className="shrink-0 text-sidebar-foreground/55">{panel.label}</span>
+        <span className="min-w-0 truncate font-medium text-sidebar-foreground/90">{panel.items.join(', ')}</span>
       </div>
     )
 
+    // KULLANICI SATIRI. Çıkış düğmesi satırın sağında, Daralt'tan bir
+    // satır uzakta: ikisi art arda aynı görünümde durduğunda menüyü
+    // daraltmak isteyen kullanıcı oturumu kapatıyordu.
     const footer = (
-      <div className="border-t border-sidebar-border px-3 pt-3">
-        <div
-          className={cn(
-            'flex items-center gap-3 py-2',
-            compact ? 'justify-center px-0' : 'px-3'
-          )}
-        >
+      <div className={cn('border-t border-sidebar-border px-3 pt-3', compact && 'flex flex-col items-center gap-1')}>
+        <div className={cn('flex items-center gap-3', compact ? 'justify-center' : 'rounded-lg px-2 py-1.5')}>
           <div
-            className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sidebar-accent"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-primary/15 text-xs font-semibold text-sidebar-primary"
             title={compact ? `${userName} · ${roleLabel}` : undefined}
           >
-            <span className="text-xs font-medium text-sidebar-foreground">
-              {userName.charAt(0).toUpperCase()}
-            </span>
+            {userName.charAt(0).toLocaleUpperCase('tr')}
           </div>
           {!compact && (
-            <div className="min-w-0">
-              <p className="truncate text-sm text-sidebar-foreground">{userName}</p>
-              <p className="text-xs text-sidebar-foreground/60">{roleLabel}</p>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-sidebar-foreground">{userName}</p>
+              <p className="text-xs text-sidebar-foreground/55">{roleLabel}</p>
             </div>
           )}
-        </div>
-        {/* TEMA DÜĞMESİ ÜST BARA TAŞINDI (066).
-            Burada, menünün en dibindeydi: rail daraltıldığında ya da
-            mobilde çekmece kapalıyken düğmeye ulaşmak için önce menüyü
-            açmak gerekiyordu. Sağ üst köşe, kullanıcının bu düğmeyi
-            aradığı yer. */}
-        <button
-          type="button"
-          onClick={handleLogout}
-          disabled={isPending}
-          aria-label={compact ? 'Çıkış Yap' : undefined}
-          title={compact ? 'Çıkış Yap' : undefined}
-          className={cn(
-            'mt-1 flex w-full items-center gap-3 rounded-md py-2 text-sm text-sidebar-foreground/70 transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-40',
-            compact ? 'justify-center px-0' : 'px-3'
+          {!compact && (
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={isPending}
+              aria-label="Çıkış yap"
+              title="Çıkış yap"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/60 transition-colors hover:bg-destructive/15 hover:text-destructive disabled:opacity-40"
+            >
+              <LogOut className="size-4" />
+            </button>
           )}
-        >
-          <LogOut className="size-4 shrink-0" />
-          {!compact && 'Çıkış Yap'}
-        </button>
+        </div>
+        {compact && (
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={isPending}
+            aria-label="Çıkış yap"
+            title="Çıkış yap"
+            className="flex size-8 items-center justify-center rounded-md text-sidebar-foreground/60 transition-colors hover:bg-destructive/15 hover:text-destructive disabled:opacity-40"
+          >
+            <LogOut className="size-4" />
+          </button>
+        )}
       </div>
     )
 
@@ -428,15 +435,14 @@ export function AppSidebar({
             uygulamanın geri kalanına ait olmayan bir kontrol gibi
             duruyordu. overscroll-contain, menünün sonuna gelindiğinde
             kaydırmanın arkadaki sayfaya taşmasını engeller. */}
-        <div className="thin-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+        <div className="thin-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-2">
           {nav}
           {studentNavBlock}
-          {adminBlock}
-          {panelBlock}
         </div>
 
         <div className="mt-auto">
-          {beforeFooter}
+          {utilityBlock}
+          {panelBlock}
           {footer}
         </div>
       </>
@@ -453,34 +459,22 @@ export function AppSidebar({
           collapsed ? 'w-16' : 'w-60'
         )}
       >
-        {/* ÇIKIŞ EN ALTTA, DARALT ONUN ÜSTÜNDE.
-            Önce sıra kullanıcı → Çıkış Yap → Daralt idi: iki düğme art
-            arda, aynı görünümde duruyordu ve menüyü daraltmak isteyen
-            kullanıcı yanlışlıkla oturumu kapatıyordu. Daralt artık
-            footer'ın üstünde, Çıkış Yap menünün en dibinde. */}
+        {/* DARALT MARKA SATIRINDA, ÇIKIŞ KULLANICI SATIRINDA: ikisi art
+            arda aynı görünümde durduğunda menüyü daraltmak isteyen
+            kullanıcı oturumu kapatıyordu; artık menünün iki ucundalar. */}
         {inner(
           collapsed,
-            <div className="px-3 pb-2">
-              <button
-                type="button"
-                onClick={toggleCollapsed}
-                aria-expanded={!collapsed}
-                aria-controls="app-sidebar"
-                aria-label={collapsed ? 'Menüyü genişlet' : 'Menüyü daralt'}
-                title={collapsed ? 'Menüyü genişlet' : 'Menüyü daralt'}
-                className={cn(
-                  'flex w-full items-center gap-3 rounded-md py-2 text-sm text-sidebar-foreground/60 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground',
-                  collapsed ? 'justify-center px-0' : 'px-3'
-                )}
-              >
-                {collapsed ? (
-                  <PanelLeftOpen className="size-4 shrink-0" />
-                ) : (
-                  <PanelLeftClose className="size-4 shrink-0" />
-                )}
-                {!collapsed && 'Daralt'}
-              </button>
-            </div>
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-expanded={!collapsed}
+            aria-controls="app-sidebar"
+            aria-label={collapsed ? 'Menüyü genişlet' : 'Menüyü daralt'}
+            title={collapsed ? 'Menüyü genişlet' : 'Menüyü daralt'}
+            className="flex size-8 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/55 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+          >
+            {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+          </button>
         )}
       </aside>
 

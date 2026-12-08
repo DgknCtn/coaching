@@ -8,7 +8,6 @@ import { Activity, Building2, History, Megaphone, Scale, ScrollText, Server, Use
   ClipboardList,
   Settings,
   LifeBuoy,
-  UserPlus,
   FileBarChart,
   LayoutDashboard,
   Library,
@@ -24,6 +23,7 @@ import { Activity, Building2, History, Megaphone, Scale, ScrollText, Server, Use
   type LucideIcon,
   Tag,
   GraduationCap,
+  LayoutList,
 } from 'lucide-react'
 
 import type { LinkTab } from '@/components/shared/link-tabs'
@@ -36,6 +36,8 @@ export interface NavItem {
   icon: LucideIcon
   /** Yalnızca tam eşleşmede aktif say (dashboard kökleri için). */
   exact?: boolean
+  /** Satırın sağındaki tek kısayol ("+" Yeni öğrenci gibi). */
+  action?: { href: string; label: string }
 }
 
 /**
@@ -56,6 +58,26 @@ export interface NavGroup {
 }
 
 export type NavEntry = NavItem | NavGroup
+
+/**
+ * Menü BÖLÜMÜ — başlıklı, katlanmayan blok.
+ *
+ * Gruplar (NavGroup) öğe saklar; bölümler saklamaz, yalnız adlandırır.
+ * "Yönetim" grubu deneyimi (aşağıda) gösterdi ki seyrek ekranları bir
+ * açılır başlığın arkasına koymak onları kaybettiriyor. Başlık ise
+ * hiçbir şeyi gizlemeden "bu öğeler aynı işe ait" der.
+ */
+export interface NavSection {
+  id: string
+  /** Başlıksız bölüm menünün en üstünde, günlük ekranlar için. */
+  label?: string
+  entries: NavEntry[]
+}
+
+/** Bölümlerdeki bütün bağlantılar, gruplar açılmış hâlde. */
+export function flattenNav(entries: NavEntry[]): NavItem[] {
+  return entries.flatMap((e) => (isNavGroup(e) ? e.items : [e]))
+}
 
 export function isNavGroup(entry: NavEntry): entry is NavGroup {
   return 'items' in entry
@@ -130,60 +152,77 @@ export const studentScreenLinks: NavItem[] = studentScreens.map((s) => ({
   icon: s.icon,
 }))
 
-export const teacherNav: NavEntry[] = [
-  { href: '/teacher', label: 'Dashboard', icon: LayoutDashboard, exact: true },
-  // M1.0-02 §4: haftalık operasyon ekranı — "bugün kimle ne var?" bütün
-  // öğrenciler için tek tabloda. Öğrenci sayfasındaki Görüşmeler aynı
-  // bileşenin tek öğrencilik hâli.
-  { href: '/teacher/gorusmeler', label: 'Ders & Görüşmeler', icon: CalendarCheck },
-  // ÖĞRENCİ İŞLERİ: öğrenciyle ilgili her ekran tek başlık altında —
-  // liste, yeni kayıt, görevler ve öğrenciye özel beş ekran.
-  //
-  // Kitap Havuzu ve Müfredat Şablonları BİLİNÇLİ OLARAK DIŞARIDA:
-  // adları öğrenci ekranlarındakilere benzese de bunlar çalışma alanı
-  // seviyesi — bir kez kurulur, bütün öğrenciler için geçerlidir.
-  // Gruba almak, "öğrenciye kitap atama" ile "havuza kitap ekleme"yi
-  // aynı iş gibi gösterirdi.
+/**
+ * KOÇ MENÜSÜ — bölümler (sol menü yeniden düzeni, 12.2026).
+ *
+ * Dokuz öğe başlıksız tek listedeydi ve "Öğrenci İşleri" açılınca on
+ * dört satır birden ekleniyordu. Artık öğretmenin sorusuna göre dört
+ * başlık var: bugün ne var / öğrenciler / kaynaklar / işletme. Destek ve
+ * Ayarlar günlük ekranlarla yarışmasın diye menünün dibinde sabit
+ * (teacherUtilityNav). ADRESLERİN HİÇBİRİ DEĞİŞMEDİ.
+ *
+ * Eski kararlar korunuyor:
+ *  - Finans, Eğitim Dönemi, Destek açılır bir grubun ARKASINDA DEĞİL
+ *    ("Yönetim" grubu onları görünmez kılmıştı); bölüm başlığı gizlemez.
+ *  - Kitaplar ve Müfredat öğrenci ekranlarından ayrı: çalışma alanı
+ *    seviyesi, bir kez kurulur, bütün öğrenciler için geçerlidir.
+ *  - Menü role göre budanmıyor: Finans her öğretmene görünür, sayfa
+ *    yalnız sahibe açık (066); Ayarlar tek girdi (072).
+ */
+export const teacherNavSections: NavSection[] = [
   {
-    id: 'ogrenci-isleri',
-    label: 'Öğrenci İşleri',
-    icon: Users,
-    items: [
-      { href: '/teacher/students', label: 'Öğrenciler', icon: Users, exact: true },
-      { href: '/teacher/students/new', label: 'Yeni Öğrenci', icon: UserPlus },
+    id: 'gunluk',
+    entries: [
+      { href: '/teacher', label: 'Dashboard', icon: LayoutDashboard, exact: true },
+      // M1.0-02 §4: haftalık operasyon ekranı — "bugün kimle ne var?"
+      { href: '/teacher/gorusmeler', label: 'Ders & Görüşmeler', icon: CalendarCheck },
       { href: '/teacher/tasks', label: 'Görevler', icon: ClipboardList },
-      { href: '/teacher/hata-defteri', label: 'Soru & Hata Takibi', icon: Repeat2 },
-      ...studentScreenLinks,
     ],
   },
-  { href: '/teacher/books', label: 'Kitaplar', icon: BookOpen },
-  { href: '/teacher/curriculum', label: 'Müfredat', icon: CalendarRange },
-  // EĞİTİM DÖNEMİ / PLAN / DESTEK ARTIK DÜZ SEVİYEDE.
-  //
-  // Önce "Yönetim" adlı katlanabilir bir grubun altındaydılar. Grup,
-  // seyrek kullanılan ekranları toplamak için kurulmuştu ama ters
-  // çalıştı: üçü de menüde hiç görünmüyordu, kullanıcı önce
-  // "Yönetim"in ne içerdiğini tahmin edip açmak zorundaydı. Üç öğe
-  // için bir tıklama ve bir tahmin, kazandırdığı derli topluluktan
-  // pahalı.
-  // FİNANS her öğretmene GÖRÜNÜR ama yalnız sahibe açıktır (066).
-  // Menüyü role göre budamak, Plan bağlantısında olduğu gibi yetkinin
-  // ikinci bir kaynağını yaratırdı; sayfanın kendisi neden
-  // giremediğini zaten açıklıyor.
-  { href: '/teacher/finans', label: 'Finans', icon: Wallet },
-  { href: '/teacher/terms', label: 'Eğitim Dönemi', icon: CalendarDays },
+  {
+    id: 'ogrenciler',
+    label: 'Öğrenciler',
+    entries: [
+      {
+        href: '/teacher/students',
+        label: 'Öğrenciler',
+        icon: Users,
+        exact: true,
+        action: { href: '/teacher/students/new', label: 'Yeni öğrenci' },
+      },
+      { href: '/teacher/hata-defteri', label: 'Soru & Hata Takibi', icon: Repeat2 },
+      // Öğrenciye özel ekranların kısayolları: bağlantı öğrenci listesine
+      // gider, seçilen öğrencide doğrudan o ekran açılır. Sık değil, bu
+      // yüzden açılır grup (bulunduğun ekran içindeyse kendiliğinden açık).
+      { id: 'ogrenci-ekranlari', label: 'Öğrenci ekranları', icon: LayoutList, items: studentScreenLinks },
+    ],
+  },
+  {
+    id: 'kaynaklar',
+    label: 'Kaynaklar',
+    entries: [
+      { href: '/teacher/books', label: 'Kitaplar', icon: BookOpen },
+      { href: '/teacher/curriculum', label: 'Müfredat', icon: CalendarRange },
+    ],
+  },
+  {
+    id: 'isletme',
+    label: 'İşletme',
+    entries: [
+      { href: '/teacher/finans', label: 'Finans', icon: Wallet },
+      { href: '/teacher/terms', label: 'Eğitim Dönemi', icon: CalendarDays },
+    ],
+  },
+]
+
+/** Menünün dibinde sabit duranlar: seyrek ama her zaman bulunmalı. */
+export const teacherUtilityNav: NavItem[] = [
   { href: '/teacher/destek', label: 'Destek', icon: LifeBuoy },
-  // AYARLAR TEK GİRDİ (072).
-  //
-  // "Plan" ve "Hesap ve Veri" menüde ayrı ayrı duruyordu, /teacher/ayarlar
-  // kökünün ise sayfası bile yoktu. Hesabıyla ilgili bir şey arayan
-  // kullanıcı için ortak bir adres yoktu; ad ve şifre değiştirmenin
-  // adresi ise hiç yoktu. İkisi de artık ayarlar sayfasının içinde.
-  //
-  // Menü role göre budanmıyor — Plan ve Finans ile aynı gerekçe: sayfanın
-  // kendisi neye erişilebileceğini zaten söylüyor.
   { href: '/teacher/ayarlar', label: 'Ayarlar', icon: Settings },
 ]
+
+/** Düz liste — eski tüketiciler ve testler için (bütün koç bağlantıları). */
+export const teacherNav: NavEntry[] = [...teacherNavSections.flatMap((s) => s.entries), ...teacherUtilityNav]
 
 /**
  * Genel Bakış sayfasının İÇİNDEKİ sekmeler — artık üst şeritte (068).
@@ -475,6 +514,16 @@ export const adminNavSections: AdminNavSection[] = [
     icon: Newspaper,
     items: [
       { href: '/admin/blog', label: 'Blog', icon: Newspaper, description: 'Yazılar, kategoriler ve yayın durumu' },
+    ],
+  },
+  {
+    // MÜFREDAT AYRI BİR BÖLÜM: resmî katalog bir pazarlama içeriği değil;
+    // kitap eşlemesi ve sınav sonuçları onun üzerinden okunur. Tek sayfa
+    // olduğu için başlıkta doğrudan bağlantı (açılır menü yok).
+    id: 'mufredat',
+    label: 'Müfredat',
+    icon: GraduationCap,
+    items: [
       { href: '/admin/mufredat', label: 'Müfredat', icon: GraduationCap, description: 'Resmî TYMM temaları ve öğrenme çıktıları' },
     ],
   },
@@ -553,4 +602,11 @@ export const navByRole: Record<Role, NavEntry[]> = {
   teacher: teacherNav,
   student: studentNav,
   parent: parentNav,
+}
+
+/** Sol menünün bölümleri ve dipteki sabit bağlantılar, role göre. */
+export const navSectionsByRole: Record<Role, { sections: NavSection[]; utility: NavItem[] }> = {
+  teacher: { sections: teacherNavSections, utility: teacherUtilityNav },
+  student: { sections: [{ id: 'ana', entries: studentNav }], utility: [] },
+  parent: { sections: [{ id: 'ana', entries: parentNav }], utility: [] },
 }
