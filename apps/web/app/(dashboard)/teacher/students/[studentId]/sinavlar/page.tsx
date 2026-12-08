@@ -76,6 +76,12 @@ export default async function StudentExamsPage({
   const curriculumTables = await Promise.all(
     exams.map(e => (e.themeIds?.length ? loadExamCurriculumTable(supabase as unknown as SupabaseClient, workspaceId, studentId, e, allThemes) : null))
   )
+  // Öğrencinin kitapları: sınav tablosunda kitap sayfası bağlı değilse
+  // "neden boş, nerede düzeltilir" uyarısı bu kitapların eşleme adımına götürür.
+  const { data: assignedBooks } = curriculumTables.some(t => t && t.total.bookUnits === 0)
+    ? await supabase.from('student_book_assignments').select('book_id, books(title)').eq('workspace_id', workspaceId).eq('student_id', studentId)
+    : { data: [] }
+  const bookLinks = [...new Map(((assignedBooks ?? []) as unknown as { book_id: string; books: { title: string } | { title: string }[] | null }[]).map(r => [r.book_id, (Array.isArray(r.books) ? r.books[0] : r.books)?.title ?? 'Kitap'])).entries()]
   const outcomesFor = (themeIds: string[] = []) =>
     allThemes.filter(t => themeIds.includes(t.id)).flatMap(t => t.outcomes.map(o => ({ id: o.id, themeId: t.id, code: o.code, text: o.text })))
   const topics = scopes.flatMap(s => s.items.map(i => ({ id: i.topicId, name: i.name })))
@@ -180,6 +186,26 @@ export default async function StudentExamsPage({
                   defaultOpen={i === openIndex}
                 >
                   {/* Sınavın teması varsa resmî müfredat tablosu; yoksa konu tablosu. */}
+                  {curriculumTables[i] && curriculumTables[i]!.total.bookUnits === 0 && (
+                    <div className="rounded-lg border border-warning-border bg-warning-subtle px-4 py-3 text-sm text-warning-foreground">
+                      <p className="font-medium">Öğrencinin kitaplarında bu temalara bağlı sayfa yok.</p>
+                      <p className="mt-1">
+                        Tablo kitabın <b>resmî müfredat</b> bağını okur; “Konularınız” bağı burada sayılmaz. Kitabın Düzenle › Eşleme adımında
+                        bölümleri ya da sayfa aralıklarını temalara bağlayın.
+                      </p>
+                      {bookLinks.length > 0 ? (
+                        <p className="mt-2 flex flex-wrap gap-2">
+                          {bookLinks.map(([id, title]) => (
+                            <Link key={id} href={`/teacher/books/${id}/edit?adim=esleme#resmi`} className="rounded-md border border-warning-border bg-card px-2 py-1 text-xs font-medium text-foreground hover:bg-muted">
+                              {title} → Eşle
+                            </Link>
+                          ))}
+                        </p>
+                      ) : (
+                        <p className="mt-2">Öğrenciye henüz kitap atanmamış.</p>
+                      )}
+                    </div>
+                  )}
                   {curriculumTables[i] ? (
                     <CurriculumTable
                       table={curriculumTables[i]!}
