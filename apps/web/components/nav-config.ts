@@ -190,11 +190,17 @@ export const teacherNavSections: NavSection[] = [
         exact: true,
         action: { href: '/teacher/students/new', label: 'Yeni öğrenci' },
       },
-      { href: '/teacher/hata-defteri', label: 'Soru & Hata Takibi', icon: Repeat2 },
       // Öğrenciye özel ekranların kısayolları: bağlantı öğrenci listesine
       // gider, seçilen öğrencide doğrudan o ekran açılır. Sık değil, bu
       // yüzden açılır grup (bulunduğun ekran içindeyse kendiliğinden açık).
-      { id: 'ogrenci-ekranlari', label: 'Öğrenci ekranları', icon: LayoutList, items: studentScreenLinks },
+      // Soru & Hata Takibi bütün öğrencilerin ortak görünümü; ayrı satırda
+      // bölümü kalabalıklaştırıyordu, grubun başında duruyor.
+      {
+        id: 'ogrenci-ekranlari',
+        label: 'Öğrenci ekranları',
+        icon: LayoutList,
+        items: [{ href: '/teacher/hata-defteri', label: 'Soru & Hata Takibi', icon: Repeat2 }, ...studentScreenLinks],
+      },
     ],
   },
   {

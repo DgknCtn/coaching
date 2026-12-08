@@ -41,12 +41,15 @@ export function ResultDialog({
   workspaceId,
   topics,
   outcomes = [],
+  prominent = false,
 }: {
   exam: StudentExam
   studentId: string
   workspaceId: string
   topics: TopicOption[]
   outcomes?: OutcomeOption[]
+  /** Sıradaki adım kutusunda büyük, birincil düğme. */
+  prominent?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const [pending, start] = useTransition()
@@ -145,7 +148,13 @@ export function ResultDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button size="xs" variant="outline">{exam.score === null ? 'Sonuç ekle' : 'Sonucu düzenle'}</Button>} />
+      <DialogTrigger
+        render={
+          <Button size={prominent ? 'sm' : 'xs'} variant={prominent ? 'default' : 'outline'}>
+            {exam.score === null ? 'Sonuç ekle' : 'Sonucu düzenle'}
+          </Button>
+        }
+      />
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{exam.score === null ? 'Sonuç ekle' : 'Sonucu düzenle'}</DialogTitle>

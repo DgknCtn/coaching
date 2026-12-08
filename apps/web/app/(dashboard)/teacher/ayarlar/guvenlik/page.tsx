@@ -133,7 +133,7 @@ export default async function TeacherSecurityPage({
         }
       />
 
-      <TwoFactorCard factorId={mfa.factorId} skipPanel={mfa.skipPanel} />
+      <TwoFactorCard factorId={mfa.factorId} skipPanel={mfa.skipPanel} isAdmin={mfa.isAdmin} skipAdmin={mfa.skipAdmin} />
 
       {/* SAKLAMA SÜRESİ EKRANDA YAZIYOR. Kullanıcıya "IP'nizi tutuyoruz"
           demek yetmez; ne kadar tuttuğumuzu da aynı yerde söylemek

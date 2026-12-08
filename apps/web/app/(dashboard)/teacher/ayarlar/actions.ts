@@ -47,3 +47,19 @@ export async function setMfaPanelSkipAction(skip: boolean): Promise<{ error?: st
   revalidatePath('/teacher/ayarlar/guvenlik')
   return { success: true }
 }
+
+/**
+ * Yönetim paneline girerken kod sorulsun mu (192). Yalnız yönetici
+ * bayraklı hesap; kapatmak kodla doğrulanmış oturum ister. Kurallar RPC'de.
+ */
+export async function setMfaAdminSkipAction(skip: boolean): Promise<{ error?: string; success?: boolean }> {
+  await getTeacherContext()
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('set_mfa_admin_skip' as never, { p_skip: skip } as never)
+  if (error) {
+    return { error: /doğrulama kodunu/.test(error.message) ? error.message : 'Ayar kaydedilemedi; tekrar deneyin.' }
+  }
+  revalidatePath('/teacher/ayarlar')
+  revalidatePath('/teacher/ayarlar/guvenlik')
+  return { success: true }
+}
