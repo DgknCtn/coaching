@@ -38,59 +38,12 @@ function bookChips(sections: CurriculumSectionRow[]) {
   }))
 }
 
-function Column({
-  code,
-  title,
-  sections,
-  units,
-  exam,
-  general,
-}: {
-  code: string
-  title: string | null
-  sections: CurriculumSectionRow[]
-  units: number
-  exam: Score | undefined
-  general?: boolean
-}) {
-  const chips = bookChips(sections)
-  return (
-    <div className={cn('flex min-w-[170px] flex-col border-r last:border-r-0', general && 'bg-muted/40')}>
-      <div className={cn('min-h-[88px] border-b-[3px] px-3 py-2.5', general ? 'border-dashed border-primary' : 'border-primary bg-primary/10')}>
-        <p className="text-xs font-semibold text-primary">{code}</p>
-        <p className="mt-0.5 text-sm font-semibold leading-snug">{title ?? <span className="font-normal text-muted-foreground">Metin bekleniyor</span>}</p>
-      </div>
-      <div className="grid flex-1 content-start gap-1.5 px-3 py-3">
-        {chips.length === 0 ? (
-          <p className="text-xs text-muted-foreground">Bağlı kitap sayfası yok</p>
-        ) : (
-          chips.map(c => (
-            <div
-              key={c.book}
-              className={cn('flex justify-between gap-2 rounded-md bg-muted px-2 py-1 text-[13px]', c.flagged && 'ring-2 ring-inset ring-primary')}
-              title={c.flagged ? 'Bölüm içinden bu çıktıya ayrılmış sayfalar' : undefined}
-            >
-              <span className="truncate">{c.book}</span>
-              <span className="whitespace-nowrap tabular-nums text-muted-foreground">{c.text}</span>
-            </div>
-          ))
-        )}
-      </div>
-      <div className="flex justify-between border-t px-3 py-1.5 text-sm">
-        <span className="text-muted-foreground">Sayfa</span>
-        <b className="tabular-nums">{units}</b>
-      </div>
-      {exam !== undefined && (
-        <div className="flex justify-between border-t bg-success-subtle px-3 py-1.5 text-sm font-semibold text-success-foreground">
-          <span>Sınav</span>
-          <span className="tabular-nums">{score(exam)}</span>
-        </div>
-      )}
-    </div>
-  )
-}
-
 function Roof({ t, byOutcome, total, courseName }: { t: ThemeRow; byOutcome: boolean; total: Score; courseName?: string }) {
+  // Her çıktı bir sütun, sonda "Tema geneli" (çıktıya bağlanmamış sayfalar).
+  const cols = [
+    ...t.outcomes.map(o => ({ code: o.code, title: o.text, sections: o.sections, units: o.bookUnits, exam: o.exam as Score | undefined, general: false })),
+    { code: 'Tema geneli', title: 'Çıktıyla eşlenemeyen sayfalar: karma test, tekrar', sections: t.themeSections, units: t.general.bookUnits, exam: null as Score | undefined, general: true },
+  ]
   return (
     <div className="overflow-hidden rounded-xl border">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 bg-primary px-4 py-3 text-primary-foreground">
@@ -102,19 +55,62 @@ function Roof({ t, byOutcome, total, courseName }: { t: ThemeRow; byOutcome: boo
           Resmî müfredat (TYMM){t.hours !== null ? ` · ${t.hours} ders saati` : ''} · {t.outcomes.length} öğrenme çıktısı
         </span>
       </div>
+      {/* SATIR SATIR ÇİZİLİR: sütunlar ayrı ayrı çizildiğinde uzun çıktı
+          metni olan sütunun kitap ve sayfa satırları aşağı kayıyor, kitap
+          etiketleri komşu sütuna taşıyordu. Tek grid'de her satır bütün
+          sütunlarda aynı yükseklikte; etiketler hücreye sığar. */}
       <div className="overflow-x-auto">
-        <div className="grid" style={{ gridTemplateColumns: `repeat(${t.outcomes.length + 1}, minmax(170px, 1fr))` }}>
-          {t.outcomes.map(o => (
-            <Column key={o.id} code={o.code} title={o.text} sections={o.sections} units={o.bookUnits} exam={byOutcome ? o.exam : undefined} />
+        <div className="grid" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(170px, 1fr))` }}>
+          {cols.map((c, i) => (
+            <div
+              key={`h${i}`}
+              className={cn('border-r border-b-[3px] px-3 py-2.5 last:border-r-0', c.general ? 'border-b-primary border-dashed bg-muted/40' : 'border-b-primary bg-primary/10')}
+              style={i === cols.length - 1 ? { borderRightWidth: 0 } : undefined}
+            >
+              <p className="text-xs font-semibold text-primary">{c.code}</p>
+              <p className="mt-0.5 line-clamp-4 text-sm font-semibold leading-snug" title={c.title ?? undefined}>
+                {c.title ?? <span className="font-normal text-muted-foreground">Metin bekleniyor</span>}
+              </p>
+            </div>
           ))}
-          <Column
-            code="Tema geneli"
-            title="Çıktıyla eşlenemeyen sayfalar: karma test, tekrar"
-            sections={t.themeSections}
-            units={t.general.bookUnits}
-            exam={byOutcome ? null : undefined}
-            general
-          />
+          {cols.map((c, i) => {
+            const chips = bookChips(c.sections)
+            return (
+              <div key={`b${i}`} className={cn('grid content-start gap-1.5 border-r px-3 py-3', c.general && 'bg-muted/40')} style={i === cols.length - 1 ? { borderRightWidth: 0 } : undefined}>
+                {chips.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">Bağlı kitap sayfası yok</p>
+                ) : (
+                  chips.map(ch => (
+                    <div
+                      key={ch.book}
+                      className={cn('min-w-0 rounded-md bg-muted px-2 py-1 text-xs', ch.flagged && 'ring-2 ring-inset ring-primary')}
+                      title={`${ch.book} · ${ch.text}${ch.flagged ? ' · bölüm içinden bu çıktıya ayrılmış sayfalar' : ''}`}
+                    >
+                      <p className="truncate font-medium">{ch.book}</p>
+                      <p className="truncate tabular-nums text-muted-foreground">{ch.text}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+            )
+          })}
+          {cols.map((c, i) => (
+            <div key={`s${i}`} className={cn('flex justify-between border-t border-r px-3 py-1.5 text-sm', c.general && 'bg-muted/40')} style={i === cols.length - 1 ? { borderRightWidth: 0 } : undefined}>
+              <span className="text-muted-foreground">Sayfa</span>
+              <b className="tabular-nums">{c.units}</b>
+            </div>
+          ))}
+          {byOutcome &&
+            cols.map((c, i) => (
+              <div
+                key={`e${i}`}
+                className="flex justify-between border-t border-r bg-success-subtle px-3 py-1.5 text-sm font-semibold text-success-foreground"
+                style={i === cols.length - 1 ? { borderRightWidth: 0 } : undefined}
+              >
+                <span>Sınav</span>
+                <span className="tabular-nums">{score(c.exam ?? null)}</span>
+              </div>
+            ))}
         </div>
       </div>
       <div className="flex flex-wrap justify-between gap-3 border-t px-4 py-2.5 text-sm">
