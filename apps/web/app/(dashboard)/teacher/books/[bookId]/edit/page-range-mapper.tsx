@@ -115,7 +115,14 @@ export function PageRangeMapper({
 
       <div className="space-y-1.5">
         <Label htmlFor="pr-scope">1. Tema kapsamı · bu kitapta temaya giren sayfalar</Label>
-        <Input id="pr-scope" value={scope} onChange={e => setScope(e.target.value)} placeholder="ör. 2-97" />
+        <div className="flex gap-2">
+          <Input id="pr-scope" value={scope} onChange={e => setScope(e.target.value)} placeholder="ör. 2-97" />
+          {pageBounds && (
+            <Button type="button" variant="outline" size="sm" className="h-9 shrink-0" onClick={() => setScope(`${pageBounds.first}-${pageBounds.last}`)}>
+              Tüm kitap (sf. {pageBounds.first}–{pageBounds.last})
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="space-y-2">
@@ -131,7 +138,10 @@ export function PageRangeMapper({
       </div>
 
       <div className="rounded-md bg-muted/50 px-3 py-2 text-sm">
-        {'error' in result ? (
+        {!scope.trim() ? (
+          // Henüz bir şey yazılmadı: hata değil, nereden başlanacağı.
+          <span className="text-muted-foreground">Önce 1. adımda bu temanın kitaptaki sayfalarını yazın; sonra çıktıların aralıklarını.</span>
+        ) : 'error' in result ? (
           <span className="text-destructive-foreground">{result.error}</span>
         ) : (
           <>

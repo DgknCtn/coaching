@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState, useTransition } from 'react'
-import { AlertTriangle, GraduationCap, Loader2, Sparkles } from 'lucide-react'
+import { AlertTriangle, ChevronDown, GraduationCap, Loader2, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
@@ -87,15 +87,16 @@ export function CurriculumPanel({
   }
 
   return (
-    <section className="mt-8 space-y-4 rounded-lg border bg-card p-5">
+    <section id="resmi" className="scroll-mt-20 space-y-4 rounded-xl border bg-card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="max-w-xl">
           <h2 className="flex items-center gap-2 text-base font-semibold">
-            <GraduationCap className="size-4" aria-hidden />
-            Resmî müfredat
+            <GraduationCap className="size-4 text-primary" aria-hidden />
+            Resmî müfredat (MEB)
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Sayfa aralıklarını öğrenme çıktısına bağlayın; karma test ve tekrar sayfalarını temaya. Ödev yine kitaptaki adıyla verilir.
+            Kitabın sayfalarını temaya ve öğrenme çıktısına bağlayın. Okul sınavının sonucu bu bağla, sınava kadar yapılan çalışmanın yanında okunur.
+            Ödev yine kitaptaki adıyla verilir.
           </p>
         </div>
         <div className="w-56">
@@ -137,8 +138,20 @@ export function CurriculumPanel({
       ) : (
         <>
         {pageMode && <PageRangeMapper key={course.id} bookId={bookId} themes={course.themes} saved={savedRanges} pageBounds={pageBounds} />}
-        {pageMode && <p className="pt-2 text-xs font-medium text-muted-foreground">Ya da bölüm bölüm bağlayın (sayfa aralığı olmayan sayfalar için geçerli):</p>}
-        <ul className="divide-y">
+        {/* Sayfa kitabında önerilen yol sayfa aralığı; bölüm bölüm bağ
+            yalnız aralığa girmeyen sayfalar için geçerli, bu yüzden kapalı
+            başlar. Test kitabında tek yol bu, açık gelir. */}
+        <details open={!pageMode} className="group/sec rounded-lg border">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
+            <span>
+              {pageMode ? 'Bölüm bölüm bağla' : 'Bölümleri bağla'}
+              <span className="block text-xs font-normal text-muted-foreground">
+                {pageMode ? 'Sayfa aralığına girmeyen sayfalar bölümün bağını alır; alt bölüm, üst bölümün bağını miras alır.' : 'Alt bölüm, kendi bağı yoksa üst bölümün bağını alır.'}
+              </span>
+            </span>
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open/sec:rotate-180" aria-hidden />
+          </summary>
+        <ul className="divide-y border-t px-4">
           {sections.map(s => {
             const suggestion = suggestions.get(s.id)
             return (
@@ -183,6 +196,7 @@ export function CurriculumPanel({
             )
           })}
         </ul>
+        </details>
         </>
       )}
     </section>
