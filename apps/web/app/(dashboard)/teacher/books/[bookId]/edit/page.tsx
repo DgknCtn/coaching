@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpenCheck, GraduationCap, Tags } from 'lucide-react'
 import { getTeacherContext } from '@/lib/workspace'
 import { Button } from '@/components/ui/button'
 import { BookEditForm } from './book-edit-form'
@@ -14,6 +14,10 @@ import { computeBookCoverage } from '@iz/shared/curriculum-coverage'
 import { formatRanges, rangesFromPages } from '@iz/shared/page-ranges'
 import { CurriculumPanel, type PanelSection } from './curriculum-panel'
 import { CurriculumThemesProvider } from './curriculum-context'
+import { EditSteps, parseEditStep } from './edit-steps'
+import { SectionTopics } from './section-topics'
+import { Badge } from '@/components/ui/badge'
+import { unitLabel } from '@/lib/unit-labels'
 
 export const metadata: Metadata = { title: 'Kitabı düzenle' }
 
@@ -21,10 +25,13 @@ export const dynamic = 'force-dynamic'
 
 export default async function BookEditPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ bookId: string }>
+  searchParams: Promise<{ adim?: string }>
 }) {
   const { bookId } = await params
+  const step = parseEditStep((await searchParams).adim)
   const { supabase, workspaceId } = await getTeacherContext()
 
   const { data: book } = await supabase
@@ -210,60 +217,165 @@ export default async function BookEditPage({
     ])
   const matchedCourse = catalog.courses.find((c) => c.subject === book.subject && c.levelExam === book.level_exam)
 
+  const topicSections = allSectionRows
+    .filter((r) => !r.parent_section_id)
+    .map((r) => ({ id: r.id, title: r.title, pages: pagesOf(r), topicIds: (r.book_section_topics ?? []).map((t) => t.topic_id) }))
+  const withTopics = topicSections.filter((s) => s.topicIds.length > 0).length
+  const official = curriculumReady && coverage.totalUnits > 0 ? `%${coverage.percent}` : null
+  const unit = unitLabel(book.tracking_mode ?? 'test')
+
   return (
-    <div className="mx-auto max-w-3xl p-6">
-      <div className="mb-6 flex items-center gap-2">
-        <Button variant="ghost" size="icon-sm" render={<Link href={`/teacher/books/${bookId}`} />}>
+    <div className="mx-auto max-w-4xl space-y-6 p-6">
+      <div className="flex items-start gap-2">
+        <Button variant="ghost" size="icon-sm" className="mt-0.5" render={<Link href={`/teacher/books/${bookId}`} />} aria-label="Kitaba dön">
           <ArrowLeft className="size-4" />
         </Button>
-        <div className="flex-1">
-          <h1 className="text-xl font-semibold">Kitabı Düzenle</h1>
-          <p className="text-sm text-muted-foreground">{book.title}</p>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-xl font-semibold">{book.title}</h1>
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            <Badge variant="neutral">{book.subject}</Badge>
+            {book.level_exam && <Badge variant="neutral">{book.level_exam}</Badge>}
+            <Badge variant="neutral">{unit.charAt(0).toLocaleUpperCase('tr') + unit.slice(1)} takibi</Badge>
+          </div>
         </div>
-        {/* 2c: bütün bölümler tek tabloda, önerilerle. */}
-        <Button variant="outline" size="sm" render={<Link href={`/teacher/books/${bookId}/eslestir`} />}>
-          Konuları toplu eşle
-        </Button>
       </div>
 
-      <CurriculumThemesProvider themes={curriculumReady ? (matchedCourse?.themes ?? []) : []}>
-      <BookEditForm
-        bookId={book.id}
-        defaultValues={{
-          title: book.title,
-          subject: book.subject,
-          publisher: book.publisher ?? '',
-          levelExam: book.level_exam ?? '',
-          curriculumProgram: book.curriculum_program ?? 'Belirtilmedi',
-          editionYear: book.edition_year ?? undefined,
-          resourceType: book.resource_type ?? 'Belirtilmedi',
-          structureKind: (book.structure_kind ?? 'single') as 'single' | 'multi',
-          description: book.description ?? '',
-          videoMode: book.video_mode ?? 'none',
-          videoUrl: book.video_url ?? '',
+      <EditSteps
+        bookId={bookId}
+        active={step}
+        status={{
+          icindekiler: sections.length ? `${sections.length} bölüm` : 'Henüz bölüm yok',
+          esleme: sections.length
+            ? [official && `Resmî ${official}`, `Konu ${withTopics}/${topicSections.length}`].filter(Boolean).join(' · ')
+            : 'Önce içindekiler',
         }}
-        sections={sections}
-        parts={parts}
-        topics={topics}
-        topicsFiltered={filtered}
-        trackingMode={book.tracking_mode ?? 'test'}
-        hasProgress={hasProgress === true}
-        usedPagesBySection={usedPagesBySection}
       />
-      </CurriculumThemesProvider>
 
-      {curriculumReady && (
-        <CurriculumPanel
-          bookId={book.id}
-          courses={catalog.courses}
-          matchedCourseId={matchedCourse?.id ?? null}
-          sections={panelSections}
-          coverage={coverage}
-          pageMode={book.tracking_mode === 'page'}
-          savedRanges={savedRanges}
-          pageBounds={pageBounds}
-        />
+      {step !== 'esleme' && (
+        <CurriculumThemesProvider themes={curriculumReady ? (matchedCourse?.themes ?? []) : []}>
+          <BookEditForm
+            bookId={book.id}
+            view={step}
+            defaultValues={{
+              title: book.title,
+              subject: book.subject,
+              publisher: book.publisher ?? '',
+              levelExam: book.level_exam ?? '',
+              curriculumProgram: book.curriculum_program ?? 'Belirtilmedi',
+              editionYear: book.edition_year ?? undefined,
+              resourceType: book.resource_type ?? 'Belirtilmedi',
+              structureKind: (book.structure_kind ?? 'single') as 'single' | 'multi',
+              description: book.description ?? '',
+              videoMode: book.video_mode ?? 'none',
+              videoUrl: book.video_url ?? '',
+            }}
+            sections={sections}
+            parts={parts}
+            topics={topics}
+            topicsFiltered={filtered}
+            trackingMode={book.tracking_mode ?? 'test'}
+            hasProgress={hasProgress === true}
+            usedPagesBySection={usedPagesBySection}
+          />
+        </CurriculumThemesProvider>
+      )}
+
+      {step === 'bilgiler' && (
+        <NextStep href={`/teacher/books/${bookId}/edit?adim=icindekiler`} label="İçindekilere geç" />
+      )}
+      {step === 'icindekiler' && sections.length > 0 && (
+        <NextStep href={`/teacher/books/${bookId}/edit?adim=esleme`} label="Eşlemeye geç" />
+      )}
+
+      {step === 'esleme' && (
+        <>
+          {/* NEYİ NEYLE EŞLİYORUM? İki ayrı bağ, iki ayrı amaç. Öğretmen
+              ikisini de "müfredat" diye okuyup karıştırıyordu. */}
+          <section className="rounded-xl border bg-card p-5">
+            <h2 className="text-base font-semibold">Bu kitapta iki bağ kurulur</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              İkisi de isteğe bağlı ve birbirinden bağımsız. Kitabın bölüm adları değişmez; ödev yine kitaptaki adıyla verilir.
+            </p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <LinkCard
+                href="#resmi"
+                icon={<GraduationCap className="size-4" aria-hidden />}
+                title="1. Resmî müfredat (MEB)"
+                body="Sayfa → tema ve öğrenme çıktısı. Okul sınavı sonucu bununla okunur."
+                status={curriculumReady ? (official ? `Birimlerin ${official} kadarı bağlı` : 'Henüz bağ yok') : 'Katalog hazır değil'}
+                done={curriculumReady && coverage.totalUnits > 0 && coverage.unmappedUnits === 0}
+              />
+              <LinkCard
+                href="#konular"
+                icon={<Tags className="size-4" aria-hidden />}
+                title="2. Konularınız"
+                body="Bölüm → kendi konu listeniz. Akademik Akış ve ödev önerileri bunu kullanır."
+                status={`${withTopics}/${topicSections.length} bölüm bağlı`}
+                done={topicSections.length > 0 && withTopics === topicSections.length}
+              />
+            </div>
+          </section>
+
+          {curriculumReady && (
+            <CurriculumPanel
+              bookId={book.id}
+              courses={catalog.courses}
+              matchedCourseId={matchedCourse?.id ?? null}
+              sections={panelSections}
+              coverage={coverage}
+              pageMode={book.tracking_mode === 'page'}
+              savedRanges={savedRanges}
+              pageBounds={pageBounds}
+            />
+          )}
+
+          <section id="konular" className="scroll-mt-20 space-y-4 rounded-xl border bg-card p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="max-w-xl">
+                <h2 className="flex items-center gap-2 text-base font-semibold">
+                  <Tags className="size-4 text-primary" aria-hidden />
+                  Konularınız
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Her bölümü Müfredat ekranındaki kendi konularınıza bağlayın. Bir bölüm birden fazla konuya bağlanabilir.
+                </p>
+              </div>
+              {/* 2c: bütün bölümler tek tabloda, önerilerle. */}
+              <Button variant="outline" size="sm" render={<Link href={`/teacher/books/${bookId}/eslestir`} />}>
+                <BookOpenCheck />
+                Toplu eşle (önerilerle)
+              </Button>
+            </div>
+            <SectionTopics bookId={book.id} sections={topicSections} topics={topics} topicsFiltered={filtered} />
+          </section>
+        </>
       )}
     </div>
+  )
+}
+
+function NextStep({ href, label }: { href: string; label: string }) {
+  return (
+    <div className="flex justify-end">
+      <Button variant="outline" render={<Link href={href} />}>
+        {label}
+        <ArrowRight />
+      </Button>
+    </div>
+  )
+}
+
+function LinkCard({ href, icon, title, body, status, done }: { href: string; icon: React.ReactNode; title: string; body: string; status: string; done: boolean }) {
+  return (
+    <a href={href} className="group rounded-lg border p-4 transition-colors hover:border-primary/40 hover:bg-muted/40">
+      <p className="flex items-center gap-2 text-sm font-semibold">
+        <span className="flex size-7 items-center justify-center rounded-md bg-primary/10 text-primary">{icon}</span>
+        {title}
+      </p>
+      <p className="mt-2 text-sm text-muted-foreground">{body}</p>
+      <p className="mt-3">
+        <Badge variant={done ? 'success' : 'neutral'}>{status}</Badge>
+      </p>
+    </a>
   )
 }

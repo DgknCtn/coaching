@@ -12,7 +12,6 @@ import {
   duplicateBookAsEditionAction,
   renameSectionAction,
   setSectionTestCountAction,
-  setSectionTopicsAction,
   setSectionPageRangeAction,
   setSectionPartAction,
   setSectionTestRangeInfoAction,
@@ -31,7 +30,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { BookOutlineImport } from '@/components/shared/book-outline-import'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { TopicMultiSelect, type TopicOption } from '@/components/shared/topic-multi-select'
+import type { TopicOption } from '@/components/shared/topic-multi-select'
 import { SubsectionList, type SubsectionRow } from './subsection-list'
 import { PageSubsections } from './page-split'
 import { unitLabel } from '@/lib/unit-labels'
@@ -102,6 +101,8 @@ export type { TopicOption }
 
 interface Props {
   bookId: string
+  /** Hangi adım çiziliyor (edit-steps.tsx): bilgiler ya da içindekiler. */
+  view: 'bilgiler' | 'icindekiler'
   defaultValues: FormData
   sections: SectionRow[]
   /** R7-02 §6.4: kaynağın parçaları (fasikül/cilt/modül). */
@@ -131,6 +132,7 @@ interface Props {
 
 export function BookEditForm({
   bookId,
+  view,
   defaultValues,
   sections,
   parts,
@@ -187,6 +189,53 @@ export function BookEditForm({
       toast.success('Kitap bilgileri güncellendi.')
       router.refresh()
     })
+  }
+
+  if (view === 'icindekiler') {
+    return (
+      <Card>
+        <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+          <div>
+            <CardTitle className="text-base">Bölümler</CardTitle>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Kitabın içindekiler sayfasını olduğu gibi girin: bölüm adı ve {trackingMode === 'page' ? 'sayfa aralığı' : `${unit} sayısı`}.
+              Eşlemeyi bir sonraki adımda yaparsınız.
+            </p>
+          </div>
+          {/* R8: SAYFA TAKİPLİ KİTAPLARA DA AÇIK. Yapıştırılan metin iki
+              kipte de aynı biçimde ("başlık + aralık"); bileşen kipi
+              kendisi seçiyor. */}
+          <BookOutlineImport bookId={bookId} trackingMode={trackingMode} />
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {sections.length === 0 && (
+            <p className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+              Henüz bölüm yok. İçindekileri yapıştırın ya da aşağıdan tek tek ekleyin.
+            </p>
+          )}
+          {sections.map((section) => (
+            <SectionRowForm
+              key={section.id}
+              bookId={bookId}
+              section={section}
+              unitTitle={unitTitle}
+              isPageBook={trackingMode === 'page'}
+              parts={isMultiPart ? parts : []}
+              topics={topics}
+              topicsFiltered={topicsFiltered}
+              hasProgress={hasProgress}
+              usedPages={usedPagesBySection[section.id] ?? []}
+            />
+          ))}
+
+          {trackingMode === 'page' ? (
+            <NewPageSectionForm bookId={bookId} />
+          ) : (
+            <NewSectionForm bookId={bookId} unitTitle={unitTitle} />
+          )}
+        </CardContent>
+      </Card>
+    )
   }
 
   return (
@@ -321,42 +370,6 @@ export function BookEditForm({
       {isMultiPart && <PartsCard bookId={bookId} parts={parts} />}
 
       <NewEditionCard bookId={bookId} currentYear={defaultValues.editionYear} />
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-3 space-y-0">
-          <CardTitle className="text-base">Bölümler</CardTitle>
-          {/* R8: SAYFA TAKİPLİ KİTAPLARA DA AÇIK.
-              Burada eskiden `trackingMode !== 'page'` koşulu vardı ve
-              gerekçesi "sayfa takipli kitapta bölümler test değil sayfa
-              aralığı taşır" idi. Ama yapıştırılan metin iki durumda da
-              aynı biçimde ("başlık + aralık"); değişen yalnız aralığın
-              anlamı. O koşul yüzünden sayfa kitabının 60 bölümü tek tek
-              elle giriliyordu. Bileşen kipi kendisi seçiyor. */}
-          <BookOutlineImport bookId={bookId} trackingMode={trackingMode} />
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {sections.map((section) => (
-            <SectionRowForm
-              key={section.id}
-              bookId={bookId}
-              section={section}
-              unitTitle={unitTitle}
-              isPageBook={trackingMode === 'page'}
-              parts={isMultiPart ? parts : []}
-              topics={topics}
-              topicsFiltered={topicsFiltered}
-              hasProgress={hasProgress}
-              usedPages={usedPagesBySection[section.id] ?? []}
-            />
-          ))}
-
-          {trackingMode === 'page' ? (
-            <NewPageSectionForm bookId={bookId} />
-          ) : (
-            <NewSectionForm bookId={bookId} unitTitle={unitTitle} />
-          )}
-        </CardContent>
-      </Card>
     </div>
   )
 }
@@ -584,8 +597,6 @@ function SectionRowForm({
   const [testEnd, setTestEnd] = useState(
     section.testEnd ? String(section.testEnd) : ''
   )
-  // R7-02 §8: çoklu eşleme. Boş liste eşlemeyi kaldırır.
-  const [topicIds, setTopicIds] = useState<string[]>(section.topicIds)
   const [isPending, startTransition] = useTransition()
 
   // R7-03: alt bölüm varsa testleri onlar üretir ve bölümün kendi test
@@ -632,18 +643,13 @@ function SectionRowForm({
     isPageBook &&
     (testStartValue !== section.testStart || testEndValue !== section.testEnd)
 
-  const topicsChanged =
-    topicIds.length !== section.topicIds.length ||
-    topicIds.some((id) => !section.topicIds.includes(id))
-
   const dirty =
     title !== section.title ||
     (!isPageBook && Number(count) !== section.testCount) ||
     partId !== (section.partId ?? '') ||
     pageRangeChanged ||
     pageEndChanged ||
-    testRangeChanged ||
-    topicsChanged
+    testRangeChanged
 
   function save() {
     startTransition(async () => {
@@ -695,13 +701,6 @@ function SectionRowForm({
       }
       if (partId !== (section.partId ?? '')) {
         const r = await setSectionPartAction(bookId, section.id, partId || null)
-        if (r?.error) {
-          toast.error(r.error)
-          return
-        }
-      }
-      if (topicsChanged) {
-        const r = await setSectionTopicsAction(bookId, section.id, topicIds)
         if (r?.error) {
           toast.error(r.error)
           return
@@ -920,17 +919,6 @@ function SectionRowForm({
           topicsFiltered={topicsFiltered}
         />
       )}
-
-      <div className="space-y-1.5">
-        <Label>Müfredat konuları</Label>
-        <TopicMultiSelect
-          topics={topics}
-          selectedIds={topicIds}
-          onChange={setTopicIds}
-          filtered={topicsFiltered}
-          suggestFor={title}
-        />
-      </div>
     </div>
   )
 }
