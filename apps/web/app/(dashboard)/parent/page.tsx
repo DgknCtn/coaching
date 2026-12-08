@@ -22,6 +22,11 @@ import { parentStatusBanner } from '@/lib/parent-status'
 import { SectionUnavailable } from '@/components/shared/section-unavailable'
 import { loadMockExams } from '@iz/shared/loaders/mock-exams'
 import { ParentMockSummary } from './mock-summary'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { attachExamCurriculum, loadStudentExams } from '@iz/shared/loaders/student-exams'
+import { loadExamCurriculumTable } from '@iz/shared/loaders/exam-curriculum-table'
+import { loadCurriculumCatalog } from '@/lib/curriculum-catalog'
+import { ParentSchoolExams } from './school-exams'
 import { PaymentNoticeButton } from './payment-notice-button'
 import { loadParentStudent } from '@iz/shared/loaders/parent-overview'
 
@@ -118,6 +123,32 @@ export default async function ParentPage({
 
   const activeLinks = linkedStudents.filter(l => l.students.id === activeStudentId)
 
+  // OKUL SINAVLARI (191): sonucu girilmiş sınavlar ve — resmî müfredata
+  // bağlıysa — öğretmenin gördüğü sonuç tablosu. Okunamazsa (191 yok,
+  // tablo yok) bölüm çizilmez; sayfanın geri kalanı etkilenmez.
+  const db = supabase as unknown as SupabaseClient
+  const catalog = await loadCurriculumCatalog(db)
+  const allThemes = catalog.courses.flatMap(c => c.themes)
+  const loadSchoolExams = async (studentId: string) => {
+    try {
+      const raw = (await loadStudentExams(db, workspaceId, studentId)).filter(e => e.score !== null)
+      if (raw.length === 0) return []
+      const linked = await attachExamCurriculum(db, raw)
+      return await Promise.all(
+        linked.exams.map(async exam => ({
+          exam,
+          table:
+            catalog.available && exam.themeIds?.length
+              ? await loadExamCurriculumTable(db, workspaceId, studentId, exam, allThemes).catch(() => null)
+              : null,
+          courseName: catalog.courses.find(c => c.themes.some(t => exam.themeIds?.includes(t.id)))?.name,
+        }))
+      )
+    } catch {
+      return []
+    }
+  }
+
   // Bölüm verileri mobil ile ortak yükleyiciden (@iz/shared/loaders/parent-overview).
   const studentData = await Promise.all(
     activeLinks.map(async link => ({
@@ -125,6 +156,7 @@ export default async function ParentPage({
       ...(await loadParentStudent(supabase, { workspaceId, studentId: link.students.id, monthStart: currentMonthStart })),
       // Deneme özeti (181): okunamazsa bölüm çizilmez, sayfa etkilenmez.
       mock: await loadMockExams(supabase, link.students.id).catch(() => ({ available: false as const, exams: [] as [] })),
+      schoolExams: await loadSchoolExams(link.students.id),
     }))
   )
 
@@ -176,6 +208,7 @@ export default async function ParentPage({
           paymentState,
           notebook,
           mock,
+          schoolExams,
         }) => {
         // Veli dili "Ödendi", öğretmen dili "Tahsil edildi" (§8).
         const paymentLabel = monthPaymentLabel(paymentState as MonthPaymentState, 'parent')
@@ -257,6 +290,12 @@ export default async function ParentPage({
             {mock.available && mock.exams.length > 0 && (
               <Section title="Son deneme">
                 <ParentMockSummary exams={mock.exams} />
+              </Section>
+            )}
+
+            {schoolExams.length > 0 && (
+              <Section title="Okul sınavları">
+                <ParentSchoolExams exams={schoolExams} />
               </Section>
             )}
 
