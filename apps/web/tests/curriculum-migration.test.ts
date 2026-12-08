@@ -90,3 +90,27 @@ describe('188 sınav ve konu bağları', () => {
     expect(fn).toMatch(/_check_curriculum_node/)
   })
 })
+
+const m190 = readRepo('supabase/migrations/190_book_page_curriculum.sql')
+
+describe('190 kitap sayfa aralığı → müfredat', () => {
+  it('RLS açık, doğrudan yazma yok; okuma kitabı görebilene', () => {
+    expect(m190).toMatch(/ALTER TABLE public\.book_page_curriculum ENABLE ROW LEVEL SECURITY/)
+    expect(m190).toMatch(/REVOKE ALL ON public\.book_page_curriculum FROM PUBLIC, anon, authenticated;/)
+    expect(m190).toMatch(/USING \(EXISTS \(SELECT 1 FROM public\.books b WHERE b\.id = book_id\)\)/)
+  })
+  it('yazma RPC rol denetler, çakışmayı ve çıktının temasını doğrular', () => {
+    const fn = fnBody(m190, 'set_book_page_curriculum')
+    expect(fn).toMatch(/has_workspace_role\(v_ws, ARRAY\['owner', 'teacher'\]\)/)
+    expect(fn).toMatch(/Sayfa aralıkları çakışıyor/)
+    expect(fn).toMatch(/_check_curriculum_node/)
+    expect(fn).toMatch(/başka bir temaya bağlı/)
+  })
+  it('_copy_book_tree 187 gövdesinin aynısı + aralık kopyası; istemciye kapalı', () => {
+    const before = fnBody(m187, '_copy_book_tree')
+    const after = fnBody(m190, '_copy_book_tree')
+    const stripped = after.replace(/  -- Sayfa aralığı → müfredat \(190\)[\s\S]*?WHERE bpc\.book_id = p_book_id;\n\n/, '')
+    expect(stripped).toBe(before)
+    expect(m190).toMatch(/REVOKE ALL ON FUNCTION public\._copy_book_tree\([^)]*\) FROM PUBLIC, anon, authenticated;/)
+  })
+})

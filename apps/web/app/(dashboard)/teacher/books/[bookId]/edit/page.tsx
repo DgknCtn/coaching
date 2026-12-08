@@ -159,10 +159,20 @@ export default async function BookEditPage({
   // RESMÎ MÜFREDAT (187): katalog + bu kitabın bölüm bağları. Tablolar
   // yoksa (186/187 uygulanmamış) panel çizilmez.
   const anyDb = supabase as unknown as SupabaseClient
-  const [catalog, mappingRes] = await Promise.all([
+  const [catalog, mappingRes, rangeRes] = await Promise.all([
     loadCurriculumCatalog(anyDb),
     anyDb.from('book_section_curriculum').select('section_id, theme_id, outcome_id').eq('book_id', bookId),
+    // Sayfa aralığı bağları (190); tablo yoksa boş.
+    anyDb.from('book_page_curriculum').select('theme_id, outcome_id, page_start, page_end').eq('book_id', bookId).order('page_start'),
   ])
+  const savedRanges = rangeRes.error
+    ? []
+    : ((rangeRes.data ?? []) as { theme_id: string; outcome_id: string | null; page_start: number; page_end: number }[]).map((r) => ({
+        themeId: r.theme_id,
+        outcomeId: r.outcome_id,
+        start: r.page_start,
+        end: r.page_end,
+      }))
   const mappings = new Map<string, CurriculumNode>(
     ((mappingRes.data ?? []) as { section_id: string; theme_id: string; outcome_id: string | null }[]).map((m) => [
       m.section_id,
@@ -176,7 +186,10 @@ export default async function BookEditPage({
       (r.book_tests ?? []).map((t) => ({ id: t.id, sectionId: r.id, pageStart: (t as { page_start: number | null }).page_start ?? null }))
     ),
     mappings,
+    ranges: savedRanges.map((r) => ({ start: r.start, end: r.end, node: { themeId: r.themeId, outcomeId: r.outcomeId } })),
   })
+  const allPages = allSectionRows.flatMap((r) => (r.book_tests ?? []).map((t) => (t as { page_start: number | null }).page_start)).filter((p): p is number => p !== null)
+  const pageBounds = allPages.length ? { first: Math.min(...allPages), last: Math.max(...allPages) } : null
   const pagesOf = (r: (typeof allSectionRows)[number]) => {
     const pages = (r.book_tests ?? []).map((t) => (t as { page_start: number | null }).page_start).filter((p): p is number => p !== null)
     if (pages.length) return formatRanges(rangesFromPages(pages))
@@ -246,6 +259,9 @@ export default async function BookEditPage({
           matchedCourseId={matchedCourse?.id ?? null}
           sections={panelSections}
           coverage={coverage}
+          pageMode={book.tracking_mode === 'page'}
+          savedRanges={savedRanges}
+          pageBounds={pageBounds}
         />
       )}
     </div>

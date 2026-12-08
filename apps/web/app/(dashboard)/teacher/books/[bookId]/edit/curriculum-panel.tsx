@@ -9,6 +9,7 @@ import { nodeLabel, type CurriculumCourse, type CurriculumNode } from '@iz/share
 import type { BookCoverage } from '@iz/shared/curriculum-coverage'
 import { suggestNodeForSection } from '@iz/shared/curriculum-match'
 import { setSectionCurriculumAction } from '../actions'
+import { PageRangeMapper, type SavedRange } from './page-range-mapper'
 
 // RESMÎ MÜFREDAT PANELİ (187). Her bölüm / sayfa aralığı bir öğrenme
 // çıktısına ya da yalnız temaya (karma, tekrar) bağlanır. Kitabın kendi
@@ -38,12 +39,19 @@ export function CurriculumPanel({
   matchedCourseId,
   sections,
   coverage,
+  pageMode = false,
+  savedRanges = [],
+  pageBounds = null,
 }: {
   bookId: string
   courses: CurriculumCourse[]
   matchedCourseId: string | null
   sections: PanelSection[]
   coverage: BookCoverage
+  /** Sayfa takipli kitap: sayfa aralığıyla eşleme açılır (190). */
+  pageMode?: boolean
+  savedRanges?: SavedRange[]
+  pageBounds?: { first: number; last: number } | null
 }) {
   const [courseId, setCourseId] = useState(matchedCourseId ?? '')
   const [pendingId, setPendingId] = useState<string | null>(null)
@@ -127,6 +135,9 @@ export function CurriculumPanel({
             : 'Kitabın branş ve düzeyiyle eşleşen ders bulunamadı; yukarıdan seçin.'}
         </p>
       ) : (
+        <>
+        {pageMode && <PageRangeMapper key={course.id} bookId={bookId} themes={course.themes} saved={savedRanges} pageBounds={pageBounds} />}
+        {pageMode && <p className="pt-2 text-xs font-medium text-muted-foreground">Ya da bölüm bölüm bağlayın (sayfa aralığı olmayan sayfalar için geçerli):</p>}
         <ul className="divide-y">
           {sections.map(s => {
             const suggestion = suggestions.get(s.id)
@@ -172,6 +183,7 @@ export function CurriculumPanel({
             )
           })}
         </ul>
+        </>
       )}
     </section>
   )
