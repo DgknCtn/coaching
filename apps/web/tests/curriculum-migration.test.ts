@@ -114,3 +114,24 @@ describe('190 kitap sayfa aralığı → müfredat', () => {
     expect(m190).toMatch(/REVOKE ALL ON FUNCTION public\._copy_book_tree\([^)]*\) FROM PUBLIC, anon, authenticated;/)
   })
 })
+
+const m191 = readRepo('supabase/migrations/191_parent_exam_read.sql')
+
+describe('191 veli okul sınavını okur', () => {
+  it('üç tabloda yalnız SELECT, yalnız kendi çocuğu', () => {
+    for (const [table, policy] of [
+      ['student_exams', 'student_exams_parent_read'],
+      ['student_exam_questions', 'student_exam_questions_parent_read'],
+      ['student_exam_themes', 'student_exam_themes_parent_read'],
+    ]) {
+      expect(m191).toMatch(new RegExp(`CREATE POLICY ${policy} ON public\\.${table}\\s+FOR SELECT TO authenticated`))
+    }
+    expect((m191.match(/is_parent_of_student/g) ?? []).length).toBeGreaterThanOrEqual(3)
+    expect(m191).not.toMatch(/FOR (ALL|INSERT|UPDATE|DELETE)/)
+    expect(m191).not.toMatch(/GRANT/)
+  })
+  it('veli ekranı sınav dosyasını göstermez', () => {
+    const ui = readRepo('apps/web/app/(dashboard)/parent/school-exams.tsx')
+    expect(ui).not.toMatch(/filePath|exam-files|examFileUrl/)
+  })
+})
