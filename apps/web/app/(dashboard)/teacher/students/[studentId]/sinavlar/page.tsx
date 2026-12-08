@@ -116,6 +116,7 @@ export default async function StudentExamsPage({ params }: { params: Promise<{ s
               {curriculumTables[i] ? (
                 <CurriculumTable
                   table={curriculumTables[i]!}
+                  courseName={courses.find(c => c.themes.some(t => exam.themeIds?.includes(t.id)))?.name}
                   examDate={exam.examDate}
                   overall={exam.score === null ? null : { got: exam.score, max: exam.maxScore }}
                 />

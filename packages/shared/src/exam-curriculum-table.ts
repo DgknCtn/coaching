@@ -26,6 +26,12 @@ export interface CurriculumTableSection {
   unitIds: string[]
   /** Etkin bağ (miras dahil; curriculum-coverage.effectiveNode). */
   node: CurriculumNode
+  /**
+   * Üst bölümünden FARKLI bir düğüme bağlı alt aralık: bölüm adı başka bir
+   * çıktıyı söylerken içindeki sayfalar bu çıktıya hizmet ediyor
+   * (belgedeki "turuncu çerçeveli kutu": Parkur sf. 22-27).
+   */
+  flagged?: boolean
 }
 
 export interface CurriculumQuestionInput extends ScoreInput {
@@ -41,6 +47,7 @@ export interface CurriculumSectionRow extends Metrics {
   pageStart: number | null
   pageEnd: number | null
   unitLabel: string
+  flagged: boolean
 }
 
 export interface OutcomeRow extends Metrics {
@@ -60,6 +67,10 @@ export interface ThemeRow extends Metrics {
   outcomes: OutcomeRow[]
   /** Temaya bağlı, çıktısız bölümler (karma / tekrar). */
   themeSections: CurriculumSectionRow[]
+  /** "Tema geneli" satırının sayıları (themeSections). */
+  general: Metrics
+  /** Temadaki birimlerin kitap bazında sayısı: "Parkur 96 · Kondisyon 103". */
+  bookTotals: { bookTitle: string; units: number }[]
 }
 
 export interface CurriculumTable {
@@ -90,6 +101,7 @@ export function buildCurriculumTable(input: {
     pageStart: s.pageStart,
     pageEnd: s.pageEnd,
     unitLabel: s.unitLabel,
+    flagged: s.flagged === true,
     ...m(s.unitIds),
   })
 
@@ -120,6 +132,9 @@ export function buildCurriculumTable(input: {
           }
         })
       const themeQuestions = outcomes.flatMap(o => qByOutcome.get(o.id) ?? [])
+      const general = tSections.filter(s => !s.node.outcomeId)
+      const perBook = new Map<string, number>()
+      for (const s of tSections) perBook.set(s.bookTitle, (perBook.get(s.bookTitle) ?? 0) + s.unitIds.length)
       return {
         id: t.id,
         ord: t.ord,
@@ -128,7 +143,9 @@ export function buildCurriculumTable(input: {
         ...m(tSections.flatMap(s => s.unitIds)),
         exam: level === 'outcome' ? examScore(themeQuestions) : null,
         outcomes,
-        themeSections: tSections.filter(s => !s.node.outcomeId).map(sectionRow),
+        themeSections: general.map(sectionRow),
+        general: m(general.flatMap(s => s.unitIds)),
+        bookTotals: [...perBook].map(([bookTitle, units]) => ({ bookTitle, units })),
       }
     })
 
