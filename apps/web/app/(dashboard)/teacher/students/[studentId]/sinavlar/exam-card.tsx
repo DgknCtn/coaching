@@ -8,7 +8,9 @@ import { formatDateTr } from '@/lib/format'
 import { groupQuestions } from '@iz/shared/exam-paste'
 import type { StudentExam } from '@iz/shared/loaders/student-exams'
 import { deleteExamAction, examFileUrlAction } from './actions'
-import { ResultDialog, type TopicOption } from './result-dialog'
+import { ResultDialog, type OutcomeOption, type TopicOption } from './result-dialog'
+import type { CurriculumCourse } from '@iz/shared/curriculum-catalog'
+import { ExamThemesDialog } from './exam-themes-dialog'
 import { ScoreBreakdown } from './score-breakdown'
 
 // SONUÇ KARTI (Revize 3.0 · Ekran 3): sınavın kimliği, büyük puan, soru
@@ -23,12 +25,22 @@ export function ExamCard({
   studentId,
   workspaceId,
   topics,
+  courses = [],
+  outcomes = [],
+  suggestedThemeIds,
+  scopeCourseId,
   children,
 }: {
   exam: StudentExam
   studentId: string
   workspaceId: string
   topics: TopicOption[]
+  /** Resmî müfredat (186/188); boşsa tema düğmesi çizilmez. */
+  courses?: CurriculumCourse[]
+  /** Sınavın temalarındaki çıktılar (sonuç girişinde eşleme için). */
+  outcomes?: OutcomeOption[]
+  suggestedThemeIds?: string[]
+  scopeCourseId?: string
   children?: React.ReactNode
 }) {
   const [pending, start] = useTransition()
@@ -61,7 +73,10 @@ export function ExamCard({
               <FileText className="size-3" /> Dosya
             </Button>
           )}
-          <ResultDialog exam={exam} studentId={studentId} workspaceId={workspaceId} topics={topics} />
+          {courses.length > 0 && (
+            <ExamThemesDialog studentId={studentId} examId={exam.id} scopeName={exam.scopeName} themeIds={exam.themeIds ?? []} courses={courses} suggestedThemeIds={suggestedThemeIds} scopeCourseId={scopeCourseId} />
+          )}
+          <ResultDialog exam={exam} studentId={studentId} workspaceId={workspaceId} topics={topics} outcomes={outcomes} />
           {confirming ? (
             <>
               <Button

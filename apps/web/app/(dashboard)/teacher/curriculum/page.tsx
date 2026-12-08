@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
+import { Button } from '@/components/ui/button'
 import { getTeacherContext } from '@/lib/workspace'
 import { PageHeader } from '@/components/shared/page-header'
 import {
@@ -83,6 +85,11 @@ export default async function CurriculumTemplatesPage() {
       <PageHeader
         title="Müfredat Şablonları"
         subtitle="Ders bazlı konu sırası ve süreleri. Şablonda tarih yoktur; tarihler öğrenciye atarken hesaplanır."
+        action={
+          <Button variant="outline" size="sm" render={<Link href="/teacher/curriculum/resmi" />}>
+            Resmî müfredat bağları
+          </Button>
+        }
       />
 
       <CurriculumTemplatesClient scopes={scopes} templates={templates} />

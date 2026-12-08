@@ -2,7 +2,11 @@ import type { Metadata } from 'next'
 import { ClipboardCheck } from 'lucide-react'
 import { EmptyState } from '@/components/shared/empty-state'
 import { getTeacherContext } from '@/lib/workspace'
-import { loadScopeCandidates, loadStudentExams } from '@iz/shared/loaders/student-exams'
+import { attachExamCurriculum, loadScopeCandidates, loadStudentExams } from '@iz/shared/loaders/student-exams'
+import { loadExamCurriculumTable } from '@iz/shared/loaders/exam-curriculum-table'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { loadCurriculumCatalog } from '@/lib/curriculum-catalog'
+import { CurriculumTable } from './curriculum-table'
 import { loadExamTopicTable } from '@iz/shared/loaders/exam-topic-table'
 import { TopicTable } from './topic-table'
 import { AddExamDialog } from './add-exam-dialog'
@@ -22,12 +26,35 @@ export const dynamic = 'force-dynamic'
 export default async function StudentExamsPage({ params }: { params: Promise<{ studentId: string }> }) {
   const { studentId } = await params
   const { supabase, workspaceId } = await getTeacherContext()
-  const [exams, scopes, mock, { data: student }] = await Promise.all([
+  const [rawExams, scopes, mock, { data: student }, catalog] = await Promise.all([
     loadStudentExams(supabase, workspaceId, studentId),
     loadScopeCandidates(supabase, workspaceId, studentId),
     loadMockExams(supabase, studentId),
     supabase.from('students').select('exam_type').eq('id', studentId).maybeSingle(),
+    loadCurriculumCatalog(supabase as unknown as SupabaseClient),
   ])
+  // RESMÎ MÜFREDAT (186/188): sınav temaları ve soru → çıktı bağları.
+  // Tablolar yoksa sınavlar bugünkü gibi konu tablosuyla görünür.
+  const linked = await attachExamCurriculum(supabase as unknown as SupabaseClient, rawExams)
+  const exams = linked.exams
+  const courses = catalog.available && linked.available ? catalog.courses : []
+  // Sınav eklerken öneri (188): kapsamın resmî dersi ve konuların bağları.
+  // Okunamazsa öneri yok; seçim yine elle yapılır.
+  const [scopeLinks, topicLinks] = courses.length
+    ? await Promise.all([
+        (supabase as unknown as SupabaseClient).from('academic_scopes').select('id, curriculum_course_id').eq('workspace_id', workspaceId),
+        (supabase as unknown as SupabaseClient).from('topic_curriculum_links').select('topic_id, theme_id').eq('workspace_id', workspaceId),
+      ])
+    : [null, null]
+  const scopeCourse: Record<string, string> = {}
+  for (const r of (scopeLinks?.data ?? []) as { id: string; curriculum_course_id: string | null }[]) {
+    if (r.curriculum_course_id) scopeCourse[r.id] = r.curriculum_course_id
+  }
+  const topicThemes: Record<string, string[]> = {}
+  for (const r of (topicLinks?.data ?? []) as { topic_id: string; theme_id: string }[]) {
+    topicThemes[r.topic_id] = [...new Set([...(topicThemes[r.topic_id] ?? []), r.theme_id])]
+  }
+  const allThemes = courses.flatMap(c => c.themes)
   // Deneme türü varsayılanı: öğrencinin sınav türü (LGS öğrencisinde LGS).
   const defaultMockType: MockExamType = String(student?.exam_type ?? '').toUpperCase().includes('LGS') ? 'LGS' : 'TYT'
   const lastTargets: Partial<Record<MockExamType, number>> = {}
@@ -35,6 +62,11 @@ export default async function StudentExamsPage({ params }: { params: Promise<{ s
   // Konu tablosu her sınav için (Ekran 4); yeni veri girilmez, İz'deki
   // müfredat, eşleme, ödev ve onay kayıtlarından kurulur.
   const tables = await Promise.all(exams.map(e => loadExamTopicTable(supabase, workspaceId, studentId, e)))
+  const curriculumTables = await Promise.all(
+    exams.map(e => (e.themeIds?.length ? loadExamCurriculumTable(supabase as unknown as SupabaseClient, workspaceId, studentId, e, allThemes) : null))
+  )
+  const outcomesFor = (themeIds: string[] = []) =>
+    allThemes.filter(t => themeIds.includes(t.id)).flatMap(t => t.outcomes.map(o => ({ id: o.id, themeId: t.id, code: o.code, text: o.text })))
   const topics = scopes.flatMap(s => s.items.map(i => ({ id: i.topicId, name: i.name })))
   const uniqTopics = [...new Map(topics.map(t => [t.id, t])).values()]
 
@@ -55,7 +87,7 @@ export default async function StudentExamsPage({ params }: { params: Promise<{ s
         <p className="max-w-prose text-sm text-muted-foreground">
           Okul sınavını ve sonucunu girin; İz, sınavın kapsadığı konularda sınava kadar yapılan çalışmayı yanında gösterir.
         </p>
-        <AddExamDialog studentId={studentId} scopes={scopes} />
+        <AddExamDialog studentId={studentId} scopes={scopes} courses={courses} scopeCourse={scopeCourse} topicThemes={topicThemes} />
       </div>
       {scopes.length === 0 && (
         <p className="text-sm text-muted-foreground">
@@ -69,12 +101,31 @@ export default async function StudentExamsPage({ params }: { params: Promise<{ s
       ) : (
         <div className="space-y-4">
           {exams.map((exam, i) => (
-            <ExamCard key={exam.id} exam={exam} studentId={studentId} workspaceId={workspaceId} topics={uniqTopics}>
-              <TopicTable
-                table={tables[i]}
-                examDate={exam.examDate}
-                overall={exam.score === null ? null : { got: exam.score, max: exam.maxScore }}
-              />
+            <ExamCard
+              key={exam.id}
+              exam={exam}
+              studentId={studentId}
+              workspaceId={workspaceId}
+              topics={uniqTopics}
+              courses={courses}
+              outcomes={outcomesFor(exam.themeIds)}
+              suggestedThemeIds={[...new Set(exam.topicIds.flatMap(id => topicThemes[id] ?? []))]}
+              scopeCourseId={scopeCourse[exam.scopeId]}
+            >
+              {/* Sınavın teması varsa resmî müfredat tablosu; yoksa konu tablosu. */}
+              {curriculumTables[i] ? (
+                <CurriculumTable
+                  table={curriculumTables[i]!}
+                  examDate={exam.examDate}
+                  overall={exam.score === null ? null : { got: exam.score, max: exam.maxScore }}
+                />
+              ) : (
+                <TopicTable
+                  table={tables[i]}
+                  examDate={exam.examDate}
+                  overall={exam.score === null ? null : { got: exam.score, max: exam.maxScore }}
+                />
+              )}
             </ExamCard>
           ))}
         </div>

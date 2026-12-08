@@ -776,6 +776,9 @@ const splitPartSchema = z.object({
   pageStart: z.number().int().min(1),
   pageEnd: z.number().int().min(1),
   topicIds: z.array(z.string().uuid()).max(5),
+  /** Resmî müfredat düğümü (187); verilmezse parça üst bölümün bağını alır. */
+  themeId: z.string().uuid().nullable().optional(),
+  outcomeId: z.string().uuid().nullable().optional(),
 })
 
 export async function splitSectionByPagesAction(
@@ -792,7 +795,14 @@ export async function splitSectionByPagesAction(
   const supabase = await createClient()
   const { data, error } = await supabase.rpc('split_section_by_pages', {
     p_section_id: parsed.data.sectionId,
-    p_parts: parsed.data.parts.map(p => ({ title: p.title, page_start: p.pageStart, page_end: p.pageEnd, topic_ids: p.topicIds })),
+    p_parts: parsed.data.parts.map(p => ({
+      title: p.title,
+      page_start: p.pageStart,
+      page_end: p.pageEnd,
+      topic_ids: p.topicIds,
+      // Müfredat anahtarları yalnız seçildiyse gider (187 öncesi RPC'yi bozmasın).
+      ...(p.themeId ? { theme_id: p.themeId, outcome_id: p.outcomeId ?? null } : {}),
+    })),
   })
   if (error) return { error: dbErrorToTr(error.message) }
   const r = data as { units: number; homework_items: number }
@@ -813,4 +823,33 @@ export async function sectionSplitPreviewAction(
   const r = data as { first_page: number | null; last_page: number | null; batches: number; completed_units: number }
   if (r.first_page === null || r.last_page === null) return { error: 'Bölümde sayfa yok.' }
   return { firstPage: r.first_page, lastPage: r.last_page, batches: r.batches, completedUnits: r.completed_units }
+}
+
+/**
+ * RESMÎ MÜFREDAT EŞLEMESİ (187). Bölüm (ya da sayfa aralığı) bir öğrenme
+ * çıktısına ya da yalnız temaya bağlanır; tema boşsa bağ kaldırılır.
+ * Yetki, çalışma alanı ve "çıktı bu temaya ait mi" RPC'de.
+ */
+export async function setSectionCurriculumAction(
+  bookId: string,
+  sectionId: string,
+  node: { themeId: string; outcomeId: string | null } | null,
+  source: 'manual' | 'suggest' = 'manual'
+) {
+  const ids = z.object({ bookId: uuidSchema, sectionId: uuidSchema }).safeParse({ bookId, sectionId })
+  if (!ids.success) return { error: firstIssue(ids.error) }
+  if (node && (!uuidSchema.safeParse(node.themeId).success || (node.outcomeId && !uuidSchema.safeParse(node.outcomeId).success))) {
+    return { error: 'Geçersiz müfredat seçimi.' }
+  }
+  await getTeacherContext()
+  const supabase = await createClient()
+  const { error } = await supabase.rpc('set_section_curriculum' as never, {
+    p_section_id: sectionId,
+    p_theme_id: node?.themeId ?? null,
+    p_outcome_id: node?.outcomeId ?? null,
+    p_source: source,
+  } as never)
+  if (error) return { error: dbErrorToTr(error.message) }
+  revalidatePath(`/teacher/books/${bookId}/edit`)
+  return { success: true }
 }

@@ -14,6 +14,7 @@ import { suggestTopicForOutcome } from '@/lib/topic-relevance'
 import { formatDateTr } from '@/lib/format'
 import { groupQuestions, parseExamPaste, questionTotals, type ExamQuestionInput } from '@iz/shared/exam-paste'
 import type { StudentExam } from '@iz/shared/loaders/student-exams'
+import { matchOutcome } from '@iz/shared/curriculum-match'
 import { saveExamResultAction } from './actions'
 
 // SONUÇ GİRİŞİ (Revize 3.0 · Ekran 2): zorunlu olan yalnız puan.
@@ -22,8 +23,10 @@ import { saveExamResultAction } from './actions'
 // kapsam konusuna bağlanır: öneri yalnız ipucu, seçimi öğretmen yapar.
 
 export type TopicOption = { id: string; name: string }
+/** Sınavın temalarındaki resmî çıktılar (188). */
+export type OutcomeOption = { id: string; themeId: string; code: string; text: string | null }
 
-type Q = ExamQuestionInput & { topicId: string | null }
+type Q = ExamQuestionInput & { topicId: string | null; outcomeId?: string | null }
 
 const parseNum = (s: string) => {
   const t = s.trim().replace(',', '.')
@@ -37,11 +40,13 @@ export function ResultDialog({
   studentId,
   workspaceId,
   topics,
+  outcomes = [],
 }: {
   exam: StudentExam
   studentId: string
   workspaceId: string
   topics: TopicOption[]
+  outcomes?: OutcomeOption[]
 }) {
   const [open, setOpen] = useState(false)
   const [pending, start] = useTransition()
@@ -54,18 +59,32 @@ export function ResultDialog({
   // değiştirebilir. Hangi seçimin öneri olduğu ekranda yazar.
   const suggest = (qs: Q[]) => {
     const auto = new Set<number>()
+    const autoOutcome = new Map<number, 'code' | 'text'>()
     const out = qs.map(q => {
-      if (q.topicId || !q.outcomeText) return q
-      const t = suggestTopicForOutcome(q.outcomeText, scopeTopics0)
-      if (!t) return q
-      auto.add(q.questionNo)
-      return { ...q, topicId: t.id }
+      let next = q
+      if (!q.topicId && q.outcomeText) {
+        const t = suggestTopicForOutcome(q.outcomeText, scopeTopics0)
+        if (t) {
+          auto.add(q.questionNo)
+          next = { ...next, topicId: t.id }
+        }
+      }
+      // Resmî çıktı: önce koddan, sonra metinden (188). Öneri seçili gelir.
+      if (outcomes.length && !q.outcomeId && q.outcomeText) {
+        const m = matchOutcome(q.outcomeText, outcomes)
+        if (m) {
+          autoOutcome.set(q.questionNo, m.by)
+          next = { ...next, outcomeId: m.outcome.id }
+        }
+      }
+      return next
     })
-    return { out, auto }
+    return { out, auto, autoOutcome }
   }
   const initial = suggest(exam.questions.map(q => ({ ...q })))
   const [questions, setQuestions] = useState<Q[]>(initial.out)
   const [autoPicked, setAutoPicked] = useState<Set<number>>(initial.auto)
+  const [autoOutcome, setAutoOutcome] = useState<Map<number, 'code' | 'text'>>(initial.autoOutcome)
   const [pasteErrors, setPasteErrors] = useState<string[]>([])
   const scopeTopics = scopeTopics0
   const totals = questionTotals(questions)
@@ -74,9 +93,15 @@ export function ResultDialog({
     const rows = parseExamPaste(paste)
     const ok = rows.flatMap(r => (r.ok ? [r.question] : []))
     setPasteErrors(rows.flatMap(r => (r.ok ? [] : [`${r.line}. satır: ${r.error}`])))
-    const next = suggest(ok.map(q => ({ ...q, topicId: questions.find(p => p.questionNo === q.questionNo)?.topicId ?? null })))
+    const next = suggest(
+      ok.map(q => {
+        const prev = questions.find(p => p.questionNo === q.questionNo)
+        return { ...q, topicId: prev?.topicId ?? null, outcomeId: prev?.outcomeId ?? null }
+      })
+    )
     setQuestions(next.out)
     setAutoPicked(next.auto)
+    setAutoOutcome(next.autoOutcome)
     if (ok.length && !score) {
       const t = questionTotals(ok)
       if (t.got !== null) setScore(String(t.got))
@@ -105,7 +130,11 @@ export function ResultDialog({
         classAverage: a,
         source: questions.length || file ? 'OYSS' : 'manual',
         filePath,
-        questions,
+        // Çıktı kolonu yalnız resmî müfredat varken gönderilir (188 öncesi
+        // veritabanında kayıt bozulmasın).
+        questions: outcomes.length
+          ? questions.map(q => ({ ...q, outcomeId: q.outcomeId ?? null }))
+          : questions.map(({ outcomeId: _o, ...q }) => q),
       })
       if (r.error !== undefined) return void toast.error(r.error)
       if (r.warning) toast.warning(r.warning)
@@ -179,7 +208,8 @@ export function ResultDialog({
                 </span>
               </p>
               <p className="text-xs text-muted-foreground">
-                Konu tablosundaki &quot;Sınav&quot; sütunu için her öğrenme çıktısını bir müfredat konusuna bağlayın. Uygun konu önerilerek seçili gelir; değiştirebilirsiniz.
+                Konu tablosundaki &quot;Sınav&quot; sütunu için her öğrenme çıktısını bir müfredat konusuna bağlayın
+                {outcomes.length > 0 ? ' ve resmî öğrenme çıktısını seçin' : ''}. Uygun olan önerilerek seçili gelir; değiştirebilirsiniz.
               </p>
               <ul className="divide-y rounded-md border">
                 {groupQuestions(questions).map(g => {
@@ -211,6 +241,33 @@ export function ResultDialog({
                           ))}
                         </NativeSelect>
                         {auto && <p className="mt-1 text-[11px] text-muted-foreground">Önerildi · kontrol edin</p>}
+                        {outcomes.length > 0 && (
+                          <>
+                            <NativeSelect
+                              className="mt-2"
+                              aria-label={`${g.range}. soruların öğrenme çıktısı`}
+                              value={first.outcomeId ?? ''}
+                              onChange={e => {
+                                const id = e.target.value || null
+                                setQuestions(prev => prev.map(p => (g.questionNos.includes(p.questionNo) ? { ...p, outcomeId: id } : p)))
+                                setAutoOutcome(prev => new Map([...prev].filter(([n]) => !g.questionNos.includes(n))))
+                              }}
+                            >
+                              <option value="">Öğrenme çıktısı seçin</option>
+                              {outcomes.map(o => (
+                                <option key={o.id} value={o.id}>
+                                  {o.code}
+                                  {o.text ? ` — ${o.text}` : ''}
+                                </option>
+                              ))}
+                            </NativeSelect>
+                            {first.outcomeId && autoOutcome.has(first.questionNo) && (
+                              <p className="mt-1 text-[11px] text-muted-foreground">
+                                {autoOutcome.get(first.questionNo) === 'code' ? 'Koddan bulundu' : 'Metin benzerliğiyle önerildi · kontrol edin'}
+                              </p>
+                            )}
+                          </>
+                        )}
                       </div>
                     </li>
                   )

@@ -1,9 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { fetchAllRows } from '../fetch-all'
-import { localDateString } from '../homework-status'
 import { unitLabel } from '../unit-labels'
 import { buildTopicTable, type TableSectionInput, type TopicTable } from '../exam-topic-table'
 import type { StudentExam } from './student-exams'
+import { loadUnitEvents } from './unit-events'
 
 // KONU TABLOSU YÜKLEYİCİSİ (İz Revize 3.0 · Ekran 4). Yeni veri girilmez:
 // tablo İz'de zaten olan müfredat, eşleme, ödev ve onay kayıtlarından
@@ -123,43 +123,8 @@ export async function loadExamTopicTable(
     unitSet.add(t.id)
   }
 
-  // 4) Ödevler ve onaylar (öğrencinin bütün kayıtları; birime göre süzülür).
-  const [hw, done] = await Promise.all([
-    fetchAllRows<{ id: string; book_test_id: string | null; status: string; homework_batch_id: string; homework_batches: Nested<{ created_at: string; student_id: string }> }>(
-      (from, to) =>
-        db
-          .from('homework_items')
-          .select('id, book_test_id, status, homework_batch_id, homework_batches!inner(created_at, student_id)')
-          .eq('workspace_id', workspaceId)
-          .eq('homework_batches.student_id', studentId)
-          .order('id')
-          .range(from, to)
-    ),
-    fetchAllRows<{ book_test_id: string; studied_on: string | null; completed_at: string }>((from, to) =>
-      db
-        .from('test_completions')
-        .select('book_test_id, studied_on, completed_at')
-        .eq('workspace_id', workspaceId)
-        .eq('student_id', studentId)
-        .eq('status', 'active')
-        .order('id')
-        .range(from, to)
-    ),
-  ])
-  if (hw.error || done.error) throw new Error((hw.error ?? done.error)!.message)
-
-  const assignments = hw.data
-    // Serbest bırakılan (iptal) kalem öğrenciye verilmiş yük sayılmaz.
-    .filter(h => h.book_test_id && unitSet.has(h.book_test_id) && h.status !== 'cancelled')
-    .map(h => ({
-      unitId: h.book_test_id!,
-      batchId: h.homework_batch_id,
-      date: localDateString(new Date(one(h.homework_batches)!.created_at)),
-    }))
-  const completions = done.data
-    .filter(c => unitSet.has(c.book_test_id))
-    // Olay tarihi esastır: öğrencinin çalışma günü, yoksa onay günü.
-    .map(c => ({ unitId: c.book_test_id, date: c.studied_on ?? localDateString(new Date(c.completed_at)) }))
+  // 4) Ödevler ve onaylar (unit-events.ts; müfredat tablosuyla ortak).
+  const { assignments, completions } = await loadUnitEvents(db, workspaceId, studentId, unitSet)
 
   return buildTopicTable({
     examDate: exam.examDate,

@@ -23,6 +23,7 @@ import { Activity, Building2, History, Megaphone, Scale, ScrollText, Server, Use
   Wallet,
   type LucideIcon,
   Tag,
+  GraduationCap,
 } from 'lucide-react'
 
 import type { LinkTab } from '@/components/shared/link-tabs'
@@ -474,6 +475,7 @@ export const adminNavSections: AdminNavSection[] = [
     icon: Newspaper,
     items: [
       { href: '/admin/blog', label: 'Blog', icon: Newspaper, description: 'Yazılar, kategoriler ve yayın durumu' },
+      { href: '/admin/mufredat', label: 'Müfredat', icon: GraduationCap, description: 'Resmî TYMM temaları ve öğrenme çıktıları' },
     ],
   },
   {
