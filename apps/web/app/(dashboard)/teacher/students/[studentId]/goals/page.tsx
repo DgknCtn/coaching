@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { AlertTriangle, BookOpen, CheckCircle2, Gauge, LayoutGrid, Minus } from 'lucide-react'
+import { AlertTriangle, BookOpen, CheckCircle2, Gauge, LayoutGrid } from 'lucide-react'
 import { getTeacherContext } from '@/lib/workspace'
 import { loadBookMap, type BookMapBook } from '@/lib/book-map'
 import { resolvePlanScope, type PlanScope } from '@/lib/plan-scope'
@@ -23,7 +23,8 @@ import {
   loadWorkspaceScopes,
   UNASSIGNED_SCOPE_KEY,
 } from '@/lib/student-scopes'
-import { formatTempo, unitLabel } from '@/lib/unit-labels'
+import { perWeekLabel, unitLabel } from '@/lib/unit-labels'
+import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/shared/empty-state'
 import { PageHeader } from '@/components/shared/page-header'
@@ -59,7 +60,11 @@ export const metadata: Metadata = { title: 'Kaynak Planı' }
 
 export const dynamic = 'force-dynamic'
 
-/** §5.2: "Sadece aktifler" filtresi bekleyenleri gizler, "Tümü" gösterir. */
+/**
+ * §5.2: "Sadece aktifler" filtresi bekleyenleri gizler, "Tümü" gösterir.
+ * Revize 3.0.2 G1: sayfa "Sadece aktifler" ile AÇILIR — çalışma hep aktif
+ * kitaplar üzerinden; "Tümü" ?view=all ile.
+ */
 const VIEW_KEYS = ['all', 'active', 'unassigned'] as const
 type ViewKey = (typeof VIEW_KEYS)[number]
 
@@ -244,12 +249,12 @@ export default async function StudentResourcePlanPage({
   const touchedThisWeek = activeRows.filter(r => r.signal.assignedThisWeek > 0).length
   const emptyScopes = groups.filter(g => g.key !== UNASSIGNED_SCOPE_KEY && g.items.length === 0)
 
-  const activeView: ViewKey = VIEW_KEYS.includes(view as ViewKey) ? (view as ViewKey) : 'all'
+  const activeView: ViewKey = VIEW_KEYS.includes(view as ViewKey) ? (view as ViewKey) : 'active'
 
   const base = `/teacher/students/${studentId}/goals`
   const viewTabs = [
-    { key: 'all', label: 'Tümü', href: base, count: books.length },
-    { key: 'active', label: 'Sadece aktifler', href: `${base}?view=active`, count: activeRows.length },
+    { key: 'all', label: 'Tümü', href: `${base}?view=all`, count: books.length },
+    { key: 'active', label: 'Sadece aktifler', href: base, count: activeRows.length },
     {
       key: 'unassigned',
       label: 'Kaynak atanmayanlar',
@@ -269,19 +274,20 @@ export default async function StudentResourcePlanPage({
       />
     ) : undefined
 
-  // "Kaynak atanmayanlar" görünümünde yalnız boş alanlar kalır; "Sadece
-  // aktifler"de bekleyenler gizlenir ama alan başlıkları durur — öğretmen
-  // hangi alanda hiç aktif kaynak kalmadığını da görmeli.
+  // "Kaynak atanmayanlar" görünümünde yalnız boş alanlar kalır. "Sadece
+  // aktifler"de bekleyenler VE aktif kaynağı olmayan ders grupları gizlenir
+  // (Revize 3.0.2 G1: "AYT Biyoloji: 0 aktif" yer kaplıyordu); o alanlar
+  // "Tümü" ve "Kaynak atanmayanlar"da görünmeye devam eder.
   const visibleGroups = groups
     .map(g =>
       activeView === 'active'
         ? { ...g, items: g.items.filter(r => bookPlanGroup(r.book.status) === 'active') }
         : g
     )
-    .filter(g => (activeView === 'unassigned' ? g.items.length === 0 : true))
+    .filter(g => (activeView === 'unassigned' ? g.items.length === 0 : activeView === 'active' ? g.items.length > 0 : true))
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-6 md:p-8">
+    <div className="mx-auto max-w-7xl space-y-6 p-6 md:p-8">
       <PageHeader
         // BAŞLIKTA ÖĞRENCİ ADI YOK (067): ad, sınıf ve sınav rozetleri
         // çalışma masasının üst şeridinde duruyor.
@@ -337,8 +343,14 @@ export default async function StudentResourcePlanPage({
             description="Bu öğrenciye kitap atandığında kaynak planı burada görünür."
           />
         </div>
+      ) : activeView === 'active' && visibleGroups.length === 0 ? (
+        <p className="rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">
+          Aktif kaynak yok. Bekleyen kaynaklar için <Link href={`${base}?view=all`} className="font-medium text-foreground underline underline-offset-2">Tümü</Link>.
+        </p>
       ) : (
-        <div className="space-y-5">
+        // G2: geniş ekranda iki sütun, dar ekranda tek sütun. Satır dört
+        // sütuna indiği için (G3) yarım genişliğe sığar.
+        <div className="grid items-start gap-5 xl:grid-cols-2">
           {visibleGroups.map(group => (
             <ScopeBlock
               key={group.key}
@@ -395,6 +407,10 @@ function ScopeBlock({
     r => bookPlanGroup(r.book.status) === 'active' && r.signal.assignedThisWeek > 0
   ).length
   const totalThisWeek = rows.reduce((n, r) => n + r.signal.assignedThisWeek, 0)
+  // Tempo birimi sütun başlığında BİR KEZ ("sf/hafta" her hücrede iki kez
+  // yazıyordu). Grupta farklı takip türleri varsa birim hücreye iner.
+  const modes = new Set(rows.map(r => r.book.trackingMode))
+  const tempoUnit = modes.size === 1 ? perWeekLabel([...modes][0]) : null
 
   return (
     <section className="rounded-lg border bg-card">
@@ -437,18 +453,14 @@ function ScopeBlock({
         <div className="divide-y">
           {/* Sütun başlıkları yalnız geniş ekranda: dar ekranda her satır
               kendi etiketlerini taşır, iki kez yazmak yer israfı olurdu. */}
-          <div className="hidden gap-3 px-4 py-2 text-[11px] text-muted-foreground lg:grid lg:grid-cols-[minmax(0,2.2fr)_repeat(6,minmax(0,1fr))_minmax(0,1fr)]">
+          <div className={cn('hidden gap-3 px-4 py-2 text-[11px] text-muted-foreground lg:grid', ROW_COLS)}>
             <span>Kaynak</span>
-            <span>Rol</span>
-            <span>Planlanan tempo</span>
-            <span>Gerekli tempo</span>
-            <span>Durum</span>
-            <span>Bu hafta verilen</span>
-            <span>Açık ödev</span>
+            <span>Tempo{tempoUnit ? ` (${tempoUnit})` : ''}</span>
+            <span>Bu hafta / Açık</span>
             <span>İlerleme</span>
           </div>
           {rows.map(row => (
-            <ResourceRow key={row.book.assignmentId} studentId={studentId} row={row} />
+            <ResourceRow key={row.book.assignmentId} studentId={studentId} row={row} unitInCell={!tempoUnit} />
           ))}
         </div>
       )}
@@ -457,94 +469,78 @@ function ScopeBlock({
 }
 
 // ============================================================
-// Kaynak satırı (§5.3)
+// Kaynak satırı (§5.3 · Revize 3.0.2 G3)
 //
-// Sekiz alan TEK SATIRDA: öğretmen tempo sapmasını ve haftalık temması
-// metin aramadan görebilmeli. Eski kart sürümündeki iki uzun progress bar
-// kaldırıldı; ilerleme tek "348 / 520" sayısı ve ince bir çizgi.
+// DÖRT SÜTUN: Kaynak · Tempo · Bu hafta / Açık · İlerleme. Rol ve durum
+// ayrı sütun değil, kitap adının altında ETİKET; kitap adı kesilmez, iki
+// satıra kırılır. Böylece satır yarım genişliğe sığar ve ders grupları
+// geniş ekranda iki sütun dizilebilir (G2). Etiketlerin kendisi değişmedi.
 // ============================================================
-function ResourceRow({ studentId, row }: { studentId: string; row: ResourceRowData }) {
+const ROW_COLS = 'lg:grid-cols-[minmax(0,1fr)_7rem_6rem_7rem]'
+
+const tempoNum = (v: number | null) => (v === null ? null : v.toLocaleString('tr-TR'))
+
+function ResourceRow({ studentId, row, unitInCell }: { studentId: string; row: ResourceRowData; unitInCell: boolean }) {
   const { book, scope, deviation, signal } = row
   const role = bookRoleLabel(book.role)
   const group = bookPlanGroup(book.status)
+  const active = group === 'active'
+  const planned = tempoNum(row.plannedPacePerWeek)
+  const required = tempoNum(row.requiredPacePerWeek)
 
   return (
     <Link
       href={`/teacher/students/${studentId}/books/${book.bookId}?from=kaynak-plani`}
-      className="grid gap-x-3 gap-y-2 px-4 py-3 text-xs transition-colors hover:bg-muted/40 lg:grid-cols-[minmax(0,2.2fr)_repeat(6,minmax(0,1fr))_minmax(0,1fr)] lg:items-center"
+      className={cn('grid gap-x-3 gap-y-2 px-4 py-3 text-xs transition-colors hover:bg-muted/40 lg:items-center', ROW_COLS)}
     >
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium">{book.title}</p>
-        <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-          {group !== 'active' && (
-            <Badge variant={group === 'pending' ? 'warning' : 'neutral'}>
-              {bookPlanStatusLabel(book.status)}
+        <p className="text-sm font-medium leading-snug break-words">{book.title}</p>
+        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+          {book.publisher && <span>{book.publisher}</span>}
+          {role && <Badge variant="secondary">{role}</Badge>}
+          {!active ? (
+            <Badge variant={group === 'pending' ? 'warning' : 'neutral'}>{bookPlanStatusLabel(book.status)}</Badge>
+          ) : deviation.key !== 'not_evaluated' ? (
+            // EK-07: rozetin kuralı değişmedi; detaydaki fark rozetin içinde.
+            <Badge variant={deviation.tone}>
+              {deviation.label}
+              {row.paceShort ? ` · ${row.paceShort}` : ''}
             </Badge>
-          )}
-          {book.publisher && <span className="truncate">{book.publisher}</span>}
+          ) : null}
         </p>
       </div>
 
-      <Field label="Rol">
-        {role ? <Badge variant="secondary">{role}</Badge> : <Muted />}
-      </Field>
-
-      <Field label="Planlanan tempo">
-        <span className="tabular-nums">
-          {formatTempo(row.plannedPacePerWeek, book.trackingMode)}
-        </span>
-      </Field>
-
-      <Field label="Gerekli tempo">
-        <span className="tabular-nums">
-          {formatTempo(row.requiredPacePerWeek, book.trackingMode)}
-        </span>
-      </Field>
-
-      <Field label="Durum">
-        <span className="flex flex-col items-start gap-0.5">
-          {deviation.key === 'not_evaluated' ? (
-            <Muted />
-          ) : (
-            <Badge variant={deviation.tone}>{deviation.label}</Badge>
-          )}
-          {/* EK-07: rozetin kuralı değişmedi; altına detaydaki fark. */}
-          {row.paceShort && (
-            <span className="text-[11px] tabular-nums text-muted-foreground">{row.paceShort}</span>
-          )}
-        </span>
-      </Field>
-
-      {/* §6.3: 0 çalışma NÖTRDÜR. Uyarı rengi veya eksiklik ikonu
-          kullanılmaz; yalnız gri bir tire. */}
-      <Field label="Bu hafta verilen">
-        {signal.assignedThisWeek > 0 ? (
-          <span className="flex items-center gap-1 text-success-foreground">
-            <CheckCircle2 className="size-3.5 shrink-0" aria-hidden />
-            <span className="tabular-nums">{signal.assignedThisWeek} çalışma</span>
-          </span>
+      {/* "planlanan → gerekli"; ayrı renk yok, uyarıyı durum etiketi verir.
+          Değer yoksa yalnız tire — "— 0" yan yana yazılmaz. */}
+      <Field label="Tempo">
+        {planned === null && required === null ? (
+          <Muted />
         ) : (
-          <span className="flex items-center gap-1 text-muted-foreground">
-            <Minus className="size-3.5 shrink-0" aria-hidden />
-            <span className="tabular-nums">0 çalışma</span>
+          <span className="tabular-nums">
+            {planned ?? '—'} → {required ?? '—'}
+            {unitInCell && <span className="text-muted-foreground"> {perWeekLabel(book.trackingMode)}</span>}
           </span>
         )}
       </Field>
 
-      <Field label="Açık ödev">
-        <span className="tabular-nums">{signal.openItems} çalışma</span>
+      {/* §6.3: 0 çalışma NÖTRDÜR; aktif olmayan kaynakta yalnız tire. */}
+      <Field label="Bu hafta / Açık">
+        {active ? (
+          <span className="tabular-nums">
+            <span className={signal.assignedThisWeek > 0 ? 'font-medium text-success-foreground' : undefined}>{signal.assignedThisWeek}</span>
+            {' / '}
+            {signal.openItems}
+          </span>
+        ) : (
+          <Muted />
+        )}
       </Field>
 
       <Field label="İlerleme">
         <span className="tabular-nums">
-          {scope.completedUnits.toLocaleString('tr-TR')} /{' '}
-          {scope.totalUnits.toLocaleString('tr-TR')}
+          {scope.completedUnits.toLocaleString('tr-TR')} / {scope.totalUnits.toLocaleString('tr-TR')}
         </span>
-        <ProgressBar
-          className="mt-1"
-          value={scope.percentage}
-          label={`${book.title} plan ilerlemesi`}
-        />
+        <ProgressBar className="mt-1" value={scope.percentage} label={`${book.title} plan ilerlemesi`} />
       </Field>
     </Link>
   )
