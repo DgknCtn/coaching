@@ -31,6 +31,7 @@ import {
   type Role,
 } from '@/components/nav-config'
 import { WorkspaceSwitcher, type WorkspaceOption } from '@/components/shared/workspace-switcher'
+import { SidebarStudentSwitch, type SwitcherStudent } from '@/components/shared/sidebar-student-switch'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -61,6 +62,11 @@ interface AppSidebarProps {
   /** Nav altındaki bilgi kutusu (aktif dönem, takip edilen öğrenciler vb.). */
   panel?: Panel
   /**
+   * Öğretmenin öğrencileri: öğrenci sayfasındayken "Seçili öğrenci"
+   * bölümünde hızlı geçiş listesi (Revize 3.0.2 G4).
+   */
+  students?: SwitcherStudent[]
+  /**
    * Kullanıcının üye olduğu çalışma alanları (Faz 3). İkiden azsa seçici
    * hiç çizilmez — seçenek sunmayan bir seçici, olmayan bir karar varmış
    * gibi gösterir.
@@ -89,6 +95,7 @@ export function AppSidebar({
   roleLabel,
   userName,
   panel,
+  students,
   workspaces,
   activeWorkspaceId,
   defaultCollapsed = false,
@@ -116,9 +123,9 @@ export function AppSidebar({
   // Öğrenci bağlamı (Genel Bakış'a dönüş satırı). Layout bir server
   // component olduğu için pathname'i okuyamaz; türetme burada yapılır.
   //
-  // ÖĞRENCİ SEÇİCİ KALDIRILDI: markanın altında öğrencinin adı ve sınıfıyla
-  // açılan büyük bir düğmeydi; aynı bilgi öğrenci başlığında zaten var ve
-  // menüyü kalabalıklaştırıyordu. Öğrenciler arası geçiş: Ctrl/Cmd+K.
+  // ÖĞRENCİ GEÇİŞİ (Revize 3.0.2 G4): markanın altındaki büyük kart 08.12'de
+  // kalabalık yaptığı için kalktı; yerine "Seçili öğrenci" bölümünde tek
+  // satır (sidebar-student-switch.tsx). Ctrl/Cmd+K de çalışır.
   const activeStudentId = pathname.match(/^\/teacher\/students\/([0-9a-fA-F-]{36})/)?.[1]
 
   function isActive(item: NavItem) {
@@ -341,9 +348,17 @@ export function AppSidebar({
     // Öğrencinin ekranlarını içerik alanının üstündeki sekme şeridi
     // gösteriyor (student-tabs.tsx); ikisini birden çizmek aynı bağlantıyı
     // iki kez göstermek olurdu.
-    const studentNavBlock = role === 'teacher' && activeStudentId && (
-      <div className="mt-2">{navBlock(studentOverviewNav(activeStudentId), 'Öğrenci menüsü', 'Seçili öğrenci')}</div>
-    )
+    const studentNavBlock =
+      role === 'teacher' &&
+      activeStudentId &&
+      (compact || !students?.some((s) => s.id === activeStudentId) ? (
+        <div className="mt-2">{navBlock(studentOverviewNav(activeStudentId), 'Öğrenci menüsü', 'Seçili öğrenci')}</div>
+      ) : (
+        <nav aria-label="Öğrenci menüsü" className="mt-2 px-3">
+          <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold tracking-wider text-sidebar-foreground/45 uppercase">Seçili öğrenci</p>
+          <SidebarStudentSwitch students={students!} activeStudentId={activeStudentId} onNavigate={() => setMobileOpen(false)} />
+        </nav>
+      ))
 
     // Aktif dönem: menünün ortasında yüzen iki satır yazı yerine dipte
     // küçük bir kart — her sayının hangi döneme ait olduğunu söyler.

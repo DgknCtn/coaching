@@ -84,6 +84,7 @@ export default async function TeacherLayout({ children }: { children: React.Reac
         roleLabel="Öğretmen"
         userName={profile.full_name}
         panel={activeTerm ? { label: 'Aktif dönem', items: [activeTerm.name] } : undefined}
+        students={students}
         // B18: öğretmen alanları + başka alanlardaki öğrenci/veli panelleri.
         workspaces={
           panels.length > 0
