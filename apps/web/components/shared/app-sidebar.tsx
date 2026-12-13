@@ -62,8 +62,8 @@ interface AppSidebarProps {
   /** Nav altındaki bilgi kutusu (aktif dönem, takip edilen öğrenciler vb.). */
   panel?: Panel
   /**
-   * Öğretmenin öğrencileri: öğrenci sayfasındayken "Seçili öğrenci"
-   * bölümünde hızlı geçiş listesi (Revize 3.0.2 G4).
+   * Öğretmenin öğrencileri: öğrenci sayfasındayken menünün üstünde hızlı
+   * geçiş listesi (Revize 3.0.2 G4).
    */
   students?: SwitcherStudent[]
   /**
@@ -124,7 +124,7 @@ export function AppSidebar({
   // component olduğu için pathname'i okuyamaz; türetme burada yapılır.
   //
   // ÖĞRENCİ GEÇİŞİ (Revize 3.0.2 G4): markanın altındaki büyük kart 08.12'de
-  // kalabalık yaptığı için kalktı; yerine "Seçili öğrenci" bölümünde tek
+  // kalabalık yaptığı için kalktı; yerine menünün üstünde tek
   // satır (sidebar-student-switch.tsx). Ctrl/Cmd+K de çalışır.
   const activeStudentId = pathname.match(/^\/teacher\/students\/([0-9a-fA-F-]{36})/)?.[1]
 
@@ -348,14 +348,17 @@ export function AppSidebar({
     // Öğrencinin ekranlarını içerik alanının üstündeki sekme şeridi
     // gösteriyor (student-tabs.tsx); ikisini birden çizmek aynı bağlantıyı
     // iki kez göstermek olurdu.
+    // MENÜNÜN ÜSTÜNDE, KAYAN BLOĞUN DIŞINDA: bölümlerin altındayken
+    // ekranın aşağısında kalıyor, menü kaydırılınca kayboluyordu. Ders
+    // arasında öğrenci değiştirmek en sık iş; marka ve alan seçicinin
+    // hemen altında, her zaman görünür.
     const studentNavBlock =
       role === 'teacher' &&
       activeStudentId &&
       (compact || !students?.some((s) => s.id === activeStudentId) ? (
-        <div className="mt-2">{navBlock(studentOverviewNav(activeStudentId), 'Öğrenci menüsü', 'Seçili öğrenci')}</div>
+        <div className="mb-2">{navBlock(studentOverviewNav(activeStudentId), 'Öğrenci menüsü')}</div>
       ) : (
-        <nav aria-label="Öğrenci menüsü" className="mt-2 px-3">
-          <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold tracking-wider text-sidebar-foreground/45 uppercase">Seçili öğrenci</p>
+        <nav aria-label="Öğrenci menüsü" className="mb-3 px-3">
           <SidebarStudentSwitch students={students!} activeStudentId={activeStudentId} onNavigate={() => setMobileOpen(false)} />
         </nav>
       ))
@@ -423,6 +426,7 @@ export function AppSidebar({
       <>
         {brand}
         {workspacePicker}
+        {studentNavBlock}
 
         {/* GEZİNME KENDİ İÇİNDE KAYAR.
             Kenar çubuğu `h-screen` ama hiçbir yerinde taşma kuralı yoktu.
@@ -442,7 +446,6 @@ export function AppSidebar({
             kaydırmanın arkadaki sayfaya taşmasını engeller. */}
         <div className="thin-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-2">
           {nav}
-          {studentNavBlock}
         </div>
 
         <div className="mt-auto">
