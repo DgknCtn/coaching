@@ -18,8 +18,8 @@ export interface SwitcherStudent {
 //
 // 08.12'de markanın altındaki büyük öğrenci kartı menüyü kalabalıklaştırdığı
 // için kaldırılmıştı; ders arasında öğrenci değiştirmek ise listeye dönüp
-// aramak demek oldu. Bu sürüm "Seçili öğrenci" bölümünde TEK SATIR: ad
-// Genel Bakış'a gider, ⇅ listeyi açar.
+// aramak demek oldu. Bu sürüm menünün ÜSTÜNDE tek satır (13.12: bölümlerin
+// altında aşağıda kalıyordu): ad ve sınıf Genel Bakış'a gider, ⇅ listeyi açar.
 //
 // GEÇİŞTE EKRAN KORUNUR: Kaynak Planı'ndan başka öğrencinin Kaynak Planı'na,
 // sorgu (?sekme=, ?view=) dahil. Bir kayda ait alt sayfada (books/<id>)
@@ -91,12 +91,14 @@ export function SidebarStudentSwitch({
   const overview = `/teacher/students/${activeStudentId}`
   const onOverview = pathname === overview
 
+  const subtitle = [active.gradeLevel, active.examType].filter(Boolean).join(' · ')
+
   return (
     <div ref={containerRef} className="relative">
       <div
         className={cn(
-          'flex items-center gap-1 rounded-lg transition-colors',
-          onOverview ? 'bg-sidebar-accent' : 'hover:bg-sidebar-accent/50'
+          'flex items-center gap-1 rounded-lg border border-sidebar-border transition-colors',
+          onOverview ? 'bg-sidebar-accent' : 'bg-sidebar-accent/40 hover:bg-sidebar-accent/70'
         )}
       >
         <Link
@@ -104,14 +106,15 @@ export function SidebarStudentSwitch({
           prefetch={false}
           aria-current={onOverview ? 'page' : undefined}
           onClick={onNavigate}
-          className="flex min-w-0 flex-1 items-center gap-2.5 py-1.5 pl-2 text-sm"
+          className="flex min-w-0 flex-1 items-center gap-2.5 py-2 pl-2.5"
           title={`${active.fullName} · Genel Bakış`}
         >
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-sidebar-primary/15 text-[11px] font-semibold text-sidebar-primary">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-primary text-xs font-semibold text-sidebar-primary-foreground">
             {active.fullName.charAt(0).toLocaleUpperCase('tr')}
           </span>
-          <span className={cn('truncate', onOverview ? 'font-medium text-sidebar-accent-foreground' : 'text-sidebar-foreground/80')}>
-            {active.fullName}
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-medium text-sidebar-accent-foreground">{active.fullName}</span>
+            <span className="block truncate text-[11px] text-sidebar-foreground/55">{subtitle || 'Genel Bakış'}</span>
           </span>
         </Link>
         <button
@@ -120,8 +123,11 @@ export function SidebarStudentSwitch({
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-label="Başka öğrenciye geç"
-          title="Başka öğrenciye geç"
-          className="flex size-8 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/60 transition-colors hover:bg-sidebar-border hover:text-sidebar-foreground"
+          title="Başka öğrenciye geç (Ctrl/Cmd+K ile de)"
+          className={cn(
+            'mr-1 flex size-8 shrink-0 items-center justify-center rounded-md transition-colors',
+            open ? 'bg-sidebar-border text-sidebar-foreground' : 'text-sidebar-foreground/60 hover:bg-sidebar-border hover:text-sidebar-foreground'
+          )}
         >
           <ChevronsUpDown className="size-4" aria-hidden />
         </button>
