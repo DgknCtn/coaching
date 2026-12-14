@@ -15,6 +15,7 @@ import { supabase } from '@/lib/supabase'
 import { registerPushIfPermitted, unregisterPush } from '@/lib/push'
 import { appliesTo, clearActivity, isInactive, lastActivity, recordActivity } from '@/lib/inactivity'
 import { toast } from '@/ui/toast'
+import { t } from '@/i18n'
 
 // OTURUM VE ROL (docs/mobile-plan.md §3.3, §5.2).
 //
@@ -138,7 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return false
     }
     await performSignOut()
-    toast.error('Uygulama uzun süre kullanılmadığı için oturum kapandı. Tekrar giriş yapın.')
+    toast.error(t('session.expired'))
     return true
   }, [])
 
