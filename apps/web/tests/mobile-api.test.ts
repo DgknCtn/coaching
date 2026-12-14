@@ -123,6 +123,15 @@ describe('mobil uçların statik kuralları', () => {
   it('hiçbir uç servis istemcisini doğrudan kullanmıyor', () => {
     for (const f of all) expect(readFileSync(f, 'utf8'), f).not.toMatch(/createServiceClient|supabase\/service/)
   })
+
+  // Mobil ve web girişi AYNI çekirdekten geçer: PIN/şifre hız sınırı, kilit
+  // ve hata mesajları iki yüzde birebir aynı kalır (Faz B1).
+  it('mobil ve web girişi aynı çekirdeği ve hız sınırını kullanıyor', () => {
+    const core = /import \{[^}]*unifiedLogin[^}]*\} from '@\/lib\/auth\/login-core'/
+    expect(readFileSync(join(dir, 'auth/login/route.ts'), 'utf8')).toMatch(core)
+    expect(readFileSync(join(process.cwd(), 'app/(auth)/actions.ts'), 'utf8')).toMatch(core)
+    expect(readFileSync(join(process.cwd(), 'lib/auth/login-core.ts'), 'utf8')).toMatch(/checkRateLimit\('login'/)
+  })
 })
 
 describe('POST /api/mobile/member-logins', () => {

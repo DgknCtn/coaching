@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { batchStateLabel, counterLabel } from '@iz/shared/homework-status'
 import { formatDateTr } from '@iz/shared/format'
 import { organizeStudentHomework } from '@iz/shared/loaders/student-homework'
+import { openWebPanel } from '@/features/web-only'
 import { GroupCard } from '@/teacher/approval-card'
 import { useAddNote, useDeleteNote, usePinNote, useStudentDetail } from '@/teacher/student-queries'
 import { radius, space, useTheme } from '@/theme/tokens'
@@ -102,6 +103,9 @@ export default function StudentDetail() {
           <Button label="Akademik akış" variant="ghost" onPress={() => router.push({ pathname: '/ogrenci-mufredat', params: { id } })} />
           <Button label="Kitap ata" variant="ghost" onPress={() => router.push({ pathname: '/kitap-ata', params: { id } })} />
           <Button label="Yapay zekâ özeti" variant="ghost" onPress={() => router.push({ pathname: '/ai-ozet', params: { id } })} />
+          {/* F5 → v1.1: hedefler ve zaman tüneli web panelinde açılır. */}
+          <Button label="Hedefler (web) ↗" variant="ghost" onPress={() => void openWebPanel(`/teacher/students/${id}/goals`)} />
+          <Button label="Zaman tüneli (web) ↗" variant="ghost" onPress={() => void openWebPanel(`/teacher/students/${id}/zaman-tuneli`)} />
         </View>
       ) : null}
 
