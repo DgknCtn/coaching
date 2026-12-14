@@ -1,4 +1,5 @@
 import type { ExpoConfig } from 'expo/config'
+import pkg from './package.json'
 
 // İZ MOBİL — Expo yapılandırması (docs/mobile-plan.md §3, §7.3).
 //
@@ -25,10 +26,20 @@ const NAME: Record<Variant, string> = {
   production: 'İZ',
 }
 
+// EAS proje kimliği `eas init` sonrası ortamdan gelir (EXPO_PUBLIC_EAS_PROJECT_ID).
+// Yokken EAS Update kapalı, push kaydı sessizce atlanır; yerel derleme çalışır.
+const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID
+
 const config: ExpoConfig = {
   name: NAME[variant],
   slug: 'iz',
-  version: '0.1.0',
+  // TEK KAYNAK: package.json. Mağaza sürümü (1.0.0); derleme numarası
+  // (buildNumber / versionCode) EAS'te uzaktan, production'da autoIncrement.
+  version: pkg.version,
+  // OTA uyumluluğu: yerel kodu etkileyen her değişiklik (paket, eklenti,
+  // yapılandırma) parmak izini değiştirir; eski derlemeye uyumsuz JS gitmez.
+  runtimeVersion: { policy: 'fingerprint' },
+  updates: projectId ? { url: `https://u.expo.dev/${projectId}` } : { enabled: false },
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'iz',
@@ -86,6 +97,12 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
+    // Hata izleme (K-12, AB bölgesi). Source map yüklemesi kuruluş, proje ve
+    // sunucuyu DERLEME ORTAMINDAN okur (EAS env: SENTRY_ORG, SENTRY_PROJECT,
+    // SENTRY_URL=https://de.sentry.io/, SENTRY_AUTH_TOKEN); burada yazılmaz
+    // ki yapılandırma yalnız APP_VARIANT ve EXPO_PUBLIC_* okusun
+    // (apps/web/tests/mobile-no-secrets.test.ts). DSN yoksa Sentry başlamaz.
+    '@sentry/react-native/expo',
     // SDK 58.0.6'dan beri durum çubuğu ayarı yapılandırma eklentisiyle.
     'expo-status-bar',
     // Bildirim izni kullanım anında, ön izin ekranından sonra istenir (§6.5).
@@ -124,7 +141,7 @@ const config: ExpoConfig = {
     variant,
     // Push anahtarı EAS proje kimliğine bağlı; `eas init` sonrası ortamdan
     // gelir. Yoksa uygulama bildirim kaydını sessizce atlar.
-    eas: process.env.EXPO_PUBLIC_EAS_PROJECT_ID ? { projectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID } : undefined,
+    eas: projectId ? { projectId } : undefined,
   },
 }
 
