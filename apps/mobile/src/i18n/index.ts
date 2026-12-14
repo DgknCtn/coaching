@@ -43,11 +43,17 @@ export function t(key: MessageKey, params?: Record<string, string | number>): st
   return typeof value === 'string' ? fill(value, params) : key
 }
 
-const pluralRules = new Intl.PluralRules(locale)
+// HERMES'TE Intl.PluralRules YOK (V-13; simülatörde açılışta çöktü): varsa
+// kullanılır, yoksa tr/en için yeterli kural "yalnız 1 tekil".
+export function pluralCategory(n: number): 'one' | 'other' {
+  const Rules = (globalThis.Intl as { PluralRules?: typeof Intl.PluralRules } | undefined)?.PluralRules
+  if (typeof Rules === 'function') return new Rules(locale).select(n) === 'one' ? 'one' : 'other'
+  return n === 1 ? 'one' : 'other'
+}
 
 /** Sayılı metin: `tn('count.homework', 3)` → "3 ödev". */
 export function tn(key: PluralKey, n: number): string {
   const forms = lookup(key) as { one: string; other: string }
-  const form = pluralRules.select(n) === 'one' ? forms.one : forms.other
+  const form = pluralCategory(n) === 'one' ? forms.one : forms.other
   return fill(form, { n: n.toLocaleString(locale) })
 }
