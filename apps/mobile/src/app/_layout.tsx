@@ -12,6 +12,11 @@ import { routeFromNotification } from '@/lib/push'
 import { QueryProvider } from '@/lib/query'
 import { useTheme } from '@/theme/tokens'
 import { ToastHost } from '@/ui/toast'
+import { ErrorScreen } from '@/features/error-screen'
+import { Sentry, initSentry, sentryEnabled } from '@/lib/sentry'
+
+// Hata izleme açılışta, ilk ekrandan önce (DSN yoksa hiçbir şey yapmaz).
+initSentry()
 
 void SplashScreen.preventAutoHideAsync()
 
@@ -69,7 +74,10 @@ function RootNavigator() {
   )
 }
 
-export default function RootLayout() {
+// Bir ekran çökerse genel hata ekranı (features/error-screen.tsx).
+export const ErrorBoundary = ErrorScreen
+
+function RootLayout() {
   return (
     <VersionGate>
       <AuthProvider>
@@ -83,3 +91,6 @@ export default function RootLayout() {
     </VersionGate>
   )
 }
+
+// Sentry kapalıyken kök bileşen sarılmaz; davranış hesap açılmadan önceki gibi.
+export default sentryEnabled ? Sentry.wrap(RootLayout) : RootLayout
