@@ -35,7 +35,7 @@ export function SwipeableRow({ children, actions, label }: { children: ReactNode
                 }}
                 style={[styles.action, { backgroundColor: colorOf(a.tone) }]}
               >
-                <Text variant="small" style={styles.actionText}>
+                <Text variant="small" style={[styles.actionText, { color: c.primaryForeground }]}>
                   {a.label}
                 </Text>
               </Pressable>
@@ -52,5 +52,5 @@ export function SwipeableRow({ children, actions, label }: { children: ReactNode
 const styles = StyleSheet.create({
   actions: { flexDirection: 'row' },
   action: { minWidth: 84, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[3] },
-  actionText: { color: '#FFFFFF', fontWeight: '600' },
+  actionText: { fontWeight: '600' },
 })

@@ -55,6 +55,6 @@ export function ListRow({
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: MIN_TOUCH + 8, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[2], paddingHorizontal: space[1] },
+  row: { minHeight: MIN_TOUCH + 8, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[2], paddingHorizontal: space[3] },
   text: { flex: 1, gap: 2 },
 })

@@ -38,7 +38,7 @@ export function BarChart({ values, width = 240, height = 80, label, highlightLas
         {values.map((v, i) => {
           const h = Math.max(2, (v / max) * height)
           const last = highlightLast && i === values.length - 1
-          return <Rect key={i} x={i * (bw + gap)} y={height - h} width={bw} height={h} rx={3} fill={last ? c.primary : c.muted} />
+          return <Rect key={i} x={i * (bw + gap)} y={height - h} width={bw} height={h} rx={3} fill={c.primary} fillOpacity={last ? 1 : 0.28} />
         })}
       </Svg>
     </View>

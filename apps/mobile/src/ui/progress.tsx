@@ -51,7 +51,7 @@ export function ProgressRing({ value, size = 56, stroke = 6, label, center }: { 
       </Svg>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <View style={styles.center}>
-          <Text variant="caption" style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+          <Text variant="caption" style={{ fontWeight: '700', fontVariant: ['tabular-nums'], fontSize: Math.min(12, size * 0.26) }} maxFontSizeMultiplier={1.2}>
             {center ?? `%${Math.round(v * 100)}`}
           </Text>
         </View>

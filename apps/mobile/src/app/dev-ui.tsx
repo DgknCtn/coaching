@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { space } from '@/theme/tokens'
 import { Avatar } from '@/ui/avatar'
 import { Badge, CountBadge } from '@/ui/badge'
@@ -31,8 +31,11 @@ import { toast } from '@/ui/toast'
 // BİLEŞEN GALERİSİ (mobile-app-plan §2.2, P1). Yalnız geliştirme
 // derlemesinde: kök yerleşimde `__DEV__` korumalı. Aç: iz://dev-ui
 // Açık/koyu tema ve büyük yazı simülatör ayarlarından denenir.
+// Tek bölüm: iz://dev-ui?s=liste (ekran görüntüsü için).
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const { s } = useLocalSearchParams<{ s?: string }>()
+  if (s && !title.toLocaleLowerCase('tr').startsWith(s.toLocaleLowerCase('tr'))) return null
   return (
     <View style={styles.section}>
       <Text variant="small" tone="muted" accessibilityRole="header" style={styles.label}>

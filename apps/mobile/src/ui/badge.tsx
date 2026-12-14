@@ -22,7 +22,7 @@ export function CountBadge({ count, label }: { count: number; label: string }) {
   if (count <= 0) return null
   return (
     <View style={[styles.count, { backgroundColor: c.destructive }]} accessibilityLabel={`${count} ${label}`}>
-      <Text variant="caption" style={{ color: '#FFFFFF', fontWeight: '700' }}>
+      <Text variant="caption" style={{ color: c.primaryForeground, fontWeight: '700' }}>
         {count > 99 ? '99+' : count}
       </Text>
     </View>
