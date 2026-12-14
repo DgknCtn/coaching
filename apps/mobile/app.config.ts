@@ -26,13 +26,16 @@ const NAME: Record<Variant, string> = {
   production: 'İZ',
 }
 
-// EAS proje kimliği `eas init` sonrası ortamdan gelir (EXPO_PUBLIC_EAS_PROJECT_ID).
-// Yokken EAS Update kapalı, push kaydı sessizce atlanır; yerel derleme çalışır.
-const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID
+// EAS PROJESİ (eas init, 14.12.2026): @dogukancetin/iz. Kimlik gizli değil;
+// yapılandırmada SABİT durur, çünkü EAS CLI ve bulut derlemeleri
+// .env.local'ı okumaz. Ortamdan verilirse (EXPO_PUBLIC_EAS_PROJECT_ID) o geçer.
+const EAS_PROJECT_ID = '8a95079b-5c82-4ce6-97a4-eb47de6f3179'
+const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID || EAS_PROJECT_ID
 
 const config: ExpoConfig = {
   name: NAME[variant],
   slug: 'iz',
+  owner: 'dogukancetin',
   // TEK KAYNAK: package.json. Mağaza sürümü (1.0.0); derleme numarası
   // (buildNumber / versionCode) EAS'te uzaktan, production'da autoIncrement.
   version: pkg.version,
