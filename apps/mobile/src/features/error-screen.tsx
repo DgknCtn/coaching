@@ -4,6 +4,7 @@ import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { reportError } from '@/lib/sentry'
+import { t } from '@/i18n'
 
 // GENEL HATA EKRANI. Bir ekran çökerse beyaz sayfa ya da kırmızı geliştirici
 // ekranı yerine anlaşılır bir mesaj ve "Yeniden dene". Teknik ayrıntı
@@ -17,10 +18,10 @@ export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
   return (
     <Screen scroll={false} center>
       <Text variant="title" accessibilityRole="header">
-        Bir şeyler ters gitti
+        {t('error.title')}
       </Text>
-      <Text tone="muted">Bu ekran açılırken bir sorun oluştu. Tekrar deneyebilirsin; sorun sürerse uygulamayı kapatıp aç.</Text>
-      <Button label="Yeniden dene" onPress={() => void retry()} />
+      <Text tone="muted">{t('error.body')}</Text>
+      <Button label={t('common.retry')} onPress={() => void retry()} />
     </Screen>
   )
 }

@@ -28,3 +28,19 @@ jest.mock('expo-notifications', () => ({
   useLastNotificationResponse: jest.fn(() => null),
   AndroidImportance: { DEFAULT: 3 },
 }))
+// Şifreli MMKV (lib/cache-store.ts): testte bellek içi sahte depo.
+jest.mock('react-native-mmkv', () => {
+  const stores = new Map<string, Map<string, string>>()
+  return {
+    createMMKV: ({ id }: { id: string }) => {
+      const m = stores.get(id) ?? new Map<string, string>()
+      stores.set(id, m)
+      return {
+        getString: (k: string) => m.get(k),
+        set: (k: string, v: string) => void m.set(k, v),
+        remove: (k: string) => m.delete(k),
+        clearAll: () => m.clear(),
+      }
+    },
+  }
+})

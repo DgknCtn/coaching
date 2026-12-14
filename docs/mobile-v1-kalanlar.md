@@ -55,6 +55,8 @@
 ## 1. Önce kapatılması gereken kararlar (blokerler)
 
 > **14.12.2026 kararları:** K-12 → Sentry AB (kuruldu) · K-04 → 30 gün hareketsizlik (öğrenci/veli) · K-05 → yazılı politika + 30 gün bekleme · K-07 → hedef yaş 13+, hesabı öğretmen açar · F5 → v1.1. **Bekleyen:** K-13, K-14.
+>
+> **14.12.2026, yeni plan (`docs/mobile-app-plan.md` §21) kararları:** K-P1 → v1'de uygulamada satış yok (yalnız abonelik durumu) · K-P2/K-P3 → v1.1, hukuk/mali onaydan sonra · K-A1 → §8 tablosu kadar mobil admin · K-A2 → aynı uygulamada gizli `(admin)` grubu · K-04 genişledi → öğrenci/veli 30 gün, **öğretmen 14 gün, admin 12 saat** · K-08 → geçici SF/Material Symbols · K-10 → yalnız sunucu tarafı kimliksiz sayaçlar · K-11 → i18n altyapısı hazır, İngilizce metin v1.1 · K-D1 → Onaylar ve Bugün'de Realtime · K-N1 → mesajlaşma yok · K-S1 → App Preview P11'de · K-S2 → Huawei yok. Fazlar artık `docs/mobile-app-plan.md` §20 (P0–P12) ile izlenir; bu belgedeki A–F eşlemesi: A≈P0, B≈P2–P5, C≈P6, D≈P11 (Universal Links), E≈P10, F≈P11.
 
 | # | Karar | Önerim | Neyi bloklar |
 |---|---|---|---|

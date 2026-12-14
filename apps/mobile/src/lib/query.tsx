@@ -1,17 +1,17 @@
 import { useEffect, type ReactNode } from 'react'
 import { AppState } from 'react-native'
-import AsyncStorage from '@react-native-async-storage/async-storage'
 import NetInfo from '@react-native-community/netinfo'
 import { QueryClient, focusManager, onlineManager } from '@tanstack/react-query'
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client'
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
 
+import { cacheStore } from './cache-store'
 import { supabase } from './supabase'
 
 // VERİ KATMANI (docs/mobile-plan.md §7.1).
 //
 // Okumalar önbelleğe alınır ve cihazda saklanır: bağlantı yokken son
-// görülen ödevler okunabilir. Hassas veriler (finans, öğretmen notları)
+// görülen ödevler okunabilir. Depo şifreli MMKV (cache-store.ts). Hassas veriler (finans, öğretmen notları)
 // sorgunun `meta.persist = false` işaretiyle diske YAZILMAZ. Çıkışta
 // önbellek tamamen silinir; başka bir hesabın verisi cihazda kalmaz.
 
@@ -24,7 +24,7 @@ export const queryClient = new QueryClient({
   },
 })
 
-const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: PERSIST_KEY, throttleTime: 2_000 })
+const persister = createAsyncStoragePersister({ storage: cacheStore, key: PERSIST_KEY, throttleTime: 2_000 })
 
 // Bağlantı durumu: çevrimdışıyken sorgular beklemeye alınır.
 onlineManager.setEventListener(setOnline =>
@@ -33,7 +33,7 @@ onlineManager.setEventListener(setOnline =>
 
 export async function clearQueryCache() {
   queryClient.clear()
-  await AsyncStorage.removeItem(PERSIST_KEY)
+  await cacheStore.removeItem(PERSIST_KEY)
 }
 
 export function QueryProvider({ children }: { children: ReactNode }) {

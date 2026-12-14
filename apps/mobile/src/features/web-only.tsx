@@ -4,6 +4,7 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 import { SITE_URL } from '@/lib/env'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Text } from '@/ui/text'
+import { t } from '@/i18n'
 
 // "BU İŞLEM WEB PANELİNDE" (F5 → v1.1, 14.12.2026).
 //
@@ -33,8 +34,8 @@ export function WebOnlyLink({
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`${title}. ${body}. Web panelinde açılır.`}
-      accessibilityHint="Uygulama içi tarayıcıda açılır"
+      accessibilityLabel={`${title}. ${body}. ${t('webOnly.a11ySuffix')}`}
+      accessibilityHint={t('webOnly.a11yHint')}
       onPress={() => void openWebPanel(path)}
       style={({ pressed }) => [styles.item, { backgroundColor: c.card, borderColor: c.border, opacity: pressed ? 0.85 : 1 }]}
     >
@@ -57,10 +58,10 @@ export function WebOnlyHeader() {
   return (
     <View style={styles.header}>
       <Text variant="small" tone="muted" style={styles.label} accessibilityRole="header">
-        WEB PANELİNDE
+        {t('webOnly.header')}
       </Text>
       <Text variant="small" tone="muted">
-        Bu düzenlemeler şimdilik web panelinde yapılır; dokununca uygulama içinde açılır.
+        {t('webOnly.body')}
       </Text>
     </View>
   )
