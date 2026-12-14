@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { AppState } from 'react-native'
 import type { Session } from '@supabase/supabase-js'
 
 import {
@@ -12,6 +13,8 @@ import { api } from '@/lib/api'
 import { prefs } from '@/lib/prefs'
 import { supabase } from '@/lib/supabase'
 import { registerPushIfPermitted, unregisterPush } from '@/lib/push'
+import { appliesTo, clearActivity, isInactive, lastActivity, recordActivity } from '@/lib/inactivity'
+import { toast } from '@/ui/toast'
 
 // OTURUM VE ROL (docs/mobile-plan.md §3.3, §5.2).
 //
@@ -97,16 +100,59 @@ async function resolveAccess(session: Session): Promise<AuthState> {
   }
 }
 
+/**
+ * ÇIKIŞ — her adım ayrı: ağ yokken push anahtarı ya da çıkış kaydı düşse de
+ * bu cihazın oturumu MUTLAKA kapanır. Sıra: push anahtarı hesaptan ayrılır
+ * (oturum hâlâ açık), sunucuya çıkış kaydı (O-04), yerel oturum, cihaz
+ * tercihleri. Sorgu önbelleğini SIGNED_OUT olayı temizler (lib/query.tsx).
+ */
+export async function performSignOut(): Promise<void> {
+  try {
+    await unregisterPush()
+  } catch {
+    // Anahtar sunucuda kalırsa ilk gönderimde DeviceNotRegistered ile temizlenir.
+  }
+  try {
+    await api('/api/mobile/auth/logout', { method: 'POST', body: {}, auth: true })
+  } catch {
+    // Çıkış kaydı yazılamadı; yerel çıkış yine yapılır.
+  }
+  try {
+    await supabase.auth.signOut({ scope: 'local' })
+  } finally {
+    await prefs.setActiveWorkspace(null).catch(() => {})
+    await clearActivity()
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' })
+  // Hareketsizlik denetimi için güncel panel (AppState dinleyicisi okur).
+  const areaRef = useRef<string | null>(null)
+
+  /** K-04: öğrenci/veli 30 gün açmadıysa oturumu kapatır; true = kapandı. */
+  const expireIfInactive = useCallback(async (area: string | null): Promise<boolean> => {
+    if (!appliesTo(area)) return false
+    if (!isInactive(await lastActivity(), Date.now())) {
+      await recordActivity()
+      return false
+    }
+    await performSignOut()
+    toast.error('Uygulama uzun süre kullanılmadığı için oturum kapandı. Tekrar giriş yapın.')
+    return true
+  }, [])
 
   const apply = useCallback(async (session: Session | null) => {
     if (!session) {
+      areaRef.current = null
       setState({ status: 'signedOut' })
       return
     }
     try {
       const next = await resolveAccess(session)
+      const area = next.status === 'signedIn' && next.access.kind === 'ok' ? next.access.area : null
+      areaRef.current = area
+      if (await expireIfInactive(area)) return
       setState(next)
       // İzin daha önce verildiyse anahtar bu hesaba bağlanır (istem yok).
       if (next.status === 'signedIn' && next.access.kind === 'ok') void registerPushIfPermitted()
@@ -115,7 +161,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // yanlış olurdu; ekran tekrar denemeyi sunar (refresh).
       setState({ status: 'signedIn', session, profile: { id: '', fullName: null }, access: { kind: 'error' } })
     }
-  }, [])
+  }, [expireIfInactive])
+
+  // Ön plana dönüşte de denetlenir: uygulama haftalarca arka planda bellekte
+  // kalmış olabilir. Süre dolmadıysa damga yenilenir.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', s => {
+      if (s === 'active' && areaRef.current) void expireIfInactive(areaRef.current)
+    })
+    return () => sub.remove()
+  }, [expireIfInactive])
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => apply(data.session))
@@ -131,19 +186,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       body: { identifier, secret },
     })
     if (!res.ok) return { error: res.error }
+    // Yeni giriş etkinliktir: oturum başka yoldan düştüyse kalan eski damga
+    // taze girişi hemen kapatmasın (setSession → SIGNED_IN → denetim).
+    await recordActivity()
     const { error } = await supabase.auth.setSession(res.data.session)
     if (error) return { error: 'Oturum açılamadı; tekrar deneyin.' }
     return {}
   }, [])
 
-  const signOut = useCallback(async () => {
-    // Önce bu cihazın bildirim anahtarı hesaptan ayrılır (oturum hâlâ açık),
-    // sonra sunucuya çıkış kaydı (O-04), en son bu cihazın oturumu kapanır.
-    await unregisterPush()
-    await api('/api/mobile/auth/logout', { method: 'POST', body: {}, auth: true })
-    await supabase.auth.signOut({ scope: 'local' })
-    await prefs.setActiveWorkspace(null)
-  }, [])
+  const signOut = useCallback(() => performSignOut(), [])
 
   const refresh = useCallback(async () => {
     const { data } = await supabase.auth.getSession()

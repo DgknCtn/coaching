@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 
 import { useTeacher } from '@/teacher/use-teacher'
+import { WebOnlyHeader, WebOnlyLink } from '@/features/web-only'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Text } from '@/ui/text'
 
@@ -48,6 +49,20 @@ export default function More() {
             <Text tone="muted">›</Text>
           </Pressable>
         ))}
+        {/* F5 → v1.1: ağır editörler web panelinde (features/web-only.tsx). */}
+        <WebOnlyHeader />
+        <WebOnlyLink
+          title="Kitap yapısı ve eşleme"
+          body="Bölümler, sayfa aralıkları, müfredat eşlemesi ve kitap yedeği"
+          path="/teacher/books"
+          icon={{ ios: 'text.book.closed', android: 'menu_book' }}
+        />
+        <WebOnlyLink
+          title="Müfredat şablonları"
+          body="Konu listeleri ve resmî müfredat bağları"
+          path="/teacher/curriculum"
+          icon={{ ios: 'list.bullet.indent', android: 'format_list_bulleted' }}
+        />
       </ScrollView>
     </SafeAreaView>
   )

@@ -15,7 +15,7 @@
 | Monorepo + `packages/shared` | ✅ | |
 | Üç rol için route grupları | ✅ | Öğretmen **23**, öğrenci **13**, veli 7 ekran (`_layout` hariç; ilk taramada 26/14/7 yazıyordu) |
 | Giriş, onboarding, biyometrik kilit, version gate, erişim kapalı ekranı | ✅ | |
-| `/api/mobile/*`: auth/login, logout, **pin-reset**, config, ai/summary, calendar, member-logins | ✅ | PIN sıfırlama ucu **var** (`auth/pin-reset`); PIN girişi `auth/login`'de. Öğretmen "Şifremi unuttum" web `/forgot-password`'u uygulama içi tarayıcıda açar; e-postadaki link uygulamaya dönmez → Faz B/D |
+| `/api/mobile/*`: auth/login, logout, **pin-reset**, config, ai/summary, calendar, member-logins | ✅ | PIN sıfırlama ucu **var** (`auth/pin-reset`); PIN girişi `auth/login`'de. Öğretmen "Şifremi unuttum" web `/forgot-password`'u uygulama içi tarayıcıda açar; e-postadaki link uygulamaya dönmez → Faz D |
 | TanStack Query + kalıcı önbellek | 🟡 | Sorgu kalıcılığı + `onlineManager` (NetInfo) var; **mutasyon kuyruğu yok** (`mutations.retry: 0`, kalıcı mutasyon / idempotency anahtarı yok) |
 | Hesap silme ekranları (3 rol) + web `/hesap-silme`, `/destek-mobil` | ✅ | |
 | Privacy manifest, izin metinleri TR, exact-alarm engeli | ✅ | Birleşik manifest 14.12 `prebuild` sonrası kontrol edildi: 4 required-reason API birleşik dosyada. `NSPrivacyCollectedDataTypes` tanımlı değil → Faz F |
@@ -54,6 +54,8 @@
 
 ## 1. Önce kapatılması gereken kararlar (blokerler)
 
+> **14.12.2026 kararları:** K-12 → Sentry AB (kuruldu) · K-04 → 30 gün hareketsizlik (öğrenci/veli) · K-05 → yazılı politika + 30 gün bekleme · K-07 → hedef yaş 13+, hesabı öğretmen açar · F5 → v1.1. **Bekleyen:** K-13, K-14.
+
 | # | Karar | Önerim | Neyi bloklar |
 |---|---|---|---|
 | K-12 | Sentry (AB) mi, Expo raporları mı? | **Sentry AB** — üretimde körsünüz yoksa | Faz A |
@@ -80,30 +82,37 @@
 - [ ] Ortam değişkeni doğrulaması (`lib/env.ts` zod ile; eksikse açılışta net hata). *(Elle doğrulama zaten vardı; zod'a geçer.)*
 - [ ] Staging Supabase'e bağlı preview build telefona kurulup üç rolle duman testi.
 
-## 3. Faz B — Eksik özellikler ve eşlik (≈2–4 hafta, F5 kararına göre)
+## 3. Faz B — Eksik özellikler ve eşlik (≈2 hafta; F5 v1.1'e kaldı)
 
-**Kimlik**
-- [ ] Şifremi unuttum (öğretmen) akışı + `/api/mobile/auth/password-reset` (yoksa) + e-posta linkinin uygulamaya dönmesi.
-- [ ] PIN girişinin hız sınırı/kilit mesajlarının web ile birebir olduğunu test et.
-- [ ] Token yenileme, oturum düşmesi, başka cihazda çıkış senaryoları; çıkışta önbellek + SecureStore + push token temizliği.
+Dört parça; her biri ayrı dal.
 
-**Öğretmen (F4 kalanları + F5)**
-- [ ] Ekran envanteri ile `docs/mobile-plan.md §2.2` tablosunu satır satır karşılaştır; eksik rotaların listesini çıkar (notlar, müdahaleler, görüşme/oturum detayı, davet, hedefler, zaman tüneli, müfredat şablonu, kitap yapısı/eşleme, dışa aktarma).
-- [ ] v1'e girmeyecekler için tutarlı "Bu işlem web panelinde" kartı (`coming-soon.tsx` şu an hiçbir rotada kullanılmıyor — ya kullan ya sil).
-- [ ] Liste ekranlarında arama, filtre, `localeCompare(..., 'tr')`, sayfalama/sonsuz kaydırma (FlashList'e geçiş büyük listelerde).
+### B1 — Kimlik, oturum, "web panelinde" eşliği ✅ (14.12.2026)
+- [x] PIN/şifre hız sınırı ve kilit mesajları web ile birebir: mobil ve web girişi aynı `unifiedLogin` + `checkRateLimit('login')` (sözleşme testi `apps/web/tests/mobile-api.test.ts`).
+- [x] Çıkış dayanıklı: ağ yokken push anahtarı ya da çıkış kaydı düşse de yerel oturum kapanır; alan tercihi ve hareketsizlik damgası silinir; önbellek `SIGNED_OUT` ile temizlenir (`performSignOut`).
+- [x] K-04: öğrenci/veli 30 gün açmazsa oturum kapanır (açılışta ve ön plana dönüşte; `lib/inactivity.ts`).
+- [x] F5 → v1.1: Daha › "Web panelinde" (kitap yapısı ve eşleme, müfredat şablonları); öğrenci detayında Hedefler ve Zaman tüneli web'de açılır (`features/web-only.tsx`). Kullanılmayan `coming-soon.tsx` silindi.
+- Şifremi unuttum: e-posta linkinin uygulamaya dönmesi Universal Links ister → **Faz D**.
 
-**Öğrenci**
-- [ ] Çevrimdışı kuyruk: idempotent işlemler (bitirdim/geri al, soru sayısı, check-in) için `useMutation` + persist edilen mutasyonlar + `onlineManager` (NetInfo) + idempotency anahtarı; sunucu tarafı tekilleştirme.
+### B2 — Öğretmenin eksik ekranları (F5 dışı)
+Envanter (`docs/mobile-plan.md §2.2` ile karşılaştırıldı, 14.12):
+- [ ] Öğrenci oluştur / düzenle / arşivle (web `students/actions`)
+- [ ] Haftalık akış (`/students/[id]/haftalik-akis`)
+- [ ] Dersler ve akademik görevler (`/students/[id]/dersler`)
+- [ ] Öğrencinin kitap haritası (`features/book-map-view.tsx` var, rota yok)
+- [ ] Öğrencinin Hata Defteri ve Daha › tüm öğrencilerin Hata Defteri
+- [ ] Koruma havuzu
+- [ ] Müdahaleler ve check-in
+- [ ] Liste ekranlarında arama, filtre, `localeCompare(..., 'tr')`, sayfalama (büyük listelerde FlashList)
+
+### B3 — Öğrenci: çevrimdışı ve fotoğraf
+- [ ] Çevrimdışı kuyruk: idempotent işlemler (bitirdim/geri al, soru sayısı, check-in) için `useMutation` + kalıcı mutasyonlar + `onlineManager` (NetInfo) + idempotency anahtarı; sunucu tarafı tekilleştirme.
 - [ ] Hata Defteri fotoğrafı: sıkıştırma (manipulator), EXIF/konum temizliği, yükleme ilerlemesi, başarısız yüklemeyi yeniden dene, Storage RLS çapraz kiracı testi.
 
-**Veli**
-- [ ] Çoklu çocuk seçimi kenar durumları, ödeme bildirimi metinlerinde fiyat/satış dili olmadığının kontrolü (Apple 3.1.1).
-
-**Ortak UX kalitesi**
+### B4 — Ortak UX kalitesi ve veli
 - [ ] Her ekranda: yükleniyor (skeleton), boş durum, hata durumu + yeniden dene, çekip yenile.
 - [ ] Optimistic update + hata durumunda geri alma + toast.
-- [ ] Klavye kaçınma, form doğrulama mesajları, çift dokunma koruması.
-- [ ] Haptics yalnız anlamlı yerlerde.
+- [ ] Klavye kaçınma, form doğrulama mesajları, çift dokunma koruması; haptics yalnız anlamlı yerlerde.
+- [ ] Veli: çoklu çocuk seçimi kenar durumları; ödeme bildirimi metinlerinde fiyat/satış dili yok (Apple 3.1.1).
 
 ## 4. Faz C — Bildirimler (≈1–1,5 hafta)
 
@@ -122,7 +131,7 @@
 - [ ] `app.config.ts`: `ios.associatedDomains`, `android.intentFilters` (`autoVerify: true`).
 - [ ] apex/www yönlendirmesini kontrol et (AASA yönlendirmede çalışmaz).
 - [ ] Parametreleri zod ile doğrula; giriş yapılmamışsa girişten sonra hedefe dön.
-- [ ] Linkler: şifre sıfırlama, davet, bildirim hedefleri, Google Takvim bilet dönüşü.
+- [ ] Linkler: şifre sıfırlama (öğretmen "Şifremi unuttum" e-postası uygulamaya dönsün; B1'den taşındı), davet, bildirim hedefleri, Google Takvim bilet dönüşü.
 
 ## 6. Faz E — Kalite, güvenlik, erişilebilirlik, performans (≈1,5–2 hafta)
 
