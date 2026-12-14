@@ -86,6 +86,8 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
+    // SDK 58.0.6'dan beri durum çubuğu ayarı yapılandırma eklentisiyle.
+    'expo-status-bar',
     // Bildirim izni kullanım anında, ön izin ekranından sonra istenir (§6.5).
     ['expo-notifications', { color: '#B8430F' }],
     // Oturum anahtarı Keychain/Keystore'da; Android yedeğine girmez.
