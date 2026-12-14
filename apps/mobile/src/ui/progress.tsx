@@ -1,0 +1,67 @@
+import { StyleSheet, View } from 'react-native'
+import Svg, { Circle } from 'react-native-svg'
+import { radius, useTheme, type Palette } from '@/theme/tokens'
+import { Text } from './text'
+
+const clamp = (v: number) => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0))
+
+/** Yatay ilerleme çubuğu (0–1). */
+export function ProgressBar({ value, label, color = 'primary' }: { value: number; label: string; color?: keyof Palette }) {
+  const { c } = useTheme()
+  const v = clamp(value)
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(v * 100) }}
+      style={[styles.track, { backgroundColor: c.muted }]}
+    >
+      <View style={[styles.fill, { width: `${v * 100}%`, backgroundColor: c[color] }]} />
+    </View>
+  )
+}
+
+/** İlerleme halkası; ortada yüzde ya da verilen metin. */
+export function ProgressRing({ value, size = 56, stroke = 6, label, center }: { value: number; size?: number; stroke?: number; label: string; center?: string }) {
+  const { c } = useTheme()
+  const v = clamp(value)
+  const r = (size - stroke) / 2
+  const len = 2 * Math.PI * r
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(v * 100) }}
+      style={{ width: size, height: size }}
+    >
+      <Svg width={size} height={size}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={c.muted} strokeWidth={stroke} fill="none" />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={v >= 1 ? c.success : c.primary}
+          strokeWidth={stroke}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={`${len} ${len}`}
+          strokeDashoffset={len * (1 - v)}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      </Svg>
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <View style={styles.center}>
+          <Text variant="caption" style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }} maxFontSizeMultiplier={1.2}>
+            {center ?? `%${Math.round(v * 100)}`}
+          </Text>
+        </View>
+      </View>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  track: { height: 8, borderRadius: radius.full, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: radius.full },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+})

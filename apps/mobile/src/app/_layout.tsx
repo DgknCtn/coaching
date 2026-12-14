@@ -3,6 +3,7 @@ import { Stack, router } from 'expo-router'
 import * as Notifications from 'expo-notifications'
 import { StatusBar } from 'expo-status-bar'
 import * as SplashScreen from 'expo-splash-screen'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 
 import { AuthProvider, useAuth } from '@/auth/session'
 import { BiometricLock } from '@/features/biometric-lock'
@@ -69,6 +70,10 @@ function RootNavigator() {
         <Stack.Protected guard={area === 'parent'}>
           <Stack.Screen name="(parent)" />
         </Stack.Protected>
+        {/* Bileşen galerisi yalnız geliştirme derlemesinde (iz://dev-ui). */}
+        <Stack.Protected guard={__DEV__}>
+          <Stack.Screen name="dev-ui" options={{ presentation: 'modal' }} />
+        </Stack.Protected>
       </Stack>
     </>
   )
@@ -78,17 +83,20 @@ function RootNavigator() {
 export const ErrorBoundary = ErrorScreen
 
 function RootLayout() {
+  // Kaydırma eylemleri (ui/swipeable-row) için hareket kökü.
   return (
-    <VersionGate>
-      <AuthProvider>
-        <QueryProvider>
-          <BiometricLock>
-            <RootNavigator />
-            <ToastHost />
-          </BiometricLock>
-        </QueryProvider>
-      </AuthProvider>
-    </VersionGate>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <VersionGate>
+        <AuthProvider>
+          <QueryProvider>
+            <BiometricLock>
+              <RootNavigator />
+              <ToastHost />
+            </BiometricLock>
+          </QueryProvider>
+        </AuthProvider>
+      </VersionGate>
+    </GestureHandlerRootView>
   )
 }
 

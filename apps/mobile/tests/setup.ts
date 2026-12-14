@@ -44,3 +44,12 @@ jest.mock('react-native-mmkv', () => {
     },
   }
 })
+// Hareket kökü ve kaydırma (ui/swipeable-row).
+require('react-native-gesture-handler/jestSetup')
+// Reanimated tabanlı kaydırma testte çalışmaz (worklets yerel modül ister):
+// içerik olduğu gibi çizilir; eylemler accessibilityActions ile sınanır.
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+  const { View } = jest.requireActual('react-native')
+  const Swipeable = ({ children }: { children: unknown }) => require('react').createElement(View, null, children)
+  return { __esModule: true, default: Swipeable }
+})
