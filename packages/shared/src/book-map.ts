@@ -18,6 +18,7 @@ import {
 import type { FlowStatus } from './curriculum-flow'
 import { formatPageRangeLabel, formatRanges, rangesFromPages } from './page-ranges'
 import { orderLeafSections } from './book-structure'
+import { fetchAllRows } from './fetch-all'
 
 export interface BookMapTest {
   id: string
@@ -232,21 +233,35 @@ export async function loadBookMap(
     { data: targets },
     { data: curriculumRows },
   ] = await Promise.all([
+    // 1000 SATIR SINIRI (İz Revize 3.0.3): PostgREST tek istekte en fazla
+    // 1000 satır döndürür ve sessizce keser. Öğrencinin bütün kitaplarının
+    // onayları tek sorguda geldiği için sınırı aşan öğrencide bazı kitaplar
+    // 0 görünüyordu (Eylül · 3D TYT Matematik: 39 onay vardı, ekranda 0/177).
+    // Onay ve açık ödev listeleri sıralı, sayfa sayfa okunur (fetch-all.ts).
+    //
     // Açık ödev kayıtları + ait oldukları batch'in teslim tarihi.
-    supabase
-      .from('homework_items')
-      .select(
-        'id, book_test_id, status, rejected_at, homework_batches!inner(due_date, status)'
-      )
-      .in('student_book_assignment_id', assignmentIds)
-      .in('status', ['pending', 'pending_approval'])
-      .eq('homework_batches.status', 'active'),
+    fetchAllRows((from, to) =>
+      supabase
+        .from('homework_items')
+        .select(
+          'id, book_test_id, status, rejected_at, homework_batches!inner(due_date, status)'
+        )
+        .in('student_book_assignment_id', assignmentIds)
+        .in('status', ['pending', 'pending_approval'])
+        .eq('homework_batches.status', 'active')
+        .order('id')
+        .range(from, to)
+    ),
     // Onaylanmış ilerleme (resmi kayıt).
-    supabase
-      .from('test_completions')
-      .select('book_test_id')
-      .in('student_book_assignment_id', assignmentIds)
-      .eq('status', 'active'),
+    fetchAllRows((from, to) =>
+      supabase
+        .from('test_completions')
+        .select('book_test_id')
+        .in('student_book_assignment_id', assignmentIds)
+        .eq('status', 'active')
+        .order('id')
+        .range(from, to)
+    ),
     // Aktif hedefler (022 + 029). Tür başına en fazla bir aktif satır:
     // Kaynak Hedefi ve Ara Hedef aynı anda var olabilir.
     // Hedef yoksa kapsam tüm kitaptır.
