@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { radius, space, useTheme } from '@/theme/tokens'
 import { Text } from './text'
 
 // Kısa bildirim (web'deki sonner'ın karşılığı). Ekran okuyucuya duyurulur.
-type Toast = { kind: 'success' | 'error'; message: string; id: number }
+// `toast.undo`: yıkıcı işlemden sonra 5 sn "Geri al" (mobile-app-plan §1.5).
+type Toast = { kind: 'success' | 'error'; message: string; id: number; undo?: () => void }
 let listener: ((t: Toast | null) => void) | null = null
 let seq = 0
 
-function show(kind: Toast['kind'], message: string) {
-  listener?.({ kind, message, id: ++seq })
+function show(kind: Toast['kind'], message: string, undo?: () => void) {
+  listener?.({ kind, message, id: ++seq, undo })
 }
-export const toast = { success: (m: string) => show('success', m), error: (m: string) => show('error', m) }
+export const toast = {
+  success: (m: string) => show('success', m),
+  error: (m: string) => show('error', m),
+  undo: (m: string, onUndo: () => void) => show('success', m, onUndo),
+}
 
 export function ToastHost() {
   const [current, setCurrent] = useState<Toast | null>(null)
@@ -26,20 +31,35 @@ export function ToastHost() {
   }, [])
   useEffect(() => {
     if (!current) return
-    const t = setTimeout(() => setCurrent(null), 2_800)
+    const t = setTimeout(() => setCurrent(null), current.undo ? 5_000 : 2_800)
     return () => clearTimeout(t)
   }, [current])
   if (!current) return null
   return (
-    <View pointerEvents="none" style={[styles.wrap, { top: insets.top + space[2] }]}>
+    <View pointerEvents={current.undo ? 'box-none' : 'none'} style={[styles.wrap, { top: insets.top + space[2] }]}>
       <View
         accessibilityLiveRegion="polite"
         accessibilityRole="alert"
         style={[styles.toast, { backgroundColor: current.kind === 'error' ? c.destructive : c.foreground }]}
       >
-        <Text variant="small" style={{ color: c.background, fontWeight: '600' }}>
+        <Text variant="small" style={{ color: c.background, fontWeight: '600', flexShrink: 1 }}>
           {current.message}
         </Text>
+        {current.undo ? (
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={12}
+            onPress={() => {
+              const undo = current.undo
+              setCurrent(null)
+              undo?.()
+            }}
+          >
+            <Text variant="small" style={{ color: c.background, fontWeight: '700', textDecorationLine: 'underline' }}>
+              Geri al
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   )
@@ -47,5 +67,5 @@ export function ToastHost() {
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: space[4], right: space[4], alignItems: 'center' },
-  toast: { paddingHorizontal: space[4], paddingVertical: space[3], borderRadius: radius.xl, maxWidth: 480 },
+  toast: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingHorizontal: space[4], paddingVertical: space[3], borderRadius: radius.xl, maxWidth: 480 },
 })

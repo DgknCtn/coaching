@@ -5,7 +5,7 @@ import { readRepo } from './helpers/repo'
 
 // MOBİL RENKLER WEB İLE AYNI (docs/mobile-plan.md §5.1).
 //
-// apps/mobile/src/theme/tokens.ts değerleri web'in globals.css oklch
+// packages/shared/src/design-tokens.ts (mobilin tek kaynağı) değerleri web'in globals.css oklch
 // değerlerinden çevrildi. Bu test aynı dönüşümü yapar: web'de bir renk
 // değişip mobilde değişmezse (ya da tersi) kırılır. Ayrıca metin
 // renklerinin zemine karşı WCAG AA kontrastını (≥ 4.5:1) ölçer.
@@ -32,7 +32,7 @@ const css = readFileSync(join(process.cwd(), 'app/globals.css'), 'utf8')
 const light = css.slice(css.indexOf(':root {'), css.indexOf('.dark {'))
 const darkStart = css.slice(css.indexOf('.dark {'))
 const dark = darkStart.slice(0, darkStart.indexOf('}'))
-const tokens = readRepo('apps/mobile/src/theme/tokens.ts')
+const tokens = readRepo('packages/shared/src/design-tokens.ts')
 
 function cssHex(block: string, name: string): string {
   const m = new RegExp(`--${name}:\\s*oklch\\(([\\d.]+)\\s+([\\d.]+)\\s+([\\d.]+)\\)`).exec(block)
@@ -58,6 +58,16 @@ const PAIRS: Array<[string, string]> = [
   ['destructive', 'destructive'],
   ['success', 'success'],
   ['warning', 'warning'],
+  ['secondary', 'secondary'],
+  ['destructive-foreground', 'destructiveForeground'],
+  ['destructive-subtle', 'destructiveSubtle'],
+  ['success-foreground', 'successForeground'],
+  ['success-subtle', 'successSubtle'],
+  ['warning-foreground', 'warningForeground'],
+  ['warning-subtle', 'warningSubtle'],
+  ['info', 'info'],
+  ['info-foreground', 'infoForeground'],
+  ['info-subtle', 'infoSubtle'],
 ]
 
 function luminance(hex: string): number {
@@ -86,5 +96,9 @@ describe('metin kontrastı WCAG AA', () => {
       expect(contrast(mobileHex(scheme, key), bg), key).toBeGreaterThanOrEqual(4.5)
     }
     expect(contrast(mobileHex(scheme, 'primaryForeground'), mobileHex(scheme, 'primary'))).toBeGreaterThanOrEqual(4.5)
+    // Durum rozetleri: açık zemin üstünde metin.
+    for (const tone of ['destructive', 'success', 'warning', 'info']) {
+      expect(contrast(mobileHex(scheme, `${tone}Foreground`), mobileHex(scheme, `${tone}Subtle`)), tone).toBeGreaterThanOrEqual(4.5)
+    }
   })
 })

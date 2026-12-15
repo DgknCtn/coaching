@@ -13,7 +13,7 @@ export function Button({
 }: Omit<PressableProps, 'children'> & { label: string; variant?: Variant; loading?: boolean }) {
   const { c } = useTheme()
   const bg = { primary: c.primary, secondary: c.muted, ghost: 'transparent', destructive: c.destructive }[variant]
-  const fg = { primary: c.primaryForeground, secondary: c.foreground, ghost: c.primary, destructive: '#FFFFFF' }[variant]
+  const fg = { primary: c.primaryForeground, secondary: c.foreground, ghost: c.primary, destructive: c.primaryForeground }[variant]
   const off = disabled || loading
   return (
     <Pressable
