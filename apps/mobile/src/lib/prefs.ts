@@ -6,6 +6,9 @@ const K = {
   onboarded: 'pref.onboarded.v1',
   biometric: 'pref.biometricLock.v1',
   workspace: 'pref.activeWorkspace.v1',
+  welcome: 'pref.welcomeSeen.v1',
+  setupHidden: 'pref.setupChecklistHidden.v1',
+  tips: 'pref.tipsSeen.v1',
 }
 
 async function getBool(key: string) {
@@ -23,4 +26,11 @@ export const prefs = {
   activeWorkspace: () => AsyncStorage.getItem(K.workspace),
   setActiveWorkspace: (id: string | null) =>
     id ? AsyncStorage.setItem(K.workspace, id) : AsyncStorage.removeItem(K.workspace),
+  // İlk kullanım (mobile-app-plan §4.4): bir kez gösterilir, profilde tekrar açılır.
+  welcomeSeen: () => getBool(K.welcome),
+  setWelcomeSeen: (v: boolean) => setBool(K.welcome, v),
+  setupHidden: () => getBool(K.setupHidden),
+  setSetupHidden: (v: boolean) => setBool(K.setupHidden, v),
+  tipsSeen: () => getBool(K.tips),
+  setTipsSeen: (v: boolean) => setBool(K.tips, v),
 }

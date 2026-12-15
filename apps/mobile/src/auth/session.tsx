@@ -11,9 +11,10 @@ import {
 } from '@iz/shared/active-workspace'
 import { api } from '@/lib/api'
 import { prefs } from '@/lib/prefs'
+import { clearQueryCache } from '@/lib/query'
 import { supabase } from '@/lib/supabase'
 import { registerPushIfPermitted, unregisterPush } from '@/lib/push'
-import { appliesTo, clearActivity, isInactive, lastActivity, recordActivity } from '@/lib/inactivity'
+import { clearActivity, isInactive, lastActivity, limitFor, recordActivity } from '@/lib/inactivity'
 import { toast } from '@/ui/toast'
 import { t } from '@/i18n'
 
@@ -31,19 +32,28 @@ export type AccessState =
   | { kind: 'none' }
   | { kind: 'error' }
 
+/** Kullanıcının etkin üyeliği olan çalışma alanları (değiştirici için). */
+export type WorkspaceOption = { id: string; name: string; roles: string[] }
+
 export type AuthState =
   | { status: 'loading' }
   | { status: 'signedOut' }
+  // İKİ AŞAMALI DOĞRULAMA: doğrulayıcı kurmuş hesap aal1'de kaldıkça panel
+  // açılmaz (web /iki-asamali ile aynı kural, middleware eşdeğeri).
+  | { status: 'mfa'; session: Session; factorId: string }
   | {
       status: 'signedIn'
       session: Session
       profile: { id: string; fullName: string | null }
       access: AccessState
+      workspaces: WorkspaceOption[]
     }
 
 type AuthContextValue = {
   state: AuthState
   signIn: (identifier: string, secret: string) => Promise<{ error?: string }>
+  verifyMfa: (code: string) => Promise<{ error?: string }>
+  switchWorkspace: (workspaceId: string) => Promise<void>
   signOut: () => Promise<void>
   refresh: () => Promise<void>
 }
@@ -51,6 +61,26 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 type AccessRow = { workspace_name: string | null; role: string; blocked_reason: string | null }
+
+/** Doğrulanması gereken TOTP doğrulayıcısı; gerekmiyorsa null. */
+export async function pendingMfaFactor(): Promise<string | null> {
+  const { data: aal, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+  if (error) throw error
+  if (!aal || aal.currentLevel === 'aal2' || aal.nextLevel !== 'aal2') return null
+  const { data: factors, error: listError } = await supabase.auth.mfa.listFactors()
+  if (listError) throw listError
+  return (factors?.totp ?? []).find(f => f.status === 'verified')?.id ?? null
+}
+
+async function workspaceOptions(memberships: WorkspaceMembership[]): Promise<WorkspaceOption[]> {
+  const ids = [...new Set(memberships.map(m => m.workspaceId))]
+  if (ids.length < 2) return ids.map(id => ({ id, name: '', roles: rolesInWorkspace(memberships, id) }))
+  const { data } = await supabase.from('workspaces').select('id, name').in('id', ids)
+  const names = new Map((data ?? []).map(w => [w.id as string, (w.name as string | null) ?? '']))
+  return ids
+    .map(id => ({ id, name: names.get(id) || 'Çalışma alanı', roles: rolesInWorkspace(memberships, id) }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'tr'))
+}
 
 async function resolveAccess(session: Session): Promise<AuthState> {
   // Supabase sorguları hatada fırlatmaz, `error` döndürür; ağ hatası
@@ -61,7 +91,7 @@ async function resolveAccess(session: Session): Promise<AuthState> {
     .eq('auth_user_id', session.user.id)
     .maybeSingle()
   if (profileError) throw profileError
-  if (!profile) return { status: 'signedIn', session, profile: { id: '', fullName: null }, access: { kind: 'none' } }
+  if (!profile) return { status: 'signedIn', session, profile: { id: '', fullName: null }, access: { kind: 'none' }, workspaces: [] }
 
   const { data: rows, error: membersError } = await supabase
     .from('workspace_members')
@@ -81,7 +111,12 @@ async function resolveAccess(session: Session): Promise<AuthState> {
   )
   const roles = rolesInWorkspace(memberships, activeId)
   const area = landingArea(roles)
-  const base = { status: 'signedIn' as const, session, profile: { id: profile.id as string, fullName: (profile.full_name as string | null) ?? null } }
+  const base = {
+    status: 'signedIn' as const,
+    session,
+    profile: { id: profile.id as string, fullName: (profile.full_name as string | null) ?? null },
+    workspaces: await workspaceOptions(memberships),
+  }
   if (area && activeId) return { ...base, access: { kind: 'ok', area, workspaceId: activeId, roles } }
 
   // Askıya alınan ya da süresi dolan alan RLS gereği üyelerine görünmez;
@@ -131,10 +166,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Hareketsizlik denetimi için güncel panel (AppState dinleyicisi okur).
   const areaRef = useRef<string | null>(null)
 
-  /** K-04: öğrenci/veli 30 gün açmadıysa oturumu kapatır; true = kapandı. */
+  /** K-04: panelin süresi boyunca açılmadıysa oturumu kapatır; true = kapandı. */
   const expireIfInactive = useCallback(async (area: string | null): Promise<boolean> => {
-    if (!appliesTo(area)) return false
-    if (!isInactive(await lastActivity(), Date.now())) {
+    const limit = limitFor(area)
+    if (limit === null) return false
+    if (!isInactive(await lastActivity(), Date.now(), limit)) {
       await recordActivity()
       return false
     }
@@ -150,6 +186,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
     try {
+      const factorId = await pendingMfaFactor()
+      if (factorId) {
+        areaRef.current = null
+        setState({ status: 'mfa', session, factorId })
+        return
+      }
       const next = await resolveAccess(session)
       const area = next.status === 'signedIn' && next.access.kind === 'ok' ? next.access.area : null
       areaRef.current = area
@@ -160,7 +202,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ağ hatası: oturum geçerli ama rol çözülemedi. "Erişim yok" demek
       // yanlış olurdu; ekran tekrar denemeyi sunar (refresh).
-      setState({ status: 'signedIn', session, profile: { id: '', fullName: null }, access: { kind: 'error' } })
+      setState({ status: 'signedIn', session, profile: { id: '', fullName: null }, access: { kind: 'error' }, workspaces: [] })
     }
   }, [expireIfInactive])
 
@@ -177,7 +219,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void supabase.auth.getSession().then(({ data }) => apply(data.session))
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       // Belirteç yenilemesi rolü değiştirmez; yalnız giriş/çıkışta çözülür.
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') void apply(session)
+      // MFA_CHALLENGE_VERIFIED: oturum aal2'ye yükseldi → panel açılır.
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED' || event === 'MFA_CHALLENGE_VERIFIED')
+        void apply(session)
     })
     return () => sub.subscription.unsubscribe()
   }, [apply])
@@ -195,6 +239,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return {}
   }, [])
 
+  const verifyMfa = useCallback(
+    async (code: string) => {
+      if (state.status !== 'mfa') return { error: 'Doğrulama gerekmiyor.' }
+      const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: state.factorId, code })
+      if (!error) return {}
+      return { error: /rate|too many/i.test(error.message) ? 'Çok fazla deneme. Biraz bekleyip tekrar deneyin.' : 'Kod doğru değil ya da süresi geçti.' }
+    },
+    [state]
+  )
+
+  /** Çalışma alanını değiştirir: tercih kaydedilir, önbellek boşaltılıp rol yeniden çözülür. */
+  const switchWorkspace = useCallback(
+    async (workspaceId: string) => {
+      await prefs.setActiveWorkspace(workspaceId)
+      await clearQueryCache()
+      const { data } = await supabase.auth.getSession()
+      await apply(data.session)
+    },
+    [apply]
+  )
+
   const signOut = useCallback(() => performSignOut(), [])
 
   const refresh = useCallback(async () => {
@@ -202,7 +267,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await apply(data.session)
   }, [apply])
 
-  const value = useMemo(() => ({ state, signIn, signOut, refresh }), [state, signIn, signOut, refresh])
+  const value = useMemo(
+    () => ({ state, signIn, verifyMfa, switchWorkspace, signOut, refresh }),
+    [state, signIn, verifyMfa, switchWorkspace, signOut, refresh]
+  )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

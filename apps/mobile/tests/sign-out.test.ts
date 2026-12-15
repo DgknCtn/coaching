@@ -10,6 +10,7 @@ jest.mock('@/lib/push', () => ({ unregisterPush: () => mockUnregister(), registe
 jest.mock('@/lib/api', () => ({ api: (...a: unknown[]) => mockApi(...a) }))
 jest.mock('@/lib/supabase', () => ({ supabase: { auth: { signOut: (o: unknown) => mockSupabaseSignOut(o) } } }))
 jest.mock('@/lib/prefs', () => ({ prefs: { setActiveWorkspace: (id: unknown) => mockSetWorkspace(id) } }))
+jest.mock('@/lib/query', () => ({ clearQueryCache: jest.fn() }))
 jest.mock('@/lib/inactivity', () => ({
   ...jest.requireActual('@/lib/inactivity'),
   clearActivity: () => mockClearActivity(),

@@ -2,7 +2,7 @@ import 'server-only'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { authErrorToTr } from '@/lib/auth-errors'
-import { loginSchema, firstIssue } from '@/lib/validation'
+import { loginSchema, forgotPasswordSchema, firstIssue } from '@/lib/validation'
 import { checkRateLimit, rateLimitMessage } from '@/lib/rate-limit'
 import { logAuthEvent, resolveProfileIdByEmail } from '@/lib/auth-audit'
 import {
@@ -175,5 +175,39 @@ export async function pinResetRequest(
   if (!limit.allowed) return { ok: false, error: rateLimitMessage(limit.retryAfterSeconds) }
 
   await supabase.rpc('request_pin_reset', { p_username: parsed.data })
+  return { ok: true }
+}
+
+/**
+ * Şifre sıfırlama bağlantısı (öğretmen/admin). Web'in "Şifremi unuttum"u ve
+ * mobil `/api/mobile/auth/password-reset` aynı yoldan geçer.
+ *
+ * Kullanıcı numaralandırmasını engellemek için sonuç HER DURUMDA aynı:
+ * adres kayıtlı olmasa da, Supabase hata dönse de aynı nötr yanıt. Tek
+ * istisna hız sınırı; orada beklemesi gerektiğini söylemek yardımcı ve
+ * adres kayıtlı olsun olmasın aynı şekilde tetiklenir.
+ *
+ * Bağlantı web'in /update-password sayfasına döner; uygulamaya dönüş
+ * Universal Links ile (P11).
+ */
+export async function passwordResetRequest(
+  supabase: SupabaseClient,
+  email: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const parsed = forgotPasswordSchema.safeParse({ email })
+  if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) }
+
+  const limit = await checkRateLimit('passwordReset', parsed.data.email)
+  if (!limit.allowed) return { ok: false, error: rateLimitMessage(limit.retryAfterSeconds) }
+
+  const redirectTo = `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback?next=/update-password`
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, { redirectTo })
+  if (error && /rate limit|too many/i.test(error.message)) return { ok: false, error: authErrorToTr(error.message) }
+
+  // Denetim kaydı: bilinen hesaba kimlikle, değilse kimliksiz; yanıt aynı kalır.
+  await logAuthEvent({
+    type: 'password_reset_requested',
+    profileId: await resolveProfileIdByEmail(supabase, parsed.data.email),
+  })
   return { ok: true }
 }

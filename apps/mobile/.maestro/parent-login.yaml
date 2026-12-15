@@ -1,0 +1,20 @@
+appId: ${APP_ID}
+name: parent — ilk açılış, tanıtım, giriş, ana sekme
+tags: [p2, auth]
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- tapOn: "Veliyim"
+- tapOn: "Atla"
+- assertVisible: "Hesabınızı öğretmeniniz ya da kurumunuz oluşturur."
+- tapOn: "E-posta veya kullanıcı adı"
+- inputText: "${PARENT_USERNAME}"
+- tapOn: "Şifre veya PIN"
+- inputText: "${PARENT_PIN}"
+- tapOn:
+    text: "Giriş yap"
+    enabled: true
+- extendedWaitUntil:
+    visible: "Veli Paneli"
+    timeout: 15000

@@ -13,9 +13,11 @@ vi.mock('server-only', () => ({}))
 
 const unifiedLogin = vi.fn()
 const pinResetRequest = vi.fn()
+const passwordResetRequest = vi.fn()
 vi.mock('@/lib/auth/login-core', () => ({
   unifiedLogin: (...a: unknown[]) => unifiedLogin(...a),
   pinResetRequest: (...a: unknown[]) => pinResetRequest(...a),
+  passwordResetRequest: (...a: unknown[]) => passwordResetRequest(...a),
 }))
 vi.mock('@/lib/auth-audit', () => ({ logAuthEvent: vi.fn() }))
 const issueStudentLogin = vi.fn()
@@ -39,6 +41,7 @@ beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'test-anon-key')
   unifiedLogin.mockReset()
   pinResetRequest.mockReset()
+  passwordResetRequest.mockReset()
 })
 
 describe('POST /api/mobile/auth/login', () => {
@@ -87,6 +90,23 @@ describe('POST /api/mobile/auth/pin-reset', () => {
     const { POST } = await import('@/app/api/mobile/auth/pin-reset/route')
     const res = await POST(post('/api/mobile/auth/pin-reset', { username: 'ali' }))
     expect(await res.json()).toEqual({ ok: true })
+  })
+})
+
+describe('POST /api/mobile/auth/password-reset', () => {
+  it('çekirdeğe gider, nötr yanıt verir; hız sınırında hata', async () => {
+    const { POST } = await import('@/app/api/mobile/auth/password-reset/route')
+    passwordResetRequest.mockResolvedValue({ ok: true })
+    const res = await POST(post('/api/mobile/auth/password-reset', { email: 'ogretmen@ornek.com' }))
+    expect(await res.json()).toEqual({ ok: true })
+    expect(passwordResetRequest.mock.calls[0][1]).toBe('ogretmen@ornek.com')
+    passwordResetRequest.mockResolvedValue({ ok: false, error: 'Çok fazla deneme.' })
+    expect((await POST(post('/api/mobile/auth/password-reset', { email: 'x@y.z' }))).status).toBe(400)
+  })
+  it('çok uzun gövde reddedilir', async () => {
+    const { POST } = await import('@/app/api/mobile/auth/password-reset/route')
+    expect((await POST(post('/api/mobile/auth/password-reset', { email: 'a'.repeat(400) }))).status).toBe(400)
+    expect(passwordResetRequest).not.toHaveBeenCalled()
   })
 })
 

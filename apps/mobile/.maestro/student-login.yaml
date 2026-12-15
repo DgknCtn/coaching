@@ -1,0 +1,20 @@
+appId: ${APP_ID}
+name: student — ilk açılış, tanıtım, giriş, ana sekme
+tags: [p2, auth]
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- tapOn: "Öğrenciyim"
+- tapOn: "Atla"
+- assertVisible: "Hesabınızı öğretmeniniz ya da kurumunuz oluşturur."
+- tapOn: "E-posta veya kullanıcı adı"
+- inputText: "${STUDENT_USERNAME}"
+- tapOn: "Şifre veya PIN"
+- inputText: "${STUDENT_PIN}"
+- tapOn:
+    text: "Giriş yap"
+    enabled: true
+- extendedWaitUntil:
+    visible: "Haftam"
+    timeout: 15000

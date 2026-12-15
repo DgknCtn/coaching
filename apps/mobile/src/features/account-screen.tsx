@@ -13,6 +13,7 @@ import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { BackLink } from '@/ui/back-link'
+import { toast } from '@/ui/toast'
 
 // HESAP / PROFİL — üç rolde ortak. Hukuki bağlantılar sistem tarayıcısında
 // (WebView yok, Apple 4.2). Satışla ilgili sayfalar (iade, mesafeli satış)
@@ -21,7 +22,7 @@ import { BackLink } from '@/ui/back-link'
 const ROLE_LABEL = { teacher: 'Öğretmen', student: 'Öğrenci', parent: 'Veli' } as const
 
 export function AccountScreen() {
-  const { state, signOut } = useAuth()
+  const { state, signOut, switchWorkspace } = useAuth()
   const { c } = useTheme()
   const [bioAvailable, setBioAvailable] = useState(false)
   const [bioOn, setBioOn] = useState(false)
@@ -63,6 +64,36 @@ export function AccountScreen() {
         {state.profile.fullName ?? 'Hesabım'}
       </Text>
       {area ? <Text tone="muted">{ROLE_LABEL[area]}</Text> : null}
+
+      {state.workspaces.length > 1 ? (
+        // Birden çok çalışma alanı (iki koçla çalışan öğrenci, iki kurumda öğretmen).
+        // Değişince önbellek boşaltılır; başka alanın verisi ekranda kalmaz.
+        <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+          <Text variant="small" tone="muted" style={styles.section}>
+            ÇALIŞMA ALANI
+          </Text>
+          {state.workspaces.map(w => {
+            const active = state.access.kind === 'ok' && state.access.workspaceId === w.id
+            return (
+              <Pressable
+                key={w.id}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: active }}
+                disabled={active || busy}
+                onPress={async () => {
+                  setBusy(true)
+                  await switchWorkspace(w.id)
+                  setBusy(false)
+                }}
+                style={[styles.row, { borderColor: c.border }]}
+              >
+                <Text style={[styles.flex, active && { fontWeight: '700' }]}>{w.name}</Text>
+                {active ? <Text tone="primary">✓</Text> : null}
+              </Pressable>
+            )
+          })}
+        </View>
+      ) : null}
 
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
         <Text variant="small" tone="muted" style={styles.section}>
@@ -106,6 +137,21 @@ export function AccountScreen() {
           </Pressable>
         ) : null}
       </View>
+
+      {area === 'student' || area === 'teacher' ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={async () => {
+            await (area === 'student' ? prefs.setTipsSeen(false) : prefs.setSetupHidden(false))
+            await prefs.setWelcomeSeen(false)
+            toast.success(area === 'student' ? 'İpuçları Haftam\'da tekrar gösterilecek.' : 'Kurulum listesi Bugün\'de tekrar gösterilecek.')
+          }}
+          style={[styles.card, styles.row, { backgroundColor: c.card, borderColor: c.border }]}
+        >
+          <Text>{area === 'student' ? 'İpuçlarını tekrar göster' : 'Kurulum listesini tekrar göster'}</Text>
+          <Text tone="muted">›</Text>
+        </Pressable>
+      ) : null}
 
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
         <Text variant="small" tone="muted" style={styles.section}>
