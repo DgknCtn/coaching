@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { todayDateString } from '../homework-status'
+import { fetchAllRows } from '../fetch-all'
 
 // ÖĞRETMEN ONAY KUYRUĞU — web (/teacher/tasks) ve mobil (Onaylar) aynı sorgu
 // ve aynı gruplama (öğrenci + ödev + kitap). Yalnız aktif öğrencinin aktif
@@ -79,33 +80,42 @@ export function groupApprovals(rows: ApprovalItemRow[]): ApprovalGroup[] {
   return [...map.values()]
 }
 
+// ÇALIŞMA ALANI GENELİ LİSTELER 1000 SATIRI AŞABİLİR (İz Revize 3.0.3):
+// PostgREST sessizce keser; onay ve gecikme sayıları eksik çıkardı. Sayfa
+// sayfa, deterministik sırayla okunur (fetch-all.ts).
+
 /** Onay bekleyen teslimler, en eski teslim önce. */
 export async function loadPendingApprovals(db: SupabaseClient, workspaceId: string, studentId?: string | null) {
-  let query = db
-    .from('homework_items')
-    .select(APPROVAL_ITEM_SELECT)
-    .eq('workspace_id', workspaceId)
-    .eq('status', 'pending_approval')
-    .eq('homework_batches.status', 'active')
-    .eq('homework_batches.students.status', 'active')
-  if (studentId) query = query.eq('homework_batches.student_id', studentId)
-  const { data, error } = await query.order('submitted_at', { ascending: true })
+  const { data, error } = await fetchAllRows((from, to) => {
+    let query = db
+      .from('homework_items')
+      .select(APPROVAL_ITEM_SELECT)
+      .eq('workspace_id', workspaceId)
+      .eq('status', 'pending_approval')
+      .eq('homework_batches.status', 'active')
+      .eq('homework_batches.students.status', 'active')
+    if (studentId) query = query.eq('homework_batches.student_id', studentId)
+    return query.order('submitted_at', { ascending: true }).order('id').range(from, to)
+  })
   if (error) throw error
   return groupApprovals((data ?? []) as unknown as ApprovalItemRow[])
 }
 
 /** Teslim tarihi geçmiş, hâlâ öğrenciden beklenen kalemler (eski önce). */
 export async function loadOverdueItems(db: SupabaseClient, workspaceId: string, studentId?: string | null) {
-  let query = db
-    .from('homework_items')
-    .select(APPROVAL_ITEM_SELECT)
-    .eq('workspace_id', workspaceId)
-    .eq('status', 'pending')
-    .eq('homework_batches.status', 'active')
-    .eq('homework_batches.students.status', 'active')
-    .lt('homework_batches.due_date', todayDateString())
-  if (studentId) query = query.eq('homework_batches.student_id', studentId)
-  const { data, error } = await query
+  const today = todayDateString()
+  const { data, error } = await fetchAllRows((from, to) => {
+    let query = db
+      .from('homework_items')
+      .select(APPROVAL_ITEM_SELECT)
+      .eq('workspace_id', workspaceId)
+      .eq('status', 'pending')
+      .eq('homework_batches.status', 'active')
+      .eq('homework_batches.students.status', 'active')
+      .lt('homework_batches.due_date', today)
+    if (studentId) query = query.eq('homework_batches.student_id', studentId)
+    return query.order('id').range(from, to)
+  })
   if (error) throw error
   const rows = (data ?? []) as unknown as ApprovalItemRow[]
   rows.sort((a, b) => (one(a.homework_batches)?.due_date ?? '').localeCompare(one(b.homework_batches)?.due_date ?? ''))
