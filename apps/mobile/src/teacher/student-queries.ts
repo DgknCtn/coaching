@@ -6,6 +6,7 @@ import * as Haptics from 'expo-haptics'
 import { loadPendingApprovals } from '@iz/shared/loaders/teacher-approvals'
 import { loadStudentBatches } from '@iz/shared/loaders/student-homework'
 import * as notes from '@iz/shared/services/teacher-notes'
+import * as students from '@iz/shared/services/teacher-students'
 import { toast } from '@/ui/toast'
 export function useTeacherStudents() {
   const t = useTeacher()
@@ -72,3 +73,80 @@ export const useAddNote = () =>
 export const usePinNote = () =>
   useNoteMutation((v: { id: string; pinned: boolean }) => notes.setAcademicNotePinned(supabase, v.id, v.pinned), 'Not güncellendi.')
 export const useDeleteNote = () => useNoteMutation((id: string) => notes.deleteAcademicNote(supabase, id), 'Not silindi.')
+
+// ÖĞRENCİ OLUŞTUR / DÜZENLE / ARŞİVLE — kural web ile ortak
+// (@iz/shared/services/teacher-students), RLS altında.
+function useStudentMutation<V, R>(run: (v: V) => Promise<{ error?: string } & R>, message: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: V) => {
+      const r = await run(v)
+      if (r.error) throw new Error(r.error)
+      return r
+    },
+    onSuccess: () => {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      if (message) toast.success(message)
+      void qc.invalidateQueries({ queryKey: ['teacher'] })
+    },
+    onError: (e: Error) => toast.error(e.message),
+  })
+}
+
+export function useCreateStudent() {
+  const t = useTeacher()
+  return useStudentMutation(
+    (v: { input: students.StudentInput; services: string[] }) =>
+      students.createStudent(supabase, { workspaceId: t!.workspaceId, profileId: t!.profileId }, v.input, v.services),
+    'Öğrenci eklendi.'
+  )
+}
+
+export function useUpdateStudent() {
+  const t = useTeacher()
+  return useStudentMutation(
+    (v: { id: string; input: students.StudentInput }) => students.updateStudent(supabase, { workspaceId: t!.workspaceId }, v.id, v.input),
+    'Öğrenci güncellendi.'
+  )
+}
+
+/** Arşivle — ekran 5 sn "Geri al" toast'u gösterir (geri al = restore). */
+export function useArchiveStudent() {
+  const t = useTeacher()
+  return useStudentMutation((id: string) => students.archiveStudent(supabase, { workspaceId: t!.workspaceId }, id), '')
+}
+
+export function useRestoreStudent() {
+  const t = useTeacher()
+  return useStudentMutation((id: string) => students.restoreStudent(supabase, { workspaceId: t!.workspaceId }, id), 'Öğrenci arşivden çıkarıldı.')
+}
+
+/** Düzenleme formu için tam kayıt. */
+export function useStudentForEdit(studentId: string | undefined) {
+  const t = useTeacher()
+  return useQuery({
+    queryKey: ['teacher', 'student-edit', studentId, t?.workspaceId],
+    enabled: !!t && !!studentId,
+    meta: { persist: false },
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('students')
+        .select('id, full_name, email, phone, guardian_phone, grade_level, exam_type, lesson_type, status')
+        .eq('id', studentId!)
+        .eq('workspace_id', t!.workspaceId)
+        .maybeSingle()
+      if (error) throw error
+      return data as {
+        id: string
+        full_name: string
+        email: string | null
+        phone: string | null
+        guardian_phone: string | null
+        grade_level: string | null
+        exam_type: string | null
+        lesson_type: string | null
+        status: string
+      } | null
+    },
+  })
+}

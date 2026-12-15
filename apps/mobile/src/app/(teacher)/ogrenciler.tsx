@@ -44,6 +44,7 @@ export default function Students() {
         <Text variant="heading" accessibilityRole="header">
           Öğrenciler
         </Text>
+        <Button label="Öğrenci ekle" variant="secondary" onPress={() => router.push('/ogrenci-duzenle')} />
         <TextField label="Ara" value={search} onChangeText={setSearch} placeholder="Öğrenci adı" autoCorrect={false} />
         {q.data?.tags.length ? (
           <Chips label="Etiket" options={q.data.tags.map(t => ({ value: t.id, label: t.name }))} value={tag} allowClear onChange={setTag} />
@@ -60,7 +61,7 @@ export default function Students() {
           <EmptyState
             icon={{ ios: 'person.2', android: 'group' }}
             title={search || tag ? 'Eşleşen öğrenci yok' : 'Henüz öğrenciniz yok'}
-            description={search || tag ? 'Aramayı ya da etiketi değiştirin.' : 'İlk öğrencinizi web panelinden ekleyebilirsiniz.'}
+            description={search || tag ? 'Aramayı ya da etiketi değiştirin.' : 'İlk öğrencinizi "Öğrenci ekle" ile ekleyin.'}
           />
         ) : (
           rows.map(r => (

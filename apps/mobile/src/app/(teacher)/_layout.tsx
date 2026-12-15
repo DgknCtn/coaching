@@ -6,6 +6,7 @@ const TABS: TabDef[] = [
   { name: 'onaylar', title: 'Onaylar', icon: { ios: 'checkmark.circle', android: 'task_alt' } },
   { name: 'takvim', title: 'Takvim', icon: { ios: 'calendar', android: 'calendar_month' } },
   { name: 'ogrenci', title: 'Öğrenci', icon: { ios: 'person', android: 'person' }, hidden: true },
+  { name: 'ogrenci-duzenle', title: 'Öğrenci bilgileri', icon: { ios: 'person.badge.plus', android: 'person_add' }, hidden: true },
   { name: 'odev-ver', title: 'Ödev ver', icon: { ios: 'plus', android: 'add' }, hidden: true },
   { name: 'ogrenci-erisim', title: 'Giriş ve davet', icon: { ios: 'key', android: 'key' }, hidden: true },
   { name: 'ayarlar', title: 'Ayarlar', icon: { ios: 'gearshape', android: 'settings' }, hidden: true },

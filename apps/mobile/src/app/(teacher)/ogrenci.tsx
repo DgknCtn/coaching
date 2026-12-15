@@ -7,7 +7,8 @@ import { formatDateTr } from '@iz/shared/format'
 import { organizeStudentHomework } from '@iz/shared/loaders/student-homework'
 import { openWebPanel } from '@/features/web-only'
 import { GroupCard } from '@/teacher/approval-card'
-import { useAddNote, useDeleteNote, usePinNote, useStudentDetail } from '@/teacher/student-queries'
+import { useAddNote, useArchiveStudent, useDeleteNote, usePinNote, useRestoreStudent, useStudentDetail } from '@/teacher/student-queries'
+import { toast } from '@/ui/toast'
 import { radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
@@ -29,7 +30,25 @@ export default function StudentDetail() {
   const addNote = useAddNote()
   const pin = usePinNote()
   const remove = useDeleteNote()
+  const archive = useArchiveStudent()
+  const restore = useRestoreStudent()
   const d = q.data
+
+  const confirmArchive = (name: string) =>
+    Alert.alert(`${name} arşivlensin mi?`, 'Öğrenci aktif listeden çıkar; geçmişi korunur ve arşivden geri alınabilir.', [
+      { text: 'Vazgeç', style: 'cancel' },
+      {
+        text: 'Arşivle',
+        style: 'destructive',
+        onPress: () =>
+          archive.mutate(id!, {
+            onSuccess: () => {
+              toast.undo('Öğrenci arşivlendi.', () => restore.mutate(id!))
+              router.back()
+            },
+          }),
+      },
+    ])
 
   const back = (
     <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
@@ -61,6 +80,14 @@ export default function StudentDetail() {
         </View>
         <View style={styles.flex}>
           <Button label="Giriş ve davet" variant="secondary" onPress={() => router.push({ pathname: '/ogrenci-erisim', params: { id } })} />
+        </View>
+      </View>
+      <View style={styles.row}>
+        <View style={styles.flex}>
+          <Button label="Düzenle" variant="ghost" onPress={() => router.push({ pathname: '/ogrenci-duzenle', params: { id } })} />
+        </View>
+        <View style={styles.flex}>
+          <Button label="Arşivle" variant="ghost" loading={archive.isPending} onPress={() => confirmArchive(d.student?.full_name ?? 'Öğrenci')} />
         </View>
       </View>
       <Chips
