@@ -5,7 +5,6 @@ import { createClient } from '@/lib/supabase/server'
 import { authErrorToTr } from '@/lib/auth-errors'
 import {
   registerSchema,
-  forgotPasswordSchema,
   passwordResetSchema,
   firstIssue,
 } from '@/lib/validation'
@@ -13,7 +12,7 @@ import { checkRateLimit, rateLimitMessage } from '@/lib/rate-limit'
 import { readReferralCode, clearReferralCode, normalizeReferralCode } from '@/lib/referral'
 import { logAuthEvent, resolveProfileIdByEmail } from '@/lib/auth-audit'
 import { normalizeSignupSource } from '@/lib/signup-source'
-import { passwordLogin, unifiedLogin, pinResetRequest } from '@/lib/auth/login-core'
+import { passwordLogin, unifiedLogin, pinResetRequest, passwordResetRequest } from '@/lib/auth/login-core'
 
 /** Açık yönlendirme koruması: yalnız kendi sitemiz içindeki yollar. */
 function safeInternalPath(next: string | undefined): string {
@@ -155,42 +154,12 @@ export async function registerAction(
 }
 
 /**
- * Şifre sıfırlama bağlantısı gönderir.
- *
- * Kullanıcı numaralandırmasını (email enumeration) engellemek için sonuç
- * HER DURUMDA aynı: adres kayıtlı olmasa da, Supabase hata dönse de aynı
- * nötr mesaj verilir. Tek istisna hız sınırı — orada kullanıcıya beklemesi
- * gerektiğini söylemek gerçekten yardımcı.
+ * Şifre sıfırlama bağlantısı gönderir. Kural ve nötr yanıt
+ * `passwordResetRequest`'te (lib/auth/login-core.ts), mobil uçla ortak.
  */
 export async function requestPasswordResetAction(email: string) {
-  const parsed = forgotPasswordSchema.safeParse({ email })
-  if (!parsed.success) return { error: firstIssue(parsed.error) }
-
-  // E-posta bombardımanına karşı. Sınır mesajı kullanıcı numaralandırması
-  // yaratmaz: adres kayıtlı olsun olmasın aynı şekilde tetiklenir.
-  const limit = await checkRateLimit('passwordReset', parsed.data.email)
-  if (!limit.allowed) return { error: rateLimitMessage(limit.retryAfterSeconds) }
-
-  const supabase = await createClient()
-
-  const redirectTo = `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback?next=/update-password`
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, { redirectTo })
-
-  if (error && /rate limit|too many/i.test(error.message)) {
-    return { error: authErrorToTr(error.message) }
-  }
-
-  // KULLANICI NUMARALANDIRMASI BURADA DA GEÇERLİ: kayıt, adres bilinen
-  // bir hesaba aitse kimliğiyle, değilse kimliksiz yazılır. Kullanıcıya
-  // dönen cevap her iki durumda da aynı kalıyor — denetim kaydı dışarıya
-  // hiçbir şey sızdırmıyor, yalnız panele "bu hesap için sıfırlama
-  // istendi" bilgisini veriyor.
-  await logAuthEvent({
-    type: 'password_reset_requested',
-    profileId: await resolveProfileIdByEmail(supabase, parsed.data.email),
-  })
-
-  return { success: true }
+  const result = await passwordResetRequest(await createClient(), email)
+  return result.ok ? { success: true } : { error: result.error }
 }
 
 export async function updatePasswordAction(password: string, passwordConfirm: string) {

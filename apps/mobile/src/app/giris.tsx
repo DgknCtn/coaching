@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import * as Haptics from 'expo-haptics'
-import * as WebBrowser from 'expo-web-browser'
 import { usePreventScreenCapture } from 'expo-screen-capture'
+import { router } from 'expo-router'
 
 import { useAuth } from '@/auth/session'
-import { SITE_URL } from '@/lib/env'
 import { api } from '@/lib/api'
 import { useOnboardingRole } from '@/lib/onboarding'
 import { MIN_TOUCH, space } from '@/theme/tokens'
@@ -107,7 +106,7 @@ export default function Login() {
             <Pressable
               accessibilityRole="link"
               style={styles.link}
-              onPress={() => void WebBrowser.openBrowserAsync(`${SITE_URL}/forgot-password`)}
+              onPress={() => router.push('/sifremi-unuttum')}
             >
               <Text tone="primary">Şifremi unuttum</Text>
             </Pressable>

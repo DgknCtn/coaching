@@ -1,25 +1,32 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
-// HAREKETSİZLİKTE OTURUM KAPANIR (K-04, 14.12.2026): öğrenci ve veli
-// uygulamayı 30 gün hiç açmazsa oturum kapanır; tekrar kullanıcı adı ve
-// PIN ister. Paylaşılan ya da el değiştiren telefonda eski oturum açık
-// kalmasın. Öğretmen etkilenmez (biyometrik kilit ve kendi şifresi var).
+// HAREKETSİZLİKTE OTURUM KAPANIR (K-04): uygulama bu süre hiç açılmazsa
+// oturum kapanır, tekrar giriş ister. Paylaşılan ya da el değiştiren
+// telefonda eski oturum açık kalmasın. Süreler (14.12.2026 kararları):
+// öğrenci/veli 30 gün, öğretmen 14 gün, admin 12 saat.
 //
 // Damga yalnız bu cihazda tutulur (AsyncStorage); sunucuya gitmez.
 
-export const INACTIVITY_DAYS = 30
 const KEY = 'iz.lastActiveAt'
-const DAY_MS = 24 * 60 * 60 * 1000
+const HOUR_MS = 60 * 60 * 1000
+const DAY_MS = 24 * HOUR_MS
 
-/** Hareketsizlik kuralı yalnız bu panellerde geçerli. */
-export function appliesTo(area: string | null | undefined): boolean {
-  return area === 'student' || area === 'parent'
+export const INACTIVITY_LIMIT_MS = {
+  student: 30 * DAY_MS,
+  parent: 30 * DAY_MS,
+  teacher: 14 * DAY_MS,
+  admin: 12 * HOUR_MS,
+} as const
+
+/** Panelin hareketsizlik sınırı; tanımsız panelde kural yok (null). */
+export function limitFor(area: string | null | undefined): number | null {
+  return area && area in INACTIVITY_LIMIT_MS ? INACTIVITY_LIMIT_MS[area as keyof typeof INACTIVITY_LIMIT_MS] : null
 }
 
-/** Son etkinlikten bu yana `days` günden fazla geçtiyse true. Damga yoksa false (ilk açılış). */
-export function isInactive(lastActiveAt: number | null, now: number, days = INACTIVITY_DAYS): boolean {
+/** Son etkinlikten bu yana `limitMs`'den fazla geçtiyse true. Damga yoksa false (ilk açılış). */
+export function isInactive(lastActiveAt: number | null, now: number, limitMs: number): boolean {
   if (lastActiveAt === null || !Number.isFinite(lastActiveAt)) return false
-  return now - lastActiveAt > days * DAY_MS
+  return now - lastActiveAt > limitMs
 }
 
 export async function lastActivity(): Promise<number | null> {

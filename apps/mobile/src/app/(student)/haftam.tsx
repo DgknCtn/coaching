@@ -10,6 +10,7 @@ import { Button } from '@/ui/button'
 import { EmptyState } from '@/ui/empty-state'
 import { Text } from '@/ui/text'
 import { NotificationPrompt } from '@/features/notification-prompt'
+import { StudentTips, WelcomeCard } from '@/features/first-run'
 
 // HAFTAM — web /student/haftam ile aynı görünüm (@iz/shared/loaders/haftam).
 // Telefonda yedi sütun okunmaz: üstte gün şeridi, altında seçili gün.
@@ -148,6 +149,8 @@ export default function Haftam() {
         <Text variant="heading" accessibilityRole="header">
           Haftam
         </Text>
+        <WelcomeCard name={null} body="Haftalık ödevlerin, kitapların ve Hata Defterin burada. Bitirdikçe işaretle; öğretmenin görür." />
+        <StudentTips />
         <NotificationPrompt />
         {content}
       </ScrollView>

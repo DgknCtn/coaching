@@ -11,6 +11,7 @@ import { Button } from '@/ui/button'
 import { EmptyState } from '@/ui/empty-state'
 import { Text } from '@/ui/text'
 import { NotificationPrompt } from '@/features/notification-prompt'
+import { SetupChecklist, WelcomeCard } from '@/features/first-run'
 
 // BUGÜN — web /teacher ile aynı kaynaklar (@iz/shared/loaders/teacher-today):
 // bugünün görüşmeleri, onay bekleyenler, dikkat isteyen öğrenciler ve
@@ -45,6 +46,8 @@ export default function Today() {
           {first ? `Merhaba ${first}` : 'Bugün'}
         </Text>
         <Text tone="muted">{dateLabel}</Text>
+        <WelcomeCard name={first ?? null} body="Öğrencilerinizin bugünkü durumu, onay bekleyen ödevler ve görüşmeleriniz burada. Aşağıdaki adımlarla kurulumu tamamlayın." />
+        <SetupChecklist />
         <NotificationPrompt />
 
         {q.isError ? (

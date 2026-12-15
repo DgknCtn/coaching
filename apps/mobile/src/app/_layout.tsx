@@ -47,16 +47,21 @@ function RootNavigator() {
   if (!ready) return null
 
   const signedIn = state.status === 'signedIn'
+  const mfa = state.status === 'mfa'
 
   return (
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.background } }}>
-        <Stack.Protected guard={!signedIn && !onboarded}>
+        <Stack.Protected guard={!signedIn && !mfa && !onboarded}>
           <Stack.Screen name="(onboarding)" />
         </Stack.Protected>
-        <Stack.Protected guard={!signedIn && !!onboarded}>
+        <Stack.Protected guard={!signedIn && !mfa && !!onboarded}>
           <Stack.Screen name="giris" />
+          <Stack.Screen name="sifremi-unuttum" />
+        </Stack.Protected>
+        <Stack.Protected guard={mfa}>
+          <Stack.Screen name="iki-asamali" />
         </Stack.Protected>
         <Stack.Protected guard={signedIn && !area}>
           <Stack.Screen name="erisim" />
