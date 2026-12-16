@@ -64,10 +64,13 @@ $fn$;
 REVOKE ALL ON FUNCTION public._notify_until(TEXT, UUID, TEXT, TEXT, TEXT, TEXT, TIMESTAMPTZ) FROM PUBLIC, anon, authenticated;
 
 -- Tercih listesi yeni olayları kabul eder (satır yoksa olay AÇIK, 169).
+-- 182'nin 'parent_weekly'si KORUNUR: düşürülürse ADD CONSTRAINT, e-postadan
+-- çıkmış velilerin satırlarında hata verir ve çıkış bir daha yazılamaz.
+-- Liste yalnız BÜYÜR (tests/push-dispatch.test.ts denetler).
 ALTER TABLE public.notification_preferences DROP CONSTRAINT IF EXISTS notification_preferences_event_check;
 ALTER TABLE public.notification_preferences ADD CONSTRAINT notification_preferences_event_check
   CHECK (event IN ('homework_published', 'homework_reviewed', 'homework_submitted', 'support_reply', 'payment_notice',
-                   'session_reminder', 'review_due'));
+                   'parent_weekly', 'session_reminder', 'review_due'));
 
 -- ------------------------------------------------------------
 -- 2) Ders hatırlatma
