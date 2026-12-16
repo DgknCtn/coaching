@@ -5,12 +5,12 @@ import { loadStudentBatches } from '@iz/shared/loaders/student-homework'
 import {
   revertCompleted,
   submitCheckIn,
-  submitHomeworkBatch,
-  submitHomeworkItem,
   type ServiceResult,
 } from '@iz/shared/services/student-homework'
 import { supabase } from '@/lib/supabase'
 import { toast } from '@/ui/toast'
+import type { OutboxOp } from '@/lib/outbox'
+import { batchOp, enqueueAndFlush, itemOp } from './outbox-sync'
 import { useStudent } from './use-student'
 
 // Okuma ve yazma web ile AYNI paylaşılan kodla (@iz/shared). Mobil yalnız
@@ -69,12 +69,40 @@ function useStudentMutation<V>(run: (v: V) => Promise<ServiceResult>, success: (
   })
 }
 
+/** Teslim ÇEVRİMDIŞI ÇALIŞIR (P4): giden kutusuna yazılır, hemen denenir. */
+function useQueuedSubmit<V>(build: (owner: string, v: V) => OutboxOp, sent: string) {
+  const qc = useQueryClient()
+  const ctx = useStudent().data
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: async (v: V) => {
+      if (!ctx) throw new Error('Öğrenci bilgisi yüklenemedi.')
+      return enqueueAndFlush(build(ctx.studentId, v))
+    },
+    onSuccess: queued => {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      if (queued) toast.success('Bağlantı yok; internet gelince gönderilecek.')
+      else {
+        toast.success(sent)
+        void qc.invalidateQueries({ queryKey: ['student'] })
+      }
+    },
+    onError: (e: Error) => {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      toast.error(e.message)
+    },
+  })
+}
+
 export const useSubmitItem = () =>
-  useStudentMutation((id: string) => submitHomeworkItem(supabase, id), () => 'Onaya gönderildi.')
+  useQueuedSubmit((owner, v: { id: string; label: string }) => itemOp(owner, v.id, v.label), 'Onaya gönderildi.')
 export const useRevertItem = () =>
   useStudentMutation((id: string) => revertCompleted(supabase, id), () => 'İşaret geri alındı.')
 export const useSubmitBatch = () =>
-  useStudentMutation((id: string) => submitHomeworkBatch(supabase, id), () => 'Kalanların hepsi onaya gönderildi.')
+  useQueuedSubmit(
+    (owner, v: { id: string; itemIds: string[]; label: string }) => batchOp(owner, v.id, v.itemIds, v.label),
+    'Kalanların hepsi onaya gönderildi.'
+  )
 export const useSubmitCheckIn = () =>
   useStudentMutation(
     (v: { id: string; mood: string; message: string }) => submitCheckIn(supabase, v.id, v.mood, v.message),

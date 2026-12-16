@@ -73,7 +73,7 @@ jest.mock('expo-crypto', () => ({
 jest.mock('@/ui/toast', () => ({ toast: { success: jest.fn(), error: jest.fn() } }))
 
 import { discardLocal } from '@/student/photo'
-import { mistakeOp, outbox, runOp, workOp } from '@/student/outbox-sync'
+import { itemOp, mistakeOp, outbox, runOp, workOp } from '@/student/outbox-sync'
 
 const WS = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const STU = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
@@ -125,4 +125,16 @@ test('uçak modu → bağlantı gelince Bitirdim ve fotoğraflı hata TEK KEZ se
   await outbox.flush(STU, runOp)
   expect(outbox.pending(STU)).toEqual([])
   expect(mockServer.submitted.get(ITEM)).toBe('pending_approval')
+})
+
+test('işaretleme günü işlemle saklanır: gece işaretlenip sabah gönderilen çalışma O GÜNE yazılır (162 kural 2)', () => {
+  jest.useFakeTimers().setSystemTime(new Date('2026-12-16T22:30:00Z')) // İstanbul 17 Aralık 01:30
+  const w = workOp(STU, [ITEM], 'x')
+  const i = itemOp(STU, ITEM, 'x')
+  jest.setSystemTime(new Date('2026-12-17T20:59:00Z')) // İstanbul 17 Aralık 23:59
+  const late = workOp(STU, [ITEM], 'x')
+  jest.useRealTimers()
+  expect(w.kind === 'submitWork' && w.studiedOn).toBe('2026-12-17')
+  expect(i.kind === 'submitItem' && i.studiedOn).toBe('2026-12-17')
+  expect(late.kind === 'submitWork' && late.studiedOn).toBe('2026-12-17')
 })

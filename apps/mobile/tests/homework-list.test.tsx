@@ -8,6 +8,9 @@ jest.mock('@/student/homework-queries', () => ({
   useRevertItem: () => ({ mutate: mockRevert, isPending: false }),
   useSubmitBatch: () => ({ mutate: mockBatch, isPending: false }),
 }))
+let mockPending = new Set<string>()
+jest.mock('@/student/use-student', () => ({ useStudent: () => ({ data: { studentId: 'stu-1', workspaceId: 'w' } }) }))
+jest.mock('@/student/outbox-sync', () => ({ usePendingWorkIds: () => mockPending }))
 import { BatchCard } from '@/student/homework-list'
 
 // Web'in öğrenci ödev listesiyle aynı düğme kuralları (R7-06.04).
@@ -41,7 +44,10 @@ const batch = {
   ],
 }
 
-beforeEach(() => jest.clearAllMocks())
+beforeEach(() => {
+  jest.clearAllMocks()
+  mockPending = new Set()
+})
 
 test('onaylanan kalemde düğme yok, rozet var; iptal edilen görünmez', async () => {
   await render(<BatchCard batch={batch} state="assigned" />)
@@ -57,13 +63,20 @@ test('onay bekleyende geri al, iadede not ve yeniden gönder', async () => {
   expect(mockRevert).toHaveBeenCalledWith('2')
   expect(screen.getByText('Son iki soruyu tekrar çöz.')).toBeTruthy()
   await fireEvent.press(screen.getByRole('button', { name: 'Yeniden gönder' }))
-  expect(mockSubmit).toHaveBeenCalledWith('3')
+  expect(mockSubmit).toHaveBeenCalledWith({ id: '3', label: expect.any(String) })
   await fireEvent.press(screen.getByRole('button', { name: 'Onaya gönder' }))
-  expect(mockSubmit).toHaveBeenCalledWith('4')
+  expect(mockSubmit).toHaveBeenCalledWith({ id: '4', label: expect.any(String) })
 })
 
 test('birden çok bekleyen varsa toplu gönderim', async () => {
   await render(<BatchCard batch={batch} state="assigned" />)
   await fireEvent.press(screen.getByRole('button', { name: 'Kalan 2 çalışmayı onaya gönder' }))
-  expect(mockBatch).toHaveBeenCalledWith('batch-1')
+  expect(mockBatch).toHaveBeenCalledWith({ id: 'batch-1', itemIds: expect.arrayContaining(['4']), label: expect.any(String) })
+})
+
+test('çevrimdışı kuyruktaki kalem "gönderilecek" görünür, düğmesi yok, toplu sayıdan düşer', async () => {
+  mockPending = new Set(['4'])
+  await render(<BatchCard batch={batch} state="assigned" />)
+  expect(screen.getByText('İnternet gelince gönderilecek')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Onaya gönder' })).toBeNull()
 })

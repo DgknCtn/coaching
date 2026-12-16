@@ -18,7 +18,12 @@
 //   çalıştırılmaz. Çıkışta kuyruk temizlenir (çıkış ekranı önce uyarır).
 
 export type OutboxOp =
+  // `studiedOn`: İŞARETLENDİĞİ İstanbul günü (162 kural 2: "öğrenci yaptım
+  // dediyse o gün"). Gönderilmezse sunucu SENKRON gününü yazardı — gece
+  // işaretlenip sabah gönderilen çalışma yanlış güne düşerdi.
   | { kind: 'submitWork'; id: string; owner: string; createdAt: string; attempts?: number; ids: string[]; studiedOn?: string; label: string }
+  | { kind: 'submitItem'; id: string; owner: string; createdAt: string; attempts?: number; itemId: string; studiedOn?: string; label: string }
+  | { kind: 'submitBatch'; id: string; owner: string; createdAt: string; attempts?: number; batchId: string; itemIds: string[]; studiedOn?: string; label: string }
   | {
       kind: 'createMistake'
       id: string
