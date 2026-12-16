@@ -62,7 +62,7 @@ export function authErrorToTr(message: string): string {
 // iç hataları — tek bir genel mesaja iner.
 const TURKISH_CHARS = /[çğıİöşüÇĞÖŞÜ]/
 
-const GENERIC_DB_ERROR = 'İşlem tamamlanamadı. Lütfen tekrar deneyin.'
+export const GENERIC_DB_ERROR = 'İşlem tamamlanamadı. Lütfen tekrar deneyin.'
 
 export function dbErrorToTr(message: string | null | undefined): string {
   report('db', message)

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native'
 import { router } from 'expo-router'
 import { Image } from 'expo-image'
@@ -6,7 +6,7 @@ import { Image } from 'expo-image'
 import { ANSWERS, MISTAKE_REASONS, REASON_LABEL, type MistakeReason } from '@iz/shared/mistakes/reasons'
 import { examTagsFor, type ExamTag } from '@iz/shared/mistakes/net'
 import { useCreateMistake, useMistakeFormOptions } from '@/student/mistake-queries'
-import { discardUpload, pickAndUpload, PhotoError, type Uploaded } from '@/student/photo'
+import { discardLocal, pickAndPrepare, PhotoError, type Uploaded } from '@/student/photo'
 import { useStudent } from '@/student/use-student'
 import { radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
@@ -40,6 +40,21 @@ export default function NewMistake() {
   const [solutionNote, setSolutionNote] = useState('')
   const [photos, setPhotos] = useState<{ question?: Uploaded; solution?: Uploaded }>({})
   const [uploading, setUploading] = useState<'question' | 'solution' | null>(null)
+  // Kaydedilmeden çıkılırsa cihazdaki hazırlanmış fotoğraflar silinir;
+  // kaydedilenler giden kutusuna devredilir (gönderilince o siler).
+  const photosRef = useRef(photos)
+  const handedOff = useRef(false)
+  useEffect(() => {
+    photosRef.current = photos
+  }, [photos])
+  useEffect(
+    () => () => {
+      if (handedOff.current) return
+      const p = photosRef.current
+      for (const x of [p.question, p.solution]) if (x) discardLocal(x.localUri)
+    },
+    []
+  )
 
   const tag = examTag ?? tags[0] ?? 'GENEL'
   const subject = options?.subjects.find(s => s.id === scopeId)
@@ -49,9 +64,9 @@ export default function NewMistake() {
     if (!student) return
     setUploading(slot)
     try {
-      const up = await pickAndUpload(source, student)
+      const up = await pickAndPrepare(source, student)
       if (up) {
-        if (photos[slot]) void discardUpload(photos[slot]!.path)
+        if (photos[slot]) discardLocal(photos[slot]!.localUri)
         setPhotos(p => ({ ...p, [slot]: up }))
       }
     } catch (e) {
@@ -63,7 +78,7 @@ export default function NewMistake() {
 
   function removePhoto(slot: 'question' | 'solution') {
     const p = photos[slot]
-    if (p) void discardUpload(p.path)
+    if (p) discardLocal(p.localUri)
     setPhotos(prev => ({ ...prev, [slot]: undefined }))
   }
 
@@ -72,25 +87,34 @@ export default function NewMistake() {
       toast.error('Hatanın nedenini seçin.')
       return
     }
+    const attached = [photos.question, photos.solution].filter((x): x is Uploaded => !!x)
     create.mutate(
       {
-        examTag: tag,
-        scopeId,
-        subjectText: scopeId ? null : subjectText,
-        topicId,
-        topicText: topicId ? null : topicText,
-        bookId,
-        bookTestId,
-        sourceText: bookId ? null : sourceText,
-        pageRef,
-        reason,
-        studentAnswer: studentAnswer as never,
-        correctAnswer: correctAnswer as never,
-        solutionNote,
-        questionPhotoPath: photos.question?.path ?? null,
-        solutionPhotoPath: photos.solution?.path ?? null,
+        photos: attached,
+        input: {
+          examTag: tag,
+          scopeId,
+          subjectText: scopeId ? null : subjectText,
+          topicId,
+          topicText: topicId ? null : topicText,
+          bookId,
+          bookTestId,
+          sourceText: bookId ? null : sourceText,
+          pageRef,
+          reason,
+          studentAnswer: studentAnswer as never,
+          correctAnswer: correctAnswer as never,
+          solutionNote,
+          questionPhotoPath: photos.question?.path ?? null,
+          solutionPhotoPath: photos.solution?.path ?? null,
+        },
       },
-      { onSuccess: () => router.back() }
+      {
+        onSuccess: () => {
+          handedOff.current = true
+          router.back()
+        },
+      }
     )
   }
 

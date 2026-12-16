@@ -26,6 +26,8 @@ import {
   useTogglePersonal,
   useUndoCard,
 } from './haftam-queries'
+import { usePendingWorkIds } from './outbox-sync'
+import { useStudent } from './use-student'
 
 // Web Haftam (apps/web/app/(dashboard)/student/haftam/*) ile aynı kurallar:
 // tik = kartın kalemleri teslim; onaylanan kart taşınmaz ve geri alınmaz;
@@ -58,25 +60,35 @@ export function WorkCard({ card, days, currentDate }: { card: HaftamCard; days: 
   const move = useMoveCard()
   const [picking, setPicking] = useState(false)
   const ids = card.works.map(w => w.id)
+  const pendingIds = usePendingWorkIds(useStudent().data?.studentId)
+  // Kuyrukta bekleyen kart bitirilmiş görünür; gönderilene kadar geri alınamaz.
+  const queued = !card.submitted && ids.some(id => pendingIds.has(id))
+  const submitted = card.submitted || queued
   const teacherNote = card.works.find(w => w.teacherNote)?.teacherNote
-  const busy = complete.isPending || undo.isPending || move.isPending
+  const busy = complete.isPending || undo.isPending || move.isPending || queued
+  const label = `${card.bookTitle} ${card.unitLabel}`.trim()
 
   return (
-    <View style={[styles.card, { borderColor: c.border, backgroundColor: card.submitted ? c.muted : c.card }]}>
+    <View style={[styles.card, { borderColor: c.border, backgroundColor: submitted ? c.muted : c.card }]}>
       <View style={styles.row}>
         <Check
-          on={card.submitted}
+          on={submitted}
           disabled={busy || card.approved}
-          label={`${card.bookTitle} ${card.unitLabel} tamamlandı`}
-          onPress={() => (card.submitted ? undo.mutate(ids) : complete.mutate(ids))}
+          label={`${label} tamamlandı`}
+          onPress={() => (card.submitted ? undo.mutate(ids) : complete.mutate({ ids, label }))}
         />
         <View style={styles.flex}>
-          <Text style={[{ fontWeight: '600' }, card.submitted && { textDecorationLine: 'line-through', color: c.mutedForeground }]}>
+          <Text style={[{ fontWeight: '600' }, submitted && { textDecorationLine: 'line-through', color: c.mutedForeground }]}>
             {card.bookTitle}
           </Text>
           <Text variant="small" tone="muted">
             {[card.sectionTitle, card.unitLabel].filter(Boolean).join(' · ')}
           </Text>
+          {queued ? (
+            <Text variant="caption" tone="muted" style={{ fontWeight: '600' }}>
+              İnternet gelince gönderilecek
+            </Text>
+          ) : null}
           {card.approved ? (
             <Text variant="caption" tone="success" style={{ fontWeight: '600' }}>
               Öğretmenin onayladı

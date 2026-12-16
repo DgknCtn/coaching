@@ -11,6 +11,7 @@ import { radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { EmptyState } from '@/ui/empty-state'
 import { Text } from '@/ui/text'
+import { OutboxBanner } from '@/student/outbox-banner'
 
 // HATA DEFTERİM — web /student/hata-defteri ile aynı veri
 // (@iz/shared/mistakes/load) ve aynı tekrar takvimi (srs, 161).
@@ -41,6 +42,7 @@ export default function MistakeNotebook() {
         <Text variant="heading" accessibilityRole="header">
           Hata Defterim
         </Text>
+        <OutboxBanner />
         <Text tone="muted">Yanlış yaptığın soruları kaydet; unutmaman için doğru günlerde yeniden karşına çıkaralım.</Text>
 
         {q.isError ? (

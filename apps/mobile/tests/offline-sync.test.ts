@@ -1,0 +1,128 @@
+import NetInfo from '@react-native-community/netinfo'
+
+// P4 "BİTTİ" TANIMI: uçak modunda Bitirdim + hata fotoğrafı → çevrimiçinde
+// senkron, TEKRARSIZ. Sahte sunucu tabloları ve depolamayı tutar; gerçek
+// paylaşılan servisler (submitWorkItems, createMistake) ona karşı çalışır.
+
+type Row = { id: string; [k: string]: unknown }
+const mockServer = {
+  online: false,
+  loseNextInsertResponse: false,
+  mistakes: [] as Row[],
+  objects: new Set<string>(),
+  submitted: new Map<string, string>(), // homework_item_id → status
+  rpcCalls: 0,
+}
+const netErr = { message: 'TypeError: Network request failed' }
+
+jest.mock('@/lib/supabase', () => {
+  const insertMistake = (row: Row) => {
+    if (!mockServer.online) return { data: null, error: netErr }
+    if (mockServer.mistakes.some(m => m.id === row.id)) return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "mistakes_pkey"' } }
+    mockServer.mistakes.push(row)
+    if (mockServer.loseNextInsertResponse) {
+      mockServer.loseNextInsertResponse = false
+      return { data: null, error: netErr } // yazıldı ama yanıt kayboldu
+    }
+    return { data: { id: row.id }, error: null }
+  }
+  return {
+    supabase: {
+      from: (table: string) => ({
+        insert: (row: Row) => ({ select: () => ({ single: async () => (table === 'mistakes' ? insertMistake(row) : { data: null, error: netErr }) }) }),
+      }),
+      rpc: async (name: string, args: { p_homework_item_ids: string[] }) => {
+        if (!mockServer.online) return { data: null, error: netErr }
+        mockServer.rpcCalls++
+        if (name !== 'submit_homework_items_by_ids') return { data: null, error: null }
+        let n = 0
+        for (const id of args.p_homework_item_ids) {
+          if ((mockServer.submitted.get(id) ?? 'pending') === 'pending') {
+            mockServer.submitted.set(id, 'pending_approval')
+            n++
+          }
+        }
+        return { data: { submitted_count: n }, error: null }
+      },
+    },
+  }
+})
+jest.mock('@/student/photo', () => ({
+  uploadPrepared: async (p: { path: string }) => {
+    if (!mockServer.online) return { ok: false, message: 'Network request failed' }
+    // Sabit yol: ikinci yükleme "zaten var" = başarı (gerçek uygulama gibi).
+    mockServer.objects.add(p.path)
+    return { ok: true }
+  },
+  discardLocal: jest.fn(),
+}))
+jest.mock('@/lib/cache-store', () => {
+  const m = new Map<string, string>()
+  return {
+    cacheStore: {
+      getItem: async (k: string) => m.get(k) ?? null,
+      setItem: async (k: string, v: string) => void m.set(k, v),
+      removeItem: async (k: string) => void m.delete(k),
+    },
+  }
+})
+let mockSeq = 0
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => `eeeeeeee-eeee-4eee-8eee-${String(++mockSeq).padStart(12, '0')}`,
+}))
+jest.mock('@/ui/toast', () => ({ toast: { success: jest.fn(), error: jest.fn() } }))
+
+import { discardLocal } from '@/student/photo'
+import { mistakeOp, outbox, runOp, workOp } from '@/student/outbox-sync'
+
+const WS = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+const STU = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+const ITEM = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+const PHOTO = `${WS}/${STU}/dddddddd-dddd-4ddd-8ddd-dddddddddddd.jpg`
+
+const setNet = (connected: boolean) =>
+  jest.mocked(NetInfo.fetch).mockResolvedValue({ isConnected: connected, isInternetReachable: connected } as never)
+
+test('uçak modu → bağlantı gelince Bitirdim ve fotoğraflı hata TEK KEZ senkronlanır', async () => {
+  setNet(false)
+  mockServer.online = false
+  await outbox.enqueue(workOp(STU, [ITEM], 'Limit Kitabı Test 1'))
+  await outbox.enqueue(
+    mistakeOp(
+      { studentId: STU, workspaceId: WS },
+      { examTag: 'TYT', subjectText: 'Matematik', reason: 'bilgi_eksik', questionPhotoPath: PHOTO, solutionPhotoPath: null } as never,
+      [{ path: PHOTO, localUri: 'file:///doc/outbox/dddd.jpg' }]
+    )
+  )
+
+  // Uçak modunda boşaltma denemeleri: hiçbir şey kaybolmaz, deneme sayılmaz.
+  await outbox.flush(STU, runOp)
+  await outbox.flush(STU, runOp)
+  expect(outbox.pending(STU)).toHaveLength(2)
+  expect(outbox.pending(STU).every(o => !o.attempts)).toBe(true)
+  expect(mockServer.mistakes).toHaveLength(0)
+
+  // Bağlantı geldi; ama hata kaydının YANITI yolda kayboluyor.
+  setNet(true)
+  mockServer.online = true
+  mockServer.loseNextInsertResponse = true
+  await outbox.flush(STU, runOp)
+  // Bitirdim gitti; hata satırı sunucuda VAR ama istemci bilmiyor → kuyrukta.
+  expect(mockServer.submitted.get(ITEM)).toBe('pending_approval')
+  expect(mockServer.mistakes).toHaveLength(1)
+  expect(outbox.pending(STU).map(o => o.kind)).toEqual(['createMistake'])
+
+  // Sonraki fırsatta yeniden gönderim: aynı kimlik → çakışma = başarı, KOPYA YOK.
+  await outbox.flush(STU, runOp)
+  expect(outbox.pending(STU)).toEqual([])
+  expect(mockServer.mistakes).toHaveLength(1)
+  expect(mockServer.mistakes[0]).toMatchObject({ student_id: STU, workspace_id: WS, question_photo_path: PHOTO })
+  expect([...mockServer.objects]).toEqual([PHOTO])
+  expect(discardLocal).toHaveBeenCalledWith('file:///doc/outbox/dddd.jpg')
+
+  // Bitirdim'in tekrarı da zararsız: zaten teslim edilen kalem değişmez.
+  await outbox.enqueue(workOp(STU, [ITEM], 'Limit Kitabı Test 1'))
+  await outbox.flush(STU, runOp)
+  expect(outbox.pending(STU)).toEqual([])
+  expect(mockServer.submitted.get(ITEM)).toBe('pending_approval')
+})

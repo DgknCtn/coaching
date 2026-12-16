@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Pressable, StyleSheet, Switch, View } from 'react-native'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native'
 import * as Application from 'expo-application'
 import * as WebBrowser from 'expo-web-browser'
 import { router } from 'expo-router'
@@ -7,6 +7,7 @@ import { router } from 'expo-router'
 import { useAuth } from '@/auth/session'
 import { biometricAvailable, confirmBiometric } from '@/features/biometric-lock'
 import { SITE_URL } from '@/lib/env'
+import { outbox } from '@/lib/outbox-store'
 import { prefs } from '@/lib/prefs'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
@@ -27,6 +28,7 @@ export function AccountScreen() {
   const [bioAvailable, setBioAvailable] = useState(false)
   const [bioOn, setBioOn] = useState(false)
   const [busy, setBusy] = useState(false)
+  const pendingOps = useSyncExternalStore(outbox.subscribe, outbox.snapshot).ops.length
 
   useEffect(() => {
     void biometricAvailable().then(setBioAvailable)
@@ -165,10 +167,22 @@ export function AccountScreen() {
         label="Çıkış yap"
         variant="secondary"
         loading={busy}
-        onPress={async () => {
-          setBusy(true)
-          await signOut()
-          setBusy(false)
+        onPress={() => {
+          const go = async () => {
+            setBusy(true)
+            await signOut()
+            setBusy(false)
+          }
+          // Çevrimdışı kuyruk çıkışta silinir: önce açıkça sorulur.
+          if (!pendingOps) return void go()
+          Alert.alert(
+            'Gönderilmemiş işlemler var',
+            `${pendingOps} işlem henüz internete gönderilmedi. Çıkış yaparsan silinecek. İnternete bağlanıp birkaç saniye beklemen önerilir.`,
+            [
+              { text: 'Vazgeç', style: 'cancel' },
+              { text: 'Yine de çık', style: 'destructive', onPress: () => void go() },
+            ]
+          )
         }}
       />
       <Text variant="caption" tone="muted" style={styles.center}>

@@ -5,6 +5,7 @@ import { loadHaftamView } from '@iz/shared/loaders/haftam'
 import * as haftam from '@iz/shared/services/student-haftam'
 import { supabase } from '@/lib/supabase'
 import { toast } from '@/ui/toast'
+import { enqueueAndFlush, workOp } from './outbox-sync'
 import { useStudent } from './use-student'
 
 // Haftam verisi ve işlemleri web ile AYNI paylaşılan koddan
@@ -47,11 +48,37 @@ function useHaftamMutation<V>(
   })
 }
 
-export const useCompleteCard = () =>
-  useHaftamMutation(
-    (_c, ids: string[]) => haftam.submitWorkItems(supabase, ids),
-    (ids, res) => `${res.count ?? ids.length} çalışma tamamlandı.`
-  )
+/**
+ * "Bitirdim" ÇEVRİMDIŞI ÇALIŞIR (P4): işlem önce giden kutusuna yazılır,
+ * sonra hemen gönderilmeye çalışılır. Bağlantı yoksa kart "gönderilecek"
+ * görünür ve internet gelince kuyruk kendiliğinden boşalır (outbox-sync).
+ * `networkMode: 'always'`: TanStack çevrimdışında mutasyonu DURAKLATMASIN —
+ * kuyruğa yazmak ağ gerektirmez.
+ */
+export function useCompleteCard() {
+  const qc = useQueryClient()
+  const ctx = useStudent().data
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: async (v: { ids: string[]; label: string }) => {
+      if (!ctx) throw new Error('Öğrenci bilgisi yüklenemedi.')
+      const queued = await enqueueAndFlush(workOp(ctx.studentId, v.ids, v.label))
+      return { v, queued }
+    },
+    onSuccess: ({ v, queued }) => {
+      void Haptics.selectionAsync()
+      if (queued) toast.success('Bağlantı yok; internet gelince gönderilecek.')
+      else {
+        toast.success(v.ids.length === 1 ? 'Çalışma tamamlandı.' : `${v.ids.length} çalışma tamamlandı.`)
+        void qc.invalidateQueries({ queryKey: ['student'] })
+      }
+    },
+    onError: (e: Error) => {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      toast.error(e.message)
+    },
+  })
+}
 export const useUndoCard = () =>
   useHaftamMutation((_c, ids: string[]) => haftam.revertWorkItems(supabase, ids), () => 'Geri alındı.')
 export const useMoveCard = () =>

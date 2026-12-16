@@ -1,6 +1,6 @@
 import * as ImagePicker from 'expo-image-picker'
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator'
-import { File } from 'expo-file-system'
+import { Directory, File, Paths } from 'expo-file-system'
 import { randomUUID } from 'expo-crypto'
 
 import { PHOTO_BUCKET } from '@iz/shared/mistakes/load'
@@ -11,7 +11,8 @@ import { supabase } from '@/lib/supabase'
 //
 // İzin İLK KULLANIMDA istenir (açılışta değil). Fotoğraf web ile aynı
 // sınırlarla sıkıştırılır (en uzun kenar 1280, hedef 200 KB, üst sınır
-// 600 KB) ve öğrencinin KENDİ klasörüne yüklenir:
+// 600 KB) ve öğrencinin KENDİ klasörüne yüklenir (giden kutusu üzerinden,
+// src/student/outbox-sync.ts):
 // {çalışma alanı}/{öğrenci}/{uuid}.jpg — depolama politikası (161) ve
 // photoPathAllowed başka bir yolu kabul etmez.
 
@@ -44,21 +45,38 @@ async function compress(asset: ImagePicker.ImagePickerAsset): Promise<{ uri: str
   return last
 }
 
-/** Fotoğrafı seçer/çeker, sıkıştırır ve yükler. Vazgeçilirse null. */
-export async function pickAndUpload(
+/**
+ * Fotoğrafı seçer/çeker, sıkıştırır ve CİHAZDA kalıcı klasöre koyar —
+ * YÜKLEMEZ. Yükleme hata kaydıyla birlikte giden kutusundan yapılır
+ * (çevrimdışında da çekilebilsin diye). Vazgeçilirse null.
+ *
+ * Depolama yolu dosya adıyla aynı UUID'yi taşır; tekrar yükleme aynı
+ * yola gider ve "zaten var" başarı sayılır (tekrarsız).
+ */
+export async function pickAndPrepare(
   source: 'camera' | 'library',
   ctx: { workspaceId: string; studentId: string }
 ): Promise<Uploaded | null> {
   const asset = await pick(source)
   if (!asset) return null
-  const { uri, bytes } = await compress(asset)
-  const path = `${ctx.workspaceId}/${ctx.studentId}/${randomUUID()}.jpg`
-  const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, bytes, { contentType: 'image/jpeg' })
-  if (error) throw new PhotoError('Fotoğraf yüklenemedi; bağlantını kontrol edip tekrar dene.')
-  return { path, localUri: uri }
+  const { uri } = await compress(asset)
+  const id = randomUUID()
+  const dir = new Directory(Paths.document, 'outbox')
+  dir.create({ idempotent: true, intermediates: true })
+  const dest = new File(dir, `${id}.jpg`)
+  await new File(uri).copy(dest)
+  return { path: `${ctx.workspaceId}/${ctx.studentId}/${id}.jpg`, localUri: dest.uri }
 }
 
-/** Kayda bağlanmadan vazgeçilen fotoğrafı siler (web formuyla aynı). */
-export async function discardUpload(path: string) {
-  await supabase.storage.from(PHOTO_BUCKET).remove([path])
+/** Giden kutusundan: hazırlanmış fotoğrafı yükler. "Zaten var" = daha önce yüklenmiş. */
+export async function uploadPrepared(p: Uploaded): Promise<{ ok: true } | { ok: false; missing?: boolean; message: string }> {
+  const file = new File(p.localUri)
+  if (!file.exists) return { ok: false, missing: true, message: 'Fotoğraf dosyası cihazda bulunamadı.' }
+  const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(p.path, await file.arrayBuffer(), { contentType: 'image/jpeg' })
+  if (!error) return { ok: true }
+  const status = String((error as { statusCode?: string | number }).statusCode ?? '')
+  if (status === '409' || /already exists|duplicate/i.test(error.message)) return { ok: true }
+  return { ok: false, message: error.message }
 }
+
+export { discardLocal } from '@/lib/outbox-store'

@@ -1,4 +1,6 @@
 import { RoleTabs, type TabDef } from '@/features/role-tabs'
+import { useOutboxSync } from '@/student/outbox-sync'
+import { useStudent } from '@/student/use-student'
 
 const TABS: TabDef[] = [
   { name: 'haftam', title: 'Haftam', icon: { ios: 'calendar', android: 'calendar_today' } },
@@ -17,5 +19,7 @@ const TABS: TabDef[] = [
 ]
 
 export default function Layout() {
+  // Çevrimdışı kuyruk: açılışta, bağlantı gelince, uygulama öne gelince boşalır.
+  useOutboxSync(useStudent().data?.studentId)
   return <RoleTabs tabs={TABS} />
 }
