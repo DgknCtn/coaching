@@ -12,8 +12,16 @@ test('bildirim yolu doğrulanır', () => {
   expect(routeFromNotification(null)).toBeNull()
 })
 
-test('tercih olayları sunucudaki listeyle aynı (169)', () => {
-  expect(PUSH_EVENTS.map(e => e.event).sort()).toEqual(
-    ['homework_published', 'homework_reviewed', 'homework_submitted', 'payment_notice', 'support_reply'].sort()
-  )
+test('tercih olayları sunucudaki listeyle aynı (en son notification_preferences_event_check)', () => {
+  const { readdirSync, readFileSync } = require('node:fs') as typeof import('node:fs')
+  const { join } = require('node:path') as typeof import('node:path')
+  const dir = join(__dirname, '../../../supabase/migrations')
+  const checks = readdirSync(dir)
+    .filter(f => f.endsWith('.sql'))
+    .sort()
+    .flatMap(f => [...readFileSync(join(dir, f), 'utf8').matchAll(/notification_preferences_event_check\s+CHECK \(event IN \(([^)]*)\)\)/g)].map(m => m[1]))
+  const server = [...checks.at(-1)!.matchAll(/'([a-z_]+)'/g)].map(m => m[1]).sort()
+  // Rol başına satır olabilir (ders hatırlatma öğretmende de öğrencide de).
+  expect([...new Set(PUSH_EVENTS.map(e => e.event))].sort()).toEqual(server)
+  expect(server).toContain('session_reminder')
 })

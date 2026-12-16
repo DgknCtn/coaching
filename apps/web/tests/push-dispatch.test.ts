@@ -94,6 +94,51 @@ describe('bildirim gönderici', () => {
   })
 })
 
+describe('son geçerlilik (194)', () => {
+  it('süresi geçen satır gönderilmez, kapanır; süresi gelmeyen gider', async () => {
+    const { db, calls } = fakeDb({
+      notification_outbox: [
+        { id: 1, event: 'session_reminder', recipient_profile_id: 'ogrenci', title: 'Dersin yaklaşıyor', body: 'b', route: '/haftam', attempts: 0, expires_at: '2026-12-01T08:00:00Z' },
+        { id: 2, event: 'session_reminder', recipient_profile_id: 'ogrenci', title: 'Dersin yaklaşıyor', body: 'b', route: '/haftam', attempts: 0, expires_at: '2026-12-01T13:00:00Z' },
+      ],
+      push_tokens: [{ profile_id: 'ogrenci', expo_token: 'ExponentPushToken[iyi]' }],
+    })
+    const fetchImpl = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [{ status: 'ok' }] }) })
+    const s = await dispatchPush(db, { now: NOON, fetchImpl: fetchImpl as unknown as typeof fetch })
+    expect(s).toMatchObject({ rows: 2, sent: 1, expired: 1 })
+    const sent = JSON.parse(fetchImpl.mock.calls[0][1].body as string)
+    expect(sent).toHaveLength(1)
+    expect(sent[0]).toMatchObject({ channelId: 'dersler' })
+    const closed = calls.find(c => c.op === 'update' && (c.payload as { last_error?: string })?.last_error === 'süresi geçti')
+    expect(closed?.filters).toContainEqual(['in:id', [1]])
+  })
+})
+
+describe('bildirim merkezi ve hatırlatmalar (194)', () => {
+  const sql = readRepo('supabase/migrations/194_notification_center_and_reminders.sql')
+  it('istemci yalnız kendi satırını, yalnız gösterilecek sütunları okur; yalnız read_at yazar', () => {
+    expect(sql).toMatch(/GRANT SELECT \(id, event, title, body, route, created_at, sent_at, read_at\) ON public\.notification_outbox TO authenticated/)
+    expect(sql).toMatch(/GRANT UPDATE \(read_at\) ON public\.notification_outbox TO authenticated/)
+    expect(sql).not.toMatch(/GRANT[^;(]*\b(INSERT|DELETE)\b[^;]*notification_outbox[^;]*authenticated/)
+    expect(sql).not.toMatch(/GRANT SELECT ON public\.notification_outbox TO authenticated/)
+    expect(sql.match(/recipient_profile_id = \(SELECT public\.current_profile_id\(\)\)/g)?.length).toBe(3)
+  })
+  it('kilit ekranında soyadı yok', () => {
+    expect(sql).toMatch(/split_part\(trim\(st\.full_name\), ' ', 1\)/)
+    expect(sql).not.toMatch(/\|\| *(r|st|s)\.full_name/)
+  })
+  it('hatırlatmanın son geçerliliği dersin başlangıcı; grup dersinde öğretmene tek bildirim', () => {
+    expect(sql).toMatch(/'sess_rem:' \|\| r\.id \|\| ':s', r\.current_planned_at/)
+    expect(sql).toMatch(/'sess_rem:' \|\| COALESCE\(r\.group_session_id, r\.id\) \|\| ':t:'/)
+  })
+  it('kuyruk fonksiyonları istemciye kapalı', () => {
+    for (const fn of ['_notify_until', '_enqueue_session_reminders', '_enqueue_review_due']) {
+      expect(sql).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${fn}\\([^)]*\\) FROM PUBLIC, anon, authenticated`))
+      expect(sql).not.toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${fn}`))
+    }
+  })
+})
+
 describe('bildirim migration\'ları', () => {
   const outbox = readRepo('supabase/migrations/170_notification_outbox.sql')
   const tokens = readRepo('supabase/migrations/168_push_tokens.sql')

@@ -11,6 +11,7 @@ import { VersionGate } from '@/features/version-gate'
 import { useOnboarded } from '@/lib/onboarding'
 import { routeFromNotification } from '@/lib/push'
 import { QueryProvider } from '@/lib/query'
+import { useBadgeSync } from '@/features/inbox'
 import { useTheme } from '@/theme/tokens'
 import { ToastHost } from '@/ui/toast'
 import { ErrorScreen } from '@/features/error-screen'
@@ -39,6 +40,8 @@ function RootNavigator() {
   // okunur; bildirimdeki yol yalnız uygulama içi biçimdeyse izlenir.
   const area = state.status === 'signedIn' && state.access.kind === 'ok' ? state.access.area : null
   const last = Notifications.useLastNotificationResponse()
+  // Simge rozeti = sunucudaki okunmamış bildirim sayısı (194).
+  useBadgeSync()
   useEffect(() => {
     if (!area || !last) return
     const route = routeFromNotification(last.notification.request.content.data)

@@ -19,6 +19,8 @@ export const EVENT_CHANNEL: Record<string, string> = {
   homework_submitted: 'onaylar',
   support_reply: 'hesap',
   payment_notice: 'hesap',
+  session_reminder: 'dersler',
+  review_due: 'odevler',
 }
 
 /** Sessiz saatler (§6.4): Europe/Istanbul 22:00–08:00 arası gönderilmez; sabah gider. */
@@ -27,15 +29,15 @@ export function isQuietHour(now: Date): boolean {
   return hour >= 22 || hour < 8
 }
 
-type OutboxRow = { id: number; event: string; recipient_profile_id: string; title: string; body: string; route: string | null; attempts: number }
+type OutboxRow = { id: number; event: string; recipient_profile_id: string; title: string; body: string; route: string | null; attempts: number; expires_at: string | null }
 type Ticket = { status: 'ok' | 'error'; message?: string; details?: { error?: string } }
 
-export type DispatchSummary = { skipped?: 'quiet'; rows: number; sent: number; noDevice: number; disabled: number; failed: number }
+export type DispatchSummary = { skipped?: 'quiet'; rows: number; sent: number; noDevice: number; disabled: number; failed: number; expired: number }
 
 export async function dispatchPush(db: SupabaseClient, opts: { now?: Date; fetchImpl?: typeof fetch; accessToken?: string } = {}): Promise<DispatchSummary> {
   const now = opts.now ?? new Date()
   const doFetch = opts.fetchImpl ?? fetch
-  const summary: DispatchSummary = { rows: 0, sent: 0, noDevice: 0, disabled: 0, failed: 0 }
+  const summary: DispatchSummary = { rows: 0, sent: 0, noDevice: 0, disabled: 0, failed: 0, expired: 0 }
 
   // Gönderilmiş satırlar 30 gün sonra silinir (kişisel veri asgari).
   await db.from('notification_outbox').delete().lt('sent_at', new Date(now.getTime() - 30 * 86_400_000).toISOString())
@@ -44,7 +46,7 @@ export async function dispatchPush(db: SupabaseClient, opts: { now?: Date; fetch
 
   const { data: rowsData, error } = await db
     .from('notification_outbox')
-    .select('id, event, recipient_profile_id, title, body, route, attempts')
+    .select('id, event, recipient_profile_id, title, body, route, attempts, expires_at')
     .is('sent_at', null)
     .lte('send_after', now.toISOString())
     .lt('attempts', MAX_ATTEMPTS)
@@ -72,8 +74,15 @@ export async function dispatchPush(db: SupabaseClient, opts: { now?: Date; fetch
 
   const skipDisabled: number[] = []
   const skipNoDevice: number[] = []
+  const skipExpired: number[] = []
   const messages: { rowId: number; token: string; msg: object }[] = []
   for (const r of rows) {
+    // Son geçerlilik (194): sessiz saatte bekleyen ders hatırlatması
+    // ders geçtikten sonra GÖNDERİLMEZ; merkezde geçmiş olarak kalır.
+    if (r.expires_at && new Date(r.expires_at).getTime() <= now.getTime()) {
+      skipExpired.push(r.id)
+      continue
+    }
     if (disabled.has(`${r.recipient_profile_id}:${r.event}`)) {
       skipDisabled.push(r.id)
       continue
@@ -100,8 +109,10 @@ export async function dispatchPush(db: SupabaseClient, opts: { now?: Date; fetch
   }
   await done(skipDisabled, 'tercih kapalı')
   await done(skipNoDevice, 'cihaz yok')
+  await done(skipExpired, 'süresi geçti')
   summary.disabled = skipDisabled.length
   summary.noDevice = skipNoDevice.length
+  summary.expired = skipExpired.length
 
   const okRows = new Set<number>()
   const failedRows = new Map<number, string>()
