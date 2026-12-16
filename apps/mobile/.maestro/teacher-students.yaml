@@ -1,0 +1,68 @@
+appId: ${APP_ID}
+name: teacher — öğrenci ekle, düzenle, arşivle, arşivden geri al; Bugün'den Ödev ver
+tags: [p3, teacher, writes-data]
+# VERİ YAZAR: test hesabında "Maestro Deneme" adlı öğrenci açar ve sonunda
+# yine arşivde bırakır (arşiv her çalıştırmada bir kayıt büyür). Yalnız test çalışma alanıyla çalıştırın (README).
+---
+- runFlow: teacher-login.yaml
+
+# Bugün → Ödev ver öğrenci seçimine açılır (3 dokunuş kuralı, §20 P3).
+- tapOn: "Ödev ver"
+- assertVisible: "Ödev için öğrenci seçin"
+- back
+
+# Öğrenci ekle — veli telefonu zorunlu.
+- tapOn: "Öğrenciler"
+- tapOn: "Öğrenci ekle"
+- tapOn: "Ad Soyad"
+- inputText: "Maestro Deneme"
+- tapOn: "Veli telefonu (zorunlu)"
+- inputText: "05320000000"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Öğrenciyi ekle"
+- tapOn: "Öğrenciyi ekle"
+- extendedWaitUntil:
+    visible: "Öğrenci eklendi."
+    timeout: 10000
+
+# Listeden aç, düzenle.
+- tapOn: "Öğrenciler"
+- tapOn: "Ara"
+- inputText: "Maestro Deneme"
+- tapOn: "Maestro Deneme.*"
+- tapOn: "Düzenle"
+- tapOn: "Sınıf"
+- inputText: "12. Sınıf"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Kaydet"
+- tapOn: "Kaydet"
+- extendedWaitUntil:
+    visible: "Öğrenci güncellendi."
+    timeout: 10000
+
+# Arşivle → onay → listeden çıkar; arşiv görünümünden geri al, tekrar arşivle (temizlik).
+- tapOn: "Arşivle"
+- tapOn:
+    text: "Arşivle"
+    index: 1
+- extendedWaitUntil:
+    visible: "Öğrenci arşivlendi."
+    timeout: 10000
+- tapOn: "Arşiv.*"
+- assertVisible: "Maestro Deneme"
+- tapOn: "Maestro Deneme arşivden çıkar"
+- extendedWaitUntil:
+    visible: "Öğrenci arşivden çıkarıldı."
+    timeout: 10000
+# Temizlik: tekrar arşivle (sonraki çalıştırmada aktif listede kopya kalmasın).
+- tapOn: "Aktif.*"
+- tapOn: "Maestro Deneme.*"
+- tapOn: "Arşivle"
+- tapOn:
+    text: "Arşivle"
+    index: 1
+- extendedWaitUntil:
+    visible: "Öğrenci arşivlendi."
+    timeout: 10000
