@@ -123,13 +123,34 @@ describe('mobil tercih listesi = sunucunun kabul ettiği olaylar', () => {
       .filter(f => f.endsWith('.sql'))
       .sort()
       .flatMap(f => [...readFileSync(join(dir, f), 'utf8').matchAll(/notification_preferences_event_check\s+CHECK \(event IN \(([^)]*)\)\)/g)].map(m => m[1]))
-    const server = [...checks.at(-1)!.matchAll(/'([a-z_]+)'/g)].map(m => m[1]).sort()
+    const lists = checks.map(c => [...c.matchAll(/'([a-z_]+)'/g)].map(m => m[1]))
+    const server = [...lists.at(-1)!].sort()
+    // Yalnız e-posta tercihi (182): push değil, kanal eşlemesi gerekmez.
+    const EMAIL_ONLY = ['parent_weekly']
     const mobileSrc = readRepo('apps/mobile/src/lib/push.ts')
     const block = mobileSrc.slice(mobileSrc.indexOf('PUSH_EVENTS = ['), mobileSrc.indexOf('] as const'))
     const mobile = [...new Set([...block.matchAll(/event: '([a-z_]+)'/g)].map(m => m[1]))].sort()
-    expect(mobile).toEqual(server)
-    // Göndericinin kanal eşlemesi de her olayı kapsar.
-    for (const e of server) expect(Object.keys(EVENT_CHANNEL)).toContain(e)
+    expect(mobile).toEqual(server.filter(e => !EMAIL_ONLY.includes(e)))
+    // Göndericinin kanal eşlemesi de her push olayını kapsar.
+    for (const e of mobile) expect(Object.keys(EVENT_CHANNEL)).toContain(e)
+  })
+
+  it('izinli olay listesi migration\'dan migration\'a yalnız BÜYÜR (194 parent_weekly\'yi düşürmüştü)', () => {
+    const dir = join(REPO_ROOT, 'supabase/migrations')
+    const lists = readdirSync(dir)
+      .filter(f => f.endsWith('.sql'))
+      .sort()
+      .flatMap(f =>
+        [...readFileSync(join(dir, f), 'utf8').matchAll(/notification_preferences_event_check\s+CHECK \(event IN \(([^)]*)\)\)/g)].map(m => ({
+          f,
+          events: [...m[1].matchAll(/'([a-z_]+)'/g)].map(x => x[1]),
+        }))
+      )
+    expect(lists.length).toBeGreaterThanOrEqual(3)
+    for (let i = 1; i < lists.length; i++) {
+      const dropped = lists[i - 1].events.filter(e => !lists[i].events.includes(e))
+      expect(dropped, `${lists[i].f}, ${lists[i - 1].f} listesinden olay düşürüyor`).toEqual([])
+    }
   })
 })
 
