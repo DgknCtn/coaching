@@ -749,7 +749,7 @@ function SessionDetailBody({
       toast.success('Plan değişti; ilk plan geçmişte korunuyor.')
       // R7/05 kabul #11: ana temas taşındıysa aktif akışın son teslimi
       // SORULUR, kendiliğinden taşınmaz.
-      const move = result?.moveDue
+      const move = result.success ? result.moveDue : null
       if (move?.kind === 'locked') {
         toast.info(
           `Haftanın son teslimi özel seçilmiş (${formatSessionLong(move.currentDueAt)}); bu değişiklik onu değiştirmedi.`,
