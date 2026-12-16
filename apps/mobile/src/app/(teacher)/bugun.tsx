@@ -58,9 +58,21 @@ export default function Today() {
         ) : !d ? (
           <Text tone="muted">Yükleniyor…</Text>
         ) : d.studentCount === 0 ? (
-          <EmptyState icon={{ ios: 'person.badge.plus', android: 'person_add' }} title="Henüz öğrenciniz yok" description="İlk öğrencinizi web panelinden ekleyin; ödevleri buradan verip onaylayabilirsiniz." />
+          <View style={styles.block}>
+            <EmptyState icon={{ ios: 'person.badge.plus', android: 'person_add' }} title="Henüz öğrenciniz yok" description="İlk öğrencinizi ekleyin; ödevleri buradan verip onaylayabilirsiniz." />
+            <Button label="Öğrenci ekle" onPress={() => router.push('/ogrenci-duzenle')} />
+          </View>
         ) : (
           <View style={styles.block}>
+            {/* Hızlı eylemler (§5.1): Ödev ver = 3 dokunuş (bu düğme → öğrenci → form). */}
+            <View style={styles.row}>
+              <View style={styles.flex}>
+                <Button label="Ödev ver" onPress={() => router.push('/ogrenciler?hedef=odev')} />
+              </View>
+              <View style={styles.flex}>
+                <Button label="Öğrenci ekle" variant="secondary" onPress={() => router.push('/ogrenci-duzenle')} />
+              </View>
+            </View>
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push('/onaylar')}

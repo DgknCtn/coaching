@@ -1,6 +1,6 @@
 # Maestro akışları (mobile-app-plan §16, P2)
 
-Üç rolün ilk açılış → tanıtım → giriş → ana sekme akışı. Hesap bilgisi
+Üç rolün ilk açılış → tanıtım → giriş → ana sekme akışı; P3: `teacher-students.yaml` (öğrenci ekle/düzenle/arşivle — **veri yazar**, `--exclude-tags writes-data` ile atlanır). Hesap bilgisi
 repoda YOK; ortam değişkeniyle verilir ve yalnız **test hesapları**
 kullanılır (staging Supabase gelene kadar üretimde gerçek hesapla
 çalıştırmayın).

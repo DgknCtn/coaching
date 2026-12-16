@@ -15,6 +15,13 @@ test('kurulum adımları veriden', () => {
   expect(setupSteps({ students: 0, books: 0, homework: 0, parents: 0 }, false).every(s => !s.done)).toBe(true)
 })
 
+test('kurulum adımları öğrenci kimliği isteyen ekranı kimliksiz açmaz', () => {
+  const href = (k: string) => setupSteps({ students: 0, books: 0, homework: 0, parents: 0 }, false).find(s => s.key === k)?.href
+  expect(href('student')).toBe('/ogrenci-duzenle')
+  // /odev-ver `id` olmadan çalışmaz: önce öğrenci seçilir.
+  expect(href('homework')).toBe('/ogrenciler?hedef=odev')
+})
+
 test('ipuçları üç adım, bitince bir daha görünmez', async () => {
   await render(<StudentTips />)
   expect(await screen.findByText(STUDENT_TIPS[0].title)).toBeTruthy()

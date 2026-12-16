@@ -51,9 +51,9 @@ export type SetupStep = { key: string; label: string; done: boolean; href?: stri
 /** Kurulum adımları — saf: sayılar ve takvim durumundan. */
 export function setupSteps(counts: { students: number; books: number; homework: number; parents: number }, calendarConnected: boolean): SetupStep[] {
   return [
-    { key: 'student', label: 'İlk öğrenciyi ekle', done: counts.students > 0, href: '/ogrenciler' },
+    { key: 'student', label: 'İlk öğrenciyi ekle', done: counts.students > 0, href: '/ogrenci-duzenle' },
     { key: 'book', label: 'İlk kitabı ekle', done: counts.books > 0, href: '/kitaplar' },
-    { key: 'homework', label: 'İlk ödevi ver', done: counts.homework > 0, href: '/odev-ver' },
+    { key: 'homework', label: 'İlk ödevi ver', done: counts.homework > 0, href: '/ogrenciler?hedef=odev' },
     { key: 'calendar', label: 'Takvimi bağla', done: calendarConnected, href: '/takvim' },
     { key: 'parent', label: 'Veli davet et', done: counts.parents > 0, href: '/ogrenciler' },
   ]
