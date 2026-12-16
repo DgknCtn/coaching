@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { REPO_ROOT, readRepo } from './helpers/repo'
 
 vi.mock('server-only', () => ({}))
-import { EVENT_CHANNEL, dispatchPush, isQuietHour } from '@/lib/push/dispatch'
+import { DAILY_CAP, EVENT_CHANNEL, dispatchPush, isQuietHour } from '@/lib/push/dispatch'
 
 // BİLDİRİM GÖNDERİCİ (F6 · docs/mobile-plan.md §6): tercih, sessiz saat,
 // ölü cihaz anahtarı, tekrar deneme. Kuyruk ve tetikleyicilerin yetkisi
@@ -29,13 +29,16 @@ function fakeDb(data: Record<string, unknown[]>) {
       is: chain('is'),
       lte: chain('lte'),
       lt: chain('lt'),
+      gte: chain('gte'),
       eq: chain('eq'),
       in: chain('in'),
       order: () => q,
       limit: () => q,
       then: (resolve: (v: unknown) => void) => {
         calls.push(call)
-        resolve({ data: call.op === 'select' ? (data[table] ?? []) : null, error: null })
+        // Son 24 saat sayımı (gte:sent_at) ayrı veri kümesinden.
+        const recent = call.filters.some(f => f[0] === 'gte:sent_at')
+        resolve({ data: call.op === 'select' ? (data[recent ? `${table}:recent` : table] ?? []) : null, error: null })
       },
     })
     return q
@@ -93,6 +96,30 @@ describe('bildirim gönderici', () => {
     expect(deleted?.filters).toContainEqual(['in:expo_token', ['ExponentPushToken[olu]']])
     const retry = calls.find(c => c.op === 'update' && c.filters.some(f => f[0] === 'eq:id' && f[1] === 4))
     expect(retry?.payload).toMatchObject({ attempts: 3 })
+  })
+})
+
+describe('günlük sınır', () => {
+  it('24 saatte DAILY_CAP push sonrası gönderilmez, merkezde kalır; başka alıcı etkilenmez', async () => {
+    const pending = Array.from({ length: 3 }, (_, i) => ({
+      id: i + 1, event: 'homework_reviewed', recipient_profile_id: 'cok', title: 't', body: 'b', route: null, attempts: 0, expires_at: null,
+    }))
+    const { db, calls } = fakeDb({
+      notification_outbox: [...pending, { id: 9, event: 'homework_reviewed', recipient_profile_id: 'az', title: 't', body: 'b', route: null, attempts: 0, expires_at: null }],
+      // 'cok' bugün DAILY_CAP - 1 push almış: bu turda yalnız 1 tane daha.
+      'notification_outbox:recent': Array.from({ length: DAILY_CAP - 1 }, () => ({ recipient_profile_id: 'cok' })),
+      push_tokens: [
+        { profile_id: 'cok', expo_token: 'ExponentPushToken[c]' },
+        { profile_id: 'az', expo_token: 'ExponentPushToken[a]' },
+      ],
+    })
+    const fetchImpl = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [{ status: 'ok' }, { status: 'ok' }] }) })
+    const s = await dispatchPush(db, { now: NOON, fetchImpl: fetchImpl as unknown as typeof fetch })
+    expect(s).toMatchObject({ rows: 4, sent: 2, capped: 2 })
+    const sent = JSON.parse(fetchImpl.mock.calls[0][1].body as string)
+    expect(sent.map((m: { to: string }) => m.to).sort()).toEqual(['ExponentPushToken[a]', 'ExponentPushToken[c]'])
+    const capped = calls.find(c => c.op === 'update' && (c.payload as { last_error?: string })?.last_error === 'günlük sınır')
+    expect(capped?.filters).toContainEqual(['in:id', [2, 3]])
   })
 })
 
@@ -176,6 +203,17 @@ describe('bildirim merkezi ve hatırlatmalar (194)', () => {
       expect(sql).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${fn}\\([^)]*\\) FROM PUBLIC, anon, authenticated`))
       expect(sql).not.toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${fn}`))
     }
+  })
+})
+
+describe('ödeme alındı (195)', () => {
+  const sql = readRepo('supabase/migrations/195_payment_received_notify.sql')
+  it('yalnız aktif veliye, kilit ekranında tutar ve soyadı yok, eski ödemeler bildirilmez', () => {
+    expect(sql).toMatch(/FROM public\.parent_student_links\s+WHERE student_id = NEW\.student_id AND status = 'active'/)
+    expect(sql).toMatch(/split_part\(trim\(full_name\), ' ', 1\)/)
+    expect(sql).not.toMatch(/amount_kurus[^;]*\|\||\|\|[^;]*amount_kurus/)
+    expect(sql).toMatch(/NEW\.paid_on < \(NOW\(\) AT TIME ZONE 'Europe\/Istanbul'\)::DATE - 7/)
+    expect(sql).toMatch(/REVOKE ALL ON FUNCTION public\._notify_payment_received\(\) FROM PUBLIC, anon, authenticated/)
   })
 })
 

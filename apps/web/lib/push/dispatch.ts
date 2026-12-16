@@ -11,6 +11,11 @@ const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send'
 const BATCH = 300
 const CHUNK = 100
 const MAX_ATTEMPTS = 5
+/**
+ * Kişi başı 24 saatte en çok bu kadar PUSH (§10 hız sınırı). Aşan bildirim
+ * gönderilmez ama merkezde durur (194) — bilgi kaybolmaz, telefon susar.
+ */
+export const DAILY_CAP = 12
 
 /** Android bildirim kanalı — uygulamadaki kanallarla aynı adlar (lib/push.ts). */
 export const EVENT_CHANNEL: Record<string, string> = {
@@ -19,6 +24,7 @@ export const EVENT_CHANNEL: Record<string, string> = {
   homework_submitted: 'onaylar',
   support_reply: 'hesap',
   payment_notice: 'hesap',
+  payment_received: 'hesap',
   session_reminder: 'dersler',
   review_due: 'odevler',
 }
@@ -32,12 +38,12 @@ export function isQuietHour(now: Date): boolean {
 type OutboxRow = { id: number; event: string; recipient_profile_id: string; title: string; body: string; route: string | null; attempts: number; expires_at: string | null }
 type Ticket = { status: 'ok' | 'error'; message?: string; details?: { error?: string } }
 
-export type DispatchSummary = { skipped?: 'quiet'; rows: number; sent: number; noDevice: number; disabled: number; failed: number; expired: number }
+export type DispatchSummary = { skipped?: 'quiet'; rows: number; sent: number; noDevice: number; disabled: number; failed: number; expired: number; capped: number }
 
 export async function dispatchPush(db: SupabaseClient, opts: { now?: Date; fetchImpl?: typeof fetch; accessToken?: string } = {}): Promise<DispatchSummary> {
   const now = opts.now ?? new Date()
   const doFetch = opts.fetchImpl ?? fetch
-  const summary: DispatchSummary = { rows: 0, sent: 0, noDevice: 0, disabled: 0, failed: 0, expired: 0 }
+  const summary: DispatchSummary = { rows: 0, sent: 0, noDevice: 0, disabled: 0, failed: 0, expired: 0, capped: 0 }
 
   // Gönderilmiş satırlar 30 gün sonra silinir (kişisel veri asgari).
   await db.from('notification_outbox').delete().lt('sent_at', new Date(now.getTime() - 30 * 86_400_000).toISOString())
@@ -58,14 +64,26 @@ export async function dispatchPush(db: SupabaseClient, opts: { now?: Date; fetch
   if (!rows.length) return summary
 
   const recipients = [...new Set(rows.map(r => r.recipient_profile_id))]
-  const [tokensRes, prefsRes] = await Promise.all([
+  const [tokensRes, prefsRes, recentRes] = await Promise.all([
     db.from('push_tokens').select('profile_id, expo_token').in('profile_id', recipients),
     db.from('notification_preferences').select('profile_id, event').in('profile_id', recipients).eq('enabled', false),
+    // Son 24 saatte GERÇEKTEN gönderilenler (last_error boş).
+    db
+      .from('notification_outbox')
+      .select('recipient_profile_id')
+      .in('recipient_profile_id', recipients)
+      .gte('sent_at', new Date(now.getTime() - 86_400_000).toISOString())
+      .is('last_error', null),
   ])
   if (tokensRes.error) throw new Error(`cihazlar okunamadı: ${tokensRes.error.message}`)
   const tokens = new Map<string, string[]>()
   for (const t of (tokensRes.data ?? []) as { profile_id: string; expo_token: string }[]) {
     tokens.set(t.profile_id, [...(tokens.get(t.profile_id) ?? []), t.expo_token])
+  }
+  // Sayım okunamazsa sınır uygulanmaz: bildirim kaçırmak, fazla bildirimden kötü.
+  const sentToday = new Map<string, number>()
+  for (const r of (recentRes.error ? [] : (recentRes.data ?? [])) as { recipient_profile_id: string }[]) {
+    sentToday.set(r.recipient_profile_id, (sentToday.get(r.recipient_profile_id) ?? 0) + 1)
   }
   const disabled = new Set(((prefsRes.data ?? []) as { profile_id: string; event: string }[]).map(p => `${p.profile_id}:${p.event}`))
 
@@ -75,6 +93,7 @@ export async function dispatchPush(db: SupabaseClient, opts: { now?: Date; fetch
   const skipDisabled: number[] = []
   const skipNoDevice: number[] = []
   const skipExpired: number[] = []
+  const skipCapped: number[] = []
   const messages: { rowId: number; token: string; msg: object }[] = []
   for (const r of rows) {
     // Son geçerlilik (194): sessiz saatte bekleyen ders hatırlatması
@@ -92,6 +111,12 @@ export async function dispatchPush(db: SupabaseClient, opts: { now?: Date; fetch
       skipNoDevice.push(r.id)
       continue
     }
+    const count = sentToday.get(r.recipient_profile_id) ?? 0
+    if (count >= DAILY_CAP) {
+      skipCapped.push(r.id)
+      continue
+    }
+    sentToday.set(r.recipient_profile_id, count + 1)
     for (const token of list) {
       messages.push({
         rowId: r.id,
@@ -110,9 +135,11 @@ export async function dispatchPush(db: SupabaseClient, opts: { now?: Date; fetch
   await done(skipDisabled, 'tercih kapalı')
   await done(skipNoDevice, 'cihaz yok')
   await done(skipExpired, 'süresi geçti')
+  await done(skipCapped, 'günlük sınır')
   summary.disabled = skipDisabled.length
   summary.noDevice = skipNoDevice.length
   summary.expired = skipExpired.length
+  summary.capped = skipCapped.length
 
   const okRows = new Set<number>()
   const failedRows = new Map<number, string>()
