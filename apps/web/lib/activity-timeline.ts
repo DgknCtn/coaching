@@ -234,7 +234,8 @@ export async function loadTimelineSources(
       .or(`submitted_at.gte.${since},approved_at.gte.${since},rejected_at.gte.${since}`)
       .limit(2000),
     supabase
-      .from('service_sessions')
+      // Not öğretmene özel yan tabloda (193); görünüm onu birleştirir.
+      .from('student_service_session_view')
       .select('id, status, actual_at, current_planned_at, planned_at, note')
       .eq('workspace_id', workspaceId)
       .eq('student_id', studentId)
