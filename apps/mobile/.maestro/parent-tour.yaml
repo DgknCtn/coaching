@@ -1,0 +1,27 @@
+appId: ${APP_ID}
+name: parent — özet, kitaplar, ödemeler; salt okunur (düzenleme kontrolü yok)
+tags: [p5, parent]
+# VERİ YAZMAZ. Veli hiçbir ekranda düzenleme kontrolü görmez
+# (mobile-app-plan §7). Özel notların veliye kapalı olduğu Maestro'yla
+# değil RLS testiyle kanıtlanır: apps/web/tests/parent-private-notes.test.ts
+# ve 193 migration'ı.
+---
+- runFlow: parent-login.yaml
+
+- assertVisible: "Bu hafta"
+- assertNotVisible: "Düzenle"
+- assertNotVisible: "Sil"
+- assertNotVisible: "Ödev ver"
+
+- tapOn: "Kitaplar"
+- extendedWaitUntil:
+    visible: "Kitaplar"
+    timeout: 10000
+- assertNotVisible: "Düzenle"
+
+- tapOn: "Ödemeler"
+- extendedWaitUntil:
+    visible: "Dersler ve ödemeler"
+    timeout: 10000
+- assertNotVisible: "Düzenle"
+- assertNotVisible: "Sil"

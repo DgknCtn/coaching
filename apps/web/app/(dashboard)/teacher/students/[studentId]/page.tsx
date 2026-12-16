@@ -117,7 +117,7 @@ export default async function StudentDetailPage({
 
   const { data: student } = await supabase
     .from('students')
-    .select('id, full_name, email, phone, grade_level, exam_type, notes, status, profile_id')
+    .select('id, full_name, email, phone, grade_level, exam_type, status, profile_id')
     .eq('id', studentId)
     .eq('workspace_id', workspaceId)
     .single()
