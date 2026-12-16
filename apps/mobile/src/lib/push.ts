@@ -19,6 +19,9 @@ export const PUSH_EVENTS = [
   { event: 'homework_submitted', role: 'teacher', label: 'Öğrenci ödev teslim ettiğinde' },
   { event: 'support_reply', role: 'teacher', label: 'Destek talebinize yanıt geldiğinde' },
   { event: 'payment_notice', role: 'teacher', label: 'Veli ödeme bildirdiğinde (çalışma alanı sahibi)' },
+  { event: 'session_reminder', role: 'teacher', label: 'Görüşmeden 1 saat önce' },
+  { event: 'session_reminder', role: 'student', label: 'Dersten 1 saat önce' },
+  { event: 'review_due', role: 'student', label: 'Hata Defteri tekrar günü (sabah)' },
 ] as const
 export type PushRole = 'teacher' | 'student' | 'parent'
 
@@ -33,6 +36,8 @@ async function ensureChannels() {
   await Notifications.setNotificationChannelAsync('odevler', { name: 'Ödevler', importance: Notifications.AndroidImportance.DEFAULT })
   await Notifications.setNotificationChannelAsync('onaylar', { name: 'Onaylar', importance: Notifications.AndroidImportance.DEFAULT })
   await Notifications.setNotificationChannelAsync('hesap', { name: 'Hesap ve destek', importance: Notifications.AndroidImportance.DEFAULT })
+  // eslint-disable-next-line import/namespace -- AndroidImportance yerel enum; kural onu göremiyor (üstteki satırlarla aynı yanlış alarm).
+  await Notifications.setNotificationChannelAsync('dersler', { name: 'Ders hatırlatmaları', importance: Notifications.AndroidImportance.HIGH })
 }
 
 function projectId(): string | null {

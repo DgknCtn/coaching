@@ -11,6 +11,7 @@ import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { toast } from '@/ui/toast'
+import { InboxSection } from './inbox'
 
 // BİLDİRİMLER — ön izin ekranı ve olay başına tercih (docs/mobile-plan.md
 // §6.5). Sistem istemi yalnız "Bildirimleri aç" ile; reddedildiyse sistem
@@ -63,6 +64,10 @@ export function NotificationsScreen() {
       <BackLink />
       <Text variant="heading" accessibilityRole="header">
         Bildirimler
+      </Text>
+      <InboxSection />
+      <Text variant="title" accessibilityRole="header">
+        Tercihler
       </Text>
       {events.length === 0 ? (
         <Text tone="muted">Bu hesap türü için henüz bildirim yok.</Text>

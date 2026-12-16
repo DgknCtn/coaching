@@ -15,6 +15,7 @@ jest.mock('@/auth/session', () => ({
   useAuth: () => ({ state: { status: 'signedIn', profile: { id: 'p1' }, access: { kind: 'ok', area: 'teacher' } } }),
 }))
 jest.mock('expo-router', () => ({ router: { canGoBack: () => false } }))
+jest.mock('@/features/inbox', () => ({ InboxSection: () => null }))
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { NotificationsScreen } from '@/features/notifications-screen'
 

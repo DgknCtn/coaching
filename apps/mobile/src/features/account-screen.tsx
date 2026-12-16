@@ -8,6 +8,7 @@ import { useAuth } from '@/auth/session'
 import { biometricAvailable, confirmBiometric } from '@/features/biometric-lock'
 import { SITE_URL } from '@/lib/env'
 import { outbox } from '@/lib/outbox-store'
+import { unreadCount, useInbox } from '@/features/inbox'
 import { prefs } from '@/lib/prefs'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
@@ -29,6 +30,7 @@ export function AccountScreen() {
   const [bioOn, setBioOn] = useState(false)
   const [busy, setBusy] = useState(false)
   const pendingOps = useSyncExternalStore(outbox.subscribe, outbox.snapshot).ops.length
+  const unread = unreadCount(useInbox().data)
 
   useEffect(() => {
     void biometricAvailable().then(setBioAvailable)
@@ -130,9 +132,9 @@ export function AccountScreen() {
         {area && area !== 'parent' ? (
           <Pressable accessibilityRole="link" onPress={() => router.push('/bildirimler' as never)} style={[styles.row, { borderColor: c.border }]}>
             <View style={styles.flex}>
-              <Text>Bildirimler</Text>
+              <Text>{unread ? `Bildirimler (${unread} yeni)` : 'Bildirimler'}</Text>
               <Text variant="small" tone="muted">
-                Hangi durumlarda bildirim alacağınızı seçin.
+                Gelen bildirimler ve hangi durumlarda bildirim alacağınız.
               </Text>
             </View>
             <Text tone="muted">›</Text>

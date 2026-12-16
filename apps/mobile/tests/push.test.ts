@@ -12,8 +12,8 @@ test('bildirim yolu doğrulanır', () => {
   expect(routeFromNotification(null)).toBeNull()
 })
 
-test('tercih olayları sunucudaki listeyle aynı (169)', () => {
-  expect(PUSH_EVENTS.map(e => e.event).sort()).toEqual(
-    ['homework_published', 'homework_reviewed', 'homework_submitted', 'payment_notice', 'support_reply'].sort()
+test('tercih olayları (sunucu listesiyle eşliği web testinde: push-dispatch.test.ts)', () => {
+  expect([...new Set(PUSH_EVENTS.map(e => e.event))].sort()).toEqual(
+    ['homework_published', 'homework_reviewed', 'homework_submitted', 'payment_notice', 'review_due', 'session_reminder', 'support_reply'].sort()
   )
 })
