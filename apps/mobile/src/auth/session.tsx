@@ -12,6 +12,7 @@ import {
 import { api } from '@/lib/api'
 import { prefs } from '@/lib/prefs'
 import { clearQueryCache } from '@/lib/query'
+import { clearOutbox } from '@/lib/outbox-store'
 import { supabase } from '@/lib/supabase'
 import { registerPushIfPermitted, unregisterPush } from '@/lib/push'
 import { clearActivity, isInactive, lastActivity, limitFor, recordActivity } from '@/lib/inactivity'
@@ -158,6 +159,8 @@ export async function performSignOut(): Promise<void> {
   } finally {
     await prefs.setActiveWorkspace(null).catch(() => {})
     await clearActivity()
+    // Gönderilmemiş işlemler başka hesaba taşınmaz (çıkış ekranı önce uyarır).
+    await clearOutbox().catch(() => {})
   }
 }
 

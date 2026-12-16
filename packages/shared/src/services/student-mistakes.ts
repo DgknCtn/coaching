@@ -21,9 +21,21 @@ import {
 export type StudentCtx = { studentId: string; workspaceId: string }
 type Result = { error?: string }
 
-export async function createMistake(db: SupabaseClient, ctx: StudentCtx, input: MistakeInput): Promise<Result & { id?: string }> {
+/**
+ * `opts.id` (istemcinin ürettiği UUID) verilirse kayıt O kimlikle açılır ve
+ * aynı kimlikle tekrar çağrı KOPYA AÇMAZ: birincil anahtar çakışması
+ * (23505) "zaten kaydedildi" sayılır. Mobil çevrimdışı kuyruk buna dayanır:
+ * yanıtı kaybolan bir istek güvenle yeniden gönderilir.
+ */
+export async function createMistake(
+  db: SupabaseClient,
+  ctx: StudentCtx,
+  input: MistakeInput,
+  opts: { id?: string } = {}
+): Promise<Result & { id?: string }> {
   const parsed = mistakeInputSchema.safeParse(input)
   if (!parsed.success) return { error: firstIssue(parsed.error) }
+  if (opts.id !== undefined && !uuidSchema.safeParse(opts.id).success) return { error: 'Geçersiz kayıt kimliği.' }
   const v = parsed.data
   // Fotoğraf yolu yalnız bu öğrencinin klasöründe olabilir (depolama kuralı
   // da aynısını uygular); başkasının dosyası kayda bağlanamaz.
@@ -31,9 +43,16 @@ export async function createMistake(db: SupabaseClient, ctx: StudentCtx, input: 
     return { error: 'Fotoğraf yüklenemedi; yeniden deneyin.' }
   const { data, error } = await db
     .from('mistakes')
-    .insert({ ...mistakeRow(v), workspace_id: ctx.workspaceId, student_id: ctx.studentId, created_by_role: 'student' })
+    .insert({
+      ...(opts.id ? { id: opts.id } : {}),
+      ...mistakeRow(v),
+      workspace_id: ctx.workspaceId,
+      student_id: ctx.studentId,
+      created_by_role: 'student',
+    })
     .select('id')
     .single()
+  if (error?.code === '23505' && opts.id) return { id: opts.id }
   if (error || !data) return { error: dbErrorToTr(error?.message ?? 'Hata kaydedilemedi.') }
   // Kutu 1 ve ilk tekrar (bugün) mistakes_init tetikleyicisinden gelir.
   return { id: data.id as string }

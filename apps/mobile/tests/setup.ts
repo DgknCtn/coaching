@@ -12,6 +12,8 @@ jest.mock('expo-haptics', () => ({
 jest.mock('expo-screen-capture', () => ({ usePreventScreenCapture: jest.fn() }))
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }))
 jest.mock('expo-symbols', () => ({ SymbolView: () => null }))
+// Ağ durumu: paketin kendi sahtesi (yerel modül yok).
+jest.mock('@react-native-community/netinfo', () => require('@react-native-community/netinfo/jest/netinfo-mock.js'))
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual('react-native')
   return { SafeAreaView: View, SafeAreaProvider: View }

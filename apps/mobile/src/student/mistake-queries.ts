@@ -2,10 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
 
 import { loadMistakeData, loadMistakeFormOptions } from '@iz/shared/mistakes/load'
-import type { MistakeInput, QuestionLogInput } from '@iz/shared/mistakes/schema'
+import { mistakeInputSchema, type MistakeInput, type QuestionLogInput } from '@iz/shared/mistakes/schema'
+import { firstIssue } from '@iz/shared/validation'
 import * as svc from '@iz/shared/services/student-mistakes'
 import { supabase } from '@/lib/supabase'
 import { toast } from '@/ui/toast'
+import { enqueueAndFlush, mistakeOp } from './outbox-sync'
+import type { Uploaded } from './photo'
 import { useStudent } from './use-student'
 
 // Hata Defteri verisi ve işlemleri web ile AYNI paylaşılan koddan
@@ -57,8 +60,37 @@ function useMistakeMutation<V, R extends { error?: string }>(
   })
 }
 
-export const useCreateMistake = () =>
-  useMistakeMutation((c, input: MistakeInput) => svc.createMistake(supabase, c, input), 'Hata deftere eklendi. İlk tekrarı bugün.')
+/**
+ * Yeni hata ÇEVRİMDIŞI ÇALIŞIR (P4): form burada doğrulanır (kuyrukta
+ * sessizce reddedilmesin), sonra kayıt + fotoğraflar giden kutusuna yazılır
+ * ve hemen gönderilmeye çalışılır. Kayıt kimliği cihazda üretilir: tekrar
+ * gönderim kopya açmaz.
+ */
+export function useCreateMistake() {
+  const qc = useQueryClient()
+  const ctx = useStudent().data
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: async (v: { input: MistakeInput; photos: Uploaded[] }) => {
+      if (!ctx) throw new Error('Öğrenci bilgisi yüklenemedi.')
+      const parsed = mistakeInputSchema.safeParse(v.input)
+      if (!parsed.success) throw new Error(firstIssue(parsed.error))
+      return enqueueAndFlush(mistakeOp(ctx, v.input, v.photos))
+    },
+    onSuccess: queued => {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      if (queued) toast.success('Hata kaydedildi; internet gelince deftere eklenecek.')
+      else {
+        toast.success('Hata deftere eklendi. İlk tekrarı bugün.')
+        void qc.invalidateQueries({ queryKey: ['student'] })
+      }
+    },
+    onError: (e: Error) => {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      toast.error(e.message)
+    },
+  })
+}
 // Tekrar oturumunda her kartta değil, oturum bitince yenilenir (web ile aynı).
 export const useReviewMistake = () =>
   useMistakeMutation((_c, v: { id: string; result: 'knew' | 'missed' }) => svc.reviewMistake(supabase, v.id, v.result), undefined, false)

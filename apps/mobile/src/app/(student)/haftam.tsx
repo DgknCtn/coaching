@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { PACE_BAND_LABEL } from '@iz/shared/weekly-flow'
 import { DayNote, OwnTaskInput, PersonalItems, TaskRow, WEEKDAY, WEEKDAY_LONG, WorkCard } from '@/student/haftam-parts'
 import { useHaftam } from '@/student/haftam-queries'
+import { OutboxBanner } from '@/student/outbox-banner'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { EmptyState } from '@/ui/empty-state'
@@ -149,6 +150,7 @@ export default function Haftam() {
         <Text variant="heading" accessibilityRole="header">
           Haftam
         </Text>
+        <OutboxBanner />
         <WelcomeCard name={null} body="Haftalık ödevlerin, kitapların ve Hata Defterin burada. Bitirdikçe işaretle; öğretmenin görür." />
         <StudentTips />
         <NotificationPrompt />
