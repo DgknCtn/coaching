@@ -17,12 +17,17 @@ import { getTeacherContext } from '@/lib/workspace'
 import { uuidSchema, firstIssue } from '@/lib/validation'
 import { dbErrorToTr } from '@/lib/auth-errors'
 import { logAudit } from '@/lib/audit'
-import { deriveMainContact, type ServiceLike } from '@/lib/service-structure'
-import { shouldAskToMoveDue } from '@/lib/weekly-flow'
 import { sessionPaymentStates } from '@/lib/finance-ledger'
 import { localDateString } from '@/lib/homework-status'
 import { ACCRUAL_SELECT, PAYMENT_SELECT, mapAccrual, mapPayment } from '../../../finans/data'
-import { setSessionOutcome, type OutcomeDetails } from '@iz/shared/services/teacher-sessions'
+import {
+  createAdhocSession,
+  deleteAdhocSession,
+  moveActiveFlowDue,
+  rescheduleSession,
+  setSessionOutcome,
+  type OutcomeDetails,
+} from '@iz/shared/services/teacher-sessions'
 
 function revalidate(studentId: string) {
   revalidatePath(`/teacher/students/${studentId}/gorusmeler`)
@@ -489,192 +494,26 @@ export async function rescheduleSessionAction(
   newAtIso: string,
   note?: string
 ) {
-  const parsed = z
-    .object({
-      studentId: uuidSchema,
-      sessionId: uuidSchema,
-      newAtIso: z.string().min(1, 'Yeni tarih ve saat gerekli.'),
-      note: z.string().trim().max(500).optional().or(z.literal('')),
-    })
-    .safeParse({ studentId, sessionId, newAtIso, note })
-  if (!parsed.success) return { error: firstIssue(parsed.error) }
-
-  const when = new Date(parsed.data.newAtIso)
-  if (Number.isNaN(when.getTime())) return { error: 'Geçerli bir tarih ve saat girin.' }
-
+  // Kural (ana temassa akış teslimi SORULUR) ortak serviste: mobil ile aynı.
   const { supabase, workspaceId } = await getTeacherContext()
-  const { error } = await supabase.rpc('reschedule_session', {
-    p_session_id: sessionId,
-    p_new_at: when.toISOString(),
-    p_note: parsed.data.note || null,
-  })
-
-  if (error) return { error: dbErrorToTr(error.message) }
-
-  await logAudit(supabase, {
-    workspaceId,
-    action: 'session.reschedule',
-    entityType: 'student',
-    entityId: studentId,
-    detail: { sessionId, newAt: when.toISOString() },
-  })
-  revalidate(studentId)
-
-  return {
-    success: true,
-    // R7/05 §4 ve kabul #11: ana temas tek seferlik değiştiyse aktif
-    // akışın son teslimi TAŞINMAZ, SORULUR.
-    moveDue: await proposeFlowDueMove({
-      supabase,
-      workspaceId,
-      studentId,
-      sessionId,
-      newAt: when,
-    }),
-  }
-}
-
-/**
- * Ertelenen oturum ana temas mı, öyleyse akışın son teslimi ne olurdu?
- *
- * DÖNEN ŞEY BİR KARAR DEĞİL, BİR SORUDUR. Belge net: *"Tek seferlik
- * görüşme değişikliğinde sistem: 'Aktif Haftalık Akış'ın son teslimi de
- * taşınsın mı?' diye sorar."* Otomatik taşımak, öğretmenin koymadığı bir
- * kapanışı resmi hâle getirirdi.
- *
- * ÜÇ DURUMDA HİÇ SORULMAZ:
- *  - ertelenen oturum ana temasa ait değilse (haftanın ritmini kurmuyor),
- *  - aktif akış yoksa,
- *  - akışın son teslimi ÖZEL seçilmişse — §4: *"Özel son teslim zaten
- *    seçilmişse otomatik değiştirme yapılmaz; öğretmene mevcut özel
- *    tarih hatırlatılır."* Bu durumda soru yerine hatırlatma döner.
- */
-async function proposeFlowDueMove(input: {
-  supabase: Awaited<ReturnType<typeof getTeacherContext>>['supabase']
-  workspaceId: string
-  studentId: string
-  sessionId: string
-  newAt: Date
-}): Promise<
-  | { kind: 'ask'; flowId: string; currentDueAt: string; proposedDueAt: string }
-  | { kind: 'locked'; currentDueAt: string }
-  | null
-> {
-  const { supabase, workspaceId, studentId, sessionId, newAt } = input
-
-  const { data: session } = await supabase
-    .from('service_sessions')
-    .select('service_id')
-    .eq('id', sessionId)
-    .eq('workspace_id', workspaceId)
-    .maybeSingle()
-
-  if (!session?.service_id) return null
-
-  const { data: serviceRows } = await supabase
-    .from('student_services')
-    .select(
-      'id, kind, participation, medium, weekday, start_time, start_date, status, submission_offset_minutes, is_main_contact'
-    )
-    .eq('student_id', studentId)
-    .eq('workspace_id', workspaceId)
-
-  const services: ServiceLike[] = (serviceRows ?? []).map(s => ({
-    id: s.id,
-    kind: s.kind,
-    participation: s.participation,
-    medium: s.medium,
-    weekday: s.weekday,
-    startTime: String(s.start_time).slice(0, 5),
-    startDate: s.start_date,
-    status: s.status,
-    submissionOffsetMinutes: s.submission_offset_minutes ?? 0,
-    isMainContact: s.is_main_contact ?? false,
-  })) as ServiceLike[]
-
-  // Ana temas kararı TEK yerde: deriveMainContact (Koçluk > Birebir >
-  // Grup). Burada ikinci bir öncelik listesi yazılsaydı iki ekran farklı
-  // hizmeti ana temas sayabilirdi.
-  const anchor = deriveMainContact(services)
-  if (!anchor || anchor.id !== session.service_id) return null
-
-  const { data: flow } = await supabase
-    .from('weekly_flows')
-    .select('id, due_at, due_source, status')
-    .eq('student_id', studentId)
-    .eq('workspace_id', workspaceId)
-    .eq('status', 'active')
-    .maybeSingle()
-
-  if (!flow) return null
-
-  if (
-    !shouldAskToMoveDue({
-      dueSource: flow.due_source as 'anchor' | 'custom',
-      status: flow.status as 'active' | 'closed',
-    })
-  ) {
-    return { kind: 'locked', currentDueAt: flow.due_at as string }
-  }
-
-  // Yeni kapanış, oturumun yeni saatinden teslim payı düşülerek bulunur
-  // — online grup dersinde "ders - 6 saat" kuralı bu paydır (074:
-  // submission_offset_minutes).
-  const proposed = new Date(
-    newAt.getTime() - (anchor.submissionOffsetMinutes ?? 0) * 60_000
-  )
-
-  return {
-    kind: 'ask',
-    flowId: flow.id,
-    currentDueAt: flow.due_at as string,
-    proposedDueAt: proposed.toISOString(),
-  }
+  const r = await rescheduleSession(supabase, { workspaceId }, { studentId, sessionId, newAtIso, note })
+  if (r.success) revalidate(studentId)
+  return r
 }
 
 /**
  * Aktif akışın son teslimini ana temasın yeni saatine taşır.
- *
- * Yalnız öğretmen "evet" dedikten sonra çağrılır. Kaynak `anchor`
- * kalır: tarih hâlâ ana temastan türüyor, öğretmenin elle koyduğu özel
- * bir tarih değil.
+ * Yalnız öğretmen "evet" dedikten sonra çağrılır.
  */
 export async function moveActiveFlowDueAction(
   studentId: string,
   flowId: string,
   dueAtIso: string
 ) {
-  const parsed = z
-    .object({
-      studentId: uuidSchema,
-      flowId: uuidSchema,
-      dueAtIso: z.string().min(1, 'Yeni son teslim gerekli.'),
-    })
-    .safeParse({ studentId, flowId, dueAtIso })
-  if (!parsed.success) return { error: firstIssue(parsed.error) }
-
-  const when = new Date(parsed.data.dueAtIso)
-  if (Number.isNaN(when.getTime())) return { error: 'Geçerli bir tarih ve saat girin.' }
-
   const { supabase, workspaceId } = await getTeacherContext()
-  const { error } = await supabase.rpc('set_weekly_flow_due', {
-    p_flow_id: parsed.data.flowId,
-    p_due_at: when.toISOString(),
-    p_source: 'anchor',
-  })
-
-  if (error) return { error: dbErrorToTr(error.message) }
-
-  await logAudit(supabase, {
-    workspaceId,
-    action: 'flow.due_change',
-    entityType: 'student',
-    entityId: parsed.data.studentId,
-    detail: { flowId: parsed.data.flowId, dueAt: when.toISOString(), source: 'anchor' },
-  })
-
-  revalidate(studentId)
-  return { success: true }
+  const r = await moveActiveFlowDue(supabase, { workspaceId }, { studentId, flowId, dueAtIso })
+  if (r.success) revalidate(studentId)
+  return r
 }
 
 /**
@@ -692,59 +531,20 @@ export async function createAdhocSessionAction(input: {
   durationMinutes?: number | null
   note?: string
 }) {
-  const parsed = z
-    .object({
-      studentId: uuidSchema,
-      serviceId: uuidSchema,
-      plannedAtIso: z.string().min(1, 'Tarih ve saat gerekli.'),
-      isExtra: z.boolean().optional(),
-      durationMinutes: z.coerce.number().int().min(5).max(600).optional().nullable(),
-      note: z.string().trim().max(500).optional().or(z.literal('')),
-    })
-    .safeParse(input)
-  if (!parsed.success) return { error: firstIssue(parsed.error) }
-  const v = parsed.data
-
-  const when = new Date(v.plannedAtIso)
-  if (Number.isNaN(when.getTime())) return { error: 'Geçerli bir tarih ve saat girin.' }
-
   const { supabase, workspaceId } = await getTeacherContext()
-  const { data, error } = await supabase.rpc('create_adhoc_session', {
-    p_service_id: v.serviceId,
-    p_planned_at: when.toISOString(),
-    p_is_extra: v.isExtra ?? false,
-    p_duration_minutes: v.durationMinutes ?? null,
-    p_note: v.note || null,
-  })
-  if (error) return { error: dbErrorToTr(error.message) }
-
-  await logAudit(supabase, {
-    workspaceId,
-    action: 'session.create',
-    entityType: 'student',
-    entityId: v.studentId,
-    detail: { serviceId: v.serviceId, plannedAt: when.toISOString(), isExtra: v.isExtra ?? false },
-  })
-  revalidate(v.studentId)
-  return { success: true, sessionId: data as string }
+  const r = await createAdhocSession(supabase, { workspaceId }, input)
+  if (r.success) revalidate(input.studentId)
+  return r
 }
 
 /** Elle eklenmiş, henüz sonuçlanmamış oturumu geri alır (yanlış tarih). */
 export async function deleteAdhocSessionAction(studentId: string, sessionId: string) {
-  const parsed = z
-    .object({ studentId: uuidSchema, sessionId: uuidSchema })
-    .safeParse({ studentId, sessionId })
-  if (!parsed.success) return { error: firstIssue(parsed.error) }
-
   const { supabase } = await getTeacherContext()
-  const { error } = await supabase.rpc('delete_adhoc_session', { p_session_id: sessionId })
-  if (error) return { error: dbErrorToTr(error.message) }
-
-  revalidate(studentId)
-  return { success: true }
+  const r = await deleteAdhocSession(supabase, { studentId, sessionId })
+  if (r.success) revalidate(studentId)
+  return r
 }
 
-/** Oturumun plan geçmişi — sağ panelde "İlk plan → güncel plan" zinciri. */
 export async function listSessionPlanHistoryAction(sessionId: string) {
   const parsed = uuidSchema.safeParse(sessionId)
   if (!parsed.success) return { error: 'Geçersiz kayıt.' }
