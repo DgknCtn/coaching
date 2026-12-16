@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { readRepo } from './helpers/repo'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { REPO_ROOT, readRepo } from './helpers/repo'
 
 vi.mock('server-only', () => ({}))
-import { dispatchPush, isQuietHour } from '@/lib/push/dispatch'
+import { EVENT_CHANNEL, dispatchPush, isQuietHour } from '@/lib/push/dispatch'
 
 // BİLDİRİM GÖNDERİCİ (F6 · docs/mobile-plan.md §6): tercih, sessiz saat,
 // ölü cihaz anahtarı, tekrar deneme. Kuyruk ve tetikleyicilerin yetkisi
@@ -111,6 +113,23 @@ describe('son geçerlilik (194)', () => {
     expect(sent[0]).toMatchObject({ channelId: 'dersler' })
     const closed = calls.find(c => c.op === 'update' && (c.payload as { last_error?: string })?.last_error === 'süresi geçti')
     expect(closed?.filters).toContainEqual(['in:id', [1]])
+  })
+})
+
+describe('mobil tercih listesi = sunucunun kabul ettiği olaylar', () => {
+  it('en son notification_preferences_event_check ile apps/mobile/src/lib/push.ts PUSH_EVENTS aynı', () => {
+    const dir = join(REPO_ROOT, 'supabase/migrations')
+    const checks = readdirSync(dir)
+      .filter(f => f.endsWith('.sql'))
+      .sort()
+      .flatMap(f => [...readFileSync(join(dir, f), 'utf8').matchAll(/notification_preferences_event_check\s+CHECK \(event IN \(([^)]*)\)\)/g)].map(m => m[1]))
+    const server = [...checks.at(-1)!.matchAll(/'([a-z_]+)'/g)].map(m => m[1]).sort()
+    const mobileSrc = readRepo('apps/mobile/src/lib/push.ts')
+    const block = mobileSrc.slice(mobileSrc.indexOf('PUSH_EVENTS = ['), mobileSrc.indexOf('] as const'))
+    const mobile = [...new Set([...block.matchAll(/event: '([a-z_]+)'/g)].map(m => m[1]))].sort()
+    expect(mobile).toEqual(server)
+    // Göndericinin kanal eşlemesi de her olayı kapsar.
+    for (const e of server) expect(Object.keys(EVENT_CHANNEL)).toContain(e)
   })
 })
 
