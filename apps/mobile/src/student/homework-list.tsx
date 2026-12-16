@@ -14,6 +14,8 @@ import { MIN_TOUCH, radius, space, useTheme, type Palette } from '@/theme/tokens
 import { Button } from '@/ui/button'
 import { Text } from '@/ui/text'
 import { useRevertItem, useSubmitBatch, useSubmitItem } from './homework-queries'
+import { usePendingWorkIds } from './outbox-sync'
+import { useStudent } from './use-student'
 
 // Web'in öğrenci ödev listesiyle (apps/web/app/(dashboard)/student/
 // homework-list.tsx) AYNI kurallar: kalem durumu deriveTestState; onaylanan
@@ -39,7 +41,7 @@ function Chip({ label, tone }: { label: string; tone: keyof Palette }) {
   )
 }
 
-function ItemRow({ item, dueDate }: { item: StudentHomeworkItem; dueDate: string | null }) {
+function ItemRow({ item, dueDate, queued }: { item: StudentHomeworkItem; dueDate: string | null; queued: boolean }) {
   const { c } = useTheme()
   const submit = useSubmitItem()
   const revert = useRevertItem()
@@ -53,11 +55,13 @@ function ItemRow({ item, dueDate }: { item: StudentHomeworkItem; dueDate: string
   const isReturned = state === 'returned'
   const busy = submit.isPending || revert.isPending
   const title = item.book_tests?.title ?? item.book_sections?.title ?? 'Çalışma'
+  // Çevrimdışı kuyrukta: teslim edilmiş görünür, gönderilene kadar dokunulmaz.
+  const waiting = queued && state !== 'completed' && state !== 'pending_approval'
 
   return (
     <View style={[styles.item, { borderColor: c.border }]}>
       <View style={styles.flex}>
-        <Text style={(isApproved || canWithdraw) && { color: c.mutedForeground, textDecorationLine: 'line-through' }}>
+        <Text style={(isApproved || canWithdraw || waiting) && { color: c.mutedForeground, textDecorationLine: 'line-through' }}>
           {title}
         </Text>
         <Text variant="caption" tone="muted" numberOfLines={1}>
@@ -74,13 +78,15 @@ function ItemRow({ item, dueDate }: { item: StudentHomeworkItem; dueDate: string
       </View>
       {isApproved ? (
         <Chip label={testStateLabel('completed', 'student')} tone="success" />
+      ) : waiting ? (
+        <Chip label="İnternet gelince gönderilecek" tone="mutedForeground" />
       ) : (
         <View style={styles.action}>
           <Button
             label={canWithdraw ? 'Geri al' : isReturned ? 'Yeniden gönder' : 'Onaya gönder'}
             variant={canWithdraw ? 'secondary' : 'primary'}
             loading={busy}
-            onPress={() => (canWithdraw ? revert.mutate(item.id) : submit.mutate(item.id))}
+            onPress={() => (canWithdraw ? revert.mutate(item.id) : submit.mutate({ id: item.id, label: title }))}
           />
         </View>
       )}
@@ -91,12 +97,14 @@ function ItemRow({ item, dueDate }: { item: StudentHomeworkItem; dueDate: string
 export function BatchCard({ batch, state }: { batch: StudentBatch; state: HomeworkBatchState }) {
   const { c } = useTheme()
   const submitAll = useSubmitBatch()
+  const pendingIds = usePendingWorkIds(useStudent().data?.studentId)
   const items = sortHomeworkItems(
     (batch.homework_items ?? [])
       .filter(i => i.status !== 'cancelled')
       .map(i => ({ ...i, sectionOrderIndex: i.book_sections?.order_index, unitOrderIndex: i.book_tests?.order_index ?? i.book_tests?.page_start }))
   )
-  const pendingCount = items.filter(i => i.status === 'pending').length
+  const pendingItems = items.filter(i => i.status === 'pending' && !pendingIds.has(i.id))
+  const pendingCount = pendingItems.length
 
   return (
     <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
@@ -115,14 +123,14 @@ export function BatchCard({ batch, state }: { batch: StudentBatch; state: Homewo
       </View>
       {batch.description ? <Text variant="small" tone="muted">{batch.description}</Text> : null}
       {items.map(i => (
-        <ItemRow key={i.id} item={i} dueDate={batch.due_date} />
+        <ItemRow key={i.id} item={i} dueDate={batch.due_date} queued={pendingIds.has(i.id)} />
       ))}
       {pendingCount > 1 ? (
         <Button
           label={`Kalan ${pendingCount} çalışmayı onaya gönder`}
           variant="secondary"
           loading={submitAll.isPending}
-          onPress={() => submitAll.mutate(batch.id)}
+          onPress={() => submitAll.mutate({ id: batch.id, itemIds: pendingItems.map(i => i.id), label: batch.title })}
         />
       ) : null}
     </View>

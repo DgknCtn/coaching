@@ -5,8 +5,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { randomUUID } from 'expo-crypto'
 
 import { GENERIC_DB_ERROR } from '@iz/shared/errors'
+import { localDateString } from '@iz/shared/homework-status'
 import type { MistakeInput } from '@iz/shared/mistakes/schema'
 import * as haftam from '@iz/shared/services/student-haftam'
+import * as homework from '@iz/shared/services/student-homework'
 import * as mistakes from '@iz/shared/services/student-mistakes'
 import { type OutboxOp, type RunResult } from '@/lib/outbox'
 import { outbox } from '@/lib/outbox-store'
@@ -45,6 +47,16 @@ export async function runOp(op: OutboxOp): Promise<RunResult> {
     const r = await haftam.submitWorkItems(supabase, op.ids, op.studiedOn)
     return r.error ? classify(r.error) : { kind: 'ok' }
   }
+  if (op.kind === 'submitItem') {
+    const r = await homework.submitHomeworkItem(supabase, op.itemId, op.studiedOn)
+    // Beklerken öğretmen "tamamlandı" işaretlediyse iş zaten bitmiş: başarı.
+    if (r.error && /mevcut durum: completed/i.test(r.error)) return { kind: 'ok' }
+    return r.error ? classify(r.error) : { kind: 'ok' }
+  }
+  if (op.kind === 'submitBatch') {
+    const r = await homework.submitHomeworkBatch(supabase, op.batchId, undefined, op.studiedOn)
+    return r.error ? classify(r.error) : { kind: 'ok' }
+  }
   const input = { ...op.input } as MistakeInput
   for (const p of op.photos) {
     const up = await uploadPrepared(p)
@@ -70,8 +82,21 @@ export async function enqueueAndFlush(op: OutboxOp): Promise<boolean> {
   return outbox.pending(op.owner).some(o => o.id === op.id)
 }
 
+const base = (owner: string) => {
+  const now = new Date()
+  return { id: randomUUID(), owner, createdAt: now.toISOString(), studiedOn: localDateString(now) }
+}
+
 export function workOp(owner: string, ids: string[], label: string): OutboxOp {
-  return { kind: 'submitWork', id: randomUUID(), owner, createdAt: new Date().toISOString(), ids, label }
+  return { kind: 'submitWork', ...base(owner), ids, label }
+}
+
+export function itemOp(owner: string, itemId: string, label: string): OutboxOp {
+  return { kind: 'submitItem', ...base(owner), itemId, label }
+}
+
+export function batchOp(owner: string, batchId: string, itemIds: string[], label: string): OutboxOp {
+  return { kind: 'submitBatch', ...base(owner), batchId, itemIds, label }
 }
 
 export function mistakeOp(ctx: { studentId: string; workspaceId: string }, input: MistakeInput, photos: Uploaded[]): OutboxOp {
@@ -96,7 +121,7 @@ export function useOutboxPending(owner: string | undefined): OutboxOp[] {
 /** Bekleyen "Bitirdim" kalem kimlikleri (kart "gönderilecek" görünsün). */
 export function usePendingWorkIds(owner: string | undefined): Set<string> {
   const ops = useOutboxPending(owner)
-  return new Set(ops.flatMap(o => (o.kind === 'submitWork' ? o.ids : [])))
+  return new Set(ops.flatMap(o => (o.kind === 'submitWork' ? o.ids : o.kind === 'submitItem' ? [o.itemId] : o.kind === 'submitBatch' ? o.itemIds : [])))
 }
 
 export function useOutboxSync(owner: string | undefined) {
