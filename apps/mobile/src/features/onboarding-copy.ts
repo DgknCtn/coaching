@@ -66,7 +66,7 @@ export const SLIDES: Record<OnboardingRole, Slide[]> = {
     {
       icon: { ios: 'eye', android: 'visibility' },
       title: 'Çocuğunuzun haftası, şeffaf',
-      body: 'Ödevler, ilerleme ve öğretmen notları; yalnız sizin görmeniz gerekenler.',
+      body: 'Ödevler, kitap ilerlemesi ve dersler; yalnız sizin görmeniz gerekenler.',
     },
     {
       icon: { ios: 'list.bullet.rectangle', android: 'receipt_long' },

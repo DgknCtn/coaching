@@ -11,7 +11,7 @@ import { Text } from '@/ui/text'
 // açılmaz; kullanıcı Bildirimler ekranında "Bildirimleri aç" der (§6.5).
 const DISMISSED = 'push.promptDismissed.v1'
 
-export function NotificationPrompt() {
+export function NotificationPrompt({ message = 'Ödev ve onaylarla ilgili bildirim almak ister misiniz?' }: { message?: string }) {
   const { c } = useTheme()
   const [perm] = usePushPermission()
   const [dismissed, setDismissed] = useState<boolean | null>(null)
@@ -27,7 +27,7 @@ export function NotificationPrompt() {
     <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
       <Text style={{ fontWeight: '600' }}>Önemli anları kaçırmayın</Text>
       <Text variant="small" tone="muted">
-        Ödev ve onaylarla ilgili bildirim almak ister misiniz?
+        {message}
       </Text>
       <View style={styles.row}>
         <View style={styles.flex}>

@@ -129,7 +129,7 @@ export function AccountScreen() {
             <Text tone="muted">›</Text>
           </Pressable>
         ) : null}
-        {area && area !== 'parent' ? (
+        {area ? (
           <Pressable accessibilityRole="link" onPress={() => router.push('/bildirimler' as never)} style={[styles.row, { borderColor: c.border }]}>
             <View style={styles.flex}>
               <Text>{unread ? `Bildirimler (${unread} yeni)` : 'Bildirimler'}</Text>

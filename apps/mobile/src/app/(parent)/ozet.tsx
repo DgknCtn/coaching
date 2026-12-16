@@ -11,6 +11,7 @@ import { useParentStudent } from '@/parent/queries'
 import { space, useTheme } from '@/theme/tokens'
 import { Text } from '@/ui/text'
 import { WelcomeCard } from '@/features/first-run'
+import { NotificationPrompt } from '@/features/notification-prompt'
 
 // VELİ ÖZETİ — web /parent ile aynı veri ve aynı ilke: panel yalnız
 // görüntülemedir; sorgusu düşen bölüm "alınamadı" der, boş görünmez.
@@ -24,7 +25,8 @@ function Overview({ studentId }: { studentId: string }) {
   const banner = parentStatusBanner(d.batchSummary, d.bookProgress.ok ? d.bookProgress.data.length : null)
   return (
     <View style={{ gap: space[3] }}>
-      <WelcomeCard name={null} body="Çocuğunuzun haftalık ödevleri, kitap ilerlemesi ve öğretmen notları burada. Burada yalnız izlersiniz; değişiklik yapılmaz." />
+      <WelcomeCard name={null} body="Çocuğunuzun haftalık ödevleri, kitap ilerlemesi ve ders ödemeleri burada. Burada yalnız izlersiniz; değişiklik yapılmaz." />
+      <NotificationPrompt message="Öğretmen ödemenizi kaydettiğinde bildirim almak ister misiniz?" />
       {banner.kind === 'unknown' ? (
         <ParentSection title="Ödev durumu şu an alınamadı" description="Gecikmiş çalışma olup olmadığı şu an gösterilemiyor. Bu, gecikme olmadığı anlamına gelmez." />
       ) : banner.kind === 'overdue' ? (
