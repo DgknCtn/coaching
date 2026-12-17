@@ -29,6 +29,7 @@ jest.mock('expo-notifications', () => ({
   getExpoPushTokenAsync: jest.fn(),
   useLastNotificationResponse: jest.fn(() => null),
   setBadgeCountAsync: jest.fn(async () => true),
+  setNotificationCategoryAsync: jest.fn(async () => null),
   AndroidImportance: { DEFAULT: 3, HIGH: 4 },
 }))
 // Şifreli MMKV (lib/cache-store.ts): testte bellek içi sahte depo.

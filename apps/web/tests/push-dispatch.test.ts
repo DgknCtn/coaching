@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { REPO_ROOT, readRepo } from './helpers/repo'
 
 vi.mock('server-only', () => ({}))
-import { DAILY_CAP, DEFAULT_QUIET, EVENT_CHANNEL, dispatchPush, isQuietHour, quietEndsAt } from '@/lib/push/dispatch'
+import { DAILY_CAP, DEFAULT_QUIET, EVENT_CATEGORY, EVENT_CHANNEL, dispatchPush, isQuietHour, quietEndsAt } from '@/lib/push/dispatch'
 
 // BİLDİRİM GÖNDERİCİ (F6 · docs/mobile-plan.md §6): tercih, sessiz saat,
 // ölü cihaz anahtarı, tekrar deneme. Kuyruk ve tetikleyicilerin yetkisi
@@ -233,6 +233,23 @@ describe('bildirim merkezi ve hatırlatmalar (194)', () => {
       expect(sql).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${fn}\\([^)]*\\) FROM PUBLIC, anon, authenticated`))
       expect(sql).not.toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${fn}`))
     }
+  })
+})
+
+describe('bildirim eylemleri (P6e)', () => {
+  it('kategoriler uygulamadakiyle aynı; teslim bildirimi "onay" kategorisiyle gider', async () => {
+    const mobileSrc = readRepo('apps/mobile/src/lib/push.ts')
+    const block = mobileSrc.slice(mobileSrc.indexOf('NOTIFICATION_ACTIONS'), mobileSrc.indexOf('export function routeFromAction'))
+    const mobile = [...block.matchAll(/^\s+(\w+): \{ action:/gm)].map(m => m[1]).sort()
+    expect([...new Set(Object.values(EVENT_CATEGORY))].sort()).toEqual(mobile)
+
+    const { db } = fakeDb({
+      notification_outbox: [{ id: 1, event: 'homework_submitted', recipient_profile_id: 'ogretmen', title: 't', body: 'b', route: '/onaylar', attempts: 0, expires_at: null }],
+      push_tokens: [{ profile_id: 'ogretmen', expo_token: 'ExponentPushToken[o]' }],
+    })
+    const fetchImpl = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [{ status: 'ok' }] }) })
+    await dispatchPush(db, { now: NOON, fetchImpl: fetchImpl as unknown as typeof fetch })
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body as string)[0]).toMatchObject({ categoryId: 'onay', data: { route: '/onaylar' } })
   })
 })
 

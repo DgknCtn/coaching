@@ -9,7 +9,7 @@ import { AuthProvider, useAuth } from '@/auth/session'
 import { BiometricLock } from '@/features/biometric-lock'
 import { VersionGate } from '@/features/version-gate'
 import { useOnboarded } from '@/lib/onboarding'
-import { routeFromNotification } from '@/lib/push'
+import { routeFromAction, routeFromNotification } from '@/lib/push'
 import { QueryProvider } from '@/lib/query'
 import { useBadgeSync } from '@/features/inbox'
 import { useTheme } from '@/theme/tokens'
@@ -44,7 +44,8 @@ function RootNavigator() {
   useBadgeSync()
   useEffect(() => {
     if (!area || !last) return
-    const route = routeFromNotification(last.notification.request.content.data)
+    // Eylem düğmesi (P6e) kendi ekranına, düz dokunuş bildirimin yoluna gider.
+    const route = routeFromAction(last.actionIdentifier) ?? routeFromNotification(last.notification.request.content.data)
     if (route) router.push(route as never)
   }, [area, last])
   if (!ready) return null
