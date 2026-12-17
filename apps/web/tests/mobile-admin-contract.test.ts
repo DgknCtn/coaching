@@ -23,7 +23,8 @@ const files = (dir: string): string[] =>
 const adminRpcsUsedByMobile = [
   ...new Set(
     files(MOBILE_SRC).flatMap(f =>
-      [...readFileSync(f, 'utf8').matchAll(/(?:adminRpc(?:<[^>]*>)?|\.rpc)\(\s*'(admin_[a-z_]+)'/g)].map(m => m[1])
+      // adminRpc('admin_x') / .rpc('admin_x') / işlem tablosundaki rpc: 'admin_x'
+      [...readFileSync(f, 'utf8').matchAll(/(?:adminRpc(?:<[^>]*>)?\(|\.rpc\(|\brpc:)\s*'(admin_[a-z_]+)'/g)].map(m => m[1])
     )
   ),
 ].sort()
@@ -51,8 +52,9 @@ function latestDefinition(name: string): { file: string; body: string } | null {
 }
 
 describe('mobil yönetim RPC sözleşmesi', () => {
-  it('mobil en az bir yönetim RPC kullanıyor (tarama çalışıyor)', () => {
-    expect(adminRpcsUsedByMobile.length).toBeGreaterThan(0)
+  it("tarama mobildeki yönetim RPC'lerini buluyor (okuma ve işlemler)", () => {
+    for (const name of ['admin_overview', 'admin_list_workspaces', 'admin_extend_trial', 'admin_set_workspace_status'])
+      expect(adminRpcsUsedByMobile).toContain(name)
   })
 
   it.each(adminRpcsUsedByMobile)('%s: en son tanımı is_platform_admin() denetliyor', name => {

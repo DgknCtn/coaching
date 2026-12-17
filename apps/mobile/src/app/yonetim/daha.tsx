@@ -11,7 +11,6 @@ import { Text } from '@/ui/text'
 // DAHA — yönetimin mobilde henüz olmayan bölümleri web panelinde açılır
 // (sistem tarayıcısında; orada da yönetici + iki aşamalı doğrulama gerekir).
 const WEB: { title: string; body: string; path: string; icon: { ios: string; android: string } }[] = [
-  { title: 'Müşteriler ve çalışma alanları', body: 'Lisans durumu, öğrenci limiti, askıya alma', path: '/admin/musteriler', icon: { ios: 'building.2', android: 'domain' } },
   { title: 'Kullanıcılar', body: 'Arama, rol, iki aşamalı doğrulama, son giriş', path: '/admin/kullanicilar', icon: { ios: 'person.3', android: 'group' } },
   { title: 'Destek talepleri', body: 'Yanıtla, kapat', path: '/admin/talepler', icon: { ios: 'bubble.left.and.bubble.right', android: 'forum' } },
   { title: 'Gelir', body: 'Ödemeler, bekleyenler, başarısız tahsilat, mutabakat', path: '/admin/gelir', icon: { ios: 'banknote', android: 'payments' } },

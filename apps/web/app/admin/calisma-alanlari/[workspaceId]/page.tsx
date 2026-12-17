@@ -1,3 +1,4 @@
+import type { AdminActionRow, WorkspaceDetail as Detail } from '@iz/shared/admin/types'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
@@ -18,13 +19,6 @@ import { dayLabel, type WorkspaceActivity } from '@/lib/admin/types'
 import { adminActionLabel } from '@/lib/admin/action-schemas'
 import { ActionsPanel } from './actions-panel'
 
-interface AdminActionRow {
-  id: string
-  created_at: string
-  actor_name: string | null
-  action: string
-  reason: string
-}
 
 export const metadata: Metadata = { title: 'Çalışma Alanı' }
 export const dynamic = 'force-dynamic'
@@ -45,38 +39,6 @@ export const dynamic = 'force-dynamic'
 // Öğretmenler adıyla görünür (kullanıcı kararı, 27 Eylül 2026).
 // ============================================================
 
-interface Detail {
-  workspace: {
-    id: string
-    name: string
-    type: string
-    status: string
-    plan: string
-    created_at: string
-    trial_ends_at: string | null
-    student_limit: number | null
-    active_students: number
-    last_activity_at: string | null
-  }
-  owner: { name: string | null; email: string | null }
-  license: {
-    student_count: number
-    starts_at: string
-    ends_at: string
-    status: string
-  } | null
-  partner: { code: string; name: string } | null
-  totals: { paid_kurus: number; pending_kurus: number; open_tickets: number }
-  orders: {
-    id: string
-    student_count: number
-    months: number
-    gross_kurus: number
-    status: string
-    created_at: string
-    paid_at: string | null
-  }[]
-}
 
 const MEMBER_ROLE_LABEL: Record<string, string> = {
   owner: 'Sahip',

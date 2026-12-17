@@ -1,4 +1,5 @@
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { router } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { adminAttention } from '@iz/shared/admin/attention'
@@ -46,8 +47,9 @@ export default function AdminPanel() {
                   <Pressable
                     key={a.text}
                     accessibilityRole="link"
-                    accessibilityHint="Web yönetim panelinde açar"
-                    onPress={() => void openWebPanel(`/admin/${a.target}`)}
+                    accessibilityHint={a.target === 'musteriler' ? 'Müşteriler ekranını açar' : 'Web yönetim panelinde açar'}
+                    // Mobilde olan bölüm uygulamada, diğerleri web panelinde açılır.
+                    onPress={() => (a.target === 'musteriler' ? router.push('/yonetim/musteriler') : void openWebPanel(`/admin/${a.target}`))}
                     style={styles.row}
                   >
                     <View style={[styles.dot, { backgroundColor: a.tone === 'destructive' ? c.destructive : c.warning }]} />
