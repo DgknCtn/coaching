@@ -79,8 +79,12 @@ function RootNavigator() {
         <Stack.Protected guard={area === 'parent'}>
           <Stack.Screen name="(parent)" />
         </Stack.Protected>
-        {/* Bileşen galerisi yalnız geliştirme derlemesinde (iz://dev-ui). */}
-        <Stack.Protected guard={__DEV__}>
+        {/* Bileşen galerisi yalnız geliştirme derlemesinde (iz://dev-ui) ve
+            yalnız bir panele girilmişken. Koruma değişince yönlendirici açık
+            ilk ekrana geçer; galeri her durumda açık olsaydı iki aşamalı
+            doğrulama ve erişim ekranlarının yerine galeri açılıyordu
+            (simülatörde görüldü). */}
+        <Stack.Protected guard={__DEV__ && !!area}>
           <Stack.Screen name="dev-ui" options={{ presentation: 'modal' }} />
         </Stack.Protected>
       </Stack>

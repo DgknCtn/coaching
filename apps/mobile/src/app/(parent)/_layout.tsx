@@ -1,5 +1,9 @@
 import { RoleTabs, type TabDef } from '@/features/role-tabs'
 
+// Panele girişte açılan sekme. Belirtilmezse sekme yönlendiricisi dosya
+// sırasından birini seçiyordu (simülatörde öğretmen girişi 'Daha' ile açıldı).
+export const unstable_settings = { anchor: 'ozet' }
+
 const TABS: TabDef[] = [
   { name: 'ozet', title: 'Özet', icon: { ios: 'chart.bar', android: 'insights' } },
   { name: 'kitaplar', title: 'Kitaplar', icon: { ios: 'books.vertical', android: 'menu_book' } },

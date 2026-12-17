@@ -29,7 +29,18 @@ jest.mock('@/teacher/student-queries', () => ({
 }))
 let mockParams: Record<string, string> = {}
 const mockPush = jest.fn()
-jest.mock('expo-router', () => ({ router: { push: (r: unknown) => mockPush(r) }, useLocalSearchParams: () => mockParams }))
+const mockSetParams = jest.fn()
+const mockListeners: Record<string, () => void> = {}
+jest.mock('expo-router', () => ({
+  router: { push: (r: unknown) => mockPush(r), setParams: (p: unknown) => mockSetParams(p) },
+  useLocalSearchParams: () => mockParams,
+  useNavigation: () => ({
+    addListener: (e: string, fn: () => void) => {
+      mockListeners[e] = fn
+      return () => delete mockListeners[e]
+    },
+  }),
+}))
 import Students from '@/app/(teacher)/ogrenciler'
 
 beforeEach(() => {
@@ -57,4 +68,23 @@ test('ödev seçme modunda satır Ödev ver ekranını açar', async () => {
   expect(screen.getByText('Ödev için öğrenci seçin')).toBeTruthy()
   await fireEvent.press(screen.getAllByRole('link')[0])
   expect(mockPush).toHaveBeenCalledWith({ pathname: '/odev-ver', params: { id: 's0' } })
+})
+
+// Simülatörde görüldü: Bugün → Ödev ver sonrası Öğrenciler sekmesi seçme
+// modunda kalıyordu; "Öğrenci ekle" bir daha görünmüyordu.
+test('ödev seçme modundan Vazgeç ile ve sekmeye dokununca çıkılır', async () => {
+  mockParams = { hedef: 'odev' }
+  await render(<Students />)
+  await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }))
+  expect(mockSetParams).toHaveBeenCalledWith({ hedef: undefined })
+  mockSetParams.mockClear()
+  mockListeners.tabPress?.()
+  expect(mockSetParams).toHaveBeenCalledWith({ hedef: undefined })
+})
+
+test('öğrenci seçilince seçme modu kapanır (geri dönünce normal liste)', async () => {
+  mockParams = { hedef: 'odev' }
+  await render(<Students />)
+  await fireEvent.press(screen.getAllByRole('link')[0])
+  expect(mockSetParams).toHaveBeenCalledWith({ hedef: undefined })
 })

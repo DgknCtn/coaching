@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native'
 import { FlashList } from '@shopify/flash-list'
-import { router, useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams, useNavigation } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { formatDateTr } from '@iz/shared/format'
@@ -31,6 +31,16 @@ export default function Students() {
   // ?hedef=odev → satıra dokunmak doğrudan Ödev ver'i açar (Bugün → Ödev ver → öğrenci: 3 dokunuş).
   const { hedef } = useLocalSearchParams<{ hedef?: string }>()
   const pickForHomework = hedef === 'odev'
+  // Seçme modu tek seferlik: sekme parametreyi saklar, temizlenmezse
+  // Öğrenciler sekmesi hep "Ödev için öğrenci seçin" olarak kalıyordu
+  // ("Öğrenci ekle" kayboluyordu; simülatörde görüldü). Vazgeç, sekmeye
+  // dokunmak ya da öğrenci seçmek modu kapatır.
+  const exitPick = () => router.setParams({ hedef: undefined })
+  const navigation = useNavigation()
+  useEffect(() => {
+    if (!pickForHomework) return
+    return navigation.addListener('tabPress' as never, () => router.setParams({ hedef: undefined }))
+  }, [navigation, pickForHomework])
   const q = useTeacherStudents()
   const restore = useRestoreStudent()
   const [search, setSearch] = useState('')
@@ -50,7 +60,11 @@ export default function Students() {
       <Text variant="heading" accessibilityRole="header">
         {pickForHomework ? 'Ödev için öğrenci seçin' : 'Öğrenciler'}
       </Text>
-      {!pickForHomework ? <Button label="Öğrenci ekle" variant="secondary" onPress={() => router.push('/ogrenci-duzenle')} /> : null}
+      {pickForHomework ? (
+        <Button label="Vazgeç" variant="ghost" onPress={exitPick} />
+      ) : (
+        <Button label="Öğrenci ekle" variant="secondary" onPress={() => router.push('/ogrenci-duzenle')} />
+      )}
       <TextField label="Ara" value={search} onChangeText={setSearch} placeholder="Öğrenci adı" autoCorrect={false} />
       {!pickForHomework && q.data?.archived.length ? (
         <Chips
@@ -91,7 +105,10 @@ export default function Students() {
       )}
     </View>
   )
-  const open = (id: string) => router.push({ pathname: pickForHomework ? '/odev-ver' : '/ogrenci', params: { id } })
+  const open = (id: string) => {
+    if (pickForHomework) exitPick()
+    router.push({ pathname: pickForHomework ? '/odev-ver' : '/ogrenci', params: { id } })
+  }
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>

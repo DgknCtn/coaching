@@ -115,11 +115,25 @@ export class RejectedError extends Error {}
  * ekran "tamamlandı" demesin. Arka plan senkronu zaten koşuyorsa onun
  * sonucu beklenir; red bilgisi kuyruğun `failed` listesinden okunur.
  */
+/**
+ * Kaydet düğmesinin gönderimi en çok bu kadar beklemesi. Ağ askıda kalırsa
+ * işlem kuyrukta kalır, arayüz "internet gelince gönderilecek" der;
+ * boşaltma arka planda sürer (sonucu kuyruk bildirimleriyle gelir).
+ */
+export const UI_WAIT_MS = 8_000
+
 export async function enqueueAndFlush(op: OutboxOp): Promise<boolean> {
   awaited.add(op.id)
   try {
     await outbox.enqueue(op)
-    await outbox.flush(op.owner, runOp, undefined, toastReject)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const settled = await Promise.race([
+      outbox.flush(op.owner, runOp, undefined, toastReject).then(() => true),
+      new Promise<false>(resolve => {
+        timer = setTimeout(() => resolve(false), UI_WAIT_MS)
+      }),
+    ]).finally(() => clearTimeout(timer))
+    if (!settled) return true
     const failed = outbox.failed().find(f => f.id === op.id)
     if (failed) {
       void outbox.dismissFailed(op.id)
@@ -178,6 +192,8 @@ export function usePendingWorkIds(owner: string | undefined): Set<string> {
   return new Set(ops.flatMap(o => (o.kind === 'submitWork' ? o.ids : o.kind === 'submitItem' ? [o.itemId] : o.kind === 'submitBatch' ? o.itemIds : [])))
 }
 
+const RETRY_EVERY_MS = 30_000
+
 export function useOutboxSync(owner: string | undefined) {
   const qc = useQueryClient()
   useEffect(() => {
@@ -208,9 +224,16 @@ export function useOutboxSync(owner: string | undefined) {
       wasOffline = off
     })
     const app = AppState.addEventListener('change', s => s === 'active' && flush())
+    // Bağlantı varken kuyrukta kalan işlem (ör. bağlantı geldiğinde hâlâ
+    // askıda olup sonra zaman aşımına düşen yükleme) bir sonraki açılışı
+    // beklemesin: işlem varken ve çevrimiçiyken arada bir yeniden dene.
+    const retry = setInterval(() => {
+      if (!wasOffline && outbox.pending(owner).length > 0) flush()
+    }, RETRY_EVERY_MS)
     return () => {
       net()
       app.remove()
+      clearInterval(retry)
     }
   }, [owner, qc])
 }

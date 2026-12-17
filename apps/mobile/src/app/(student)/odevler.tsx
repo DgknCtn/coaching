@@ -5,6 +5,7 @@ import { organizeStudentHomework } from '@iz/shared/loaders/student-homework'
 import { BatchCard, PastDebt } from '@/student/homework-list'
 import { CheckInCard } from '@/student/check-in-card'
 import { useOpenCheckIn, useStudentHomework } from '@/student/homework-queries'
+import { OutboxBanner } from '@/student/outbox-banner'
 import { useStudent } from '@/student/use-student'
 import { space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
@@ -78,6 +79,8 @@ export default function Homework() {
         <Text variant="heading" accessibilityRole="header">
           Ödevlerim
         </Text>
+        {/* "Onaya gönder" çevrimdışı kuyruğa girer; bant burada da görünsün. */}
+        <OutboxBanner />
         {checkIn.data ? <CheckInCard checkInId={checkIn.data.id} /> : null}
         {body}
       </ScrollView>

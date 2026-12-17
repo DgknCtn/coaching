@@ -12,6 +12,7 @@ const mockServer = {
   objects: new Set<string>(),
   submitted: new Map<string, string>(), // homework_item_id → status
   rpcCalls: 0,
+  hang: false,
 }
 const netErr = { message: 'TypeError: Network request failed' }
 
@@ -32,6 +33,7 @@ jest.mock('@/lib/supabase', () => {
         insert: (row: Row) => ({ select: () => ({ single: async () => (table === 'mistakes' ? insertMistake(row) : { data: null, error: netErr }) }) }),
       }),
       rpc: async (name: string, args: { p_homework_item_ids: string[] }) => {
+        if (mockServer.hang) return new Promise(() => {})
         if (!mockServer.online) return { data: null, error: netErr }
         mockServer.rpcCalls++
         if (name !== 'submit_homework_items_by_ids') return { data: null, error: null }
@@ -73,7 +75,7 @@ jest.mock('expo-crypto', () => ({
 jest.mock('@/ui/toast', () => ({ toast: { success: jest.fn(), error: jest.fn() } }))
 
 import { discardLocal } from '@/student/photo'
-import { haftamOp, itemOp, mistakeOp, outbox, runOp, workOp } from '@/student/outbox-sync'
+import { enqueueAndFlush, haftamOp, itemOp, mistakeOp, outbox, runOp, UI_WAIT_MS, workOp } from '@/student/outbox-sync'
 
 const WS = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const STU = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
@@ -168,4 +170,22 @@ test('Haftam işlemleri doğru servise gider; kişisel madde cihaz kimliğiyle (
   expect(haftam.addPersonalItem).toHaveBeenCalledWith(expect.anything(), ctx, '2026-12-17', 'Kelime', { id: PHOTO.slice(-40, -4) })
   expect(homework.submitCheckIn).toHaveBeenCalledWith(expect.anything(), ITEM, 'iyi', '')
   spies.forEach(s => s.mockRestore())
+})
+
+// Kaydet düğmesi askıdaki ağ isteğini sonsuza kadar beklemez: kısa süre
+// sonra "kuyrukta" der (öğrenci "internet gelince eklenecek" mesajını görür).
+test('askıda kalan gönderimde arayüz kısa sürede "kuyrukta" yanıtı alır', async () => {
+  jest.useFakeTimers()
+  try {
+    mockServer.online = true
+    mockServer.hang = true
+    const p = enqueueAndFlush(itemOp(STU, ITEM, 'sf. 4'))
+    await jest.advanceTimersByTimeAsync(UI_WAIT_MS + 1)
+    await expect(p).resolves.toBe(true)
+    expect(outbox.pending(STU).some(o => o.kind === 'submitItem')).toBe(true)
+  } finally {
+    mockServer.hang = false
+    jest.useRealTimers()
+    await outbox.clear()
+  }
 })

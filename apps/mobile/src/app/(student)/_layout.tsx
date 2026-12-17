@@ -2,6 +2,10 @@ import { RoleTabs, type TabDef } from '@/features/role-tabs'
 import { useOutboxSync } from '@/student/outbox-sync'
 import { useStudent } from '@/student/use-student'
 
+// Panele girişte açılan sekme. Belirtilmezse sekme yönlendiricisi dosya
+// sırasından birini seçiyordu (simülatörde öğretmen girişi 'Daha' ile açıldı).
+export const unstable_settings = { anchor: 'haftam' }
+
 const TABS: TabDef[] = [
   { name: 'haftam', title: 'Haftam', icon: { ios: 'calendar', android: 'calendar_today' } },
   { name: 'odevler', title: 'Ödevler', icon: { ios: 'checklist', android: 'checklist' } },
