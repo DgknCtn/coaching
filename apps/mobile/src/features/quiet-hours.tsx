@@ -42,7 +42,12 @@ export function QuietHours() {
       if (error) throw new Error(t('Sessiz saat kaydedilemedi; tekrar deneyin.', 'Sessiz saat kaydedilemedi; tekrar dene.'))
       return v
     },
-    onMutate: v => qc.setQueryData(key, v),
+    // Yolda olan ilk yükleme iptal edilir: yoksa ayar yüklenmeden yapılan
+    // seçim, geç dönen eski değerle ekranda ezilirdi (kayıt doğru, ekran yanlış).
+    onMutate: async v => {
+      await qc.cancelQueries({ queryKey: key })
+      qc.setQueryData(key, v)
+    },
     onSuccess: v => toast.success(`Sessiz saat ${hh(v.start)}–${hh(v.end)}.`),
     onError: (e: Error) => {
       toast.error(e.message)
