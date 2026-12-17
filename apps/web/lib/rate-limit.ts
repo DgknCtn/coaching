@@ -36,8 +36,18 @@ import { reportError } from '@/lib/observability'
  * migration bunu yorumda söylüyor.
  */
 export const RATE_LIMITS = {
-  /** Kaba kuvvete karşı. 15 dakikada 10 giriş denemesi. */
+  /**
+   * Hesap başına (e-posta ya da kullanıcı adı): 15 dakikada 10 deneme.
+   * Başarılı girişte ve öğretmen yeni PIN verince sıfırlanır (199), yani
+   * pratikte ardışık YANLIŞ denemeleri sayar.
+   */
   login: { max: 10, windowSeconds: 15 * 60 },
+  /**
+   * Giriş, IP başına: 15 dakikada 60. Aynı Wi-Fi'daki sınıf ya da
+   * operatörün ortak IP'si (CGNAT) arkasındaki öğrenciler birbirini
+   * kilitlemesin diye hesap sınırından ayrı ve geniş (199).
+   */
+  loginIp: { max: 60, windowSeconds: 15 * 60 },
   /** Otomatik hesap üretimine karşı. Saatte 5 kayıt. */
   register: { max: 5, windowSeconds: 60 * 60 },
   /** E-posta bombardımanına karşı. Saatte 5 sıfırlama isteği. */
@@ -76,7 +86,9 @@ export interface RateLimitResult {
  */
 export async function checkRateLimit(
   action: RateLimitAction,
-  subject?: string
+  subject?: string,
+  /** IP kovası için ayrı eylem (giriş: 'loginIp'); verilmezse `action`. */
+  ipAction: RateLimitAction = action
 ): Promise<RateLimitResult> {
   // SERVİS İSTEMCİSİ (Denetim 2026-11 · O-02): check_rate_limit yalnız
   // service_role'e açık (165). Kova anahtarı burada, isteğin kendi
@@ -97,14 +109,14 @@ export async function checkRateLimit(
 
   // İki kova: kaynak (IP) ve hedef (e-posta). Ön ek, iki kovanın aynı
   // özete düşmemesi için.
-  const subjects = [`ip:${await clientIp()}`]
-  if (subject?.trim()) subjects.push(`subject:${subject.trim().toLowerCase()}`)
+  const buckets: Array<{ action: RateLimitAction; value: string }> = [{ action: ipAction, value: `ip:${await clientIp()}` }]
+  if (subject?.trim()) buckets.push({ action, value: subjectKey(subject) })
 
   let worst: RateLimitResult = { allowed: true, retryAfterSeconds: 0 }
 
-  for (const value of subjects) {
+  for (const { action: bucketAction, value } of buckets) {
     const { data, error } = await supabase.rpc('check_rate_limit', {
-      p_action: action,
+      p_action: bucketAction,
       p_subject: value,
     })
 
@@ -127,6 +139,23 @@ export async function checkRateLimit(
   }
 
   return worst
+}
+
+const subjectKey = (subject: string) => `subject:${subject.trim().toLowerCase()}`
+
+/**
+ * Hesabın giriş sayacını sıfırlar (199 · reset_rate_limit, yalnız 'login').
+ * Başarılı girişten ve öğretmenin yeni PIN vermesinden sonra çağrılır;
+ * yeni PIN'i alan öğrenci 15 dakika beklemesin. Hata girişi bozmaz.
+ */
+export async function resetLoginRateLimit(subject: string): Promise<void> {
+  if (!subject.trim()) return
+  try {
+    const { error } = await createServiceClient().rpc('reset_rate_limit', { p_action: 'login', p_subject: subjectKey(subject) })
+    if (error) reportError(error, { scope: 'rate-limit', message: 'Giriş sayacı sıfırlanamadı.', action: 'login' })
+  } catch (error) {
+    reportError(error, { scope: 'rate-limit', message: 'Giriş sayacı sıfırlanamadı.', action: 'login' })
+  }
 }
 
 /** Kullanıcıya gösterilecek metin. Kalan süreyi yuvarlayarak söyler. */

@@ -31,7 +31,7 @@ vi.mock('server-only', () => ({}))
 // değiştiğinde bu yol da güncellenmeli.
 // ============================================================
 
-const SQL_PATH = join(REPO_ROOT, 'supabase/migrations/068_audit_hardening.sql')
+const SQL_PATH = join(REPO_ROOT, 'supabase/migrations/199_login_rate_limit.sql')
 
 /**
  * `WHEN 'login' THEN v_max := 10; v_window := 15 * 60;` satırlarını okur.

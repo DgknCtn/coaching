@@ -11,6 +11,7 @@ import { dbErrorToTr } from '@/lib/auth-errors'
 import { firstIssue, uuidSchema } from '@/lib/validation'
 import { generateToken, hashToken } from '@/lib/invite'
 import { createServiceClient } from '@/lib/supabase/service'
+import { resetLoginRateLimit } from '@/lib/rate-limit'
 import {
   generatePin,
   generateUsername,
@@ -284,6 +285,10 @@ async function renew(ctx: TeacherCtx, studentId: string, row: MemberLoginRow): P
     p_pin: pin,
   })
   if (error) return { error: dbErrorToTr(error.message) }
+  // Yeni PIN'i alan öğrenci, eski yanlış denemeleri yüzünden 15 dakika
+  // beklemesin: hesabın giriş sayacı sıfırlanır (veritabanı kilidi
+  // set_member_login_code'da zaten sıfırlanıyor, 138).
+  if (row.username) await resetLoginRateLimit(`kod:${row.username}`)
   ctx.revalidate?.(`/teacher/students/${studentId}`)
   return { success: true, username: row.username as string, pin, created: false }
 }
