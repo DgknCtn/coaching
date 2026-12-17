@@ -20,6 +20,10 @@ const TABS: TabDef[] = [
   { name: 'talepler', title: 'Talepler', icon: { ios: 'bubble.left.and.bubble.right', android: 'forum' } },
   { name: 'kullanicilar', title: 'Kullanıcılar', icon: { ios: 'person.3', android: 'group' } },
   { name: 'talep', title: 'Talep', icon: { ios: 'bubble.left', android: 'chat' }, hidden: true },
+  { name: 'gelir', title: 'Gelir', icon: { ios: 'banknote', android: 'payments' }, hidden: true },
+  { name: 'guvenlik', title: 'Güvenlik', icon: { ios: 'lock.shield', android: 'shield' }, hidden: true },
+  { name: 'sistem', title: 'Sistem', icon: { ios: 'server.rack', android: 'dns' }, hidden: true },
+  { name: 'partnerler', title: 'Partnerler', icon: { ios: 'person.2', android: 'handshake' }, hidden: true },
   { name: 'calisma-alani', title: 'Çalışma alanı', icon: { ios: 'building.2', android: 'domain' }, hidden: true },
   { name: 'daha', title: 'Daha', icon: { ios: 'ellipsis.circle', android: 'more_horiz' } },
 ]

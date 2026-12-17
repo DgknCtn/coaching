@@ -239,6 +239,74 @@ export interface SupportMetrics {
   by_category: Record<string, number>
 }
 
+/** admin_auth_events (110) — giriş/çıkış olayı. */
+export interface AuthEventRow {
+  id: string
+  created_at: string
+  event_type: string
+  actor_name: string | null
+  profile_id: string | null
+  workspace_id: string | null
+  workspace_name: string | null
+  ip: string | null
+  country: string | null
+  city: string | null
+  user_agent: string | null
+  detail: Record<string, unknown>
+  toplam: number
+}
+
+/** admin_auth_suspicious (110) — çok hesap deneyen kaynaklar. */
+export interface SuspiciousRow {
+  ip_hash: string
+  ornek_ip: string | null
+  hesap_sayisi: number
+  basarisiz: number
+  engellenen: number
+  basarili: number
+  ulkeler: string | null
+  son_olay: string
+}
+
+/** admin_auth_summary (110) — son N saatin giriş özeti. */
+export interface AuthSummaryRow {
+  basarili: number
+  basarisiz: number
+  engellenen: number
+  farkli_hesap: number
+  farkli_kaynak: number
+  temizlenecek_ip: number
+}
+
+/** admin_list_partners (129/180) — tutarlar kuruş. */
+export interface PartnerRow {
+  partner_id: string
+  code: string
+  name: string
+  email: string | null
+  commission_rate: number
+  customer_discount_rate: number
+  status: string
+  referral_count: number
+  paying_count: number
+  total_kurus: number
+  unpaid_kurus: number
+  /** 14 günlük iade süresi dolmuş, ödenebilir (180). */
+  payable_kurus: number
+}
+
+/** admin_deletion_queue (KVKK/Apple 5.1.1(v)) — silme talepleri. */
+export interface DeletionRow {
+  request_id: string
+  workspace_id: string
+  workspace_name: string
+  scope: 'workspace' | 'student' | 'member'
+  requested_by_name: string | null
+  status: 'pending' | 'cancelled' | 'completed'
+  execute_after: string
+  created_at: string
+}
+
 const dayFormatter = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 /** "2026-09-27" → "27 Eyl" (gün zaten yerel gün olarak geliyor). */

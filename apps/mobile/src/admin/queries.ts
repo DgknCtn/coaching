@@ -3,10 +3,11 @@ import type { z } from 'zod'
 import {
   extendTrialSchema,
   grantLicenseSchema,
+  resolveOrderSchema,
   setStatusSchema,
   studentLimitSchema,
 } from '@iz/shared/admin/action-schemas'
-import type { AdminAccountRow, AdminActionRow, AdminTicketMessage, AdminTicketRow, Overview, SupportMetrics, SystemStatus, UserCounts, WorkspaceActivity, WorkspaceDetail, WorkspaceRow } from '@iz/shared/admin/types'
+import type { AdminAccountRow, AdminActionRow, AuthEventRow, AuthSummaryRow, DeletionRow, PartnerRow, Revenue, SuspiciousRow, AdminTicketMessage, AdminTicketRow, Overview, SupportMetrics, SystemStatus, UserCounts, WorkspaceActivity, WorkspaceDetail, WorkspaceRow } from '@iz/shared/admin/types'
 import { dbErrorToTr } from '@iz/shared/errors'
 import { closeTicket, replyTicket } from '@iz/shared/services/teacher-settings'
 import { confirmBiometric } from '@/features/biometric-lock'
@@ -199,6 +200,61 @@ export function useAdminTicketOp(ticketId: string | undefined) {
     },
     onSuccess: (_r, op) => {
       toast.success(op.kind === 'reply' ? 'Yanıt gönderildi.' : 'Talep kapatıldı.')
+      void qc.invalidateQueries({ queryKey: ['admin'] })
+    },
+    onError: (e: Error) => toast.error(e.message),
+  })
+}
+
+// ------------------------------------------------------------------
+// P8d · GELİR, GÜVENLİK, SİSTEM, PARTNERLER
+// ------------------------------------------------------------------
+
+const read = <T,>(key: string[], fn: () => Promise<T>) => ({ queryKey: ['admin', ...key], meta: { persist: false }, queryFn: fn })
+
+export const useAdminRevenue = () => useQuery(read(['revenue'], () => adminRpc<Revenue>('admin_revenue')))
+
+export const useAdminSecurity = () =>
+  useQuery(
+    read(['security'], async () => {
+      const [summary, suspicious, events] = await Promise.all([
+        adminRpc<AuthSummaryRow[]>('admin_auth_summary', { p_hours: 24 }),
+        adminRpc<SuspiciousRow[]>('admin_auth_suspicious', { p_hours: 168, p_limit: 20 }),
+        adminRpc<AuthEventRow[]>('admin_auth_events', { p_limit: 30, p_offset: 0, p_event_type: null }),
+      ])
+      return { summary: summary?.[0] ?? null, suspicious: suspicious ?? [], events: events ?? [] }
+    })
+  )
+
+export const useAdminSystem = () =>
+  useQuery(
+    read(['system'], async () => {
+      const [system, deletions] = await Promise.all([
+        adminRpc<SystemStatus>('admin_system_status'),
+        adminRpc<DeletionRow[]>('admin_deletion_queue').catch(() => [] as DeletionRow[]),
+      ])
+      return { system, deletions: deletions ?? [] }
+    })
+  )
+
+export const useAdminPartners = () => useQuery(read(['partners'], () => adminRpc<PartnerRow[]>('admin_list_partners')))
+
+/**
+ * Bekleyen siparişi elle sonuçlandır (ödendi / başarısız). Para işlemi:
+ * ortak şema (gerekçe ≥10) → biyometrik onay → RPC; yönetim kaydı RPC'de.
+ */
+export function useResolveOrder() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { orderId: string; outcome: 'paid' | 'failed'; reason: string }) => {
+      const r = resolveOrderSchema.safeParse(input)
+      if (!r.success) throw new Error(r.error.issues[0]?.message ?? 'Girdi geçersiz.')
+      if (!(await confirmBiometric('Sipariş işlemini onaylayın'))) throw new Error('İşlem onaylanmadı.')
+      const { error } = await supabase.rpc('admin_resolve_order', { p_order_id: r.data.orderId, p_outcome: r.data.outcome, p_reason: r.data.reason })
+      if (error) throw new Error(dbErrorToTr(error.message))
+    },
+    onSuccess: (_r, v) => {
+      toast.success(v.outcome === 'paid' ? 'Sipariş ödendi sayıldı.' : 'Sipariş başarısız sayıldı.')
       void qc.invalidateQueries({ queryKey: ['admin'] })
     },
     onError: (e: Error) => toast.error(e.message),
