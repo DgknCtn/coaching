@@ -333,7 +333,19 @@ export async function setItemNote(db: SupabaseClient, ctx: StudentCtx, homeworkI
  * girmez. Koruma 101'deki RLS'te: o tablo için öğretmen/veli politikası
  * yazılmadı.
  */
-export async function addPersonalItem(db: SupabaseClient, ctx: StudentCtx, date: string, title: string): Promise<HaftamResult> {
+/**
+ * `opts.id` (istemci UUID'si) verilirse madde O kimlikle açılır; aynı
+ * kimlikle tekrar çağrı KOPYA AÇMAZ (23505 = zaten eklendi). Mobil
+ * çevrimdışı kuyruk buna dayanır; işaretle/sil de aynı kimliği kullanır.
+ */
+export async function addPersonalItem(
+  db: SupabaseClient,
+  ctx: StudentCtx,
+  date: string,
+  title: string,
+  opts: { id?: string } = {}
+): Promise<HaftamResult> {
+  if (opts.id !== undefined && !uuidSchema.safeParse(opts.id).success) return { error: 'Geçersiz madde kimliği.' }
   const day = normalizeDayDate(date)
   if (!day) return { error: 'Geçersiz tarih.' }
 
@@ -355,6 +367,7 @@ export async function addPersonalItem(db: SupabaseClient, ctx: StudentCtx, date:
     .maybeSingle()
 
   const { error } = await db.from('student_personal_items').insert({
+    ...(opts.id ? { id: opts.id } : {}),
     workspace_id: ctx.workspaceId,
     student_id: ctx.studentId,
     item_date: day,
@@ -362,6 +375,7 @@ export async function addPersonalItem(db: SupabaseClient, ctx: StudentCtx, date:
     order_index: ((last?.order_index as number | undefined) ?? 0) + 1,
   })
 
+  if (error?.code === '23505' && opts.id) return { success: true }
   if (error) return { error: dbErrorToTr(error.message) }
 
   return { success: true }

@@ -4,7 +4,6 @@ import * as Haptics from 'expo-haptics'
 import { loadStudentBatches } from '@iz/shared/loaders/student-homework'
 import {
   revertCompleted,
-  submitCheckIn,
   type ServiceResult,
 } from '@iz/shared/services/student-homework'
 import { supabase } from '@/lib/supabase'
@@ -103,8 +102,5 @@ export const useSubmitBatch = () =>
     (owner, v: { id: string; itemIds: string[]; label: string }) => batchOp(owner, v.id, v.itemIds, v.label),
     'Kalanların hepsi onaya gönderildi.'
   )
-export const useSubmitCheckIn = () =>
-  useStudentMutation(
-    (v: { id: string; mood: string; message: string }) => submitCheckIn(supabase, v.id, v.mood, v.message),
-    () => 'Durum bildirimin gönderildi.'
-  )
+// Durum bildirimi çevrimdışı çalışır: tanım haftam-queries'te (giden kutusu).
+export { useSubmitCheckIn } from './haftam-queries'

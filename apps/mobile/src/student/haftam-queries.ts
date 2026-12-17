@@ -1,11 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
 
-import { loadHaftamView } from '@iz/shared/loaders/haftam'
+import { randomUUID } from 'expo-crypto'
+
+import type { HaftamDay } from '@iz/shared/haftam'
+import { loadHaftamView, type HaftamView } from '@iz/shared/loaders/haftam'
 import * as haftam from '@iz/shared/services/student-haftam'
 import { supabase } from '@/lib/supabase'
 import { toast } from '@/ui/toast'
-import { enqueueAndFlush, workOp } from './outbox-sync'
+import type { HaftamAction } from '@/lib/outbox'
+import { enqueueAndFlush, haftamOp, workOp } from './outbox-sync'
 import { useStudent } from './use-student'
 
 // Haftam verisi ve işlemleri web ile AYNI paylaşılan koddan
@@ -81,19 +85,84 @@ export function useCompleteCard() {
 }
 export const useUndoCard = () =>
   useHaftamMutation((_c, ids: string[]) => haftam.revertWorkItems(supabase, ids), () => 'Geri alındı.')
+/**
+ * ÇEVRİMDIŞI ÇALIŞAN Haftam yazımları (P4c): önce giden kutusuna, sonra
+ * hemen gönderim. `optimistic` verilirse ekran anında güncellenir; sunucu
+ * reddederse geri alınır. Bağlantı yoksa "internet gelince kaydedilecek".
+ */
+function useQueuedHaftam<V>(
+  build: (v: V) => { action: HaftamAction; label: string },
+  opts: { sent?: (v: V) => string | null; optimistic?: (view: HaftamView, v: V) => HaftamView } = {}
+) {
+  const qc = useQueryClient()
+  const ctx = useStudent().data
+  const key = ['student', 'haftam', ctx?.studentId]
+  return useMutation({
+    networkMode: 'always',
+    onMutate: async (v: V) => {
+      if (!opts.optimistic) return { prev: undefined }
+      await qc.cancelQueries({ queryKey: key })
+      const prev = qc.getQueryData<HaftamView>(key)
+      if (prev) qc.setQueryData<HaftamView>(key, opts.optimistic(prev, v))
+      return { prev }
+    },
+    mutationFn: async (v: V) => {
+      if (!ctx) throw new Error('Öğrenci bilgisi yüklenemedi.')
+      const { action, label } = build(v)
+      return { v, queued: await enqueueAndFlush(haftamOp(ctx, action, label)) }
+    },
+    onSuccess: ({ v, queued }) => {
+      void Haptics.selectionAsync()
+      if (queued) {
+        toast.success('Bağlantı yok; internet gelince kaydedilecek.')
+        return
+      }
+      const m = opts.sent?.(v)
+      if (m) toast.success(m)
+      void qc.invalidateQueries({ queryKey: ['student'] })
+    },
+    onError: (e: Error, _v, c) => {
+      if (c?.prev) qc.setQueryData(key, c.prev)
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      toast.error(e.message)
+    },
+  })
+}
+
+const mapDay = (view: HaftamView, date: string, f: (d: HaftamDay) => HaftamDay): HaftamView => ({
+  ...view,
+  days: view.days.map(d => (d.date === date ? f(d) : d)),
+})
+const mapItems = (view: HaftamView, f: (items: HaftamDay['personalItems']) => HaftamDay['personalItems']): HaftamView => ({
+  ...view,
+  days: view.days.map(d => ({ ...d, personalItems: f(d.personalItems) })),
+})
+
 export const useMoveCard = () =>
-  useHaftamMutation(
-    (c, v: { ids: string[]; date: string | null }) => haftam.setPlanDates(supabase, c, v.ids, v.date),
-    v => (v.date ? 'Planına eklendi.' : 'Plandan çıkarıldı.')
-  )
+  useQueuedHaftam((v: { ids: string[]; date: string | null }) => ({ action: { fn: 'setPlanDates', ids: v.ids, date: v.date }, label: 'Gün değişikliği' }), {
+    sent: v => (v.date ? 'Planına eklendi.' : 'Plandan çıkarıldı.'),
+  })
 export const useDayNote = () =>
-  useHaftamMutation((c, v: { date: string; text: string }) => haftam.setDayNote(supabase, c, v.date, v.text), () => 'Not kaydedildi.')
-export const useAddPersonal = () =>
-  useHaftamMutation((c, v: { date: string; title: string }) => haftam.addPersonalItem(supabase, c, v.date, v.title))
+  useQueuedHaftam((v: { date: string; text: string }) => ({ action: { fn: 'setDayNote', date: v.date, text: v.text }, label: 'Gün notu' }), {
+    sent: () => 'Not kaydedildi.',
+    optimistic: (view, v) => mapDay(view, v.date, d => ({ ...d, dayNote: v.text.trim() || null })),
+  })
+/** Kimlik CİHAZDA üretilir: çevrimdışında eklenen madde hemen işaretlenip silinebilir. */
+export function useAddPersonal() {
+  const m = useQueuedHaftam(
+    (v: { id: string; date: string; title: string }) => ({ action: { fn: 'addPersonalItem', itemId: v.id, date: v.date, title: v.title }, label: 'Kişisel madde' }),
+    { optimistic: (view, v) => mapDay(view, v.date, d => ({ ...d, personalItems: [...d.personalItems, { id: v.id, title: v.title.trim(), done: false }] })) }
+  )
+  return { ...m, mutate: (v: { date: string; title: string }, o?: Parameters<typeof m.mutate>[1]) => m.mutate({ ...v, id: randomUUID() }, o) }
+}
 export const useTogglePersonal = () =>
-  useHaftamMutation((c, v: { id: string; done: boolean }) => haftam.togglePersonalItem(supabase, c, v.id, v.done))
+  useQueuedHaftam((v: { id: string; done: boolean }) => ({ action: { fn: 'togglePersonalItem', itemId: v.id, done: v.done }, label: 'Kişisel madde' }), {
+    optimistic: (view, v) => mapItems(view, items => items.map(i => (i.id === v.id ? { ...i, done: v.done } : i))),
+  })
 export const useDeletePersonal = () =>
-  useHaftamMutation((c, id: string) => haftam.deletePersonalItem(supabase, c, id))
+  useQueuedHaftam((id: string) => ({ action: { fn: 'deletePersonalItem', itemId: id }, label: 'Kişisel madde' }), {
+    optimistic: (view, id) => mapItems(view, items => items.filter(i => i.id !== id)),
+  })
 export const useTaskDone = () =>
   useHaftamMutation((_c, v: { id: string; done: boolean }) => haftam.setTaskDone(supabase, v.id, v.done))
 export const useChecklistItem = () =>
@@ -108,4 +177,11 @@ export const useAddOwnTask = () =>
 export const useDeleteOwnTask = () =>
   useHaftamMutation((_c, id: string) => haftam.deleteOwnTask(supabase, id), () => 'Silindi.')
 export const useItemNote = () =>
-  useHaftamMutation((c, v: { id: string; text: string }) => haftam.setItemNote(supabase, c, v.id, v.text), () => 'Not kaydedildi.')
+  useQueuedHaftam((v: { id: string; text: string }) => ({ action: { fn: 'setItemNote', itemId: v.id, text: v.text }, label: 'Çalışma notu' }), {
+    sent: () => 'Not kaydedildi.',
+  })
+/** Günlük durum bildirimi (check-in) de çevrimdışı çalışır; RPC tekrarda "zaten gönderildi" döner. */
+export const useSubmitCheckIn = () =>
+  useQueuedHaftam((v: { id: string; mood: string; message: string }) => ({ action: { fn: 'submitCheckIn', checkInId: v.id, mood: v.mood, message: v.message }, label: 'Durum bildirimi' }), {
+    sent: () => 'Durum bildirimin gönderildi.',
+  })
