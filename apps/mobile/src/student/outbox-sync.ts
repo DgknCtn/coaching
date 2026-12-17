@@ -10,7 +10,7 @@ import type { MistakeInput } from '@iz/shared/mistakes/schema'
 import * as haftam from '@iz/shared/services/student-haftam'
 import * as homework from '@iz/shared/services/student-homework'
 import * as mistakes from '@iz/shared/services/student-mistakes'
-import { type OutboxOp, type RunResult } from '@/lib/outbox'
+import { type HaftamAction, type OutboxFailure, type OutboxOp, type RunResult } from '@/lib/outbox'
 import { outbox } from '@/lib/outbox-store'
 import { supabase } from '@/lib/supabase'
 import { toast } from '@/ui/toast'
@@ -42,7 +42,32 @@ export async function classify(message: string): Promise<RunResult> {
   return message === GENERIC_DB_ERROR ? { kind: 'retry', message } : { kind: 'reject', message }
 }
 
+async function runHaftam(op: Extract<OutboxOp, { kind: 'haftam' }>): Promise<{ error?: string }> {
+  const ctx = { studentId: op.owner, workspaceId: op.workspaceId }
+  const a = op.action
+  switch (a.fn) {
+    case 'setPlanDates':
+      return haftam.setPlanDates(supabase, ctx, a.ids, a.date)
+    case 'setDayNote':
+      return haftam.setDayNote(supabase, ctx, a.date, a.text)
+    case 'setItemNote':
+      return haftam.setItemNote(supabase, ctx, a.itemId, a.text)
+    case 'addPersonalItem':
+      return haftam.addPersonalItem(supabase, ctx, a.date, a.title, { id: a.itemId })
+    case 'togglePersonalItem':
+      return haftam.togglePersonalItem(supabase, ctx, a.itemId, a.done)
+    case 'deletePersonalItem':
+      return haftam.deletePersonalItem(supabase, ctx, a.itemId)
+    case 'submitCheckIn':
+      return homework.submitCheckIn(supabase, a.checkInId, a.mood, a.message)
+  }
+}
+
 export async function runOp(op: OutboxOp): Promise<RunResult> {
+  if (op.kind === 'haftam') {
+    const r = await runHaftam(op)
+    return r.error ? classify(r.error) : { kind: 'ok' }
+  }
   if (op.kind === 'submitWork') {
     const r = await haftam.submitWorkItems(supabase, op.ids, op.studiedOn)
     return r.error ? classify(r.error) : { kind: 'ok' }
@@ -76,15 +101,44 @@ export async function runOp(op: OutboxOp): Promise<RunResult> {
 }
 
 /** Kuyruğa al ve hemen göndermeyi dene. Dönen değer: hâlâ kuyrukta mı? */
+/** Ekranın beklediği işlemler: reddi ekran gösterir, genel toast susar (çift mesaj yok). */
+const awaited = new Set<string>()
+const toastReject = (f: OutboxFailure) => {
+  if (!awaited.has(f.id)) toast.error(`${f.label}: ${f.message}`)
+}
+
+export class RejectedError extends Error {}
+
+/**
+ * Kuyruğa al ve hemen göndermeyi dene. `true` = hâlâ kuyrukta (bağlantı
+ * yok), `false` = gönderildi. Sunucu REDDETTİYSE fırlatır (RejectedError):
+ * ekran "tamamlandı" demesin. Arka plan senkronu zaten koşuyorsa onun
+ * sonucu beklenir; red bilgisi kuyruğun `failed` listesinden okunur.
+ */
 export async function enqueueAndFlush(op: OutboxOp): Promise<boolean> {
-  await outbox.enqueue(op)
-  await outbox.flush(op.owner, runOp, undefined, f => toast.error(`${f.label}: ${f.message}`))
-  return outbox.pending(op.owner).some(o => o.id === op.id)
+  awaited.add(op.id)
+  try {
+    await outbox.enqueue(op)
+    await outbox.flush(op.owner, runOp, undefined, toastReject)
+    const failed = outbox.failed().find(f => f.id === op.id)
+    if (failed) {
+      void outbox.dismissFailed(op.id)
+      throw new RejectedError(failed.message)
+    }
+    return outbox.pending(op.owner).some(o => o.id === op.id)
+  } finally {
+    awaited.delete(op.id)
+  }
 }
 
 const base = (owner: string) => {
   const now = new Date()
   return { id: randomUUID(), owner, createdAt: now.toISOString(), studiedOn: localDateString(now) }
+}
+
+export function haftamOp(ctx: { studentId: string; workspaceId: string }, action: HaftamAction, label: string): OutboxOp {
+  const now = new Date()
+  return { kind: 'haftam', id: randomUUID(), owner: ctx.studentId, workspaceId: ctx.workspaceId, createdAt: now.toISOString(), action, label }
 }
 
 export function workOp(owner: string, ids: string[], label: string): OutboxOp {
@@ -137,7 +191,7 @@ export function useOutboxSync(owner: string | undefined) {
           () => {
             sent++
           },
-          f => toast.error(`${f.label}: ${f.message}`)
+          toastReject
         )
         .then(() => {
           if (sent > 0) {

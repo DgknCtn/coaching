@@ -73,7 +73,7 @@ jest.mock('expo-crypto', () => ({
 jest.mock('@/ui/toast', () => ({ toast: { success: jest.fn(), error: jest.fn() } }))
 
 import { discardLocal } from '@/student/photo'
-import { itemOp, mistakeOp, outbox, runOp, workOp } from '@/student/outbox-sync'
+import { haftamOp, itemOp, mistakeOp, outbox, runOp, workOp } from '@/student/outbox-sync'
 
 const WS = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const STU = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
@@ -137,4 +137,35 @@ test('işaretleme günü işlemle saklanır: gece işaretlenip sabah gönderilen
   expect(w.kind === 'submitWork' && w.studiedOn).toBe('2026-12-17')
   expect(i.kind === 'submitItem' && i.studiedOn).toBe('2026-12-17')
   expect(late.kind === 'submitWork' && late.studiedOn).toBe('2026-12-17')
+})
+
+test('Haftam işlemleri doğru servise gider; kişisel madde cihaz kimliğiyle (tekrar kopya açmaz)', async () => {
+  setNet(true)
+  mockServer.online = true
+  const haftam = jest.requireActual('@iz/shared/services/student-haftam')
+  const homework = jest.requireActual('@iz/shared/services/student-homework')
+  const spies = [
+    jest.spyOn(haftam, 'setPlanDates').mockResolvedValue({ success: true }),
+    jest.spyOn(haftam, 'setDayNote').mockResolvedValue({ success: true }),
+    jest.spyOn(haftam, 'setItemNote').mockResolvedValue({ success: true }),
+    jest.spyOn(haftam, 'addPersonalItem').mockResolvedValue({ success: true }),
+    jest.spyOn(haftam, 'togglePersonalItem').mockResolvedValue({ success: true }),
+    jest.spyOn(haftam, 'deletePersonalItem').mockResolvedValue({ success: true }),
+    jest.spyOn(homework, 'submitCheckIn').mockResolvedValue({ success: true }),
+  ]
+  const ctx = { studentId: STU, workspaceId: WS }
+  const ops = [
+    haftamOp(ctx, { fn: 'setPlanDates', ids: [ITEM], date: '2026-12-18' }, 'x'),
+    haftamOp(ctx, { fn: 'setDayNote', date: '2026-12-17', text: 'yorgunum' }, 'x'),
+    haftamOp(ctx, { fn: 'setItemNote', itemId: ITEM, text: 'zordu' }, 'x'),
+    haftamOp(ctx, { fn: 'addPersonalItem', itemId: PHOTO.slice(-40, -4), date: '2026-12-17', title: 'Kelime' }, 'x'),
+    haftamOp(ctx, { fn: 'togglePersonalItem', itemId: ITEM, done: true }, 'x'),
+    haftamOp(ctx, { fn: 'deletePersonalItem', itemId: ITEM }, 'x'),
+    haftamOp(ctx, { fn: 'submitCheckIn', checkInId: ITEM, mood: 'iyi', message: '' }, 'x'),
+  ]
+  for (const op of ops) expect(await runOp(op)).toEqual({ kind: 'ok' })
+  expect(haftam.setPlanDates).toHaveBeenCalledWith(expect.anything(), ctx, [ITEM], '2026-12-18')
+  expect(haftam.addPersonalItem).toHaveBeenCalledWith(expect.anything(), ctx, '2026-12-17', 'Kelime', { id: PHOTO.slice(-40, -4) })
+  expect(homework.submitCheckIn).toHaveBeenCalledWith(expect.anything(), ITEM, 'iyi', '')
+  spies.forEach(s => s.mockRestore())
 })

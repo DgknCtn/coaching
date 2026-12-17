@@ -17,7 +17,23 @@
 // - Her işlem sahibinin öğrenci kimliğini taşır; başka hesabın işlemi
 //   çalıştırılmaz. Çıkışta kuyruk temizlenir (çıkış ekranı önce uyarır).
 
+/**
+ * Haftam ve check-in yazımları (P4c). Hepsi tekrara dayanıklı: tarih/not
+ * "son değer kazanır", işaretle/sil hedef duruma götürür, madde ekleme
+ * istemci UUID'siyle (23505 = zaten eklendi), check-in ikinci çağrıda
+ * "already_submitted" döner.
+ */
+export type HaftamAction =
+  | { fn: 'setPlanDates'; ids: string[]; date: string | null }
+  | { fn: 'setDayNote'; date: string; text: string }
+  | { fn: 'setItemNote'; itemId: string; text: string }
+  | { fn: 'addPersonalItem'; itemId: string; date: string; title: string }
+  | { fn: 'togglePersonalItem'; itemId: string; done: boolean }
+  | { fn: 'deletePersonalItem'; itemId: string }
+  | { fn: 'submitCheckIn'; checkInId: string; mood: string; message: string }
+
 export type OutboxOp =
+  | { kind: 'haftam'; id: string; owner: string; createdAt: string; attempts?: number; workspaceId: string; action: HaftamAction; label: string }
   // `studiedOn`: İŞARETLENDİĞİ İstanbul günü (162 kural 2: "öğrenci yaptım
   // dediyse o gün"). Gönderilmezse sunucu SENKRON gününü yazardı — gece
   // işaretlenip sabah gönderilen çalışma yanlış güne düşerdi.
