@@ -7,6 +7,7 @@ import { BackLink } from '@/ui/back-link'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
+import { queryFallback } from '@/ui/query-fallback'
 
 // KİTAPLIK — çalışma alanının kitapları. Atama öğrenci sayfasından; kitap
 // ekleme, yapı (bölüm/test) ve konu eşleme web'deki Kitaplar ekranında.
@@ -25,7 +26,7 @@ export default function Books() {
         Kitap ekleme ve bölüm/test yapısını düzenleme web'deki Kitaplar ekranında. Öğrenciye kitap atamak için öğrencinin sayfasını açın.
       </Text>
       <Button label="Yedeği dışa aktar (CSV)" variant="secondary" loading={exp.isPending} onPress={() => exp.mutate()} />
-      {q.isPending ? <Text tone="muted">Yükleniyor…</Text> : null}
+      {queryFallback(q, { what: 'Kitaplar' })}
       {q.data?.length === 0 ? <Text tone="muted">Kitap bulunamadı.</Text> : null}
       {(q.data ?? []).map(b => (
         <BookLine key={b.id} b={b} />

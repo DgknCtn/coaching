@@ -14,6 +14,7 @@ import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
 import { toast } from '@/ui/toast'
+import { queryFallback } from '@/ui/query-fallback'
 
 // GİRİŞ VE DAVET — web öğrenci sayfasındaki "Giriş bilgileri" ile aynı
 // kurallar (lib/member-logins-core). PIN YALNIZ üretildiği yanıtta var;
@@ -104,9 +105,7 @@ export default function StudentAccess() {
       </Text>
       <Text tone="muted">Öğrenciye ve veliye kullanıcı adı + 6 haneli PIN verin. PIN'ini unutan size giriş ekranından istek gönderir.</Text>
       {issued ? <IssuedBox issued={issued} /> : null}
-      {q.isPending ? (
-        <Text tone="muted">Yükleniyor…</Text>
-      ) : !d ? (
+      {queryFallback(q, { what: 'Giriş bilgileri' }) ?? (!d ? (
         <Text tone="muted">Giriş bilgileri alınamadı.</Text>
       ) : (
         <View style={styles.block}>
@@ -158,7 +157,7 @@ export default function StudentAccess() {
             ))}
           </View>
         </View>
-      )}
+      ))}
     </Screen>
   )
 }

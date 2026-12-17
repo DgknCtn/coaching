@@ -7,6 +7,7 @@ import { Button } from '@/ui/button'
 import { EmptyState } from '@/ui/empty-state'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
+import { queryFallback } from '@/ui/query-fallback'
 
 // KİTAP HARİTAM — salt okunur (web /student/books/[bookId]).
 export default function BookMap() {
@@ -18,7 +19,8 @@ export default function BookMap() {
       <Text tone="primary">‹ Kitaplarım</Text>
     </Pressable>
   )
-  if (q.isPending) return <Screen>{back}<Text tone="muted">Yükleniyor…</Text></Screen>
+  const fb = queryFallback(q, { what: 'Kitap haritası' })
+  if (fb) return <Screen>{back}{fb}</Screen>
   if (!q.data) {
     return (
       <Screen>

@@ -12,6 +12,7 @@ import { EmptyState } from '@/ui/empty-state'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
+import { queryFallback } from '@/ui/query-fallback'
 
 // ÖDEV VER — web ödev ekranıyla aynı yayınlama (@iz/shared/services/
 // teacher-homework) ve aynı varsayılan teslim kuralı. Yalnız henüz
@@ -48,7 +49,8 @@ export default function AssignHomework() {
       <Text tone="primary">‹ Öğrenci</Text>
     </Pressable>
   )
-  if (q.isPending) return <Screen>{back}<Text tone="muted">Yükleniyor…</Text></Screen>
+  const fb = queryFallback(q, { what: 'Ödev bilgileri' })
+  if (fb) return <Screen>{back}{fb}</Screen>
   if (!d) return <Screen>{back}<Text tone="muted">Bilgiler yüklenemedi.</Text></Screen>
   if (!d.term) {
     return (

@@ -16,6 +16,7 @@ import { EmptyState } from '@/ui/empty-state'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
+import { queryFallback } from '@/ui/query-fallback'
 
 // ÖĞRENCİ DETAYI (öğretmen) — web /teacher/students/[id] ile aynı kaynaklar.
 // Ödev atama ve hesap işlemleri ayrı ekranlarda.
@@ -55,7 +56,8 @@ export default function StudentDetail() {
       <Text tone="primary">‹ Öğrenciler</Text>
     </Pressable>
   )
-  if (q.isPending) return <Screen>{back}<Text tone="muted">Yükleniyor…</Text></Screen>
+  const fb = queryFallback(q, { what: 'Öğrenci bilgileri' })
+  if (fb) return <Screen>{back}{fb}</Screen>
   if (!d?.student) {
     return (
       <Screen>

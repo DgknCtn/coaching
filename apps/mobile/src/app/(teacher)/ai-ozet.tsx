@@ -11,6 +11,7 @@ import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
+import { queryFallback } from '@/ui/query-fallback'
 
 // YAPAY ZEKÂ ÖZETİ — web rapor panelinin aynısı. AÇIK ONAY (167 · Apple
 // 5.1.2(i)): sağlayıcı adı ve giden veri ilk kullanımdan önce gösterilir;
@@ -48,6 +49,7 @@ export default function AiSummary() {
         Son haftanın ödev, teslim, onay, durum bildirimi ve kitap ilerlemesi sayılarından taslak üretir. Taslağı kontrol edip düzenledikten sonra kullanın.
       </Text>
 
+      {queryFallback(consent, { what: 'Yapay zekâ izni' })}
       {consent.data === false ? (
         <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
           <Text variant="small">

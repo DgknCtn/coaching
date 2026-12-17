@@ -10,6 +10,7 @@ import { Chips } from '@/ui/chips'
 import { EmptyState } from '@/ui/empty-state'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
+import { queryFallback } from '@/ui/query-fallback'
 
 // TEKRAR — web /student/review ile aynı hesap (@iz/shared/protection-pool).
 // Zorunlu bir program değil; unutmamak için hatırlatıcı.
@@ -24,6 +25,7 @@ export default function ReviewPool() {
   const { c } = useTheme()
   const [scope, setScope] = useState<string | null>(null)
   const q = useProtectionPool(scope)
+  const fb = queryFallback(q, { what: 'Tekrar havuzu' })
   const d = q.data
   const pool = d ? buildProtectionPool(d.rows, todayDateString()) : []
   const summary = d ? summarizePool(d.rows, pool) : null
@@ -37,8 +39,8 @@ export default function ReviewPool() {
         Tekrar
       </Text>
       <Text tone="muted">Daha önce çalıştığın ama bir süredir dönmediğin konular. Unutmamak için.</Text>
-      {q.isPending ? (
-        <Text tone="muted">Yükleniyor…</Text>
+      {fb ? (
+        fb
       ) : !d || d.scopes.length === 0 ? (
         <EmptyState icon={{ ios: 'checkmark.shield', android: 'verified_user' }} title="Henüz izlenen ders yok" description="Öğretmenin senin için bir konu planı kurduğunda bu liste çalışmaya başlar." />
       ) : (

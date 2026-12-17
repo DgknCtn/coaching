@@ -9,6 +9,7 @@ import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
+import { queryFallback } from '@/ui/query-fallback'
 
 // DÖNEMLER — web /teacher/terms ile aynı servis. Tek aktif dönem; ödevler
 // aktif döneme yazılır.
@@ -28,6 +29,7 @@ export default function Terms() {
       <Text variant="heading" accessibilityRole="header">
         Dönemler
       </Text>
+      {queryFallback(q, { what: 'Dönemler' })}
       {(q.data ?? []).map(t => (
         <View key={t.id} style={[styles.card, { backgroundColor: c.card, borderColor: t.status === 'active' ? c.primary : c.border }]}>
           <Text style={{ fontWeight: '600' }}>{t.name}</Text>

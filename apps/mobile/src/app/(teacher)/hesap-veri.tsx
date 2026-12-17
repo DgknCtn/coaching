@@ -10,6 +10,7 @@ import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
+import { queryFallback } from '@/ui/query-fallback'
 
 // HESAP VE VERİ — uygulama içi hesap silme (Apple 5.1.1(v), Play hesap
 // silme). Web /teacher/ayarlar/veri ile aynı akış: talep açılır, 30 gün
@@ -31,6 +32,7 @@ export default function AccountData() {
       <Text variant="heading" accessibilityRole="header">
         Hesap ve veri
       </Text>
+      {queryFallback(q, { what: 'Hesap bilgileri' })}
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
         <Text style={{ fontWeight: '600' }}>Nasıl işliyor</Text>
         <Text variant="small">1. Talebinizi açarsınız. Bu anda hiçbir veri silinmez.</Text>

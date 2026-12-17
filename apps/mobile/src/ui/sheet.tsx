@@ -19,7 +19,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
       transparent={!ios}
     >
       <View style={[styles.root, !ios && styles.dim]}>
-        {!ios ? <Pressable style={styles.flex} accessibilityLabel="Kapat" onPress={onClose} /> : null}
+        {!ios ? <Pressable style={styles.flex} accessibilityRole="button" accessibilityLabel="Kapat" onPress={onClose} /> : null}
         <View style={[styles.panel, { backgroundColor: c.background, paddingBottom: insets.bottom + space[4] }, ios && styles.flex]}>
           <View style={styles.header}>
             <Text variant="title" accessibilityRole="header" style={styles.flex}>

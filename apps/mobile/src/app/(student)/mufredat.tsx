@@ -9,6 +9,7 @@ import { Chips } from '@/ui/chips'
 import { EmptyState } from '@/ui/empty-state'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
+import { queryFallback } from '@/ui/query-fallback'
 
 // AKADEMİK AKIŞIM — salt okunur (web /student/curriculum). Renk tek başına
 // anlam taşımaz; her satırda durumun adı da yazar.
@@ -25,6 +26,7 @@ export default function Curriculum() {
   const { c } = useTheme()
   const [scope, setScope] = useState<string | null>(null)
   const q = useCurriculum(scope)
+  const fb = queryFallback(q, { what: 'Akademik akışın' })
   const d = q.data
 
   return (
@@ -36,8 +38,8 @@ export default function Curriculum() {
         Akademik Akışım
       </Text>
       <Text tone="muted">Öğretmeninin senin için kurduğu konu planı. Şu an neredesin, sırada ne var?</Text>
-      {q.isPending ? (
-        <Text tone="muted">Yükleniyor…</Text>
+      {fb ? (
+        fb
       ) : !d || d.items.length === 0 ? (
         <EmptyState icon={{ ios: 'calendar', android: 'date_range' }} title="Henüz bir akış yok" description="Öğretmenin senin için bir konu planı kurduğunda burada görünecek." />
       ) : (

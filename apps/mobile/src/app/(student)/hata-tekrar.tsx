@@ -13,6 +13,7 @@ import { Button } from '@/ui/button'
 import { EmptyState } from '@/ui/empty-state'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
+import { queryFallback } from '@/ui/query-fallback'
 
 // TEKRAR OTURUMU — web review-session ile aynı akış: soru (fotoğraf ve
 // bilgi) → "Cevabı göster" → "Bildim / Bilemedim". Kutu ve sonraki tekrar
@@ -53,7 +54,8 @@ export default function Review() {
     )
   }
 
-  if (q.isPending) return <Screen center><Text tone="muted">Yükleniyor…</Text></Screen>
+  const fb = queryFallback(q, { what: 'Tekrar kartların' })
+  if (fb) return <Screen center>{fb}</Screen>
 
   if (!m) {
     const done = score.knew + score.missed

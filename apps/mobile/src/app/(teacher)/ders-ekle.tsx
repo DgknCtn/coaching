@@ -13,6 +13,7 @@ import { Select } from '@/ui/select'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
 import { toast } from '@/ui/toast'
+import { queryFallback } from '@/ui/query-fallback'
 
 // DERS EKLE (mobile-app-plan §5.6) — web "Oturum ekle / Ek ders ekle" ile
 // aynı RPC (create_adhoc_session) ve aynı kural (@iz/shared). Ritimden
@@ -21,6 +22,7 @@ type Mode = 'session' | 'extra'
 
 export default function AddSession() {
   const services = useBookableServices(true)
+  const fb = queryFallback(services, { what: 'Hizmet listesi' })
   const create = useCreateAdhoc()
   const [serviceId, setServiceId] = useState<string | null>(null)
   const [mode, setMode] = useState<Mode>('session')
@@ -54,8 +56,8 @@ export default function AddSession() {
       <Text variant="heading" accessibilityRole="header">
         Ders ekle
       </Text>
-      {services.isPending ? (
-        <Text tone="muted">Yükleniyor…</Text>
+      {fb ? (
+        fb
       ) : list.length === 0 ? (
         <EmptyState
           icon={{ ios: 'calendar.badge.plus', android: 'event' }}

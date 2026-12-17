@@ -10,6 +10,7 @@ import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
+import { queryFallback } from '@/ui/query-fallback'
 
 // AYARLAR — web /teacher/ayarlar ile aynı servis. Çalışma alanı adını yalnız
 // sahip değiştirir. Abonelik bilgisi mobilde yok (Apple 3.1.1).
@@ -48,6 +49,7 @@ export default function Settings() {
       <Text variant="heading" accessibilityRole="header">
         Ayarlar
       </Text>
+      {queryFallback(q, { what: 'Ayarlar' })}
       {!q.data ? (
         <Text tone="muted">Yükleniyor…</Text>
       ) : (

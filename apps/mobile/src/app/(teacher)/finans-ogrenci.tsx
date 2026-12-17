@@ -14,6 +14,7 @@ import { Chips } from '@/ui/chips'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
+import { queryFallback } from '@/ui/query-fallback'
 
 // ÖĞRENCİ FİNANSI — bakiye, tahsilat girişi, veli ödeme bildirimleri ve son
 // hareketler. Web /teacher/finans/[id] ile aynı defter. Ücret modeli,
@@ -45,9 +46,7 @@ export default function StudentFinance() {
   return (
     <Screen>
       <BackLink label="Finans" />
-      {q.isPending ? (
-        <Text tone="muted">Yükleniyor…</Text>
-      ) : !d ? (
+      {queryFallback(q, { what: 'Finans bilgileri' }) ?? (!d ? (
         <Text tone="muted">Öğrenci bulunamadı.</Text>
       ) : (
         <>
@@ -138,7 +137,7 @@ export default function StudentFinance() {
             ))}
           </View>
         </>
-      )}
+      ))}
     </Screen>
   )
 }

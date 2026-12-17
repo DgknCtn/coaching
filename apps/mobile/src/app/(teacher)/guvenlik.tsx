@@ -10,6 +10,7 @@ import { radius, space, useTheme } from '@/theme/tokens'
 import { BackLink } from '@/ui/back-link'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
+import { queryFallback } from '@/ui/query-fallback'
 
 // HESAP HAREKETLERİ — web /teacher/ayarlar/guvenlik ile aynı kaynak
 // (teacher_auth_events: SECURITY DEFINER değil, çağıranın yetkisiyle okur).
@@ -39,7 +40,7 @@ export default function Security() {
       <Text variant="small" tone="muted">
         Çalışma alanınızdaki giriş, çıkış ve şifre olayları.
       </Text>
-      {q.isPending ? <Text tone="muted">Yükleniyor…</Text> : null}
+      {queryFallback(q, { what: 'Hesap hareketleri' })}
       {q.data?.length === 0 ? <Text tone="muted">Henüz kayıt yok.</Text> : null}
       {(q.data ?? []).map(r => {
         const tone = eventTone(r.event_type)
