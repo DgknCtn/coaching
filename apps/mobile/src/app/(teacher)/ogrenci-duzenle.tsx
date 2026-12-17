@@ -12,6 +12,7 @@ import { EmptyState } from '@/ui/empty-state'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
+import { queryFallback } from '@/ui/query-fallback'
 
 // ÖĞRENCİ EKLE / DÜZENLE (mobile-app-plan §5.2) — `id` yoksa yeni öğrenci.
 // Kural ve doğrulama web ile ortak (@iz/shared/services/teacher-students);
@@ -34,7 +35,8 @@ export default function StudentEdit() {
   const existing = useStudentForEdit(id)
 
   if (!id) return <StudentForm initial={EMPTY} />
-  if (existing.isPending) return <Screen><BackLink label="Öğrenci" /><Text tone="muted">Yükleniyor…</Text></Screen>
+  const fb = queryFallback(existing, { what: 'Öğrenci bilgileri' })
+  if (fb) return <Screen><BackLink label="Öğrenci" />{fb}</Screen>
   const s = existing.data
   if (!s) {
     return (

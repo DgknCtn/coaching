@@ -12,6 +12,7 @@ import { space, useTheme } from '@/theme/tokens'
 import { Text } from '@/ui/text'
 import { WelcomeCard } from '@/features/first-run'
 import { NotificationPrompt } from '@/features/notification-prompt'
+import { queryFallback } from '@/ui/query-fallback'
 
 // VELİ ÖZETİ — web /parent ile aynı veri ve aynı ilke: panel yalnız
 // görüntülemedir; sorgusu düşen bölüm "alınamadı" der, boş görünmez.
@@ -19,7 +20,8 @@ function Overview({ studentId }: { studentId: string }) {
   const { c } = useTheme()
   const q = useParentStudent(studentId)
   const d = q.data
-  if (q.isPending) return <Text tone="muted">Yükleniyor…</Text>
+  const fb = queryFallback(q, { what: 'Özet' })
+  if (fb) return fb
   if (!d) return <Text tone="muted">Bilgiler alınamadı. Aşağı çekerek yenileyin.</Text>
 
   const banner = parentStatusBanner(d.batchSummary, d.bookProgress.ok ? d.bookProgress.data.length : null)

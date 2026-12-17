@@ -7,6 +7,7 @@ import { Metric, metricRow, ParentSection } from '@/parent/section'
 import { useParentStudent } from '@/parent/queries'
 import { radius, space, useTheme } from '@/theme/tokens'
 import { Text } from '@/ui/text'
+import { queryFallback } from '@/ui/query-fallback'
 
 // VELİ · KİTAPLAR — web /parent "Dönem geneli", "Plan ve tempo" ve "Kitap
 // ilerlemesi" bölümleri; tempo cümlesi ortak (@iz/shared/plan-pace).
@@ -26,7 +27,8 @@ type Progress = {
 function Books({ studentId }: { studentId: string }) {
   const { c } = useTheme()
   const q = useParentStudent(studentId)
-  if (q.isPending) return <Text tone="muted">Yükleniyor…</Text>
+  const fb = queryFallback(q, { what: 'Kitap ilerlemesi' })
+  if (fb) return fb
   const r = q.data?.bookProgress
   if (!r || !r.ok) return <ParentSection title="Kitap ilerlemesi" unavailable />
   const books = r.data as unknown as Progress[]

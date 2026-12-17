@@ -9,6 +9,7 @@ import { space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
+import { queryFallback } from '@/ui/query-fallback'
 
 // VELİ · DERSLER VE ÖDEMELER — web /parent "{ay} dersleri" bölümü.
 // Bu, öğretmene yapılan GERÇEK ders ücretinin takibidir; uygulama içi satın
@@ -31,7 +32,8 @@ function Payments({ studentId }: { studentId: string }) {
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
   const d = q.data
-  if (q.isPending) return <Text tone="muted">Yükleniyor…</Text>
+  const fb = queryFallback(q, { what: 'Ders ve ödeme bilgileri' })
+  if (fb) return fb
   if (!d || d.monthCounts === null || !d.sessions.ok) return <ParentSection title={`${currentMonthLabel()} dersleri`} unavailable />
   if (d.monthCounts.planned === 0) return <ParentSection title={`${currentMonthLabel()} dersleri`} description="Bu ay planlanmış ders yok." />
   const label = monthPaymentLabel(d.paymentState as MonthPaymentState, 'parent')

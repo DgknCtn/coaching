@@ -8,6 +8,7 @@ import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
+import { queryFallback } from '@/ui/query-fallback'
 
 // KİTAP ATA — web öğrenci sayfasındaki "Kitap ata" ile aynı servis: kitap
 // aktif döneme Aktif olarak atanır; tarihler Kaynak Planı'nda (web).
@@ -25,7 +26,7 @@ export default function AssignBook() {
         Kitap ata
       </Text>
       <TextField label="Kitap ya da yayın ara" value={search} onChangeText={setSearch} autoCorrect={false} />
-      {books.isPending ? <Text tone="muted">Yükleniyor…</Text> : null}
+      {queryFallback(books, { what: 'Kitaplar' })}
       {books.data?.length === 0 ? <Text tone="muted">Kitap bulunamadı. Yeni kitabı web'deki Kitaplar ekranından ekleyin.</Text> : null}
       {(books.data ?? []).map(b => (
         <BookLine

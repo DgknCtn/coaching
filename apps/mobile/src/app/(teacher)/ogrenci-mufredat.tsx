@@ -10,6 +10,7 @@ import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
+import { queryFallback } from '@/ui/query-fallback'
 
 // ÖĞRENCİNİN AKADEMİK AKIŞI (öğretmen) — "Geçildi" işareti ve şablondan
 // akış kurma. Planlanan bitişin geçmesi konuyu ASLA geçildi yapmaz (MA-08);
@@ -40,9 +41,7 @@ export default function StudentCurriculum() {
       <Text variant="heading" accessibilityRole="header">
         Akademik akış
       </Text>
-      {q.isPending ? (
-        <Text tone="muted">Yükleniyor…</Text>
-      ) : d && d.items.length > 0 ? (
+      {queryFallback(q, { what: 'Akademik akış' }) ?? (d && d.items.length > 0 ? (
         <View style={styles.block}>
           {d.scopes.length > 1 ? <Chips label="Ders" options={d.scopes.map(s => ({ value: s.id, label: s.name }))} value={d.activeScopeId} onChange={setScope} /> : null}
           <Text variant="small" tone="muted">
@@ -75,7 +74,7 @@ export default function StudentCurriculum() {
         </View>
       ) : (
         <Text tone="muted">Bu öğrenci için henüz bir akış yok.</Text>
-      )}
+      ))}
 
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
         <Text style={{ fontWeight: '600' }} accessibilityRole="header">

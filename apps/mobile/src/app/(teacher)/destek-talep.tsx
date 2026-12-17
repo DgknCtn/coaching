@@ -10,6 +10,7 @@ import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
+import { queryFallback } from '@/ui/query-fallback'
 
 export default function Ticket() {
   const { c } = useTheme()
@@ -26,6 +27,7 @@ export default function Ticket() {
       <Text variant="heading" accessibilityRole="header">
         {q.data?.ticket?.subject ?? 'Talep'}
       </Text>
+      {queryFallback(q, { what: 'Talep' })}
       {(q.data?.messages ?? []).map(m => (
         <View key={m.id} style={[styles.msg, { backgroundColor: m.is_staff ? c.muted : c.card, borderColor: c.border, alignSelf: m.is_staff ? 'flex-start' : 'flex-end' }]}>
           <Text variant="caption" tone="muted">

@@ -10,6 +10,7 @@ import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
+import { queryFallback } from '@/ui/query-fallback'
 
 // DESTEK — web /teacher/destek ile aynı servis.
 export default function Support() {
@@ -25,6 +26,7 @@ export default function Support() {
       <Text variant="heading" accessibilityRole="header">
         Destek
       </Text>
+      {queryFallback(q, { what: 'Destek talepleri' })}
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
         <Text style={{ fontWeight: '600' }}>Yeni talep</Text>
         <TextField label="Konu" value={subject} onChangeText={setSubject} maxLength={200} />
