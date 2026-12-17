@@ -83,7 +83,17 @@ const config: ExpoConfig = {
         NSPrivacyCollectedDataTypeLinked: true,
         NSPrivacyCollectedDataTypeTracking: false,
         NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
-      })),
+      })).concat(
+        // Hata izleme (Sentry, src/lib/sentry.ts): çökme raporu ve oturum
+        // sağlığı. Kimlik eklenmez (sendDefaultPii kapalı, kayıt temizlenir)
+        // → kimlikle BAĞLI DEĞİL. App Store "App Privacy" formu da böyle.
+        ['NSPrivacyCollectedDataTypeCrashData', 'NSPrivacyCollectedDataTypeOtherDiagnosticData'].map(type => ({
+          NSPrivacyCollectedDataType: type,
+          NSPrivacyCollectedDataTypeLinked: false,
+          NSPrivacyCollectedDataTypeTracking: false,
+          NSPrivacyCollectedDataTypePurposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
+        }))
+      ),
     },
   },
   android: {

@@ -43,18 +43,23 @@ Account deletion: Profile/Account → "Hesabımı sil" (in-app request).
 
 ## Hazırlık listesi (göndermeden önce)
 
-- [ ] Test çalışma alanında **iki aşamalı doğrulaması KAPALI** bir öğretmen
+- [x] Test çalışma alanında **iki aşamalı doğrulaması KAPALI** bir öğretmen
       hesabı (inceleyici doğrulayıcı kodu üretemez). Bugünkü test hesabı A'da
       MFA açık; B (`burak@…`) uygun.
-- [ ] Bu öğretmenden bir öğrenci ve bir veli girişi oluşturun
+- [x] Bu öğretmenden bir öğrenci ve bir veli girişi oluşturun
       (Öğrenci sayfası → Giriş bilgileri). PIN yalnız o an görünür.
-- [ ] Örnek veri: en az bir kitap ataması, açık bir ödev, bir onay bekleyen
+- [x] Örnek veri: en az bir kitap ataması, açık bir ödev, bir onay bekleyen
       teslim, bir hata kaydı.
-- [ ] Vercel'de `STUDENT_LOGIN_SECRET` ve `STUDENT_LOGIN_EMAIL_DOMAIN`
+- [x] Vercel'de `STUDENT_LOGIN_SECRET` ve `STUDENT_LOGIN_EMAIL_DOMAIN`
       (canlıda doğrulandı, 17.12.2026).
-- [ ] EAS ortam değişkenleri (`production`): `EXPO_PUBLIC_SUPABASE_URL`,
+- [x] EAS ortam değişkenleri (`production`, 17.12.2026'da doğrulandı): `EXPO_PUBLIC_SUPABASE_URL`,
       `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_API_URL`,
       `EXPO_PUBLIC_EAS_PROJECT_ID`, `EXPO_PUBLIC_SENTRY_DSN`.
 - [ ] Mağaza metni: `store.config.json` (App Store, `npx eas-cli metadata:push`)
       ve `store/play-listing.tr.json` (Play Console'a elle).
 - [ ] Telif satırı (`store.config.json` → `copyright`) şirket/şahıs adıyla.
+- [ ] App Privacy / Data Safety formları: `store/privacy-answers.md`.
+
+> Demo hesaplar (17.12.2026, Burak test alanı): öğretmen = test hesabı B;
+> öğrenci "Demo Öğrenci" ve veli "Demo Veli" kullanıcı adı + PIN ile.
+> PIN'ler repoda DEĞİL; App Store Connect'e elle girilir.
