@@ -31,5 +31,6 @@ export function CountBadge({ count, label }: { count: number; label: string }) {
 
 const styles = StyleSheet.create({
   badge: { alignSelf: 'flex-start', paddingHorizontal: space[2], paddingVertical: 2, borderRadius: radius.full },
-  count: { minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  // minHeight: büyük yazıda sayı kesilmesin (P10d).
+  count: { minWidth: 20, minHeight: 20, paddingHorizontal: 5, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
 })

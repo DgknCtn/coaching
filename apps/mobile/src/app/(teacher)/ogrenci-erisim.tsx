@@ -15,6 +15,7 @@ import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
 import { toast } from '@/ui/toast'
 import { queryFallback } from '@/ui/query-fallback'
+import { ActionItem, ActionRow } from '@/ui/action-row'
 
 // GİRİŞ VE DAVET — web öğrenci sayfasındaki "Giriş bilgileri" ile aynı
 // kurallar (lib/member-logins-core). PIN YALNIZ üretildiği yanıtta var;
@@ -74,24 +75,24 @@ export default function StudentAccess() {
         {r.active && r.locked ? ' · Geçici kilit (yanlış PIN)' : ''}
         {d?.requested.has(r.profile_id) ? ' · Yeni PIN istiyor' : ''}
       </Text>
-      <View style={styles.row}>
+      <ActionRow>
         {r.has_code ? (
           <>
-            <View style={styles.flex}>
+            <ActionItem>
               <Button label="Yeni PIN" variant="secondary" loading={op.isPending} onPress={() => run({ op: 'renew', studentId: id, profileId: r.profile_id }, r.full_name)} />
-            </View>
+            </ActionItem>
             {r.active ? (
-              <View style={styles.flex}>
+              <ActionItem>
                 <Button label="Girişi kapat" variant="ghost" onPress={() => run({ op: 'disable', studentId: id, profileId: r.profile_id }, r.full_name, 'Kullanıcı adı + PIN girişi kapatıldı.')} />
-              </View>
+              </ActionItem>
             ) : null}
           </>
         ) : (
-          <View style={styles.flex}>
+          <ActionItem>
             <Button label="Kullanıcı adı + PIN'e çevir" variant="secondary" onPress={() => run({ op: 'convert', studentId: id, profileId: r.profile_id, consent }, r.full_name)} />
-          </View>
+          </ActionItem>
         )}
-      </View>
+      </ActionRow>
     </View>
   )
 
