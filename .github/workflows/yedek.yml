@@ -167,20 +167,56 @@ jobs:
           SAKLAMA_GUN=30
           SINIR="$(date -u -d "-${SAKLAMA_GUN} days" +%s)"
 
+          BUGUN="yedek-$(date -u +%F)"
+
+          # YAŞ = YAYIN ANI (publishedAt), createdAt DEĞİL.
+          # ÖLÇÜLDÜ (17 Aralık 2026): GitHub'da release'in createdAt'i,
+          # etiketin işaret ettiği COMMIT'in tarihidir. Yedek deposunda tek
+          # commit var (26 Eylül) → her yeni yedek "30 günden eski" sayılıp
+          # oluşturulduğu koşuda SİLİNİYORDU. ~26 Ekim'den beri elde tutulan
+          # yedek yoktu; iş yine "başarılı" görünüyordu.
+          #
           # `--limit 200`: 30 günlük saklamada 30 release olması bekleniyor;
           # 200 geniş bir emniyet payı. Sayfalama gerekecek kadar birikmesi
           # zaten temizliğin çalışmadığı anlamına gelir.
           gh release list --repo "${YEDEK_REPO}" --limit 200 \
-            --json tagName,createdAt \
-            --jq '.[] | [.tagName, .createdAt] | @tsv' \
+            --json tagName,publishedAt \
+            --jq '.[] | [.tagName, .publishedAt] | @tsv' \
           | while IFS=$'\t' read -r etiket tarih; do
               case "${etiket}" in yedek-*) ;; *) continue ;; esac
+              # Bu koşunun yedeği hiçbir koşulda silinmez.
+              [ "${etiket}" = "${BUGUN}" ] && continue
+              [ -n "${tarih}" ] || continue
               olusma="$(date -u -d "${tarih}" +%s)"
               if [ "${olusma}" -lt "${SINIR}" ]; then
                 echo "Siliniyor: ${etiket}"
                 gh release delete "${etiket}" --repo "${YEDEK_REPO}" --yes --cleanup-tag
               fi
             done
+
+      - name: Bugünün yedeği depoda mı (doğrula)
+        # Sessiz başarı bir daha olmasın: yükleme ve temizlikten SONRA
+        # bugünün release'i ve dosyası gerçekten duruyor mu? Yoksa iş düşer
+        # ve GitHub sahibine e-posta atar.
+        env:
+          GH_TOKEN: ${{ secrets.YEDEK_TOKEN }}
+          YEDEK_REPO: ${{ secrets.YEDEK_REPO }}
+        run: |
+          set -euo pipefail
+          ETIKET="yedek-$(date -u +%F)"
+          BOYUT="$(gh release view "${ETIKET}" --repo "${YEDEK_REPO}" --json assets --jq '[.assets[] | select(.name | endswith(".dump.gpg")) | .size] | max // 0')"
+          if [ "${BOYUT}" -lt 100000 ]; then
+            echo "::error::Bugünün yedeği (${ETIKET}) depoda yok ya da boş (${BOYUT} bayt)."
+            exit 1
+          fi
+          ADET="$(gh release list --repo "${YEDEK_REPO}" --limit 200 --json tagName --jq '[.[] | select(.tagName | startswith("yedek-"))] | length')"
+          echo "Depoda ${ADET} yedek var; bugünkü ${BOYUT} bayt."
+          # Depo GİZLİ olmalı: içerik reşit olmayan öğrencilerin verisi.
+          GORUNURLUK="$(gh repo view "${YEDEK_REPO}" --json visibility --jq .visibility)"
+          if [ "${GORUNURLUK}" != "PRIVATE" ]; then
+            echo "::error::Yedek deposu ${GORUNURLUK}; PRIVATE olmalı."
+            exit 1
+          fi
 
       - name: Özet
         # Koşu günlüğünde hangi yedeğin alındığı görünsün; sır yok.
