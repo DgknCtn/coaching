@@ -17,3 +17,13 @@ test('tercih olayları (sunucu listesiyle eşliği web testinde: push-dispatch.t
     ['homework_published', 'homework_reviewed', 'homework_submitted', 'parent_weekly', 'payment_notice', 'payment_received', 'review_due', 'session_reminder', 'support_reply'].sort()
   )
 })
+
+test('bildirim eylem düğmesi doğru ekranı açar; düz dokunuş null (P6e)', () => {
+  const { routeFromAction, NOTIFICATION_ACTIONS } = require('@/lib/push') as typeof import('@/lib/push')
+  expect(routeFromAction('open-approvals')).toBe('/onaylar')
+  expect(routeFromAction('start-review')).toBe('/hata-tekrar')
+  expect(routeFromAction('expo.modules.notifications.actions.DEFAULT')).toBeNull()
+  expect(routeFromAction(undefined)).toBeNull()
+  // Arka planda işlem yok: her düğme uygulamayı açar.
+  expect(Object.keys(NOTIFICATION_ACTIONS).sort()).toEqual(['odev', 'onay', 'tekrar'])
+})

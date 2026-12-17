@@ -32,7 +32,35 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
 })
 
+/**
+ * BİLDİRİM EYLEMLERİ (plan §10, P6e). Düğme uygulamayı DOĞRU EKRANDA açar;
+ * arka planda hiçbir işlem yapılmaz. Kilit ekranından tek dokunuşla onay
+ * bilinçli olarak YOK: çocuk verisi üzerinde işlem uygulama içinde,
+ * biyometrik kilit ve onay akışından geçerek yapılır. Kategori adları
+ * sunucudaki EVENT_CATEGORY ile aynı (apps/web/lib/push/dispatch.ts).
+ */
+export const NOTIFICATION_ACTIONS: Record<string, { action: string; title: string; route: string }> = {
+  onay: { action: 'open-approvals', title: 'Onaylara git', route: '/onaylar' },
+  tekrar: { action: 'start-review', title: 'Tekrara başla', route: '/hata-tekrar' },
+  odev: { action: 'open-week', title: 'Haftamı aç', route: '/haftam' },
+}
+
+/** Dokunulan eylem düğmesinin ekranı; düğme değilse (bildirime dokunuş) null. */
+export function routeFromAction(actionIdentifier: string | null | undefined): string | null {
+  if (!actionIdentifier) return null
+  return Object.values(NOTIFICATION_ACTIONS).find(a => a.action === actionIdentifier)?.route ?? null
+}
+
+async function ensureCategories() {
+  for (const [category, a] of Object.entries(NOTIFICATION_ACTIONS)) {
+    await Notifications.setNotificationCategoryAsync(category, [
+      { identifier: a.action, buttonTitle: a.title, options: { opensAppToForeground: true } },
+    ]).catch(() => {})
+  }
+}
+
 async function ensureChannels() {
+  await ensureCategories()
   if (Platform.OS !== 'android') return
   // Kanal adları sunucudaki EVENT_CHANNEL ile aynı (apps/web/lib/push/dispatch.ts).
   await Notifications.setNotificationChannelAsync('odevler', { name: 'Ödevler', importance: Notifications.AndroidImportance.DEFAULT })

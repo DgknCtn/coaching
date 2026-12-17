@@ -38,6 +38,17 @@ export const DEFAULT_QUIET: QuietWindow = { start: 22, end: 8 }
 /** 197'nin sınırlarıyla en dar pencere: herkes için sessiz olan saatler. */
 const ALWAYS_QUIET: QuietWindow = { start: 23, end: 6 }
 
+/**
+ * Bildirim eylem kategorisi (P6e) — uygulamadaki NOTIFICATION_ACTIONS ile
+ * aynı adlar (apps/mobile/src/lib/push.ts). Düğme uygulamayı doğru ekranda
+ * açar; arka planda işlem yapılmaz.
+ */
+export const EVENT_CATEGORY: Record<string, string> = {
+  homework_submitted: 'onay',
+  review_due: 'tekrar',
+  homework_published: 'odev',
+}
+
 /** Sessiz saatler (§6.4, 197): Europe/Istanbul; varsayılan 22:00–08:00. */
 export function isQuietHour(now: Date, w: QuietWindow = DEFAULT_QUIET): boolean {
   const hour = istanbulHour(now)
@@ -160,6 +171,7 @@ export async function dispatchPush(db: SupabaseClient, opts: { now?: Date; fetch
           body: r.body,
           sound: 'default',
           channelId: EVENT_CHANNEL[r.event] ?? 'hesap',
+          ...(EVENT_CATEGORY[r.event] ? { categoryId: EVENT_CATEGORY[r.event] } : {}),
           data: r.route ? { route: r.route } : {},
         },
       })

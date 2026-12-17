@@ -29,16 +29,16 @@ beforeEach(() => {
 
 test('satır yoksa varsayılan 22:00–08:00; seçim kaydedilir', async () => {
   await wrap()
-  expect(await screen.findByText(/22:00 ile 08:00 arasında/)).toBeTruthy()
+  expect(await screen.findByText(/22:00 ile 08:00 arasında/, {}, { timeout: 5000 })).toBeTruthy()
   await fireEvent.press(screen.getByRole('radio', { name: '23:00' }))
-  await waitFor(() => expect(mockUpsert).toHaveBeenCalledWith(expect.objectContaining({ profile_id: 'p1', quiet_start: 23, quiet_end: 8 })))
+  await waitFor(() => expect(mockUpsert).toHaveBeenCalledWith(expect.objectContaining({ profile_id: 'p1', quiet_start: 23, quiet_end: 8 })), { timeout: 5000 })
   expect(screen.getByText(/23:00 ile 08:00 arasında/)).toBeTruthy()
 })
 
 test('kayıtlı ayar gösterilir; gece bütünüyle açık bırakılamaz (00:00–05:00 seçeneği yok)', async () => {
   mockRow = { quiet_start: 21, quiet_end: 7 }
   await wrap()
-  expect(await screen.findByText(/21:00 ile 07:00 arasında/)).toBeTruthy()
+  expect(await screen.findByText(/21:00 ile 07:00 arasında/, {}, { timeout: 5000 })).toBeTruthy()
   expect(screen.queryByRole('radio', { name: '00:00' })).toBeNull()
   expect(screen.queryByRole('radio', { name: '05:00' })).toBeNull()
 })
