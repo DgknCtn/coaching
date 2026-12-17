@@ -164,17 +164,24 @@ export async function GET(request: NextRequest) {
   }
 
   // VELİ HAFTALIK ÖZETİ (182): yalnız PARENT_WEEKLY_EMAIL=1 iken ve
-  // İstanbul'da Pazar günü. Günlük tavanı öğretmen iletileriyle paylaşır;
-  // kendi cron_runs satırı olur.
-  if (parentWeeklyEnabled() && isWeeklyDay(now) && emailConfigured()) {
-    const weekly = await runParentWeekly(supabase, now, GUNLUK_TAVAN - plan.length - activationPlan.length, sendEmail)
+  // İstanbul'da Pazar günü. E-posta günlük tavanı öğretmen iletileriyle
+  // paylaşır; push (P6c) tavana girmez ve e-posta kurulu olmasa da gider.
+  // Kendi cron_runs satırı olur.
+  if (parentWeeklyEnabled() && isWeeklyDay(now)) {
+    const emailOk = emailConfigured()
+    const weekly = await runParentWeekly(
+      supabase,
+      now,
+      emailOk ? GUNLUK_TAVAN - plan.length - activationPlan.length : 0,
+      emailOk ? sendEmail : async () => 'skipped' as const
+    )
     if (weekly.error) console.error('[cron/hatirlatmalar] veli haftalık özeti:', weekly.error)
     await supabase.from('cron_runs').insert({
       job: 'veli-haftalik',
       started_at: startedAt,
       finished_at: new Date().toISOString(),
       ok: !weekly.error && weekly.counts.failed === 0,
-      affected: weekly.counts.sent,
+      affected: weekly.counts.sent + (weekly.pushQueued ?? 0),
       error: weekly.error ?? (weekly.counts.failed ? `failed:${weekly.counts.failed}` : null),
     })
   }

@@ -25,30 +25,48 @@ export const EVENT_CHANNEL: Record<string, string> = {
   support_reply: 'hesap',
   payment_notice: 'hesap',
   payment_received: 'hesap',
+  parent_weekly: 'odevler',
   session_reminder: 'dersler',
   review_due: 'odevler',
 }
 
-/** Sessiz saatler (§6.4): Europe/Istanbul 22:00–08:00 arası gönderilmez; sabah gider. */
-export function isQuietHour(now: Date): boolean {
-  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(now))
-  return hour >= 22 || hour < 8
+const istanbulHour = (d: Date) =>
+  Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', hourCycle: 'h23' }).format(d))
+
+export type QuietWindow = { start: number; end: number }
+export const DEFAULT_QUIET: QuietWindow = { start: 22, end: 8 }
+/** 197'nin sınırlarıyla en dar pencere: herkes için sessiz olan saatler. */
+const ALWAYS_QUIET: QuietWindow = { start: 23, end: 6 }
+
+/** Sessiz saatler (§6.4, 197): Europe/Istanbul; varsayılan 22:00–08:00. */
+export function isQuietHour(now: Date, w: QuietWindow = DEFAULT_QUIET): boolean {
+  const hour = istanbulHour(now)
+  return hour >= w.start || hour < w.end
+}
+
+/** Sessiz saatin bittiği an (İstanbul `end`:00), `now`dan sonraki ilk. */
+export function quietEndsAt(now: Date, w: QuietWindow): Date {
+  // Türkiye 2016'dan beri sabit UTC+3; saat başı hesabı bu yüzden basit.
+  const shifted = new Date(now.getTime() + 3 * 3_600_000)
+  const end = Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate(), w.end) - 3 * 3_600_000
+  return new Date(end > now.getTime() ? end : end + 86_400_000)
 }
 
 type OutboxRow = { id: number; event: string; recipient_profile_id: string; title: string; body: string; route: string | null; attempts: number; expires_at: string | null }
 type Ticket = { status: 'ok' | 'error'; message?: string; details?: { error?: string } }
 
-export type DispatchSummary = { skipped?: 'quiet'; rows: number; sent: number; noDevice: number; disabled: number; failed: number; expired: number; capped: number }
+export type DispatchSummary = { skipped?: 'quiet'; rows: number; sent: number; noDevice: number; disabled: number; failed: number; expired: number; capped: number; deferred: number }
 
 export async function dispatchPush(db: SupabaseClient, opts: { now?: Date; fetchImpl?: typeof fetch; accessToken?: string } = {}): Promise<DispatchSummary> {
   const now = opts.now ?? new Date()
   const doFetch = opts.fetchImpl ?? fetch
-  const summary: DispatchSummary = { rows: 0, sent: 0, noDevice: 0, disabled: 0, failed: 0, expired: 0, capped: 0 }
+  const summary: DispatchSummary = { rows: 0, sent: 0, noDevice: 0, disabled: 0, failed: 0, expired: 0, capped: 0, deferred: 0 }
 
   // Gönderilmiş satırlar 30 gün sonra silinir (kişisel veri asgari).
   await db.from('notification_outbox').delete().lt('sent_at', new Date(now.getTime() - 30 * 86_400_000).toISOString())
 
-  if (isQuietHour(now)) return { ...summary, skipped: 'quiet' }
+  // Herkes için sessiz saatte (23–06) kuyruğa hiç bakılmaz.
+  if (isQuietHour(now, ALWAYS_QUIET)) return { ...summary, skipped: 'quiet' }
 
   const { data: rowsData, error } = await db
     .from('notification_outbox')
@@ -64,7 +82,7 @@ export async function dispatchPush(db: SupabaseClient, opts: { now?: Date; fetch
   if (!rows.length) return summary
 
   const recipients = [...new Set(rows.map(r => r.recipient_profile_id))]
-  const [tokensRes, prefsRes, recentRes] = await Promise.all([
+  const [tokensRes, prefsRes, recentRes, quietRes] = await Promise.all([
     db.from('push_tokens').select('profile_id, expo_token').in('profile_id', recipients),
     db.from('notification_preferences').select('profile_id, event').in('profile_id', recipients).eq('enabled', false),
     // Son 24 saatte GERÇEKTEN gönderilenler (last_error boş).
@@ -74,6 +92,7 @@ export async function dispatchPush(db: SupabaseClient, opts: { now?: Date; fetch
       .in('recipient_profile_id', recipients)
       .gte('sent_at', new Date(now.getTime() - 86_400_000).toISOString())
       .is('last_error', null),
+    db.from('notification_settings').select('profile_id, quiet_start, quiet_end').in('profile_id', recipients),
   ])
   if (tokensRes.error) throw new Error(`cihazlar okunamadı: ${tokensRes.error.message}`)
   const tokens = new Map<string, string[]>()
@@ -85,6 +104,11 @@ export async function dispatchPush(db: SupabaseClient, opts: { now?: Date; fetch
   for (const r of (recentRes.error ? [] : (recentRes.data ?? [])) as { recipient_profile_id: string }[]) {
     sentToday.set(r.recipient_profile_id, (sentToday.get(r.recipient_profile_id) ?? 0) + 1)
   }
+  // Ayar okunamazsa varsayılan pencere: daha geniş olan, güvenli taraf.
+  const quiet = new Map<string, QuietWindow>()
+  for (const q of (quietRes.error ? [] : (quietRes.data ?? [])) as { profile_id: string; quiet_start: number; quiet_end: number }[]) {
+    quiet.set(q.profile_id, { start: q.quiet_start, end: q.quiet_end })
+  }
   const disabled = new Set(((prefsRes.data ?? []) as { profile_id: string; event: string }[]).map(p => `${p.profile_id}:${p.event}`))
 
   const done = (ids: number[], lastError: string | null) =>
@@ -94,12 +118,21 @@ export async function dispatchPush(db: SupabaseClient, opts: { now?: Date; fetch
   const skipNoDevice: number[] = []
   const skipExpired: number[] = []
   const skipCapped: number[] = []
+  const deferTo = new Map<string, number[]>()
   const messages: { rowId: number; token: string; msg: object }[] = []
   for (const r of rows) {
     // Son geçerlilik (194): sessiz saatte bekleyen ders hatırlatması
     // ders geçtikten sonra GÖNDERİLMEZ; merkezde geçmiş olarak kalır.
     if (r.expires_at && new Date(r.expires_at).getTime() <= now.getTime()) {
       skipExpired.push(r.id)
+      continue
+    }
+    // Alıcının sessiz saati: atılmaz, pencerenin bitişine ertelenir (send_after);
+    // böylece bekleyenler her dakikanın kuyruk okumasını doldurmaz.
+    const w = quiet.get(r.recipient_profile_id) ?? DEFAULT_QUIET
+    if (isQuietHour(now, w)) {
+      const at = quietEndsAt(now, w).toISOString()
+      deferTo.set(at, [...(deferTo.get(at) ?? []), r.id])
       continue
     }
     if (disabled.has(`${r.recipient_profile_id}:${r.event}`)) {
@@ -136,10 +169,12 @@ export async function dispatchPush(db: SupabaseClient, opts: { now?: Date; fetch
   await done(skipNoDevice, 'cihaz yok')
   await done(skipExpired, 'süresi geçti')
   await done(skipCapped, 'günlük sınır')
+  for (const [at, ids] of deferTo) await db.from('notification_outbox').update({ send_after: at }).in('id', ids)
   summary.disabled = skipDisabled.length
   summary.noDevice = skipNoDevice.length
   summary.expired = skipExpired.length
   summary.capped = skipCapped.length
+  summary.deferred = [...deferTo.values()].reduce((n, ids) => n + ids.length, 0)
 
   const okRows = new Set<number>()
   const failedRows = new Map<number, string>()

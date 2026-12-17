@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { REPO_ROOT, readRepo } from './helpers/repo'
 
 vi.mock('server-only', () => ({}))
-import { DAILY_CAP, EVENT_CHANNEL, dispatchPush, isQuietHour } from '@/lib/push/dispatch'
+import { DAILY_CAP, DEFAULT_QUIET, EVENT_CHANNEL, dispatchPush, isQuietHour, quietEndsAt } from '@/lib/push/dispatch'
 
 // BİLDİRİM GÖNDERİCİ (F6 · docs/mobile-plan.md §6): tercih, sessiz saat,
 // ölü cihaz anahtarı, tekrar deneme. Kuyruk ve tetikleyicilerin yetkisi
@@ -99,6 +99,38 @@ describe('bildirim gönderici', () => {
   })
 })
 
+describe('kişiye göre sessiz saat (197)', () => {
+  it('pencerenin bitişi: İstanbul end:00, now sonrasındaki ilk', () => {
+    // 22:30 İstanbul → ertesi sabah 08:00 İstanbul = 05:00Z
+    expect(quietEndsAt(new Date('2026-12-01T19:30:00Z'), DEFAULT_QUIET).toISOString()).toBe('2026-12-02T05:00:00.000Z')
+    // 07:10 İstanbul → aynı gün 08:00
+    expect(quietEndsAt(new Date('2026-12-02T04:10:00Z'), DEFAULT_QUIET).toISOString()).toBe('2026-12-02T05:00:00.000Z')
+  })
+
+  it('22:30: varsayılan alıcı ertelenir, 23–06 seçen öğrenciye gönderilir', async () => {
+    const { db, calls } = fakeDb({
+      notification_outbox: [
+        { id: 1, event: 'homework_reviewed', recipient_profile_id: 'varsayilan', title: 't', body: 'b', route: null, attempts: 0, expires_at: null },
+        { id: 2, event: 'homework_reviewed', recipient_profile_id: 'gec', title: 't', body: 'b', route: null, attempts: 0, expires_at: null },
+      ],
+      notification_settings: [{ profile_id: 'gec', quiet_start: 23, quiet_end: 6 }],
+      push_tokens: [
+        { profile_id: 'varsayilan', expo_token: 'ExponentPushToken[v]' },
+        { profile_id: 'gec', expo_token: 'ExponentPushToken[g]' },
+      ],
+    })
+    const fetchImpl = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [{ status: 'ok' }] }) })
+    const s = await dispatchPush(db, { now: new Date('2026-12-01T19:30:00Z'), fetchImpl: fetchImpl as unknown as typeof fetch })
+    expect(s).toMatchObject({ sent: 1, deferred: 1 })
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body as string).map((m: { to: string }) => m.to)).toEqual(['ExponentPushToken[g]'])
+    const deferred = calls.find(c => c.op === 'update' && (c.payload as { send_after?: string })?.send_after)
+    expect(deferred).toMatchObject({ payload: { send_after: '2026-12-02T05:00:00.000Z' } })
+    expect(deferred?.filters).toContainEqual(['in:id', [1]])
+    // Ertelenen satır "gönderildi" işaretlenmez.
+    expect(calls.some(c => c.op === 'update' && (c.payload as { sent_at?: string })?.sent_at && c.filters.some(f => f[0] === 'in:id' && (f[1] as number[]).includes(1)))).toBe(false)
+  })
+})
+
 describe('günlük sınır', () => {
   it('24 saatte DAILY_CAP push sonrası gönderilmez, merkezde kalır; başka alıcı etkilenmez', async () => {
     const pending = Array.from({ length: 3 }, (_, i) => ({
@@ -152,12 +184,10 @@ describe('mobil tercih listesi = sunucunun kabul ettiği olaylar', () => {
       .flatMap(f => [...readFileSync(join(dir, f), 'utf8').matchAll(/notification_preferences_event_check\s+CHECK \(event IN \(([^)]*)\)\)/g)].map(m => m[1]))
     const lists = checks.map(c => [...c.matchAll(/'([a-z_]+)'/g)].map(m => m[1]))
     const server = [...lists.at(-1)!].sort()
-    // Yalnız e-posta tercihi (182): push değil, kanal eşlemesi gerekmez.
-    const EMAIL_ONLY = ['parent_weekly']
     const mobileSrc = readRepo('apps/mobile/src/lib/push.ts')
     const block = mobileSrc.slice(mobileSrc.indexOf('PUSH_EVENTS = ['), mobileSrc.indexOf('] as const'))
     const mobile = [...new Set([...block.matchAll(/event: '([a-z_]+)'/g)].map(m => m[1]))].sort()
-    expect(mobile).toEqual(server.filter(e => !EMAIL_ONLY.includes(e)))
+    expect(mobile).toEqual(server)
     // Göndericinin kanal eşlemesi de her push olayını kapsar.
     for (const e of mobile) expect(Object.keys(EVENT_CHANNEL)).toContain(e)
   })

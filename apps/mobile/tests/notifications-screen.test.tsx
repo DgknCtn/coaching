@@ -16,6 +16,7 @@ jest.mock('@/auth/session', () => ({
 }))
 jest.mock('expo-router', () => ({ router: { canGoBack: () => false } }))
 jest.mock('@/features/inbox', () => ({ InboxSection: () => null }))
+jest.mock('@/features/quiet-hours', () => ({ QuietHours: () => null }))
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { NotificationsScreen } from '@/features/notifications-screen'
 

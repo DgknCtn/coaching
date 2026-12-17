@@ -8,6 +8,7 @@ import {
   PARENT_WEEKLY_EVENT,
   PARENT_WEEKLY_KIND,
   parentWeeklyDedupeKey,
+  parentWeeklyPush,
   summarizeWeek,
   unsubscribePath,
   worthSending,
@@ -22,6 +23,8 @@ const one = <T,>(v: Nested<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) :
 
 export interface ParentWeeklyResult {
   counts: Record<SendStatus, number>
+  /** Kuyruğa yazılan push (e-postası olmayan veliye de gider). */
+  pushQueued?: number
   /** Gönderime değmeyen (boş hafta) ya da kapatılmış alıcılar. */
   skipped: number
   error?: string
@@ -34,7 +37,8 @@ export async function runParentWeekly(
   send: (input: SendInput) => Promise<SendStatus>
 ): Promise<ParentWeeklyResult> {
   const counts: Record<SendStatus, number> = { sent: 0, duplicate: 0, skipped: 0, failed: 0 }
-  if (budget <= 0) return { counts, skipped: 0 }
+  // Bütçe yalnız E-POSTAYI sınırlar; push kuyruğa yazılır, gönderici kendi
+  // günlük sınırına uyar (dispatch.ts DAILY_CAP).
 
   const links = await fetchAllRows((from, to) =>
     db
@@ -97,13 +101,13 @@ export async function runParentWeekly(
 
   let skipped = 0
   let used = 0
+  const pushRows: Record<string, unknown>[] = []
   for (const link of links.data) {
     const parentId = link.parent_profile_id as string
     const studentId = link.student_id as string
     const parent = one(link.profiles as Nested<{ full_name: string | null; email: string | null }>)
     const student = one(link.students as Nested<{ full_name: string }>)
-    const unsub = unsubscribePath(parentId)
-    if (optedOut.has(parentId) || !parent?.email || !student || !unsub) {
+    if (optedOut.has(parentId) || !student) {
       skipped++
       continue
     }
@@ -113,7 +117,20 @@ export async function runParentWeekly(
       skipped++
       continue
     }
-    if (used >= budget) break
+    // PUSH: kullanıcı adı + PIN ile giren velinin e-postası yok; özet ona
+    // ancak böyle ulaşır. Aynı tercih (parent_weekly) iki kanalı da kapatır.
+    const push = parentWeeklyPush(student.full_name, summary)
+    pushRows.push({
+      event: PARENT_WEEKLY_EVENT,
+      recipient_profile_id: parentId,
+      title: push.title,
+      body: push.body,
+      route: '/ozet',
+      dedupe_key: `${parentWeeklyDedupeKey(parentId, studentId, now)}:push`,
+      expires_at: new Date(now.getTime() + 3 * 86_400_000).toISOString(),
+    })
+    const unsub = unsubscribePath(parentId)
+    if (!parent?.email || !unsub || used >= budget) continue
     used++
     const status = await send({
       kind: PARENT_WEEKLY_KIND,
@@ -132,5 +149,13 @@ export async function runParentWeekly(
     })
     counts[status]++
   }
-  return { counts, skipped }
+
+  let pushQueued = 0
+  if (pushRows.length) {
+    // ON CONFLICT DO NOTHING: aynı gün ikinci koşu kopya açmaz.
+    const { error } = await db.from('notification_outbox').upsert(pushRows, { onConflict: 'dedupe_key', ignoreDuplicates: true })
+    if (error) return { counts, skipped, pushQueued: 0, error: `push:${error.message.slice(0, 80)}` }
+    pushQueued = pushRows.length
+  }
+  return { counts, skipped, pushQueued }
 }

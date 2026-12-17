@@ -4,7 +4,7 @@ import { readRepo } from './helpers/repo'
 import { isPublicPath } from '@/lib/route-access'
 
 vi.mock('server-only', () => ({}))
-import {
+import { parentWeeklyPush,
   isWeeklyDay,
   parentWeeklyEnabled,
   summarizeWeek,
@@ -98,12 +98,14 @@ describe('şablon', () => {
   })
 })
 
+const upserts: { table: string; rows: unknown[]; opts: unknown }[] = []
 function fakeDb(data: Record<string, unknown[]>) {
   const from = (table: string) => {
     const q: Record<string, unknown> = {}
     const self = () => q
     Object.assign(q, {
       select: self, eq: self, in: self, gte: self, lte: self, order: self, range: self,
+      upsert: (rows: unknown[], opts: unknown) => (upserts.push({ table, rows, opts }), q),
       then: (resolve: (v: unknown) => void) => resolve({ data: data[table] ?? [], error: null }),
     })
     return q
@@ -111,9 +113,23 @@ function fakeDb(data: Record<string, unknown[]>) {
   return { from } as unknown as SupabaseClient
 }
 
+describe('push metni', () => {
+  it('yalnız ilk ad; sayılar; boş haftada ders cümlesi', () => {
+    expect(parentWeeklyPush('Deniz Kaya', { dueThisWeek: 3, completed: 1, pendingApproval: 1, overdue: 2 })).toEqual({
+      title: 'Haftalık özet',
+      body: 'Deniz: bu hafta 3 ödevden 1 tanesi tamamlandı, 1 tanesi onay bekliyor, 2 gecikmiş ödev var.',
+    })
+    expect(parentWeeklyPush('  Ali  ', { dueThisWeek: 0, completed: 0, pendingApproval: 0, overdue: 1 }).body).toBe('Ali: 1 gecikmiş ödev var.')
+    expect(parentWeeklyPush('Ali Veli', { dueThisWeek: 0, completed: 0, pendingApproval: 0, overdue: 0 }).body).toBe(
+      'Ali: bu hafta teslimi olan ödev yok; sıradaki ders yaklaşıyor.'
+    )
+  })
+})
+
 describe('gönderim adımı', () => {
-  it('kapatmış veliye, e-postasıza ve boş haftaya göndermez; bütçeye uyar', async () => {
+  it('kapatmış veliye ve boş haftaya göndermez; e-posta bütçeye uyar, e-postasız veliye push gider', async () => {
     vi.stubEnv('PARENT_EMAIL_SECRET', 'test-sir')
+    upserts.length = 0
     const db = fakeDb({
       parent_student_links: [
         { parent_profile_id: PARENT, student_id: STUDENT, workspace_id: 'w', students: { full_name: 'Deniz Kaya' }, profiles: { full_name: 'Ayşe', email: 'a@example.com' } },
@@ -129,18 +145,32 @@ describe('gönderim adımı', () => {
     expect(sent.map(s => s.to)).toEqual(['a@example.com'])
     expect(sent[0].dedupeKey).toBe(`parent_weekly:${PARENT}:${STUDENT}:2026-12-06`)
     expect(res.counts.sent).toBe(1)
-    expect(res.skipped).toBe(2)
+    // Yalnız kapatan veli atlanır; e-postası olmayan Ece push alır.
+    expect(res.skipped).toBe(1)
+    expect(res.pushQueued).toBe(2)
+    const rows = upserts[0].rows as { recipient_profile_id: string; event: string; body: string; route: string; dedupe_key: string }[]
+    expect(upserts[0]).toMatchObject({ table: 'notification_outbox', opts: { onConflict: 'dedupe_key', ignoreDuplicates: true } })
+    expect(rows.map(r => r.recipient_profile_id)).toEqual([PARENT, '44444444-4444-4444-8444-444444444444'])
+    expect(rows[0]).toMatchObject({ event: 'parent_weekly', route: '/ozet', dedupe_key: `parent_weekly:${PARENT}:${STUDENT}:2026-12-06:push` })
+    // Kilit ekranında soyadı yok.
+    expect(rows[0].body.startsWith('Deniz:')).toBe(true)
+    expect(rows[0].body).not.toContain('Kaya')
 
+    // E-posta bütçesi 0: e-posta yok ama push yine kuyruğa.
+    upserts.length = 0
     const none: SendInput[] = []
-    await runParentWeekly(db, SUNDAY, 0, async i => (none.push(i), 'sent'))
+    const r0 = await runParentWeekly(db, SUNDAY, 0, async i => (none.push(i), 'sent'))
     expect(none).toEqual([])
+    expect(r0.pushQueued).toBe(2)
   })
 })
 
 describe('bağlantılar', () => {
   it('cron adımı anahtar ve Pazar koşuluna bağlı', () => {
     const route = readRepo('apps/web/app/api/cron/hatirlatmalar/route.ts')
-    expect(route).toMatch(/parentWeeklyEnabled\(\) && isWeeklyDay\(now\) && emailConfigured\(\)/)
+    expect(route).toMatch(/parentWeeklyEnabled\(\) && isWeeklyDay\(now\)\)/)
+    // E-posta kurulu değilse yalnız push: e-posta gönderimi atlanır.
+    expect(route).toMatch(/emailOk \? sendEmail : async \(\) => 'skipped'/)
   })
   it('182 tercih olayını ekler ve servis rolüne yazdırır', () => {
     const sql = readRepo('supabase/migrations/182_parent_weekly_pref.sql')

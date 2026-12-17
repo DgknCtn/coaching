@@ -23,6 +23,7 @@ export const PUSH_EVENTS = [
   { event: 'session_reminder', role: 'student', label: 'Dersten 1 saat önce' },
   { event: 'review_due', role: 'student', label: 'Hata Defteri tekrar günü (sabah)' },
   { event: 'payment_received', role: 'parent', label: 'Öğretmen ödemenizi kaydettiğinde' },
+  { event: 'parent_weekly', role: 'parent', label: 'Haftalık özet (Pazar sabahı; e-postayı da kapatır)' },
 ] as const
 export type PushRole = 'teacher' | 'student' | 'parent'
 
