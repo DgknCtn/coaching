@@ -4,7 +4,8 @@ import { supabase } from '@/lib/supabase'
 import { toast } from '@/ui/toast'
 import { useTeacher } from './use-teacher'
 
-// Öğrenci/veli giriş hesapları ve davetler. Okuma RLS altında doğrudan;
+// Öğrenci/veli giriş hesapları (tek giriş: kullanıcı adı + PIN) ve süresi
+// dolmamış eski davetler. Okuma RLS altında doğrudan;
 // yazma PIN sırrı ve servis anahtarı gerektirdiği için sunucu ucundan
 // (/api/mobile/member-logins, web ile aynı çekirdek).
 
@@ -35,6 +36,8 @@ export function useStudentAccess(studentId: string | undefined) {
           .eq('student_id', studentId!)
           .eq('workspace_id', t!.workspaceId)
           .eq('status', 'pending')
+          // Yalnız süresi dolmamış ESKİ davetler (yeni davet oluşturulmuyor).
+          .gt('expires_at', new Date().toISOString())
           .order('created_at', { ascending: false }),
       ])
       if (logins.error) throw logins.error

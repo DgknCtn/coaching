@@ -38,7 +38,7 @@ tags: [p3, teacher, writes-data]
     timeout: 8000
 # Ekleme sonrası giriş ve davet ekranına geçilir; geçiş bitmeden sekmeye dokunulursa boşa gider.
 - extendedWaitUntil:
-    visible: "Giriş ve davet"
+    visible: "Giriş bilgileri"
     timeout: 10000
 
 # Listeden aç, düzenle.

@@ -3,7 +3,9 @@ import * as logins from '@/lib/member-logins-core'
 import * as invites from '@/lib/invites-core'
 import { errorJson, json, parseBody, rejectBrowser, teacherFromBearer } from '@/lib/mobile-api'
 
-// ÖĞRENCİ/VELİ GİRİŞ HESAPLARI VE DAVETLER — mobil (docs/mobile-plan.md §3.4).
+// ÖĞRENCİ/VELİ GİRİŞ HESAPLARI — mobil (docs/mobile-plan.md §3.4). TEK GİRİŞ:
+// hesabı öğretmen açar (kullanıcı adı + PIN); yeni e-posta daveti yok,
+// yalnız süresi dolmamış eski davetin iptali (revokeInvite) kaldı.
 // Web eylemleriyle aynı çekirdek (lib/member-logins-core, lib/invites-core).
 // PIN sırrı ve servis istemcisi sunucuda kalır; cihaza yalnız sonuç döner
 // (üretilen kullanıcı adı + PIN, öğretmenin öğrenciye iletmesi için).
@@ -18,13 +20,8 @@ const Body = z.discriminatedUnion('op', [
   z.object({ op: z.literal('convert'), workspaceId: uuid, studentId: uuid, profileId: uuid, consent: z.boolean().optional() }),
   z.object({ op: z.literal('renew'), workspaceId: uuid, studentId: uuid, profileId: uuid }),
   z.object({ op: z.literal('disable'), workspaceId: uuid, studentId: uuid, profileId: uuid }),
-  z.object({ op: z.literal('invite'), workspaceId: uuid, studentId: uuid, role: z.enum(['student', 'parent']), email: z.string().max(320).optional() }),
   z.object({ op: z.literal('revokeInvite'), workspaceId: uuid, studentId: uuid, invitationId: uuid }),
 ])
-
-function appUrl(request: Request): string {
-  return process.env.NEXT_PUBLIC_APP_URL ?? new URL(request.url).origin
-}
 
 export async function POST(request: Request) {
   const blocked = rejectBrowser(request)
@@ -52,8 +49,6 @@ export async function POST(request: Request) {
       return result(await logins.renewMemberLogin(ctx, b.studentId, b.profileId))
     case 'disable':
       return result(await logins.disableMemberLogin(ctx, b.studentId, b.profileId))
-    case 'invite':
-      return result(await invites.createInvite({ ...ctx, appUrl: appUrl(request) }, b.studentId, b.role, b.email))
     case 'revokeInvite':
       return result(await invites.revokeInvite(ctx, b.studentId, b.invitationId))
   }

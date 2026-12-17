@@ -37,9 +37,10 @@ export default function TermsPage() {
 
       <LegalHeading>Hesap sorumluluğu</LegalHeading>
       <p>
-        Hesabınızın güvenliğinden siz sorumlusunuz. Öğrenci ve veli davet bağlantıları
-        erişim hakkı verir; bu bağlantıları yalnız doğru kişiyle paylaşın. Yanlış kişiye
-        gönderilen bir davet, panelden iptal edilebilir.
+        Hesabınızın güvenliğinden siz sorumlusunuz. Öğrenci ve veli hesaplarını öğretmen
+        açar; verdiğiniz kullanıcı adı ve PIN erişim hakkı verir, bunları yalnız doğru
+        kişiyle paylaşın. Yanlış kişiye ulaşan bir PIN&apos;i panelden yenileyebilir ya da
+        girişi kapatabilirsiniz.
       </p>
       <p>
         Öğrenci verilerini platforma girerken, bu verileri işlemek için gerekli izne

@@ -30,7 +30,7 @@ export default function AccessScreen() {
     body = 'İnternet bağlantınızı kontrol edip tekrar deneyin.'
   } else {
     title = 'Hesabınız bir çalışma alanına bağlı değil'
-    body = 'Sizi davet eden öğretmenin bağlantısını yeniden açmayı deneyin ya da öğretmeninizle görüşün.'
+    body = 'Öğretmeninizle görüşün; giriş bilgilerinizi o verir.'
   }
 
   return (

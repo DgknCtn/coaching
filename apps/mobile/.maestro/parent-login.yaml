@@ -5,9 +5,16 @@ tags: [p2, auth]
 - launchApp:
     clearState: true
     clearKeychain: true
-- tapOn: "Veliyim.*"
+# Açılıştan hemen sonraki ilk dokunuş iOS sürücüsünde boşa gidebiliyor.
+- repeat:
+    while:
+      notVisible: "Atla"
+    times: 3
+    commands:
+      - tapOn: "Veliyim.*"
+      - waitForAnimationToEnd
 - tapOn: "Atla"
-- assertVisible: "Hesabınızı öğretmeniniz ya da kurumunuz oluşturur."
+- assertVisible: "Kim giriş yapıyor\\?"
 - tapOn:
     id: "giris-kimlik"
 - inputText: "${PARENT_USERNAME}"

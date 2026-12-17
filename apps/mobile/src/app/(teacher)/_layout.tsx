@@ -13,7 +13,7 @@ const TABS: TabDef[] = [
   { name: 'ogrenci-duzenle', title: 'Öğrenci bilgileri', icon: { ios: 'person.badge.plus', android: 'person_add' }, hidden: true },
   { name: 'ders-ekle', title: 'Ders ekle', icon: { ios: 'calendar.badge.plus', android: 'event' }, hidden: true },
   { name: 'odev-ver', title: 'Ödev ver', icon: { ios: 'plus', android: 'add' }, hidden: true },
-  { name: 'ogrenci-erisim', title: 'Giriş ve davet', icon: { ios: 'key', android: 'key' }, hidden: true },
+  { name: 'ogrenci-erisim', title: 'Giriş bilgileri', icon: { ios: 'key', android: 'key' }, hidden: true },
   { name: 'ayarlar', title: 'Ayarlar', icon: { ios: 'gearshape', android: 'settings' }, hidden: true },
   { name: 'hesap-veri', title: 'Hesap ve veri', icon: { ios: 'trash', android: 'delete' }, hidden: true },
   { name: 'donemler', title: 'Dönemler', icon: { ios: 'calendar', android: 'date_range' }, hidden: true },

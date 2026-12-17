@@ -45,7 +45,7 @@ export function ParentScreen({
         {links.isPending ? (
           <Text tone="muted">Yükleniyor…</Text>
         ) : !child ? (
-          <EmptyState icon={{ ios: 'person.2', android: 'group' }} title="Bağlı öğrenci yok" description="Öğretmeninizden davet bekleniyor." />
+          <EmptyState icon={{ ios: 'person.2', android: 'group' }} title="Bağlı öğrenci yok" description="Öğretmeniniz sizi öğrenciye bağlayınca burada görünür." />
         ) : (
           <View style={styles.block}>
             <ChildPicker children={links.data ?? []} selected={child} />

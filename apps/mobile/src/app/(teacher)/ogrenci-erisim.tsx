@@ -9,7 +9,6 @@ import { useAccessOp, useStudentAccess, type Issued, type MemberLoginRow } from 
 import { useStudentDetail } from '@/teacher/student-queries'
 import { radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
-import { Chips } from '@/ui/chips'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
@@ -17,8 +16,10 @@ import { toast } from '@/ui/toast'
 import { queryFallback } from '@/ui/query-fallback'
 import { ActionItem, ActionRow } from '@/ui/action-row'
 
-// GİRİŞ VE DAVET — web öğrenci sayfasındaki "Giriş bilgileri" ile aynı
-// kurallar (lib/member-logins-core). PIN YALNIZ üretildiği yanıtta var;
+// GİRİŞ BİLGİLERİ — TEK GİRİŞ SİSTEMİ: öğrencinin ve velinin hesabını
+// öğretmen açar (kullanıcı adı + PIN). E-postalı davet bağlantısı yok; web
+// öğrenci sayfasındaki "Giriş bilgileri" ile aynı kurallar
+// (lib/member-logins-core). PIN YALNIZ üretildiği yanıtta var;
 // veritabanında özeti durur, bir daha gösterilemez. Bu ekranın görüntüsü
 // alınamaz.
 
@@ -49,8 +50,6 @@ export default function StudentAccess() {
   const [consent, setConsent] = useState(false)
   const [issued, setIssued] = useState<Issued | null>(null)
   const [parentName, setParentName] = useState('')
-  const [inviteRole, setInviteRole] = useState<'student' | 'parent'>('parent')
-  const [inviteEmail, setInviteEmail] = useState('')
   const d = q.data
   const name = detail.data?.student?.full_name ?? 'Öğrenci'
 
@@ -58,10 +57,7 @@ export default function StudentAccess() {
     op.mutate(body, {
       onSuccess: r => {
         if (typeof r.pin === 'string' && typeof r.username === 'string') setIssued({ username: r.username, pin: r.pin, created: !!r.created, name: who })
-        else if (typeof r.link === 'string') {
-          void Share.share({ message: r.link })
-          toast.success('Davet bağlantısı oluşturuldu.')
-        } else if (success) toast.success(success)
+        else if (success) toast.success(success)
       },
     })
   }
@@ -70,7 +66,7 @@ export default function StudentAccess() {
     <View key={r.profile_id} style={[styles.card, { borderColor: c.border, backgroundColor: c.card }]}>
       <Text style={{ fontWeight: '600' }}>{r.full_name}</Text>
       <Text variant="small" tone="muted">
-        {r.has_code ? `Kullanıcı adı: ${r.username}` : 'E-posta ile giriş'}
+        {r.has_code ? `Kullanıcı adı: ${r.username}` : 'E-posta ile giriş (eski hesap; PIN’e çevirin)'}
         {r.has_code && !r.active ? ' · Kapalı' : ''}
         {r.active && r.locked ? ' · Geçici kilit (yanlış PIN)' : ''}
         {d?.requested.has(r.profile_id) ? ' · Yeni PIN istiyor' : ''}
@@ -102,7 +98,7 @@ export default function StudentAccess() {
         <Text tone="primary">‹ Öğrenci</Text>
       </Pressable>
       <Text variant="heading" accessibilityRole="header">
-        Giriş ve davet
+        Giriş bilgileri
       </Text>
       <Text tone="muted">Öğrenciye ve veliye kullanıcı adı + 6 haneli PIN verin. PIN'ini unutan size giriş ekranından istek gönderir.</Text>
       {issued ? <IssuedBox issued={issued} /> : null}
@@ -139,14 +135,10 @@ export default function StudentAccess() {
             />
           ) : null}
 
+          {d.invites.length > 0 ? (
           <View style={[styles.card, { borderColor: c.border, backgroundColor: c.card }]}>
-            <Text style={{ fontWeight: '600' }}>Davet bağlantısı</Text>
-            <Text variant="small" tone="muted">E-postasıyla girmek isteyen için. E-posta girilirse davet o adrese kilitlenir.</Text>
-            <Chips label="Kime" options={[{ value: 'parent', label: 'Veli' }, { value: 'student', label: 'Öğrenci' }]} value={inviteRole} onChange={v => v && setInviteRole(v)} />
-            {inviteRole === 'parent' ? (
-              <TextField label="Velinin e-postası (isteğe bağlı)" value={inviteEmail} onChangeText={setInviteEmail} keyboardType="email-address" autoCapitalize="none" />
-            ) : null}
-            <Button label="Bağlantı oluştur ve paylaş" variant="secondary" loading={op.isPending} onPress={() => run({ op: 'invite', studentId: id, role: inviteRole, email: inviteEmail || undefined }, name)} />
+            <Text style={{ fontWeight: '600' }}>Eski davet bağlantıları</Text>
+            <Text variant="small" tone="muted">Giriş artık kullanıcı adı + PIN ile. Süresi dolmamış eski bağlantıyı iptal edebilirsiniz.</Text>
             {d.invites.map(inv => (
               <View key={inv.id} style={styles.row}>
                 <Text variant="small" style={styles.flex}>
@@ -157,6 +149,7 @@ export default function StudentAccess() {
               </View>
             ))}
           </View>
+          ) : null}
         </View>
       ))}
     </Screen>
