@@ -8,6 +8,7 @@ import { uuidSchema, firstIssue } from '@/lib/validation'
 import { dbErrorToTr } from '@/lib/auth-errors'
 import { assignBook, type AssignResult } from '@iz/shared/services/teacher-books'
 import { archiveStudent, createStudent, restoreStudent, updateStudent } from '@iz/shared/services/teacher-students'
+import type { StudentProfileInput } from '@iz/shared/validation'
 
 export async function createStudentAction(
   fullName: string,
@@ -19,19 +20,23 @@ export async function createStudentAction(
   notes: string | undefined,
   /** Kayıt anında seçilen hizmetler (R7-04 §5); PASİF açılır. */
   serviceDrafts: string[] = [],
-  /** Veli telefonu (178, R4): yeni öğrencide zorunlu. */
-  guardianPhone?: string
+  /** Veli telefonu: Revize 3.2 S4 ile "önerilir" (zorunlu değil). */
+  guardianPhone?: string,
+  /** Revize 3.2 S4: veli adı, okul, dershane — yalnız öğretmen görür (198). */
+  studentProfile: StudentProfileInput = {}
 ) {
   // Kural @iz/shared/services/teacher-students'ta; mobil aynısını kullanır.
   const { workspaceId, profile } = await getTeacherContext()
   const r = await createStudent(
     await createClient(),
     { workspaceId, profileId: profile.id },
-    { fullName, email, phone, guardianPhone, gradeLevel, examType, lessonType, notes },
+    { fullName, email, phone, guardianPhone, gradeLevel, examType, lessonType, notes, ...studentProfile },
     serviceDrafts
   )
   if (r.error !== undefined) return { error: r.error }
   revalidatePath('/teacher/students')
+  // Profil yazılamadıysa öğrenci yine açıldı: uyarıyı ekran gösterir.
+  if (r.warning) return { warning: r.warning, studentId: r.studentId }
   redirect(`/teacher/students/${r.studentId}`)
 }
 
@@ -44,8 +49,9 @@ export async function updateStudentAction(
   examType: string | undefined,
   lessonType: string | undefined,
   notes: string | undefined,
-  /** Veli telefonu (178): düzenlemede isteğe bağlı; tanımsızsa eski değer korunur. */
-  guardianPhone?: string
+  /** Veli telefonu (178): isteğe bağlı; tanımsızsa eski değer korunur. */
+  guardianPhone?: string,
+  studentProfile: StudentProfileInput = {}
 ) {
   const { workspaceId } = await getTeacherContext()
   const r = await updateStudent(await createClient(), { workspaceId }, studentId, {
@@ -57,10 +63,11 @@ export async function updateStudentAction(
     examType,
     lessonType,
     notes,
+    ...studentProfile,
   })
   if (r.error !== undefined) return { error: r.error }
   revalidatePath(`/teacher/students/${studentId}`)
-  return { success: true }
+  return { success: true, warning: r.warning }
 }
 
 /**

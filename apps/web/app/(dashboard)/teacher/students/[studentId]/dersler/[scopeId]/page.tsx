@@ -64,7 +64,7 @@ export default async function CourseDetailPage({
     <div className="mx-auto max-w-4xl space-y-6 p-6 md:p-8">
       <PageHeader
         title={course.name}
-        subtitle={courseSummaryLine(data.resourceCount.get(scopeId) ?? 0, visible)}
+        subtitle={courseSummaryLine(data.resourceCount.get(scopeId) ?? { total: 0, active: 0 }, visible)}
         backHref={`/teacher/students/${studentId}/dersler`}
         action={<CourseActiveToggle studentId={studentId} scopeId={scopeId} active={course.active} />}
       />
@@ -78,7 +78,7 @@ export default async function CourseDetailPage({
             key: 'kaynaklar',
             label: 'Kaynaklar',
             href: `${base}?sekme=kaynaklar`,
-            count: data.resourceCount.get(scopeId) ?? 0,
+            count: data.resourceCount.get(scopeId)?.total ?? 0,
           },
         ]}
       />

@@ -11,6 +11,8 @@ import { StudentHeaderBadges } from './student-header-badges'
 import { StudentTagPicker } from './student-tag-picker'
 import { loadStudentTags } from '@/lib/student-tags'
 import { formatFocusMinutes, loadFocusSummary } from '@iz/shared/focus'
+import { loadTeacherProfile } from '@iz/shared/services/teacher-students'
+import { GUARDIAN_RELATION_LABEL } from '@iz/shared/validation'
 
 /**
  * ÖĞRENCİ ÇALIŞMA MASASI (067).
@@ -68,10 +70,10 @@ export default async function StudentWorkbenchLayout({
   // Üç okuma birbirinden bağımsız; sırayla beklenince her öğrenci
   // sekmesine iki gidiş-dönüş ekliyordu (B1). Öğrenci bulunamazsa diğer
   // ikisi RLS altında boş döner ve sonuç atılır.
-  const [{ data: student }, tagData, { data: nextExam }, focus] = await Promise.all([
+  const [{ data: student }, tagData, { data: nextExam }, focus, teacherProfile] = await Promise.all([
     supabase
       .from('students')
-      .select('id, full_name, grade_level, exam_type, status')
+      .select('id, full_name, grade_level, exam_type, status, guardian_phone')
       .eq('id', studentId)
       .eq('workspace_id', workspaceId)
       .maybeSingle(),
@@ -88,6 +90,8 @@ export default async function StudentWorkbenchLayout({
       .maybeSingle(),
     // Odak süresi (183, §5.1-5): öğrencinin beyan ettiği son 7 gün.
     loadFocusSummary(supabase, studentId, new Date(Date.now() - 7 * 86_400_000)),
+    // Revize 3.2 S4: öğretmene özel profil (198); yoksa null.
+    loadTeacherProfile(supabase, studentId),
   ])
 
   // Başka bir çalışma alanının öğrencisi RLS tarafından zaten süzülür;
@@ -95,6 +99,14 @@ export default async function StudentWorkbenchLayout({
   if (!student) notFound()
 
   const meta = [student.grade_level, student.exam_type].filter(Boolean).join(' · ')
+  const p = teacherProfile
+  const relation = p?.guardianRelation ? GUARDIAN_RELATION_LABEL[p.guardianRelation as keyof typeof GUARDIAN_RELATION_LABEL] : null
+  const profileLine = [
+    p?.guardianName ? `Veli: ${p.guardianName}${relation ? ` (${relation.toLocaleLowerCase('tr')})` : ''}` : null,
+    p?.guardian2Name ? `2. veli: ${p.guardian2Name}` : null,
+    p?.school ? `Okul: ${[p.school, p.schoolClass].filter(Boolean).join(' ')}` : p?.schoolClass ? `Şube: ${p.schoolClass}` : null,
+    p?.prepSchool ? `Dershane/kurs: ${p.prepSchool}` : null,
+  ].filter(Boolean)
 
   const examDays = nextExam
     ? Math.round((Date.parse(`${nextExam.exam_date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
@@ -115,6 +127,15 @@ export default async function StudentWorkbenchLayout({
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-6 pb-3 pt-6 md:px-8">
           <h1 className="text-lg font-semibold tracking-tight">{student.full_name}</h1>
           {meta && <p className="text-sm text-muted-foreground">{meta}</p>}
+          {/* Revize 3.2 S4: veli telefonu önerilir; yoksa açıkça söylenir. */}
+          {!student.guardian_phone && (
+            <Link
+              href={`/teacher/students/${studentId}/edit`}
+              className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-700 hover:border-amber-500 dark:text-amber-300 print:hidden"
+            >
+              Veli telefonu eksik
+            </Link>
+          )}
           {nextExam && examDays !== null && (
             <Link
               href={`/teacher/students/${studentId}/sinavlar`}
@@ -150,6 +171,10 @@ export default async function StudentWorkbenchLayout({
             {...licenseBadgeProps(usage ?? null)}
           />
         </div>
+        {profileLine.length > 0 && (
+          // Yalnız öğretmen görür (198); yazdırılan raporda yer almaz.
+          <p className="-mt-1 px-6 pb-3 text-xs text-muted-foreground md:px-8 print:hidden">{profileLine.join(' · ')}</p>
+        )}
         <div className="print:hidden">
           {/* Suspense: StudentTabs useSearchParams okuyor (aktif sekme
               Genel Bakış rotasında ?sekme= ile belirleniyor) ve Next bunu

@@ -140,14 +140,39 @@ export const studentSchema = z.object({
   notes: z.string().trim().max(2000).optional().or(z.literal('')),
 })
 
-/** Yeni öğrenci: veli telefonu zorunlu (R4, 05.12.2026). */
-export const studentCreateSchema = studentSchema.extend({
-  guardianPhone: z
-    .string({ message: 'Veli telefonunu girin.' })
+/**
+ * Öğretmene özel öğrenci profili (Revize 3.2 S4): hiçbiri zorunlu değil.
+ * Yazıldığı yer students DEĞİL, student_teacher_profiles (198) — students
+ * satırı veliye/öğrenciye açık, bu alanlar yalnız öğretmenin.
+ */
+const optShort = (max: number, label: string) =>
+  z.string().trim().max(max, `${label} çok uzun.`).optional().or(z.literal(''))
+export const GUARDIAN_RELATIONS = ['anne', 'baba', 'diger'] as const
+export const GUARDIAN_RELATION_LABEL: Record<(typeof GUARDIAN_RELATIONS)[number], string> = { anne: 'Anne', baba: 'Baba', diger: 'Diğer' }
+export const studentProfileSchema = z.object({
+  guardianName: optShort(120, 'Veli adı'),
+  guardianRelation: z.enum(GUARDIAN_RELATIONS, { message: 'Geçersiz yakınlık.' }).optional().or(z.literal('')),
+  guardian2Name: optShort(120, 'İkinci veli adı'),
+  guardian2Phone: z
+    .string()
     .trim()
-    .min(7, 'Veli telefonunu girin (en az 7 karakter).')
-    .max(30, 'Veli telefonu çok uzun.'),
+    .min(7, 'İkinci veli telefonu en az 7 karakter olmalı.')
+    .max(30, 'İkinci veli telefonu çok uzun.')
+    .optional()
+    .or(z.literal('')),
+  school: optShort(160, 'Okul adı'),
+  schoolClass: optShort(40, 'Şube'),
+  prepSchool: optShort(160, 'Dershane/kurs adı'),
 })
+export type StudentProfileInput = z.input<typeof studentProfileSchema>
+export const STUDENT_PROFILE_KEYS = Object.keys(studentProfileSchema.shape) as (keyof StudentProfileInput)[]
+
+/**
+ * Yeni öğrenci. Revize 3.2 S4: veli telefonu iki formda da "önerilir" —
+ * zorunlu DEĞİL (R4'ün 05.12.2026 kuralı kaldırıldı); boşsa profilde
+ * "veli telefonu eksik" yazar.
+ */
+export const studentCreateSchema = studentSchema
 
 export const uuidSchema = z.string().uuid('Geçersiz kayıt kimliği.')
 const uuid = uuidSchema

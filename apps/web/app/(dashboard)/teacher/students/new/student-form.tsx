@@ -40,9 +40,18 @@ const schema = z.object({
   examType: z.string().optional(),
   lessonType: z.string().optional(),
   notes: z.string().optional(),
+  // Revize 3.2 S4 — hiçbiri zorunlu değil; yalnız öğretmen görür.
+  guardianName: z.string().max(120).optional(),
+  guardianRelation: z.enum(['', 'anne', 'baba', 'diger']).optional(),
+  guardian2Name: z.string().max(120).optional(),
+  guardian2Phone: phoneRule.optional().or(z.literal('')),
+  school: z.string().max(160).optional(),
+  schoolClass: z.string().max(40).optional(),
+  prepSchool: z.string().max(160).optional(),
 })
 type FormData = z.infer<typeof schema>
-const createSchema = schema.extend({ guardianPhone: z.string().min(7, 'Veli telefonunu girin.').max(30, 'Telefon numarası çok uzun.') })
+// Revize 3.2 S4: veli telefonu iki formda da "önerilir" (zorunlu değil).
+const createSchema = schema
 
 
 interface Props {
@@ -69,6 +78,15 @@ export function StudentForm({ defaultValues, mode = 'create', studentId }: Props
 
   const onSubmit = (data: FormData) => {
     setServerError(null)
+    const profile = {
+      guardianName: data.guardianName ?? '',
+      guardianRelation: (data.guardianRelation ?? '') as '' | 'anne' | 'baba' | 'diger',
+      guardian2Name: data.guardian2Name ?? '',
+      guardian2Phone: data.guardian2Phone ?? '',
+      school: data.school ?? '',
+      schoolClass: data.schoolClass ?? '',
+      prepSchool: data.prepSchool ?? '',
+    }
     startTransition(async () => {
       // R6-11: düzenleme modu artık gerçekten kaydediyor. Önceden
       // `mode`/`studentId` propları alınıyordu ama onSubmit her durumda
@@ -83,13 +101,15 @@ export function StudentForm({ defaultValues, mode = 'create', studentId }: Props
           data.examType || undefined,
           data.lessonType || undefined,
           data.notes || undefined,
-          data.guardianPhone ?? ''
+          data.guardianPhone ?? '',
+          profile
         )
         if (result?.error) {
           setServerError(result.error)
           return
         }
-        toast.success('Öğrenci bilgileri güncellendi.')
+        if (result?.warning) toast.warning(result.warning)
+        else toast.success('Öğrenci bilgileri güncellendi.')
         router.push(`/teacher/students/${studentId}`)
         router.refresh()
         return
@@ -104,9 +124,14 @@ export function StudentForm({ defaultValues, mode = 'create', studentId }: Props
         data.lessonType || undefined,
         data.notes || undefined,
         serviceDrafts,
-        data.guardianPhone
+        data.guardianPhone,
+        profile
       )
       if (result?.error) setServerError(result.error)
+      else if (result?.warning) {
+        toast.warning(result.warning)
+        router.push(`/teacher/students/${result.studentId}`)
+      }
     })
   }
 
@@ -197,7 +222,7 @@ export function StudentForm({ defaultValues, mode = 'create', studentId }: Props
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="guardianPhone">
-                Veli telefonu{mode === 'create' ? ' *' : <span className="text-muted-foreground"> (önerilir)</span>}
+                Veli telefonu <span className="text-muted-foreground">(önerilir)</span>
               </Label>
               <Input id="guardianPhone" type="tel" placeholder="05xx xxx xx xx" {...register('guardianPhone')} />
               {errors.guardianPhone && <p className="text-xs text-destructive">{errors.guardianPhone.message}</p>}
@@ -213,6 +238,50 @@ export function StudentForm({ defaultValues, mode = 'create', studentId }: Props
               {errors.phone && <p className="text-xs text-destructive">{errors.phone.message}</p>}
             </div>
           </div>
+
+          {/* Revize 3.2 S4: veli ve okul bilgileri — hiçbiri zorunlu değil.
+              Öğrenciye ve veliye GÖRÜNMEZ (198, öğretmene özel tablo). */}
+          <fieldset className="space-y-3 rounded-md border border-border p-3">
+            <legend className="px-1 text-sm font-medium">
+              Veli ve okul <span className="text-muted-foreground">(isteğe bağlı · yalnız siz görürsünüz)</span>
+            </legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="guardianName">Veli adı</Label>
+                <Input id="guardianName" placeholder="Ayşe Yılmaz" {...register('guardianName')} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="guardianRelation">Yakınlığı</Label>
+                <NativeSelect id="guardianRelation" {...register('guardianRelation')}>
+                  <option value="">Seçin</option>
+                  <option value="anne">Anne</option>
+                  <option value="baba">Baba</option>
+                  <option value="diger">Diğer</option>
+                </NativeSelect>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="guardian2Name">İkinci veli adı</Label>
+                <Input id="guardian2Name" {...register('guardian2Name')} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="guardian2Phone">İkinci veli telefonu</Label>
+                <Input id="guardian2Phone" type="tel" placeholder="05xx xxx xx xx" {...register('guardian2Phone')} />
+                {errors.guardian2Phone && <p className="text-xs text-destructive">{errors.guardian2Phone.message}</p>}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="school">Okul</Label>
+                <Input id="school" placeholder="Atatürk Anadolu Lisesi" {...register('school')} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="schoolClass">Şube</Label>
+                <Input id="schoolClass" placeholder="12-B" {...register('schoolClass')} />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="prepSchool">Dershane ya da kurs</Label>
+                <Input id="prepSchool" {...register('prepSchool')} />
+              </div>
+            </div>
+          </fieldset>
 
           {/* R6-07: notlar artık academic_notes tablosunda ve öğrenci
               detayındaki Akademik Not sekmesinden yönetiliyor. Burada yalnız

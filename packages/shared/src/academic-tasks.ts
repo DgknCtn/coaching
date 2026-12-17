@@ -203,9 +203,14 @@ export function groupCourses<T extends { name: string; levelExam: string | null 
   }))
 }
 
-/** Ders kartı özeti: "0 kaynak · 2 açık görev · 85/120 dk" (§2). */
-export function courseSummaryLine(resourceCount: number, tasks: AcademicTask[]): string {
-  const parts = [resourceCount === 0 ? '0 kaynak' : `${resourceCount} aktif kaynak`]
+/**
+ * Ders kartı özeti: "5 kaynak · 2 aktif · 2 açık görev · 85/120 dk" (§2).
+ * Revize 3.2 S3: eskiden bekleyenleri de "aktif" sayıyordu ("5 aktif
+ * kaynak" — 3'ü Bekliyor). `resources` sayısı verilirse aktif ayrı yazılır.
+ */
+export function courseSummaryLine(resources: number | { total: number; active: number }, tasks: AcademicTask[]): string {
+  const r = typeof resources === 'number' ? { total: resources, active: resources } : resources
+  const parts = [resourceCountLabel(r.total, r.active)]
   const open = tasks.filter((t) => t.status === 'open' && t.kind !== 'sure')
   const undated = open.filter((t) => t.undated)
   if (open.length > 0) {
@@ -226,4 +231,71 @@ export function planSummary(bookUnits: number, tasks: AcademicTask[]) {
   const nonTime = tasks.filter((t) => t.kind !== 'sure')
   const minutes = tasks.filter((t) => t.kind === 'sure').reduce((n, t) => n + (t.targetMinutes ?? 0), 0)
   return { bookUnits, taskCount: nonTime.length, minutes }
+}
+
+// ============================================================
+// DERS DÜZENİ — iki sütun, öğrenciye özel (Revize 3.2 S1/S2)
+// ============================================================
+// Dersler sekmesi ve Kaynak Planı AYNI düzeni kullanır. Sütunlar TYT/AYT'ye
+// ayrılmış değildir: öğretmen her dersi istediği sütuna ve sıraya koyar.
+//
+// Öğretmen hiç dokunmadıysa (hiçbir derste konum yok) başlangıç düzeni:
+//   * TYT/AYT ayrımı VARSA: TYT solda, AYT sağda; her sütunda Matematik
+//     en üstte, kalanı alfabetik. Okul/diğer dersler sırayla kısa sütunun
+//     sonuna.
+//   * Ayrım YOKSA bugünkü düzen: grup sırası (okul, diğer) içinde
+//     alfabetik, iki sütuna sırayla (soldan sağa okunan ızgara ile aynı).
+// Öğretmen düzenledikten sonra KONUMU OLMAYAN (yeni eklenen) ders kısa
+// sütunun sonuna gelir; var olan düzen bozulmaz.
+
+export type LayoutCourse = { scopeId: string; name: string; levelExam: string | null; layoutCol?: number | null; layoutPos?: number | null }
+export type CourseColumns<T> = { left: T[]; right: T[] }
+
+const trCompare = (a: string, b: string) => a.localeCompare(b, 'tr')
+const isMath = (name: string) => /MATEMAT/u.test(name.toLocaleUpperCase('tr'))
+const mathFirst = <T extends LayoutCourse>(a: T, b: T) => Number(isMath(b.name)) - Number(isMath(a.name)) || trCompare(a.name, b.name)
+
+function appendToShorter<T>(cols: CourseColumns<T>, items: T[]) {
+  for (const it of items) (cols.left.length <= cols.right.length ? cols.left : cols.right).push(it)
+}
+
+export function courseLayout<T extends LayoutCourse>(courses: T[]): CourseColumns<T> {
+  const arranged = courses.some(c => c.layoutPos != null)
+  if (arranged) {
+    const placed = courses.filter(c => c.layoutPos != null && (c.layoutCol === 0 || c.layoutCol === 1))
+    const byPos = (a: T, b: T) => (a.layoutPos ?? 0) - (b.layoutPos ?? 0) || trCompare(a.name, b.name)
+    const cols: CourseColumns<T> = {
+      left: placed.filter(c => c.layoutCol === 0).sort(byPos),
+      right: placed.filter(c => c.layoutCol === 1).sort(byPos),
+    }
+    appendToShorter(cols, courses.filter(c => !placed.includes(c)).sort((a, b) => trCompare(a.name, b.name)))
+    return cols
+  }
+
+  const groups = groupCourses([...courses].sort((a, b) => trCompare(a.name, b.name)))
+  const has = (k: CourseGroupKey) => groups.some(g => g.key === k)
+  if (has('tyt') || has('ayt')) {
+    const of = (k: CourseGroupKey) => (groups.find(g => g.key === k)?.courses ?? []).slice().sort(mathFirst)
+    const cols: CourseColumns<T> = { left: of('tyt'), right: of('ayt') }
+    appendToShorter(cols, [...of('okul'), ...of('diger')])
+    return cols
+  }
+  const flat = groups.flatMap(g => g.courses)
+  return { left: flat.filter((_, i) => i % 2 === 0), right: flat.filter((_, i) => i % 2 === 1) }
+}
+
+/** Telefon / tek sütun: bir soldan, bir sağdan. */
+export function interleaveColumns<T>(cols: CourseColumns<T>): T[] {
+  const out: T[] = []
+  for (let i = 0; i < Math.max(cols.left.length, cols.right.length); i++) {
+    if (cols.left[i]) out.push(cols.left[i])
+    if (cols.right[i]) out.push(cols.right[i])
+  }
+  return out
+}
+
+/** Ders kartı kaynak sayısı: "5 kaynak · 2 aktif" (Revize 3.2 S3). Bekleyenler toplamda, aktifte değil. */
+export function resourceCountLabel(total: number, active: number): string {
+  if (total === 0) return '0 kaynak'
+  return `${total} kaynak · ${active} aktif`
 }
