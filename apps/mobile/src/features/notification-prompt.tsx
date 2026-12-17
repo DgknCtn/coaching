@@ -6,13 +6,15 @@ import { usePushPermission } from './notifications-screen'
 import { radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { Text } from '@/ui/text'
+import { useTone } from '@/i18n/tone'
 
 // Ana ekranda BİR KEZ gösterilen ön izin kartı. Sistem istemi burada
 // açılmaz; kullanıcı Bildirimler ekranında "Bildirimleri aç" der (§6.5).
 const DISMISSED = 'push.promptDismissed.v1'
 
-export function NotificationPrompt({ message = 'Ödev ve onaylarla ilgili bildirim almak ister misiniz?' }: { message?: string }) {
+export function NotificationPrompt({ message }: { message?: string }) {
   const { c } = useTheme()
+  const t = useTone()
   const [perm] = usePushPermission()
   const [dismissed, setDismissed] = useState<boolean | null>(null)
   useEffect(() => {
@@ -25,9 +27,9 @@ export function NotificationPrompt({ message = 'Ödev ve onaylarla ilgili bildir
   }
   return (
     <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
-      <Text style={{ fontWeight: '600' }}>Önemli anları kaçırmayın</Text>
+      <Text style={{ fontWeight: '600' }}>{t('Önemli anları kaçırmayın', 'Önemli anları kaçırma')}</Text>
       <Text variant="small" tone="muted">
-        {message}
+        {message ?? t('Ödev ve onaylarla ilgili bildirim almak ister misiniz?', 'Ödevlerinle ilgili bildirim almak ister misin?')}
       </Text>
       <View style={styles.row}>
         <View style={styles.flex}>

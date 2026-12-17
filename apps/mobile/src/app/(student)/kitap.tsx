@@ -19,7 +19,7 @@ export default function BookMap() {
       <Text tone="primary">‹ Kitaplarım</Text>
     </Pressable>
   )
-  const fb = queryFallback(q, { what: 'Kitap haritası' })
+  const fb = queryFallback(q, { what: 'Kitap haritası', sen: true })
   if (fb) return <Screen>{back}{fb}</Screen>
   if (!q.data) {
     return (

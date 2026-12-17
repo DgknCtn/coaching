@@ -12,6 +12,7 @@ import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { Text } from '@/ui/text'
 import { toast } from '@/ui/toast'
+import { useTone } from '@/i18n/tone'
 
 // UYGULAMA İÇİ BİLDİRİM MERKEZİ (mobile-app-plan §10, migration 194).
 // Giden kutusundaki KENDİ satırları (RLS + sütun yetkisi); push kapalı
@@ -50,12 +51,13 @@ export const unreadCount = (items: InboxItem[] | undefined) => (items ?? []).fil
 /** `ids` yoksa hepsi okundu. */
 export function useMarkRead() {
   const qc = useQueryClient()
+  const t = useTone()
   return useMutation({
     mutationFn: async (ids?: number[]) => {
       let q = supabase.from('notification_outbox').update({ read_at: new Date().toISOString() }).is('read_at', null)
       if (ids) q = q.in('id', ids)
       const { error } = await q
-      if (error) throw new Error('Bildirimler işaretlenemedi; tekrar deneyin.')
+      if (error) throw new Error(t('Bildirimler işaretlenemedi; tekrar deneyin.', 'Bildirimler işaretlenemedi; tekrar dene.'))
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: KEY }),
     onError: (e: Error) => toast.error(e.message),
@@ -79,6 +81,7 @@ export function InboxSection() {
   const { c } = useTheme()
   const q = useInbox()
   const mark = useMarkRead()
+  const t = useTone()
   const items = q.data ?? []
   const unread = unreadCount(items)
 
@@ -99,7 +102,7 @@ export function InboxSection() {
       {q.isPending ? (
         <Text tone="muted">Yükleniyor…</Text>
       ) : q.isError ? (
-        <Text tone="muted">Bildirimler yüklenemedi; bağlantınızı kontrol edin.</Text>
+        <Text tone="muted">{t('Bildirimler yüklenemedi; bağlantınızı kontrol edin.', 'Bildirimler yüklenemedi; bağlantını kontrol et.')}</Text>
       ) : items.length === 0 ? (
         <Text tone="muted">Henüz bildirim yok. Son 30 günün bildirimleri burada görünür.</Text>
       ) : (

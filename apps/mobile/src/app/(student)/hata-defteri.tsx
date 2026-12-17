@@ -39,7 +39,7 @@ export default function MistakeNotebook() {
   // FlashList (P10b): fotoğraflı kartlar yüzlerce olabilir; yalnız görünenler
   // çizilir. Sorgu diske yazılmadığı için (imzalı fotoğraf adresleri)
   // çevrimdışında hep "bağlantı yok" durumu çıkar — artık takılmaz.
-  const fb = queryFallback(q, { what: 'Hata Defterin' })
+  const fb = queryFallback(q, { what: 'Hata Defterin', sen: true })
   const header = (
     <View style={styles.header}>
       <Text variant="heading" accessibilityRole="header">

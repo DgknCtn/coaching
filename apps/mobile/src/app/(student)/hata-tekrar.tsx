@@ -54,7 +54,7 @@ export default function Review() {
     )
   }
 
-  const fb = queryFallback(q, { what: 'Tekrar kartların' })
+  const fb = queryFallback(q, { what: 'Tekrar kartların', sen: true })
   if (fb) return <Screen center>{fb}</Screen>
 
   if (!m) {

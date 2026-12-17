@@ -84,7 +84,7 @@ export default function NewMistake() {
 
   function save() {
     if (!reason) {
-      toast.error('Hatanın nedenini seçin.')
+      toast.error('Hatanın nedenini seç.')
       return
     }
     const attached = [photos.question, photos.solution].filter((x): x is Uploaded => !!x)
