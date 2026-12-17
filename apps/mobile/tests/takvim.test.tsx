@@ -1,5 +1,5 @@
 import { Alert } from 'react-native'
-import { fireEvent, render, screen } from '@testing-library/react-native'
+import { act, fireEvent, render, screen } from '@testing-library/react-native'
 
 const mockOutcome = jest.fn()
 const mockReschedule = jest.fn()
@@ -61,7 +61,9 @@ test('tarihi değiştir: İstanbul saatiyle dolar, kaydedince ana temas sorusu s
   )
   // Sunucu "sor" dedi → onay penceresi; teslim kendiliğinden TAŞINMAZ.
   const onSuccess = mockReschedule.mock.calls[0][1].onSuccess
-  onSuccess({ success: true, moveDue: { kind: 'ask', flowId: 'f1', currentDueAt: '2026-12-01T09:00:00Z', proposedDueAt: '2026-12-01T12:30:00Z' } })
+  await act(async () =>
+    onSuccess({ success: true, moveDue: { kind: 'ask', flowId: 'f1', currentDueAt: '2026-12-01T09:00:00Z', proposedDueAt: '2026-12-01T12:30:00Z' } })
+  )
   expect(mockMoveDue).not.toHaveBeenCalled()
   const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[]
   buttons.find(b => b.text === 'Taşı')!.onPress!()
