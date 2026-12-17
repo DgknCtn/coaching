@@ -1,6 +1,16 @@
-import { useQuery } from '@tanstack/react-query'
-import type { Overview, SystemStatus, UserCounts } from '@iz/shared/admin/types'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { z } from 'zod'
+import {
+  extendTrialSchema,
+  grantLicenseSchema,
+  setStatusSchema,
+  studentLimitSchema,
+} from '@iz/shared/admin/action-schemas'
+import type { AdminActionRow, Overview, SystemStatus, UserCounts, WorkspaceActivity, WorkspaceDetail, WorkspaceRow } from '@iz/shared/admin/types'
+import { dbErrorToTr } from '@iz/shared/errors'
+import { confirmBiometric } from '@/features/biometric-lock'
 import { supabase } from '@/lib/supabase'
+import { toast } from '@/ui/toast'
 
 // YÖNETİCİ VERİSİ (P8). Web /admin ile aynı RPC'ler; her biri kendi içinde
 // is_platform_admin() (bayrak + aal2, 177) denetler. Servis anahtarı yok:
@@ -27,5 +37,105 @@ export function useAdminPanel() {
       ])
       return { overview: overview?.[0] ?? null, counts: counts?.[0] ?? null, system: system ?? null }
     },
+  })
+}
+
+// ------------------------------------------------------------------
+// P8b · MÜŞTERİLER VE ÇALIŞMA ALANI
+// ------------------------------------------------------------------
+
+export function useAdminWorkspaces(search: string, status: string | null) {
+  const q = search.trim()
+  return useQuery({
+    queryKey: ['admin', 'workspaces', q, status],
+    meta: { persist: false },
+    queryFn: () =>
+      adminRpc<WorkspaceRow[]>('admin_list_workspaces', { p_search: q || null, p_limit: 200, p_status: status, p_plan: null, p_partner: null }),
+  })
+}
+
+export type AdminWorkspace = { detail: WorkspaceDetail; activity: WorkspaceActivity | null; actions: AdminActionRow[] }
+
+export function useAdminWorkspace(id: string | undefined) {
+  return useQuery({
+    queryKey: ['admin', 'workspace', id],
+    enabled: !!id,
+    meta: { persist: false },
+    queryFn: async (): Promise<AdminWorkspace> => {
+      const [detail, activity, actions] = await Promise.all([
+        adminRpc<WorkspaceDetail>('admin_workspace_detail', { p_workspace_id: id }),
+        adminRpc<WorkspaceActivity>('admin_workspace_activity', { p_workspace_id: id, p_days: 30 }).catch(() => null),
+        adminRpc<AdminActionRow[]>('admin_list_actions', { p_limit: 10, p_offset: 0, p_workspace_id: id }).catch(() => []),
+      ])
+      return { detail, activity, actions: actions ?? [] }
+    },
+  })
+}
+
+/**
+ * Çalışma alanı işlemleri. Sıra: girdi ortak şemayla doğrulanır (web ile
+ * aynı sınırlar ve gerekçe) → BİYOMETRİK ONAY (her yıkıcı işlemde, plan
+ * §8) → RPC. Yetki, sınırlar ve yönetim kaydı RPC'nin içinde, tek
+ * işlemde (128): kayıt yazılamazsa işlem de olmaz.
+ */
+export type WorkspaceOp =
+  | ({ kind: 'extendTrial' } & z.input<typeof extendTrialSchema>)
+  | ({ kind: 'grantLicense' } & z.input<typeof grantLicenseSchema>)
+  | ({ kind: 'studentLimit' } & z.input<typeof studentLimitSchema>)
+  | ({ kind: 'setStatus' } & z.input<typeof setStatusSchema>)
+
+export const WORKSPACE_OP_DONE: Record<WorkspaceOp['kind'], string> = {
+  extendTrial: 'Deneme uzatıldı.',
+  grantLicense: 'Lisans verildi.',
+  studentLimit: 'Öğrenci limiti değişti.',
+  setStatus: 'Çalışma alanının durumu değişti.',
+}
+
+function parseOp(op: WorkspaceOp): { rpc: string; args: Record<string, unknown> } {
+  const fail = (e: z.ZodError) => {
+    throw new Error(e.issues[0]?.message ?? 'Girdi geçersiz.')
+  }
+  switch (op.kind) {
+    case 'extendTrial': {
+      const r = extendTrialSchema.safeParse(op)
+      if (!r.success) fail(r.error)
+      const v = r.data!
+      return { rpc: 'admin_extend_trial', args: { p_workspace_id: v.workspaceId, p_days: v.days, p_reason: v.reason } }
+    }
+    case 'grantLicense': {
+      const r = grantLicenseSchema.safeParse(op)
+      if (!r.success) fail(r.error)
+      const v = r.data!
+      return { rpc: 'admin_grant_license', args: { p_workspace_id: v.workspaceId, p_student_count: v.studentCount, p_months: v.months, p_reason: v.reason } }
+    }
+    case 'studentLimit': {
+      const r = studentLimitSchema.safeParse(op)
+      if (!r.success) fail(r.error)
+      const v = r.data!
+      return { rpc: 'admin_set_student_limit', args: { p_workspace_id: v.workspaceId, p_limit: v.limit, p_reason: v.reason } }
+    }
+    case 'setStatus': {
+      const r = setStatusSchema.safeParse(op)
+      if (!r.success) fail(r.error)
+      const v = r.data!
+      return { rpc: 'admin_set_workspace_status', args: { p_workspace_id: v.workspaceId, p_status: v.status, p_reason: v.reason } }
+    }
+  }
+}
+
+export function useWorkspaceOp() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (op: WorkspaceOp) => {
+      const { rpc, args } = parseOp(op)
+      if (!(await confirmBiometric('Yönetim işlemini onaylayın'))) throw new Error('İşlem onaylanmadı.')
+      const { error } = await supabase.rpc(rpc, args)
+      if (error) throw new Error(dbErrorToTr(error.message))
+    },
+    onSuccess: (_r, op) => {
+      toast.success(WORKSPACE_OP_DONE[op.kind])
+      void qc.invalidateQueries({ queryKey: ['admin'] })
+    },
+    onError: (e: Error) => toast.error(e.message),
   })
 }

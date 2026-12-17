@@ -127,6 +127,75 @@ export interface WorkspaceActivity {
   failed_orders: { kurus: number; reason: string | null; at: string }[]
 }
 
+/** admin_list_workspaces (060/062/126) — müşteri listesi satırı. */
+export interface WorkspaceRow {
+  workspace_id: string
+  workspace_name: string
+  owner_name: string | null
+  owner_email: string | null
+  created_at: string
+  plan: string
+  status: string
+  active_students: number
+  student_limit: number | null
+  trial_ends_at: string | null
+  license_ends_at: string | null
+  total_paid_kurus: number
+  partner_code: string | null
+  // 062:
+  license_student_count: number | null
+  license_months: number | null
+  last_activity_at: string | null
+  pending_order_kurus: number
+  // 126:
+  teacher_last_login_at: string | null
+  homework_7d: number
+  active_students_7d: number
+}
+
+/** admin_workspace_detail (124) — müşteri 360°; öğrenci verisi yok, yalnız sayılar. */
+export interface WorkspaceDetail {
+  workspace: {
+    id: string
+    name: string
+    type: string
+    status: string
+    plan: string
+    created_at: string
+    trial_ends_at: string | null
+    student_limit: number | null
+    active_students: number
+    last_activity_at: string | null
+  }
+  owner: { name: string | null; email: string | null }
+  license: {
+    student_count: number
+    starts_at: string
+    ends_at: string
+    status: string
+  } | null
+  partner: { code: string; name: string } | null
+  totals: { paid_kurus: number; pending_kurus: number; open_tickets: number }
+  orders: {
+    id: string
+    student_count: number
+    months: number
+    gross_kurus: number
+    status: string
+    created_at: string
+    paid_at: string | null
+  }[]
+}
+
+/** admin_list_actions (128) — yönetim kaydı satırı. */
+export interface AdminActionRow {
+  id: string
+  created_at: string
+  actor_name: string | null
+  action: string
+  reason: string
+}
+
 const dayFormatter = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 /** "2026-09-27" → "27 Eyl" (gün zaten yerel gün olarak geliyor). */

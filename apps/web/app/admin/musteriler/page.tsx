@@ -1,3 +1,4 @@
+import type { WorkspaceRow } from '@iz/shared/admin/types'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Building2 } from 'lucide-react'
@@ -39,30 +40,6 @@ export const dynamic = 'force-dynamic'
 // son aktivite, bekleyen ödeme ve plan süresi alanları bunun için var.
 // ============================================================
 
-interface WorkspaceRow {
-  workspace_id: string
-  workspace_name: string
-  owner_name: string | null
-  owner_email: string | null
-  created_at: string
-  plan: string
-  status: string
-  active_students: number
-  student_limit: number | null
-  trial_ends_at: string | null
-  license_ends_at: string | null
-  total_paid_kurus: number
-  partner_code: string | null
-  // 062:
-  license_student_count: number | null
-  license_months: number | null
-  last_activity_at: string | null
-  pending_order_kurus: number
-  // 126:
-  teacher_last_login_at: string | null
-  homework_7d: number
-  active_students_7d: number
-}
 
 interface ActivityRow {
   id: string
