@@ -1,3 +1,4 @@
+import type { PartnerRow } from '@iz/shared/admin/types'
 import type { Metadata } from 'next'
 import { Handshake, Wallet } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -35,21 +36,6 @@ export const dynamic = 'force-dynamic'
 // partner başına ve bu ekrandan değiştirilebilir; hakediş satırları o
 // anki oranı kendi içinde sakladığı için değişiklik geçmişe işlemez.
 
-interface PartnerRow {
-  partner_id: string
-  code: string
-  name: string
-  email: string | null
-  commission_rate: number
-  customer_discount_rate: number
-  status: string
-  referral_count: number
-  paying_count: number
-  total_kurus: number
-  unpaid_kurus: number
-  /** 14 günlük iade süresi dolmuş, ödenebilir (180). */
-  payable_kurus: number
-}
 
 export default async function AdminPartnersPage() {
   const supabase = await createClient()

@@ -1,5 +1,5 @@
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
-import { router } from 'expo-router'
+import { router, type Href } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { adminAttention, type AttentionTarget } from '@iz/shared/admin/attention'
@@ -14,9 +14,13 @@ import { queryFallback } from '@/ui/query-fallback'
 // PANEL — web /admin genel bakışın cep özeti: dikkat gerektirenler önce,
 // sonra çalışma alanları, kullanıcılar ve sistem. Grafikler web'de.
 const n = (v: number | null | undefined) => (v ?? 0).toLocaleString('tr-TR')
-const IN_APP: Partial<Record<AttentionTarget, '/yonetim/musteriler' | '/yonetim/talepler'>> = {
+const IN_APP: Partial<Record<AttentionTarget, Href>> = {
   musteriler: '/yonetim/musteriler',
   talepler: '/yonetim/talepler',
+  gelir: '/yonetim/gelir',
+  sistem: '/yonetim/sistem',
+  // Silme kuyruğu Sistem ekranında (web'de ayrı Uyum sayfası).
+  uyum: '/yonetim/sistem',
 }
 
 export default function AdminPanel() {

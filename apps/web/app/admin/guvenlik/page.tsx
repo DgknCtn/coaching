@@ -1,3 +1,4 @@
+import type { AuthEventRow, AuthSummaryRow as SummaryRow, SuspiciousRow } from '@iz/shared/admin/types'
 import type { Metadata } from 'next'
 import { ShieldAlert, ShieldCheck, ShieldX, Users, Globe, Trash2, Radio } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -36,32 +37,7 @@ export const dynamic = 'force-dynamic'
 
 const PAGE_SIZE = 50
 
-interface AuthEventRow {
-  id: string
-  created_at: string
-  event_type: string
-  actor_name: string | null
-  profile_id: string | null
-  workspace_id: string | null
-  workspace_name: string | null
-  ip: string | null
-  country: string | null
-  city: string | null
-  user_agent: string | null
-  detail: Record<string, unknown>
-  toplam: number
-}
 
-interface SuspiciousRow {
-  ip_hash: string
-  ornek_ip: string | null
-  hesap_sayisi: number
-  basarisiz: number
-  engellenen: number
-  basarili: number
-  ulkeler: string | null
-  son_olay: string
-}
 
 interface ActiveUserRow {
   profile_id: string
@@ -82,14 +58,6 @@ interface CountryRow {
   accounts: number
 }
 
-interface SummaryRow {
-  basarili: number
-  basarisiz: number
-  engellenen: number
-  farkli_hesap: number
-  farkli_kaynak: number
-  temizlenecek_ip: number
-}
 
 /** Adres çubuğuna elle yazılan bir değer sorguyu boşa düşürmesin. */
 const EVENT_TYPES = [

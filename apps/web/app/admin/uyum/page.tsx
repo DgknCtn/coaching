@@ -1,3 +1,4 @@
+import type { DeletionRow } from '@iz/shared/admin/types'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Scale } from 'lucide-react'
@@ -26,16 +27,6 @@ export const dynamic = 'force-dynamic'
 // Saklama kuralları: yalnız kodda ve belgede karşılığı olanlar yazılır.
 // ============================================================
 
-interface DeletionRow {
-  request_id: string
-  workspace_id: string
-  workspace_name: string
-  scope: 'workspace' | 'student' | 'member'
-  requested_by_name: string | null
-  status: 'pending' | 'cancelled' | 'completed'
-  execute_after: string
-  created_at: string
-}
 
 const STATUS: Record<DeletionRow['status'], { label: string; variant: 'warning' | 'neutral' | 'success' }> = {
   pending: { label: 'Bekliyor', variant: 'warning' },
