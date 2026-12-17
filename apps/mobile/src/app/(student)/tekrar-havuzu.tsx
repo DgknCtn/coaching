@@ -25,7 +25,7 @@ export default function ReviewPool() {
   const { c } = useTheme()
   const [scope, setScope] = useState<string | null>(null)
   const q = useProtectionPool(scope)
-  const fb = queryFallback(q, { what: 'Tekrar havuzu' })
+  const fb = queryFallback(q, { what: 'Tekrar havuzu', sen: true })
   const d = q.data
   const pool = d ? buildProtectionPool(d.rows, todayDateString()) : []
   const summary = d ? summarizePool(d.rows, pool) : null

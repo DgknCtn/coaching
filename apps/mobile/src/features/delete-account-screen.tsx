@@ -12,6 +12,7 @@ import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
 import { toast } from '@/ui/toast'
+import { useTone } from '@/i18n/tone'
 
 // HESABIMI SİL — öğrenci, veli ve sahip olmayan öğretmen (Apple 5.1.1(v),
 // Play hesap silme; migration 172). Talep 30 gün bekler, bu sürede iptal
@@ -54,14 +55,15 @@ export function DeleteAccountScreen() {
       return data as { id: string; execute_after: string } | null
     },
   })
+  const t = useTone()
   const done = () => void qc.invalidateQueries({ queryKey: ['own-deletion'] })
   const request = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.rpc('request_own_account_deletion', { p_workspace_id: workspaceId, p_reason: reason || null })
-      if (error) throw new Error('Talep açılamadı; tekrar deneyin.')
+      if (error) throw new Error(t('Talep açılamadı; tekrar deneyin.', 'Talep açılamadı; tekrar dene.'))
     },
     onSuccess: () => {
-      toast.success('Silme talebiniz alındı.')
+      toast.success(t('Silme talebiniz alındı.', 'Silme talebin alındı.'))
       done()
     },
     onError: (e: Error) => toast.error(e.message),
@@ -69,7 +71,7 @@ export function DeleteAccountScreen() {
   const cancel = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.rpc('cancel_own_account_deletion', { p_request_id: id })
-      if (error) throw new Error('Talep iptal edilemedi; tekrar deneyin.')
+      if (error) throw new Error(t('Talep iptal edilemedi; tekrar deneyin.', 'Talep iptal edilemedi; tekrar dene.'))
     },
     onSuccess: () => {
       toast.success('Silme talebi iptal edildi.')
@@ -87,7 +89,7 @@ export function DeleteAccountScreen() {
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
         <Text style={{ fontWeight: '600' }}>Ne silinir</Text>
         <Text variant="small">{WHAT[area ?? 'teacher']}</Text>
-        <Text variant="small">Talep açıldıktan 30 gün sonra silme yürütülür. Bu sürede talebi buradan iptal edebilirsiniz; iptal edince hiçbir veri kaybolmaz.</Text>
+        <Text variant="small">{t('Talep açıldıktan 30 gün sonra silme yürütülür. Bu sürede talebi buradan iptal edebilirsiniz; iptal edince hiçbir veri kaybolmaz.', 'Talep açıldıktan 30 gün sonra silme yürütülür. Bu sürede talebi buradan iptal edebilirsin; iptal edince hiçbir veri kaybolmaz.')}</Text>
         <Text variant="caption" tone="muted">
           Denetim kayıtları, hukuki yükümlülükler nedeniyle kişisel veri içermeyecek şekilde anonimleştirilerek saklanabilir.
         </Text>
@@ -96,7 +98,7 @@ export function DeleteAccountScreen() {
         <Text tone="muted">Yükleniyor…</Text>
       ) : pending.data ? (
         <View style={[styles.card, { backgroundColor: c.card, borderColor: c.destructive }]}>
-          <Text style={{ fontWeight: '600', color: c.destructive }}>Silme talebiniz açık</Text>
+          <Text style={{ fontWeight: '600', color: c.destructive }}>{t('Silme talebiniz açık', 'Silme talebin açık')}</Text>
           <Text variant="small">{formatDateTr(pending.data.execute_after)} tarihinden önce silme yapılmaz.</Text>
           <Button label="Talebi iptal et" variant="secondary" loading={cancel.isPending} onPress={() => cancel.mutate(pending.data!.id)} />
         </View>

@@ -12,6 +12,10 @@ import { EmptyState } from '@/ui/empty-state'
 import { Text } from '@/ui/text'
 
 // ONAYLAR — web /teacher/tasks ile aynı kuyruk ve gruplama
+// BİLEREK ScrollView (sanal liste DEĞİL, P10c): GroupCard yerel durum taşır
+// (açık/kapalı, geri gönderme notu). FlashList satırı geri dönüştürür; bir
+// kartta yazılan not başka öğrencinin kartında görünebilirdi. Liste zaten
+// öğrenci sayısıyla sınırlı.
 // (@iz/shared/loaders/teacher-approvals). İade öğrenciye "Tekrar bak" olarak
 // görünür; not isteğe bağlı.
 type Tab = 'approval' | 'overdue' | 'checkin'

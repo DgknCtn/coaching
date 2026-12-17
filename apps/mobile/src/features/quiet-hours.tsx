@@ -7,6 +7,7 @@ import { radius, space, useTheme } from '@/theme/tokens'
 import { Chips } from '@/ui/chips'
 import { Text } from '@/ui/text'
 import { toast } from '@/ui/toast'
+import { useTone } from '@/i18n/tone'
 
 // SESSİZ SAAT (migration 197). Satır yoksa 22:00–08:00. Seçim sınırlı:
 // başlangıç 20–23, bitiş 06–10 — gece bütünüyle açık bırakılamaz.
@@ -20,6 +21,7 @@ export function QuietHours() {
   const { state } = useAuth()
   const qc = useQueryClient()
   const profileId = state.status === 'signedIn' ? state.profile.id : null
+  const t = useTone()
   const key = ['quiet-hours', profileId]
 
   const q = useQuery({
@@ -37,7 +39,7 @@ export function QuietHours() {
       const { error } = await supabase
         .from('notification_settings')
         .upsert({ profile_id: profileId, quiet_start: v.start, quiet_end: v.end, updated_at: new Date().toISOString() })
-      if (error) throw new Error('Sessiz saat kaydedilemedi; tekrar deneyin.')
+      if (error) throw new Error(t('Sessiz saat kaydedilemedi; tekrar deneyin.', 'Sessiz saat kaydedilemedi; tekrar dene.'))
       return v
     },
     onMutate: v => qc.setQueryData(key, v),

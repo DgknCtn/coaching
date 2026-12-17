@@ -25,7 +25,7 @@ type QueryLike = {
  * Veri YOKKEN gösterilecek durum; veri varsa null (ekran normal çizilir).
  * Kullanım: `const fb = queryFallback(q); if (fb) return <Screen>{fb}</Screen>`
  */
-export function queryFallback(q: QueryLike, opts: { what?: string } = {}): ReactNode | null {
+export function queryFallback(q: QueryLike, opts: { what?: string; /** Öğrenci ekranı: "sen" hitabı (§13). */ sen?: boolean } = {}): ReactNode | null {
   if (q.data !== undefined) return null
   const what = opts.what ?? 'Bilgiler'
   if (q.fetchStatus === 'paused' || (!onlineManager.isOnline() && !q.isError)) {
@@ -38,7 +38,13 @@ export function queryFallback(q: QueryLike, opts: { what?: string } = {}): React
     )
   }
   if (q.isError) {
-    return <ErrorState title={`${what} yüklenemedi`} message="İnternet bağlantısını kontrol edip tekrar deneyin." onRetry={() => void q.refetch()} />
+    return (
+      <ErrorState
+        title={`${what} yüklenemedi`}
+        message={opts.sen ? 'İnternet bağlantını kontrol edip tekrar dene.' : 'İnternet bağlantısını kontrol edip tekrar deneyin.'}
+        onRetry={() => void q.refetch()}
+      />
+    )
   }
   if (q.isPending) {
     return (

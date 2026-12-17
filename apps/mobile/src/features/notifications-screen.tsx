@@ -13,6 +13,7 @@ import { Text } from '@/ui/text'
 import { toast } from '@/ui/toast'
 import { InboxSection } from './inbox'
 import { QuietHours } from './quiet-hours'
+import { useTone } from '@/i18n/tone'
 
 // BİLDİRİMLER — ön izin ekranı ve olay başına tercih (docs/mobile-plan.md
 // §6.5). Sistem istemi yalnız "Bildirimleri aç" ile; reddedildiyse sistem
@@ -35,6 +36,7 @@ export function NotificationsScreen() {
   const { state } = useAuth()
   const qc = useQueryClient()
   const [perm, setPerm] = usePushPermission()
+  const t = useTone()
   const profileId = state.status === 'signedIn' ? state.profile.id : null
   const area = state.status === 'signedIn' && state.access.kind === 'ok' ? state.access.area : null
   const events = PUSH_EVENTS.filter(e => e.role === area)
@@ -54,7 +56,7 @@ export function NotificationsScreen() {
       const { error } = await supabase
         .from('notification_preferences')
         .upsert({ profile_id: profileId, event: v.event, enabled: v.enabled, updated_at: new Date().toISOString() })
-      if (error) throw new Error('Tercih kaydedilemedi; tekrar deneyin.')
+      if (error) throw new Error(t('Tercih kaydedilemedi; tekrar deneyin.', 'Tercih kaydedilemedi; tekrar dene.'))
     },
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['notification-prefs'] }),
     onError: (e: Error) => toast.error(e.message),
@@ -75,14 +77,14 @@ export function NotificationsScreen() {
       ) : (
         <>
           <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
-            <Text style={{ fontWeight: '600' }}>Önemli anları kaçırmayın</Text>
+            <Text style={{ fontWeight: '600' }}>{t('Önemli anları kaçırmayın', 'Önemli anları kaçırma')}</Text>
             {events.map(e => (
               <Text key={e.event} variant="small">
                 • {e.label}
               </Text>
             ))}
             <Text variant="caption" tone="muted">
-              Sessiz saatte bildirim gönderilmez (aşağıdan seçebilirsiniz). Kilit ekranında öğrencinin yalnız adı görünür.
+              {t('Sessiz saatte bildirim gönderilmez (aşağıdan seçebilirsiniz). Kilit ekranında öğrencinin yalnız adı görünür.', 'Sessiz saatte bildirim gelmez (aşağıdan seçebilirsin). Kilit ekranında yalnız adın görünür.')}
             </Text>
             {perm === 'granted' ? (
               <Text variant="small" tone="success">

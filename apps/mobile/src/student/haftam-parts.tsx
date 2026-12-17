@@ -239,7 +239,7 @@ export function OwnTaskInput({ courses }: { courses: { id: string; name: string 
     const q = parseQuickTask(text)
     if (!q) return
     if (!chosen) {
-      toast.error('Hangi ders için? Ders seçin.')
+      toast.error('Hangi ders için? Ders seç.')
       return
     }
     addTask.mutate(

@@ -26,7 +26,7 @@ export default function Curriculum() {
   const { c } = useTheme()
   const [scope, setScope] = useState<string | null>(null)
   const q = useCurriculum(scope)
-  const fb = queryFallback(q, { what: 'Akademik akışın' })
+  const fb = queryFallback(q, { what: 'Akademik akışın', sen: true })
   const d = q.data
 
   return (

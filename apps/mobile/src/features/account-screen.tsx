@@ -16,6 +16,7 @@ import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { BackLink } from '@/ui/back-link'
 import { toast } from '@/ui/toast'
+import { useTone } from '@/i18n/tone'
 
 // HESAP / PROFİL — üç rolde ortak. Hukuki bağlantılar sistem tarayıcısında
 // (WebView yok, Apple 4.2). Satışla ilgili sayfalar (iade, mesafeli satış)
@@ -29,6 +30,7 @@ export function AccountScreen() {
   const [bioAvailable, setBioAvailable] = useState(false)
   const [bioOn, setBioOn] = useState(false)
   const [busy, setBusy] = useState(false)
+  const t = useTone()
   const pendingOps = useSyncExternalStore(outbox.subscribe, outbox.snapshot).ops.length
   const unread = unreadCount(useInbox().data)
 
@@ -123,7 +125,7 @@ export function AccountScreen() {
             <View style={styles.flex}>
               <Text style={{ color: c.destructive }}>Hesabımı sil</Text>
               <Text variant="small" tone="muted">
-                Hesabınızın ve verinizin silinmesini talep edin.
+                {t('Hesabınızın ve verinizin silinmesini talep edin.', 'Hesabının ve verinin silinmesini talep et.')}
               </Text>
             </View>
             <Text tone="muted">›</Text>
@@ -134,7 +136,7 @@ export function AccountScreen() {
             <View style={styles.flex}>
               <Text>{unread ? `Bildirimler (${unread} yeni)` : 'Bildirimler'}</Text>
               <Text variant="small" tone="muted">
-                Gelen bildirimler ve hangi durumlarda bildirim alacağınız.
+                {t('Gelen bildirimler ve hangi durumlarda bildirim alacağınız.', 'Gelen bildirimler ve hangi durumlarda bildirim alacağın.')}
               </Text>
             </View>
             <Text tone="muted">›</Text>
