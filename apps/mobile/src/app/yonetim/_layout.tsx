@@ -17,6 +17,9 @@ export const unstable_settings = { anchor: 'panel' }
 const TABS: TabDef[] = [
   { name: 'panel', title: 'Panel', icon: { ios: 'gauge.with.dots.needle.33percent', android: 'monitoring' } },
   { name: 'musteriler', title: 'Müşteriler', icon: { ios: 'building.2', android: 'domain' } },
+  { name: 'talepler', title: 'Talepler', icon: { ios: 'bubble.left.and.bubble.right', android: 'forum' } },
+  { name: 'kullanicilar', title: 'Kullanıcılar', icon: { ios: 'person.3', android: 'group' } },
+  { name: 'talep', title: 'Talep', icon: { ios: 'bubble.left', android: 'chat' }, hidden: true },
   { name: 'calisma-alani', title: 'Çalışma alanı', icon: { ios: 'building.2', android: 'domain' }, hidden: true },
   { name: 'daha', title: 'Daha', icon: { ios: 'ellipsis.circle', android: 'more_horiz' } },
 ]

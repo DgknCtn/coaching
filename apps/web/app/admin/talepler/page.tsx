@@ -1,3 +1,4 @@
+import type { AdminTicketRow as TicketRow, SupportMetrics } from '@iz/shared/admin/types'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { LifeBuoy } from 'lucide-react'
@@ -12,12 +13,6 @@ import { AdminTicket } from './admin-ticket'
 import { KpiCard } from '@/components/admin/kpi-card'
 
 // Yönetim 7/8: destek yükü (admin_support_metrics, 124) — son 90 gün.
-interface SupportMetrics {
-  tickets: number
-  answered: number
-  median_first_reply_hours: number | null
-  by_category: Record<string, number>
-}
 
 /** 0,4 sa → "25 dk"; 30 sa → "1,3 gün" */
 function formatReplyTime(hours: number | null): string {
@@ -36,18 +31,6 @@ export const dynamic = 'force-dynamic'
 // Sıralamayı burada yapmak, sayfalama eklendiğinde yanlış sonuç
 // üretirdi — ilk 100 kayıt alınıp sonra sıralanmış olurdu.
 
-interface TicketRow {
-  ticket_id: string
-  workspace_name: string
-  opened_by: string | null
-  subject: string
-  category: string
-  status: string
-  priority: string
-  message_count: number
-  last_message_at: string
-  created_at: string
-}
 
 /**
  * "Kaç gündür bekliyor" — açık taleplerin gerçek önceliği.

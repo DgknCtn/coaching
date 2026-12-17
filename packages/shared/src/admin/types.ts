@@ -196,6 +196,49 @@ export interface AdminActionRow {
   reason: string
 }
 
+/** admin_list_users (060/124) — hesap satırı. */
+export interface AdminAccountRow {
+  profile_id: string
+  full_name: string | null
+  email: string | null
+  roles: string[]
+  owned_workspaces: number
+  is_platform_admin: boolean
+  is_partner: boolean
+  created_at: string
+  last_sign_in_at: string | null
+}
+
+/** admin_list_tickets (060) — destek talebi satırı. */
+export interface AdminTicketRow {
+  ticket_id: string
+  workspace_name: string
+  opened_by: string | null
+  subject: string
+  category: string
+  status: string
+  priority: string
+  message_count: number
+  last_message_at: string
+  created_at: string
+}
+
+/** admin_ticket_messages (060) — yazışma. */
+export interface AdminTicketMessage {
+  author_name: string | null
+  body: string
+  is_staff: boolean
+  created_at: string
+}
+
+/** admin_support_metrics (124) — son N günün destek özeti. */
+export interface SupportMetrics {
+  tickets: number
+  answered: number
+  median_first_reply_hours: number | null
+  by_category: Record<string, number>
+}
+
 const dayFormatter = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 /** "2026-09-27" → "27 Eyl" (gün zaten yerel gün olarak geliyor). */

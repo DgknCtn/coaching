@@ -2,7 +2,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-n
 import { router } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
-import { adminAttention } from '@iz/shared/admin/attention'
+import { adminAttention, type AttentionTarget } from '@iz/shared/admin/attention'
 import { formatKurusShort } from '@iz/shared/format'
 import { useAdminPanel } from '@/admin/queries'
 import { openWebPanel } from '@/features/web-only'
@@ -14,6 +14,10 @@ import { queryFallback } from '@/ui/query-fallback'
 // PANEL — web /admin genel bakışın cep özeti: dikkat gerektirenler önce,
 // sonra çalışma alanları, kullanıcılar ve sistem. Grafikler web'de.
 const n = (v: number | null | undefined) => (v ?? 0).toLocaleString('tr-TR')
+const IN_APP: Partial<Record<AttentionTarget, '/yonetim/musteriler' | '/yonetim/talepler'>> = {
+  musteriler: '/yonetim/musteriler',
+  talepler: '/yonetim/talepler',
+}
 
 export default function AdminPanel() {
   const { c } = useTheme()
@@ -47,9 +51,13 @@ export default function AdminPanel() {
                   <Pressable
                     key={a.text}
                     accessibilityRole="link"
-                    accessibilityHint={a.target === 'musteriler' ? 'Müşteriler ekranını açar' : 'Web yönetim panelinde açar'}
+                    accessibilityHint={IN_APP[a.target] ? 'Uygulamada açar' : 'Web yönetim panelinde açar'}
                     // Mobilde olan bölüm uygulamada, diğerleri web panelinde açılır.
-                    onPress={() => (a.target === 'musteriler' ? router.push('/yonetim/musteriler') : void openWebPanel(`/admin/${a.target}`))}
+                    onPress={() => {
+                      const to = IN_APP[a.target]
+                      if (to) router.push(to)
+                      else void openWebPanel(`/admin/${a.target}`)
+                    }}
                     style={styles.row}
                   >
                     <View style={[styles.dot, { backgroundColor: a.tone === 'destructive' ? c.destructive : c.warning }]} />
