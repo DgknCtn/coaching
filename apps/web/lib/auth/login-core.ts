@@ -3,7 +3,7 @@ import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { authErrorToTr } from '@/lib/auth-errors'
 import { loginSchema, forgotPasswordSchema, firstIssue } from '@/lib/validation'
-import { checkRateLimit, rateLimitMessage } from '@/lib/rate-limit'
+import { checkRateLimit, rateLimitMessage, resetLoginRateLimit } from '@/lib/rate-limit'
 import { logAuthEvent, resolveProfileIdByEmail } from '@/lib/auth-audit'
 import {
   studentLoginConfigured,
@@ -38,7 +38,7 @@ export async function passwordLogin(
 
   // Kaba kuvvet savunması (050). Doğrulamadan SONRA, kimlik denemesinden
   // ÖNCE: biçimsel olarak geçersiz girdiler sayacı boşa harcamasın.
-  const limit = await checkRateLimit('login', parsed.data.email)
+  const limit = await checkRateLimit('login', parsed.data.email, 'loginIp')
 
   if (!limit.allowed) {
     // ENGELLENEN DENEME DE KAYDEDİLİR. Yalnız başarısız girişleri
@@ -66,6 +66,8 @@ export async function passwordLogin(
     return { ok: false, error: authErrorToTr(error.message) }
   }
 
+  // Hesap sayacı yalnız ardışık yanlış denemeleri saysın (199).
+  await resetLoginRateLimit(parsed.data.email)
   // Oturum artık var; profil kimliği doğrudan okunabiliyor.
   await logAuthEvent({
     type: 'login.success',
@@ -99,7 +101,7 @@ export async function memberPinLogin(
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? MEMBER_GENERIC }
 
   // Uygulama düzeyinde hız sınırı; asıl kilit veritabanında (119).
-  const limit = await checkRateLimit('login', `kod:${parsed.data.username}`)
+  const limit = await checkRateLimit('login', `kod:${parsed.data.username}`, 'loginIp')
   if (!limit.allowed) return { ok: false, error: rateLimitMessage(limit.retryAfterSeconds) }
 
   // SERVİS İSTEMCİSİ (Denetim 2026-11 · O-03): verify_member_pin yalnız
@@ -133,6 +135,8 @@ export async function memberPinLogin(
   })
   if (signInError) return { ok: false, error: MEMBER_GENERIC }
 
+  // Hesap sayacı yalnız ardışık yanlış denemeleri saysın (199).
+  await resetLoginRateLimit(`kod:${parsed.data.username}`)
   await logAuthEvent({
     type: 'login.success',
     profileId: await resolveProfileIdByEmail(supabase, email),

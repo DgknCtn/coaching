@@ -12,10 +12,11 @@ vi.mock('server-only', () => ({}))
 // Sınırlar sessizce gevşetilirse bu dosya kırılır — asıl amaç bu.
 
 describe('RATE_LIMITS · sınır tanımları', () => {
-  it('dört kimlik akışının hepsi kapsanır', () => {
+  it('kimlik akışlarının hepsi kapsanır (giriş: hesap + IP kovası)', () => {
     expect(Object.keys(RATE_LIMITS).sort()).toEqual([
       'inviteAccept',
       'login',
+      'loginIp',
       'passwordReset',
       'register',
     ])
@@ -24,7 +25,9 @@ describe('RATE_LIMITS · sınır tanımları', () => {
   it('hiçbir sınır sessizce gevşetilmedi', () => {
     for (const [action, limit] of Object.entries(RATE_LIMITS)) {
       expect(limit.max, `${action} deneme sayısı`).toBeGreaterThan(0)
-      expect(limit.max, `${action} sınırı fazla gevşek`).toBeLessThanOrEqual(10)
+      // IP kovası paylaşılan ağlar (sınıf Wi-Fi'ı, operatör CGNAT) için
+      // geniş tutulur; hesap başına sınır yine 10 (199).
+      expect(limit.max, `${action} sınırı fazla gevşek`).toBeLessThanOrEqual(action === 'loginIp' ? 60 : 10)
       expect(limit.windowSeconds, `${action} penceresi`).toBeGreaterThanOrEqual(15 * 60)
     }
   })
@@ -53,5 +56,12 @@ describe('rateLimitMessage', () => {
 
   it('süreyi asla eksi göstermez', () => {
     expect(rateLimitMessage(-30)).toContain('bir dakika')
+  })
+})
+
+describe('giriş: hesap ve IP kovası ayrı (199)', () => {
+  it('IP kovası hesap kovasından geniş, aynı pencere', () => {
+    expect(RATE_LIMITS.loginIp.max).toBeGreaterThan(RATE_LIMITS.login.max)
+    expect(RATE_LIMITS.loginIp.windowSeconds).toBe(RATE_LIMITS.login.windowSeconds)
   })
 })
