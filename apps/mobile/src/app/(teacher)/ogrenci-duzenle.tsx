@@ -27,8 +27,17 @@ type Form = {
   examType: string
   lessonType: string
   notes: string
+  // Revize 3.2 S4 — yalnız öğretmen görür (198); hiçbiri zorunlu değil.
+  guardianName: string
+  guardianRelation: '' | 'anne' | 'baba' | 'diger'
+  guardian2Name: string
+  guardian2Phone: string
+  school: string
+  schoolClass: string
+  prepSchool: string
 }
-const EMPTY: Form = { fullName: '', email: '', phone: '', guardianPhone: '', gradeLevel: '', examType: '', lessonType: '', notes: '' }
+const EMPTY_PROFILE = { guardianName: '', guardianRelation: '' as const, guardian2Name: '', guardian2Phone: '', school: '', schoolClass: '', prepSchool: '' }
+const EMPTY: Form = { fullName: '', email: '', phone: '', guardianPhone: '', gradeLevel: '', examType: '', lessonType: '', notes: '', ...EMPTY_PROFILE }
 
 export default function StudentEdit() {
   const { id } = useLocalSearchParams<{ id?: string }>()
@@ -59,6 +68,9 @@ export default function StudentEdit() {
         examType: s.exam_type ?? '',
         lessonType: s.lesson_type ?? '',
         notes: '',
+        ...EMPTY_PROFILE,
+        ...(s.profile ?? {}),
+        guardianRelation: (s.profile?.guardianRelation ?? '') as Form['guardianRelation'],
       }}
     />
   )
@@ -97,7 +109,7 @@ function StudentForm({ id, initial }: { id?: string; initial: Form }) {
       </Text>
       <TextField label="Ad Soyad" value={f.fullName} onChangeText={set('fullName')} maxLength={120} autoComplete="name" textContentType="name" />
       <TextField
-        label={isEdit ? 'Veli telefonu' : 'Veli telefonu (zorunlu)'}
+        label="Veli telefonu (önerilir)"
         value={f.guardianPhone}
         onChangeText={set('guardianPhone')}
         keyboardType="phone-pad"
@@ -115,6 +127,27 @@ function StudentForm({ id, initial }: { id?: string; initial: Form }) {
       <TextField label="Sınıf" value={f.gradeLevel} onChangeText={set('gradeLevel')} placeholder="Örn. 12. Sınıf, Mezun" maxLength={30} />
       <Chips label="Hazırlık programı" options={EXAM_TYPE_OPTIONS} value={f.examType || null} allowClear onChange={v => set('examType')(v ?? '')} />
       <Chips label="Çalışma modeli" options={LESSON_TYPE_OPTIONS} value={f.lessonType || null} allowClear onChange={v => set('lessonType')(v ?? '')} />
+
+      <Text variant="small" style={{ fontWeight: '600' }} accessibilityRole="header">
+        Veli ve okul (isteğe bağlı · yalnız siz görürsünüz)
+      </Text>
+      <TextField label="Veli adı" value={f.guardianName} onChangeText={set('guardianName')} maxLength={120} />
+      <Chips
+        label="Yakınlığı"
+        options={[
+          { value: 'anne', label: 'Anne' },
+          { value: 'baba', label: 'Baba' },
+          { value: 'diger', label: 'Diğer' },
+        ]}
+        value={f.guardianRelation || null}
+        allowClear
+        onChange={v => setF(p => ({ ...p, guardianRelation: (v ?? '') as Form['guardianRelation'] }))}
+      />
+      <TextField label="İkinci veli adı" value={f.guardian2Name} onChangeText={set('guardian2Name')} maxLength={120} />
+      <TextField label="İkinci veli telefonu" value={f.guardian2Phone} onChangeText={set('guardian2Phone')} keyboardType="phone-pad" maxLength={30} />
+      <TextField label="Okul" value={f.school} onChangeText={set('school')} maxLength={160} />
+      <TextField label="Şube" value={f.schoolClass} onChangeText={set('schoolClass')} placeholder="12-B" maxLength={40} />
+      <TextField label="Dershane ya da kurs" value={f.prepSchool} onChangeText={set('prepSchool')} maxLength={160} />
 
       {!isEdit ? (
         <>

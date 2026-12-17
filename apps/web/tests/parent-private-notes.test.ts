@@ -18,7 +18,7 @@ const read = (f: string) => readFileSync(join(DIR, f), 'utf8')
 const SQL_193 = read('193_teacher_private_notes.sql')
 
 /** Veliye/öğrenciye HİÇ açılmaması gereken tablolar. */
-const TEACHER_ONLY = ['academic_notes', 'student_teacher_notes', 'service_session_notes']
+const TEACHER_ONLY = ['academic_notes', 'student_teacher_notes', 'service_session_notes', 'student_teacher_profiles']
 /** Öğrencinin kendine özel; veliye açılmamalı. */
 const STUDENT_PRIVATE = ['student_day_notes', 'homework_item_notes', 'student_personal_items']
 
@@ -51,7 +51,7 @@ describe('veli/öğrenci özel notları okuyamaz (P5)', () => {
   })
 
   it('yan tablolar yalnız owner/teacher(/assistant okuma) rolüne açık', () => {
-    for (const t of ['student_teacher_notes', 'service_session_notes']) {
+    for (const t of ['student_teacher_notes', 'service_session_notes', 'student_teacher_profiles']) {
       for (const p of policies(t)) {
         expect(p.body).toMatch(/my_workspace_ids\(ARRAY\['owner'::text, 'teacher'::text/)
         expect(p.body).not.toMatch(/'student'|'parent'/)

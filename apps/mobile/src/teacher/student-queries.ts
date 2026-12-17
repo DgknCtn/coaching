@@ -122,13 +122,28 @@ export function useRestoreStudent() {
 }
 
 /** Düzenleme formu için tam kayıt. */
+type EditStudent = {
+  id: string
+  full_name: string
+  email: string | null
+  phone: string | null
+  guardian_phone: string | null
+  grade_level: string | null
+  exam_type: string | null
+  lesson_type: string | null
+  status: string
+  /** Revize 3.2 S4: öğretmene özel profil (198); yoksa null. */
+  profile: Awaited<ReturnType<typeof students.loadTeacherProfile>>
+}
+
+/** Düzenleme formu için tam kayıt (+ öğretmene özel profil). */
 export function useStudentForEdit(studentId: string | undefined) {
   const t = useTeacher()
   return useQuery({
     queryKey: ['teacher', 'student-edit', studentId, t?.workspaceId],
     enabled: !!t && !!studentId,
     meta: { persist: false },
-    queryFn: async () => {
+    queryFn: async (): Promise<EditStudent | null> => {
       const { data, error } = await supabase
         .from('students')
         .select('id, full_name, email, phone, guardian_phone, grade_level, exam_type, lesson_type, status')
@@ -136,17 +151,9 @@ export function useStudentForEdit(studentId: string | undefined) {
         .eq('workspace_id', t!.workspaceId)
         .maybeSingle()
       if (error) throw error
-      return data as {
-        id: string
-        full_name: string
-        email: string | null
-        phone: string | null
-        guardian_phone: string | null
-        grade_level: string | null
-        exam_type: string | null
-        lesson_type: string | null
-        status: string
-      } | null
+      if (!data) return null
+      const profile = await students.loadTeacherProfile(supabase, studentId!)
+      return { ...(data as Omit<EditStudent, 'profile'>), profile }
     },
   })
 }

@@ -278,3 +278,36 @@ export async function publishDraftTasksAction(
   revalidate(studentId)
   return { success: true, published: Number(r.published ?? 0), planId: r.plan_id ?? null, planNo: r.plan_no ?? null }
 }
+
+// ============================================================
+// DERS DÜZENİ (Revize 3.2 S1) — iki sütun, öğrenciye özel
+// ============================================================
+
+const layoutSchema = z.object({
+  studentId: uuidSchema,
+  left: z.array(uuidSchema).max(100),
+  right: z.array(uuidSchema).max(100),
+})
+
+/**
+ * Sütunların TAM sırasını yazar (sürükle/ok sonrası). Kısıt yok: bir sütun
+ * boş kalabilir, TYT sağa / AYT sola konabilir. Yazma 148'in öğretmen
+ * politikasıyla; başka öğrencinin düzenine dokunulmaz (student_id).
+ */
+export async function saveCourseLayoutAction(input: z.input<typeof layoutSchema>): Promise<Result> {
+  const parsed = layoutSchema.safeParse(input)
+  if (!parsed.success) return { error: firstIssue(parsed.error) }
+  const { studentId, left, right } = parsed.data
+  if (new Set([...left, ...right]).size !== left.length + right.length) return { error: 'Bir ders iki kez yerleştirilemez.' }
+  const { supabase, workspaceId } = await getTeacherContext()
+  const rows = [
+    ...left.map((scopeId, i) => ({ scope_id: scopeId, layout_col: 0, layout_pos: i })),
+    ...right.map((scopeId, i) => ({ scope_id: scopeId, layout_col: 1, layout_pos: i })),
+  ].map((r) => ({ ...r, workspace_id: workspaceId, student_id: studentId }))
+  if (rows.length === 0) return { success: true }
+  // Yalnız konum sütunları güncellenir; `active` dokunulmaz (merge).
+  const { error } = await supabase.from('student_courses').upsert(rows, { onConflict: 'student_id,scope_id' })
+  if (error) return { error: dbErrorToTr(error.message) }
+  revalidate(studentId)
+  return { success: true }
+}

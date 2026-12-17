@@ -138,7 +138,12 @@ describe('Dersler ekranı (§2)', () => {
         task({ id: 'c', kind: 'sure', targetMinutes: 120, doneMinutes: 85 }),
       ])
     ).toBe('0 kaynak · 2 açık görev · 85/120 dk')
-    expect(courseSummaryLine(1, [task({ undated: true })])).toBe('1 aktif kaynak · 1 tarihsiz açık görev')
+    expect(courseSummaryLine(1, [task({ undated: true })])).toBe('1 kaynak · 1 aktif · 1 tarihsiz açık görev')
+  })
+
+  it('Revize 3.2 S3: bekleyenler "aktif" sayılmaz — 2 aktif + 3 bekleyen = "5 kaynak · 2 aktif"', () => {
+    expect(courseSummaryLine({ total: 5, active: 2 }, [])).toBe('5 kaynak · 2 aktif')
+    expect(courseSummaryLine({ total: 0, active: 0 }, [])).toBe('0 kaynak')
   })
 
   it('ilerleme etiketi', () => {

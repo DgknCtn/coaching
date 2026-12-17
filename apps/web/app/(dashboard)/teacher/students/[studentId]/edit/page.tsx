@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTeacherContext } from '@/lib/workspace'
+import { loadTeacherProfile } from '@iz/shared/services/teacher-students'
 import { PageHeader } from '@/components/shared/page-header'
 import { StudentForm } from '../../new/student-form'
 import { ArchiveStudentCard } from './archive-student-card'
@@ -33,6 +34,8 @@ export default async function EditStudentPage({
 
   // Arşivdeki öğrenci düzenlenmez; önce arşivden geri alınır (M1.0-01).
   if (!student || student.status === 'archived') notFound()
+  // Revize 3.2 S4: öğretmene özel profil (198); yoksa boş form.
+  const profile = await loadTeacherProfile(supabase, studentId)
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-6 md:p-8">
@@ -53,6 +56,8 @@ export default async function EditStudentPage({
           gradeLevel: student.grade_level ?? '',
           examType: student.exam_type ?? '',
           lessonType: student.lesson_type ?? '',
+          ...(profile ?? {}),
+          guardianRelation: (profile?.guardianRelation ?? '') as '' | 'anne' | 'baba' | 'diger',
         }}
       />
 

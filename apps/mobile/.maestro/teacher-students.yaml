@@ -16,7 +16,7 @@ tags: [p3, teacher, writes-data]
 - tapOn: "Öğrenci ekle"
 - tapOn: "Ad Soyad"
 - inputText: "Maestro Deneme"
-- tapOn: "Veli telefonu (zorunlu)"
+- tapOn: "Veli telefonu (önerilir)"
 - inputText: "05320000000"
 - hideKeyboard
 - scrollUntilVisible:

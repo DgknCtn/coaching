@@ -23,6 +23,8 @@ import {
   loadWorkspaceScopes,
   UNASSIGNED_SCOPE_KEY,
 } from '@/lib/student-scopes'
+import { courseLayout, interleaveColumns } from '@/lib/academic-tasks'
+import { loadCourseLayout } from '@/lib/academic-tasks-load'
 import { perWeekLabel, unitLabel } from '@/lib/unit-labels'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
@@ -140,7 +142,7 @@ export default async function StudentResourcePlanPage({
 
   // Bekliyor ve Hedef Tamamlandı grupları da görünmeli; loadBookMap'in
   // varsayılanı yalnız 'active'dir.
-  const [books, scopes, workspaceScopes, signals, archivedRes] = await Promise.all([
+  const [books, scopes, workspaceScopes, signals, archivedRes, layoutMap] = await Promise.all([
     loadBookMap(supabase, {
       workspaceId,
       studentId,
@@ -157,6 +159,8 @@ export default async function StudentResourcePlanPage({
       .eq('student_id', studentId)
       .eq('status', 'archived')
       .order('updated_at', { ascending: false }),
+    // Revize 3.2 S2: Dersler sekmesindeki sütun ve sıra.
+    loadCourseLayout(supabase, { studentId }),
   ])
 
   const archived: ArchivedResource[] = (
@@ -286,6 +290,39 @@ export default async function StudentResourcePlanPage({
     )
     .filter(g => (activeView === 'unassigned' ? g.items.length === 0 : activeView === 'active' ? g.items.length > 0 : true))
 
+  // S2: ders kutuları Dersler sekmesindeki sütun ve sırayla. Burada ayrı
+  // sıralama ayarı yok. Sütunlar AÇIKÇA ayrı çizilir: "Sadece aktifler" bir
+  // dersi gizlediğinde öbür sütun kaymaz, ders geri gelince aynı yerdedir.
+  // "Alan atanmamış" en sonda.
+  const layout = courseLayout(
+    scopes.map(sc => ({
+      scopeId: sc.id,
+      name: sc.name,
+      levelExam: sc.levelExam,
+      layoutCol: layoutMap.get(sc.id)?.col ?? null,
+      layoutPos: layoutMap.get(sc.id)?.pos ?? null,
+    }))
+  )
+  const pick = (ids: string[]) =>
+    ids.map(id => visibleGroups.find(g => g.key === id)).filter((g): g is (typeof visibleGroups)[number] => !!g)
+  const leftGroups = pick(layout.left.map(x => x.scopeId))
+  const rightGroups = pick(layout.right.map(x => x.scopeId))
+  const unassignedGroup = visibleGroups.find(g => g.key === UNASSIGNED_SCOPE_KEY)
+  const orderedSingle = [...interleaveColumns({ left: leftGroups, right: rightGroups }), ...(unassignedGroup ? [unassignedGroup] : [])]
+  const renderBlock = (group: (typeof visibleGroups)[number]) => (
+    <ScopeBlock
+      key={group.key}
+      studentId={studentId}
+      label={group.label}
+      rows={group.items}
+      // Blok filtre yüzünden mi boş, gerçekten kaynaksız mı?
+      // İkisine "Kaynak atanmadı" demek yalan olurdu: bekleyen
+      // kaynağı olan bir alan, "Sadece aktifler"de boş görünür.
+      hiddenByFilter={(groups.find(g => g.key === group.key)?.items.length ?? 0) - group.items.length}
+      assignAction={group.key === UNASSIGNED_SCOPE_KEY ? undefined : assignDialog(group.key, 'Kaynak Ekle')}
+    />
+  )
+
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-6 md:p-8">
       <PageHeader
@@ -348,29 +385,21 @@ export default async function StudentResourcePlanPage({
           Aktif kaynak yok. Bekleyen kaynaklar için <Link href={`${base}?view=all`} className="font-medium text-foreground underline underline-offset-2">Tümü</Link>.
         </p>
       ) : (
-        // G2: geniş ekranda iki sütun, dar ekranda tek sütun. Satır dört
-        // sütuna indiği için (G3) yarım genişliğe sığar.
-        <div className="grid items-start gap-5 xl:grid-cols-2">
-          {visibleGroups.map(group => (
-            <ScopeBlock
-              key={group.key}
-              studentId={studentId}
-              label={group.label}
-              rows={group.items}
-              // Blok filtre yüzünden mi boş, gerçekten kaynaksız mı?
-              // İkisine "Kaynak atanmadı" demek yalan olurdu: bekleyen
-              // kaynağı olan bir alan, "Sadece aktifler"de boş görünür.
-              hiddenByFilter={
-                (groups.find(g => g.key === group.key)?.items.length ?? 0) - group.items.length
-              }
-              assignAction={
-                group.key === UNASSIGNED_SCOPE_KEY
-                  ? undefined
-                  : assignDialog(group.key, 'Kaynak Ekle')
-              }
-            />
-          ))}
-        </div>
+        // G2: geniş ekranda iki sütun, dar ekranda tek sütun (bir soldan bir
+        // sağdan). Satır dört sütuna indiği için (G3) yarım genişliğe sığar.
+        <>
+          <div className="space-y-5 xl:hidden">{orderedSingle.map(renderBlock)}</div>
+          <div className="hidden items-start gap-5 xl:grid xl:grid-cols-2">
+            <div className="space-y-5">
+              {leftGroups.map(renderBlock)}
+              {unassignedGroup && leftGroups.length <= rightGroups.length ? renderBlock(unassignedGroup) : null}
+            </div>
+            <div className="space-y-5">
+              {rightGroups.map(renderBlock)}
+              {unassignedGroup && leftGroups.length > rightGroups.length ? renderBlock(unassignedGroup) : null}
+            </div>
+          </div>
+        </>
       )}
 
       <ArchivedResources studentId={studentId} items={archived} />

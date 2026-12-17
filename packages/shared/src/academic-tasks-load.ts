@@ -9,6 +9,27 @@ export interface StudentCourse {
   name: string
   levelExam: string | null
   active: boolean
+  /** Revize 3.2 S1: öğrenciye özel düzen (0 sol, 1 sağ); dokunulmadıysa null. */
+  layoutCol: number | null
+  layoutPos: number | null
+}
+
+/**
+ * Ders düzeni AYRI ve hataya dayanıklı okunur: 198 henüz uygulanmamışsa
+ * (sütun yok) sayfa bozulmaz, başlangıç düzeniyle çalışır.
+ */
+export async function loadCourseLayout(
+  supabase: SupabaseClient,
+  { studentId }: { studentId: string }
+): Promise<Map<string, { col: number | null; pos: number | null }>> {
+  const { data, error } = await supabase.from('student_courses').select('scope_id, layout_col, layout_pos').eq('student_id', studentId)
+  if (error) return new Map()
+  return new Map(
+    ((data ?? []) as { scope_id: string; layout_col: number | null; layout_pos: number | null }[]).map((r) => [
+      r.scope_id,
+      { col: r.layout_col, pos: r.layout_pos },
+    ])
+  )
 }
 
 /** Öğrencinin Ders Havuzu (pasifler dahil, `active` ile işaretli). */
@@ -23,10 +44,10 @@ export async function loadStudentCourses(
   if (error) throw new Error(`Ders havuzu okunamadı: ${error.message}`)
   const ids = ((rows ?? []) as { scope_id: string }[]).map((r) => r.scope_id)
   if (ids.length === 0) return []
-  const { data: scopes } = await supabase
-    .from('academic_scopes')
-    .select('id, name, level_exam, sort_order')
-    .in('id', ids)
+  const [{ data: scopes }, layout] = await Promise.all([
+    supabase.from('academic_scopes').select('id, name, level_exam, sort_order').in('id', ids),
+    loadCourseLayout(supabase, { studentId }),
+  ])
   const byId = new Map(
     ((scopes ?? []) as { id: string; name: string; level_exam: string | null; sort_order: number | null }[]).map(
       (s) => [s.id, s]
@@ -36,7 +57,16 @@ export async function loadStudentCourses(
     .filter((r) => byId.has(r.scope_id))
     .map((r) => {
       const s = byId.get(r.scope_id)!
-      return { scopeId: r.scope_id, name: s.name, levelExam: s.level_exam, active: r.active, sort: s.sort_order ?? 0 }
+      const l = layout.get(r.scope_id)
+      return {
+        scopeId: r.scope_id,
+        name: s.name,
+        levelExam: s.level_exam,
+        active: r.active,
+        sort: s.sort_order ?? 0,
+        layoutCol: l?.col ?? null,
+        layoutPos: l?.pos ?? null,
+      }
     })
     .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name, 'tr'))
     .map(({ sort: _sort, ...c }) => c)

@@ -2,7 +2,16 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { logAudit } from '../audit'
 import { dbErrorToTr } from '../errors'
 import { trackFeature } from '../telemetry'
-import { firstIssue, SERVICE_DRAFT_OPTIONS, studentCreateSchema, studentSchema, uuidSchema } from '../validation'
+import {
+  firstIssue,
+  SERVICE_DRAFT_OPTIONS,
+  STUDENT_PROFILE_KEYS,
+  studentCreateSchema,
+  studentProfileSchema,
+  studentSchema,
+  uuidSchema,
+  type StudentProfileInput,
+} from '../validation'
 
 // ÖĞRENCİ OLUŞTUR / DÜZENLE / ARŞİVLE — web ve mobil için ortak
 // (mobile-app-plan §5.2, docs/mobile-plan.md §3.2). Web eylemleri
@@ -18,6 +27,59 @@ export type StudentInput = {
   examType?: string
   lessonType?: string
   notes?: string
+} & StudentProfileInput
+
+type ProfileResult = { warning?: string }
+
+/**
+ * Öğretmene özel profil (Revize 3.2 S4, 198). Yalnız GELEN alanlar yazılır;
+ * hiçbiri gelmediyse dokunulmaz. Hata öğrenci kaydını geri almaz: uyarı
+ * döner (ör. 198 henüz uygulanmamışsa form yine çalışır).
+ */
+export async function saveTeacherProfile(
+  db: SupabaseClient,
+  ctx: { workspaceId: string },
+  studentId: string,
+  input: StudentProfileInput
+): Promise<{ error?: string } & ProfileResult> {
+  const given = STUDENT_PROFILE_KEYS.filter((k) => input[k] !== undefined)
+  if (given.length === 0) return {}
+  const parsed = studentProfileSchema.safeParse(input)
+  if (!parsed.success) return { error: firstIssue(parsed.error) }
+  const v = parsed.data
+  const col: Record<keyof StudentProfileInput, string> = {
+    guardianName: 'guardian_name',
+    guardianRelation: 'guardian_relation',
+    guardian2Name: 'guardian2_name',
+    guardian2Phone: 'guardian2_phone',
+    school: 'school',
+    schoolClass: 'school_class',
+    prepSchool: 'prep_school',
+  }
+  const row: Record<string, unknown> = { student_id: studentId, workspace_id: ctx.workspaceId, updated_at: new Date().toISOString() }
+  for (const k of given) row[col[k]] = (v[k] as string | undefined) || null
+  const { error } = await db.from('student_teacher_profiles').upsert(row, { onConflict: 'student_id' })
+  if (error) return { warning: 'Öğrenci kaydedildi ama veli/okul bilgileri kaydedilemedi; tekrar deneyin.' }
+  return {}
+}
+
+/** Öğretmene özel profil — düzenleme formu ve profil kartı için. */
+export async function loadTeacherProfile(db: SupabaseClient, studentId: string): Promise<Required<{ [K in keyof StudentProfileInput]: string }> | null> {
+  const { data, error } = await db
+    .from('student_teacher_profiles')
+    .select('guardian_name, guardian_relation, guardian2_name, guardian2_phone, school, school_class, prep_school')
+    .eq('student_id', studentId)
+    .maybeSingle()
+  if (error || !data) return null
+  return {
+    guardianName: data.guardian_name ?? '',
+    guardianRelation: data.guardian_relation ?? '',
+    guardian2Name: data.guardian2_name ?? '',
+    guardian2Phone: data.guardian2_phone ?? '',
+    school: data.school ?? '',
+    schoolClass: data.school_class ?? '',
+    prepSchool: data.prep_school ?? '',
+  }
 }
 
 type Result<T = object> = ({ success: true; error?: undefined } & T) | { error: string; success?: undefined }
@@ -31,9 +93,12 @@ export async function createStudent(
   ctx: { workspaceId: string; profileId: string },
   input: StudentInput,
   serviceDrafts: string[] = []
-): Promise<Result<{ studentId: string }>> {
+): Promise<Result<{ studentId: string; warning?: string }>> {
   const parsed = studentCreateSchema.safeParse(input)
   if (!parsed.success) return { error: firstIssue(parsed.error) }
+  // Profil alanları kayıttan ÖNCE doğrulanır: geçersiz alan yarım kayıt bırakmasın.
+  const profile = studentProfileSchema.safeParse(pickProfile(input))
+  if (!profile.success) return { error: firstIssue(profile.error) }
   // İstemciden gelen anahtarlar sabit listeye karşı süzülür (CHECK'e takılmasın).
   const drafts = SERVICE_DRAFT_OPTIONS.filter(o => serviceDrafts.includes(o.value))
   // parsed.data yazılır, ham argüman değil: şema trim uyguluyor.
@@ -83,7 +148,13 @@ export async function createStudent(
 
   if (v.notes) await db.rpc('add_academic_note', { p_student_id: studentId, p_note_text: v.notes, p_pinned: false })
   await trackFeature(db, ctx.workspaceId, 'student.create')
-  return { success: true, studentId }
+  const prof = await saveTeacherProfile(db, ctx, studentId, pickProfile(input))
+  const warning = prof.warning ?? prof.error
+  return warning ? { success: true, studentId, warning } : { success: true, studentId }
+}
+
+function pickProfile(input: StudentInput): StudentProfileInput {
+  return Object.fromEntries(STUDENT_PROFILE_KEYS.map((k) => [k, input[k]])) as StudentProfileInput
 }
 
 /** Düzenleme. `notes`/`guardianPhone` tanımsızsa eski değer EZİLMEZ. */
@@ -92,9 +163,11 @@ export async function updateStudent(
   ctx: { workspaceId: string },
   studentId: string,
   input: StudentInput
-): Promise<Result> {
+): Promise<Result<{ warning?: string }>> {
   const parsed = studentSchema.safeParse(input)
   if (!parsed.success) return { error: firstIssue(parsed.error) }
+  const profile = studentProfileSchema.safeParse(pickProfile(input))
+  if (!profile.success) return { error: firstIssue(profile.error) }
   const v = parsed.data
   const { error } = await db
     .from('students')
@@ -111,7 +184,9 @@ export async function updateStudent(
     .eq('id', studentId)
     .eq('workspace_id', ctx.workspaceId)
   if (error) return { error: dbErrorToTr(error.message) }
-  return { success: true }
+  const prof = await saveTeacherProfile(db, ctx, studentId, pickProfile(input))
+  const warning = prof.warning ?? prof.error
+  return warning ? { success: true, warning } : { success: true }
 }
 
 /** Arşiv kim/ne zaman bilgisiyle RPC'den (134), denetim kaydıyla. */

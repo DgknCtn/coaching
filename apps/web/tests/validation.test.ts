@@ -347,11 +347,12 @@ describe('passwordResetSchema', () => {
   })
 })
 
-describe('öğrenci veli telefonu (178, R4)', () => {
+describe('öğrenci veli telefonu (178 → Revize 3.2 S4)', () => {
   const base = { fullName: 'Ali Veli', email: '', phone: '' }
-  it('yeni öğrencide veli telefonu zorunlu; öğrenci e-postası ve telefonu isteğe bağlı', () => {
-    expect(studentCreateSchema.safeParse(base).success).toBe(false)
+  it('yeni öğrencide veli telefonu ÖNERİLİR, zorunlu değil (R4 kuralı 3.2 ile kalktı); yazılırsa geçerli olmalı', () => {
+    expect(studentCreateSchema.safeParse(base).success).toBe(true)
     expect(studentCreateSchema.safeParse({ ...base, guardianPhone: '0532 111 22 33' }).success).toBe(true)
+    expect(studentCreateSchema.safeParse({ ...base, guardianPhone: '12' }).success).toBe(false)
   })
   it('düzenlemede veli telefonu isteğe bağlı (eski kayıtlar)', () => {
     expect(studentSchema.safeParse(base).success).toBe(true)
