@@ -148,7 +148,7 @@ export function PastDebt({ children, count }: { children: React.ReactNode; count
         onPress={() => setOpen(o => !o)}
         style={[styles.pastHead, { borderColor: c.border }]}
       >
-        <Text style={{ fontWeight: '600' }}>Geçmiş haftalardan kalanlar</Text>
+        <Text style={{ fontWeight: '600', flexShrink: 1 }}>Geçmiş haftalardan kalanlar</Text>
         <Text tone="muted">
           {count} açık {open ? '▲' : '▼'}
         </Text>
@@ -167,5 +167,5 @@ const styles = StyleSheet.create({
   action: { minWidth: 120 },
   chip: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 999, paddingHorizontal: space[2], paddingVertical: 2, marginTop: space[1] },
   note: { borderRadius: radius.md, padding: space[2], marginTop: space[1] },
-  pastHead: { minHeight: MIN_TOUCH, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, paddingTop: space[3] },
+  pastHead: { minHeight: MIN_TOUCH, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[3], borderTopWidth: 1, paddingTop: space[3] },
 })

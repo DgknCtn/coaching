@@ -5,16 +5,22 @@ tags: [p2, auth]
 - launchApp:
     clearState: true
     clearKeychain: true
-- tapOn: "Öğretmenim / Koçum"
+- tapOn: "Öğretmenim / Koçum.*"
 - tapOn: "Atla"
 - assertVisible: "Hesabınızı öğretmeniniz ya da kurumunuz oluşturur."
-- tapOn: "E-posta veya kullanıcı adı"
+- tapOn:
+    id: "giris-kimlik"
 - inputText: "${TEACHER_EMAIL}"
-- tapOn: "Şifre veya PIN"
+- tapOn:
+    id: "giris-sifre"
 - inputText: "${TEACHER_PASSWORD}"
 - tapOn:
     text: "Giriş yap"
     enabled: true
+# iOS "Parola Kaydedilsin mi?" penceresi (yalnız simülatör/ilk girişte).
+- tapOn:
+    text: "Sonra"
+    optional: true
 - extendedWaitUntil:
     visible: "Bugün"
     timeout: 15000

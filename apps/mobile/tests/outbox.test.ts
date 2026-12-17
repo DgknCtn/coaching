@@ -1,4 +1,4 @@
-import { createOutbox, MAX_ATTEMPTS, type OutboxOp, type RunResult } from '@/lib/outbox'
+import { createOutbox, MAX_ATTEMPTS, OP_TIMEOUT_MS, type OutboxOp, type RunResult } from '@/lib/outbox'
 
 function memStorage() {
   const m = new Map<string, string>()
@@ -113,4 +113,25 @@ test('eşzamanlı flush aynı işlemi iki kez çalıştırmaz', async () => {
   }
   await Promise.all([ob.flush('stu-1', run), ob.flush('stu-1', run)])
   expect(n).toBe(1)
+})
+
+// Simülatörde görüldü: çevrimdışıyken başlayan fotoğraf yüklemesi hata
+// vermeden askıda kaldı; tek "çalışan" boşaltma onu beklediği için bağlantı
+// gelince de kuyruk ilerlemedi. Askıdaki işlem zaman aşımında çevrimdışı
+// sayılır (deneme sayılmaz, kuyrukta kalır), sonraki boşaltma gönderir.
+test('askıda kalan işlem kuyruğu kilitlemez: zaman aşımı çevrimdışı sayılır', async () => {
+  jest.useFakeTimers()
+  try {
+    const ob = createOutbox(memStorage())
+    await ob.enqueue(work('1'))
+    const hung = ob.flush('stu-1', () => new Promise<RunResult>(() => {}))
+    await jest.advanceTimersByTimeAsync(OP_TIMEOUT_MS + 1)
+    await hung
+    expect(ob.pending().map(o => o.id)).toEqual(['1'])
+    expect(ob.pending()[0].attempts).toBeUndefined()
+    await ob.flush('stu-1', async () => ({ kind: 'ok' }))
+    expect(ob.pending()).toEqual([])
+  } finally {
+    jest.useRealTimers()
+  }
 })

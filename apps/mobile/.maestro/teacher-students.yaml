@@ -7,9 +7,14 @@ tags: [p3, teacher, writes-data]
 - runFlow: teacher-login.yaml
 
 # Bugün → Ödev ver öğrenci seçimine açılır (3 dokunuş kuralı, §20 P3).
+# Hoş geldin ve kurulum kartları açıkken düğme ekranın altında kalır.
+- scrollUntilVisible:
+    element: "Ödev ver"
 - tapOn: "Ödev ver"
 - assertVisible: "Ödev için öğrenci seçin"
-- back
+# Seçme modundan çık (iOS'ta "back" karşılıksız; Vazgeç iki platformda da var).
+- tapOn: "Vazgeç"
+- assertVisible: "Öğrenci ekle"
 
 # Öğrenci ekle — veli telefonu zorunlu.
 - tapOn: "Öğrenciler"
@@ -18,29 +23,52 @@ tags: [p3, teacher, writes-data]
 - inputText: "Maestro Deneme"
 - tapOn: "Veli telefonu (önerilir)"
 - inputText: "05320000000"
-- hideKeyboard
+# iOS telefon tuş takımında kapatma tuşu yok; kaydırma klavyeyi indirir.
+- hideKeyboard:
+    optional: true
 - scrollUntilVisible:
     element: "Öğrenciyi ekle"
 - tapOn: "Öğrenciyi ekle"
 - extendedWaitUntil:
     visible: "Öğrenci eklendi."
     timeout: 10000
+# Bildirim balonu ("alert" rolü) açıkken iOS sürücüsü ilk dokunuşu yutuyor.
+- extendedWaitUntil:
+    notVisible: "Öğrenci eklendi."
+    timeout: 8000
+# Ekleme sonrası giriş ve davet ekranına geçilir; geçiş bitmeden sekmeye dokunulursa boşa gider.
+- extendedWaitUntil:
+    visible: "Giriş ve davet"
+    timeout: 10000
 
 # Listeden aç, düzenle.
-- tapOn: "Öğrenciler"
+# iOS sürücüsü ekran geçişi/bildirim balonu sırasında ilk dokunuşu yutabiliyor;
+# liste görünene kadar en çok 3 kez dokun.
+- repeat:
+    while:
+      notVisible: "Ara"
+    times: 3
+    commands:
+      - tapOn: "Öğrenciler"
+      - waitForAnimationToEnd
 - tapOn: "Ara"
 - inputText: "Maestro Deneme"
-- tapOn: "Maestro Deneme.*"
+- tapOn: "Maestro Deneme, .*"
 - tapOn: "Düzenle"
 - tapOn: "Sınıf"
 - inputText: "12. Sınıf"
-- hideKeyboard
+- hideKeyboard:
+    optional: true
 - scrollUntilVisible:
     element: "Kaydet"
 - tapOn: "Kaydet"
 - extendedWaitUntil:
     visible: "Öğrenci güncellendi."
     timeout: 10000
+# Bildirim balonu ("alert" rolü) açıkken iOS sürücüsü ilk dokunuşu yutuyor.
+- extendedWaitUntil:
+    notVisible: "Öğrenci güncellendi."
+    timeout: 8000
 
 # Arşivle → onay → listeden çıkar; arşiv görünümünden geri al, tekrar arşivle (temizlik).
 - tapOn: "Arşivle"
@@ -50,15 +78,32 @@ tags: [p3, teacher, writes-data]
 - extendedWaitUntil:
     visible: "Öğrenci arşivlendi."
     timeout: 10000
-- tapOn: "Arşiv.*"
-- assertVisible: "Maestro Deneme"
+# Bildirim balonu ("alert" rolü) açıkken iOS sürücüsü ilk dokunuşu yutuyor.
+- extendedWaitUntil:
+    notVisible: "Öğrenci arşivlendi."
+    timeout: 8000
+# Arşivleyince listeye dönülür; geçiş bitmeden dokunuş boşa gidebilir.
+- extendedWaitUntil:
+    visible: "Arşiv \\(\\d+\\)"
+    timeout: 10000
+- repeat:
+    while:
+      notVisible: "Maestro Deneme arşivden çıkar"
+    times: 3
+    commands:
+      - tapOn: "Arşiv \\(\\d+\\)"
+      - waitForAnimationToEnd
 - tapOn: "Maestro Deneme arşivden çıkar"
 - extendedWaitUntil:
     visible: "Öğrenci arşivden çıkarıldı."
     timeout: 10000
+# Bildirim balonu ("alert" rolü) açıkken iOS sürücüsü ilk dokunuşu yutuyor.
+- extendedWaitUntil:
+    notVisible: "Öğrenci arşivden çıkarıldı."
+    timeout: 8000
 # Temizlik: tekrar arşivle (sonraki çalıştırmada aktif listede kopya kalmasın).
-- tapOn: "Aktif.*"
-- tapOn: "Maestro Deneme.*"
+- tapOn: "Aktif \\(\\d+\\)"
+- tapOn: "Maestro Deneme, .*"
 - tapOn: "Arşivle"
 - tapOn:
     text: "Arşivle"
@@ -66,3 +111,7 @@ tags: [p3, teacher, writes-data]
 - extendedWaitUntil:
     visible: "Öğrenci arşivlendi."
     timeout: 10000
+# Bildirim balonu ("alert" rolü) açıkken iOS sürücüsü ilk dokunuşu yutuyor.
+- extendedWaitUntil:
+    notVisible: "Öğrenci arşivlendi."
+    timeout: 8000

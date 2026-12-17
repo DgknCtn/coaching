@@ -71,6 +71,30 @@ export type Storage = {
 const KEY = 'iz.outbox.v1'
 const MAX_FAILED = 20
 export const MAX_ATTEMPTS = 6
+/**
+ * Tek işlemin üst süresi. Çevrimdışıyken başlayan bir istek (özellikle
+ * fotoğraf yüklemesi) hata vermeden askıda kalabiliyor; boşaltma tek
+ * çalışan olduğundan bütün kuyruk onu beklerdi (simülatörde görüldü).
+ * Süre dolunca işlem çevrimdışı sayılır ve kuyrukta kalır; işlemler
+ * cihaz kimliği taşıdığından sonraki gönderim kopya açmaz.
+ */
+export const OP_TIMEOUT_MS = 45_000
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('zaman aşımı')), ms)
+    p.then(
+      v => {
+        clearTimeout(t)
+        resolve(v)
+      },
+      e => {
+        clearTimeout(t)
+        reject(e)
+      }
+    )
+  })
+}
 
 /** Ağ kaynaklı (tekrar denenebilir) hata mı? Sunucu cevabı geldiyse değildir. */
 export function isTransient(message: string): boolean {
@@ -115,7 +139,7 @@ export function createOutbox(storage: Storage) {
       if (!op) return
       let r: RunResult
       try {
-        r = await run(op)
+        r = await withTimeout(run(op), OP_TIMEOUT_MS)
       } catch (e) {
         const message = e instanceof Error ? e.message : String(e)
         r = isTransient(message) ? { kind: 'offline' } : { kind: 'retry', message }

@@ -13,7 +13,17 @@ export function TextField({
   const { c } = useTheme()
   return (
     <View style={styles.wrap}>
-      <Text variant="small" style={{ fontWeight: '600' }}>
+      {/* Görünen etiket erişilebilirlik ağacında yok: kutu aynı adı taşıyor
+          (accessibilityLabel). Aksi halde VoiceOver alan adını iki kez okur,
+          dokunmatik otomasyon da kutu yerine etikete dokunur (Maestro'da
+          yazılan metin kutuya girmiyordu). */}
+      <Text
+        variant="small"
+        style={{ fontWeight: '600' }}
+        accessible={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
         {label}
       </Text>
       <TextInput

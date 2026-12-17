@@ -74,6 +74,8 @@ export default function Login() {
 
       <TextField
         label="E-posta veya kullanıcı adı"
+        // Maestro: etiket metni ile kutu aynı adı taşıdığı için kutuya kimlikle dokunulur.
+        testID="giris-kimlik"
         value={identifier}
         onChangeText={setIdentifier}
         autoCapitalize="none"
@@ -89,6 +91,7 @@ export default function Login() {
         <>
           <TextField
             label="Şifre veya PIN"
+            testID="giris-sifre"
             value={secret}
             onChangeText={setSecret}
             secureTextEntry
