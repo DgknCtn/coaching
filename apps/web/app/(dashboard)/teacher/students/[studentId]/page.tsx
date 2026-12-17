@@ -16,7 +16,6 @@ import {
   Plus,
   BookOpen,
   ClipboardList,
-  Users,
   FileText,
   Pencil,
   CircleCheck,
@@ -37,7 +36,6 @@ import { AssignBookDialog } from './assign-book-dialog'
 import { InviteList, type InviteListRow } from './invite-list'
 import { deriveInviteStatus } from '@/lib/invite-status'
 import { loadAssignableBooks } from '@/lib/assignable-books'
-import { InviteDialog } from './invite-dialog'
 import { PendingApprovalList } from './pending-approval-list'
 import { EmptyState } from '@/components/shared/empty-state'
 import { PageHeader } from '@/components/shared/page-header'
@@ -134,7 +132,6 @@ export default async function StudentDetailPage({
   const [
     { data: homeworkBatches },
     { data: pendingApprovalItems },
-    { data: parentLinks },
     { data: inviteRows },
     { data: weeklySummary },
     { data: pendingApprovalSummary },
@@ -195,14 +192,6 @@ export default async function StudentDetailPage({
           .eq('status', 'pending_approval')
           .eq('homework_batches.student_id', studentId)
           .eq('homework_batches.workspace_id', workspaceId)
-      : skip,
-    need.parentsAndInvites
-      ? supabase
-          .from('parent_student_links')
-          .select('id, relationship_type, status, parent_profile_id, profiles(full_name, email)')
-          .eq('student_id', studentId)
-          .eq('workspace_id', workspaceId)
-          .neq('status', 'removed')
       : skip,
     // Davet geçmişi: "gönderdim mi, açık mı, kabul edildi mi?" sorusunun
     // arayüzdeki tek cevabı. Son 10 kayıt yeter — eskisi arşiv değeri taşımaz.
@@ -679,8 +668,6 @@ export default async function StudentDetailPage({
       })
     : []
 
-  const hasAccount = !!student.profile_id
-
   const invites: InviteListRow[] = (
     (inviteRows ?? []) as {
       id: string
@@ -704,8 +691,8 @@ export default async function StudentDetailPage({
 
   // "Yeni link eskisini iptal eder" uyarısı yalnız gerçekten açık davet
   // varken gösterilmeli; süresi dolmuş bir davet uyarıyı hak etmez.
-  const hasPendingInvite = (role: 'student' | 'parent') =>
-    invites.some(i => i.role === role && deriveInviteStatus(i) === 'active')
+  // Yalnız süresi dolmamış eski e-posta davetleri (iptal edilebilsin diye).
+  const activeInvites = invites.filter(i => deriveInviteStatus(i) === 'active')
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6 md:p-8">
@@ -1288,86 +1275,29 @@ export default async function StudentDetailPage({
 
       {tab?.slug === 'veliler' && (
         <>
-          {/* TEK GİRİŞ (143): öğrenciyi ve veliyi davet etmek = kullanıcı
-              adı + PIN vermek. E-postalı davet düğmeleri yalnız PIN girişi
-              yapılandırılmamışsa (yedek yol) görünür. */}
+          {/* TEK GİRİŞ: öğrencinin ve velinin hesabını öğretmen açar
+              (kullanıcı adı + PIN). E-postalı davet bağlantısı kaldırıldı;
+              iki yol yan yana kafa karıştırıyordu. Ayar eksikse sessizce
+              başka yola düşülmez, açıkça söylenir. */}
           {studentLoginConfigured() ? (
             <StudentLoginSection studentId={studentId} studentName={student.full_name} />
           ) : (
-          <Section
-            title="Veliler"
-            action={
-              <div className="flex items-center gap-2">
-                {!hasAccount && (
-                  <InviteDialog
-                    studentId={studentId}
-                    studentName={student.full_name}
-                    inviteType="student"
-                    hasPendingInvite={hasPendingInvite('student')}
-                  />
-                )}
-                <InviteDialog
-                  studentId={studentId}
-                  studentName={student.full_name}
-                  inviteType="parent"
-                  hasPendingInvite={hasPendingInvite('parent')}
-                />
+            <Section title="Öğrenci ve veli girişi">
+              <div className="rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm">
+                Kullanıcı adı + PIN girişi bu sunucuda yapılandırılmamış
+                (STUDENT_LOGIN_SECRET / STUDENT_LOGIN_EMAIL_DOMAIN). Yönetici
+                ayarı tamamlayınca öğrenci ve veli girişlerini buradan
+                oluşturabilirsiniz.
               </div>
-            }
-          >
-            {!parentLinks?.length ? (
-              <div className="rounded-lg border bg-card">
-                <EmptyState
-                  icon={Users}
-                  title="Bağlı veli yok"
-                  description="Veli davet ederek takip sürecine dahil edin."
-                />
-              </div>
-            ) : (
-              <ul className="divide-y overflow-hidden rounded-lg border bg-card">
-                {parentLinks.map((link) => {
-                  const prof = link.profiles as unknown as {
-                    full_name: string
-                    email: string
-                  } | null
-                  return (
-                    <li key={link.id} className="flex items-center justify-between gap-4 p-4">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
-                          <span className="text-xs font-medium text-muted-foreground">
-                            {(prof?.full_name ?? 'V').charAt(0).toUpperCase()}
-                          </span>
-                        </div>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">
-                            {prof?.full_name ?? 'Davet bekleniyor'}
-                          </p>
-                          <p className="truncate text-xs text-muted-foreground">
-                            {prof?.email ?? ''}
-                          </p>
-                        </div>
-                      </div>
-                      <Badge variant={link.status === 'active' ? 'success' : 'neutral'}>
-                        {link.status === 'active'
-                          ? 'Aktif'
-                          : link.status === 'invited'
-                          ? 'Davet edildi'
-                          : link.status}
-                      </Badge>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </Section>
+            </Section>
           )}
 
-          {invites.length > 0 && (
+          {activeInvites.length > 0 && (
             <Section
-              title="Davetler"
-              description="Gönderilen davetlerin durumu. Açık bir daveti iptal ederseniz link hemen çalışmaz olur."
+              title="Eski davet bağlantıları"
+              description="Yeni davet bağlantısı oluşturulmuyor; giriş artık kullanıcı adı + PIN ile. Süresi dolmamış eski bağlantıyı iptal edebilirsiniz."
             >
-              <InviteList studentId={studentId} invites={invites} />
+              <InviteList studentId={studentId} invites={activeInvites} />
             </Section>
           )}
         </>

@@ -55,7 +55,7 @@ export function setupSteps(counts: { students: number; books: number; homework: 
     { key: 'book', label: 'İlk kitabı ekle', done: counts.books > 0, href: '/kitaplar' },
     { key: 'homework', label: 'İlk ödevi ver', done: counts.homework > 0, href: '/ogrenciler?hedef=odev' },
     { key: 'calendar', label: 'Takvimi bağla', done: calendarConnected, href: '/takvim' },
-    { key: 'parent', label: 'Veli davet et', done: counts.parents > 0, href: '/ogrenciler' },
+    { key: 'parent', label: 'Veli girişi oluştur', done: counts.parents > 0, href: '/ogrenciler' },
   ]
 }
 

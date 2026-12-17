@@ -81,7 +81,7 @@ export default function StudentDetail() {
           <Button label="Ödev ver" onPress={() => router.push({ pathname: '/odev-ver', params: { id } })} />
         </View>
         <View style={styles.flex}>
-          <Button label="Giriş ve davet" variant="secondary" onPress={() => router.push({ pathname: '/ogrenci-erisim', params: { id } })} />
+          <Button label="Giriş bilgileri" variant="secondary" onPress={() => router.push({ pathname: '/ogrenci-erisim', params: { id } })} />
         </View>
       </View>
       <View style={styles.row}>
