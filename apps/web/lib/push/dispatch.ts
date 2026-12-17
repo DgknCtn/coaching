@@ -25,6 +25,7 @@ export const EVENT_CHANNEL: Record<string, string> = {
   support_reply: 'hesap',
   payment_notice: 'hesap',
   payment_received: 'hesap',
+  parent_weekly: 'odevler',
   session_reminder: 'dersler',
   review_due: 'odevler',
 }

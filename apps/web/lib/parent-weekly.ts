@@ -70,6 +70,22 @@ export function summarizeWeek(batches: WeeklyBatch[], now: Date): WeekSummary {
   return out
 }
 
+/**
+ * Haftalık özetin PUSH metni (194 kuralı: kilit ekranında soyadı yok,
+ * yalnız ilk ad). Ayrıntı uygulamada; buraya sayılar sığar.
+ */
+export function parentWeeklyPush(studentFullName: string, s: WeekSummary): { title: string; body: string } {
+  const first = studentFullName.trim().split(/\s+/)[0] || 'Öğrenci'
+  const parts: string[] = []
+  if (s.dueThisWeek > 0) {
+    parts.push(`bu hafta ${s.dueThisWeek} ödevden ${s.completed} tanesi tamamlandı`)
+    if (s.pendingApproval > 0) parts.push(`${s.pendingApproval} tanesi onay bekliyor`)
+  }
+  if (s.overdue > 0) parts.push(`${s.overdue} gecikmiş ödev var`)
+  const body = parts.length ? `${first}: ${parts.join(', ')}.` : `${first}: bu hafta teslimi olan ödev yok; sıradaki ders yaklaşıyor.`
+  return { title: 'Haftalık özet', body }
+}
+
 /** Haftada hiç ödev ve yaklaşan ders yoksa ileti gönderilmez: boş özet gürültüdür. */
 export function worthSending(summary: WeekSummary, nextSessionAt: string | null): boolean {
   return summary.dueThisWeek > 0 || summary.overdue > 0 || nextSessionAt !== null

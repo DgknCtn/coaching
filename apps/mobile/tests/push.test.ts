@@ -14,6 +14,6 @@ test('bildirim yolu doğrulanır', () => {
 
 test('tercih olayları (sunucu listesiyle eşliği web testinde: push-dispatch.test.ts)', () => {
   expect([...new Set(PUSH_EVENTS.map(e => e.event))].sort()).toEqual(
-    ['homework_published', 'homework_reviewed', 'homework_submitted', 'payment_notice', 'payment_received', 'review_due', 'session_reminder', 'support_reply'].sort()
+    ['homework_published', 'homework_reviewed', 'homework_submitted', 'parent_weekly', 'payment_notice', 'payment_received', 'review_due', 'session_reminder', 'support_reply'].sort()
   )
 })
