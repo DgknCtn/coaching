@@ -15,6 +15,7 @@ import { Button } from '@/ui/button'
 import { EmptyState } from '@/ui/empty-state'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
+import { ActionItem, ActionRow } from '@/ui/action-row'
 
 // TAKVİM — haftanın görüşmeleri ve sonuç işleme (web /teacher/gorusmeler ile
 // aynı kaynak ve aynı sonuç RPC'si; @iz/shared/services/teacher-sessions).
@@ -137,17 +138,17 @@ function SessionRow({ s }: { s: WeekSession }) {
             </View>
           </View>
         ) : (
-          <View style={styles.row}>
-            <View style={styles.flex}>
+          <ActionRow>
+            <ActionItem>
               <Button label="Yapıldı" loading={outcome.isPending} disabled={s.status === 'yapildi'} onPress={() => set('yapildi')} />
-            </View>
-            <View style={styles.flex}>
+            </ActionItem>
+            <ActionItem>
               <Button label="Yapılmadı" variant="secondary" disabled={outcome.isPending || s.status === 'yapilmadi'} onPress={() => set('yapilmadi')} />
-            </View>
-            <View style={styles.flex}>
+            </ActionItem>
+            <ActionItem>
               <Button label="İptal" variant="ghost" disabled={outcome.isPending || s.status === 'iptal'} onPress={() => setCancelling(true)} />
-            </View>
-          </View>
+            </ActionItem>
+          </ActionRow>
         )
       ) : null}
       {open && !moving && !cancelling && (canMove || canDelete) ? (

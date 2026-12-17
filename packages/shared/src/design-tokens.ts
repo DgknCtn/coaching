@@ -86,5 +86,7 @@ export const motion = { fast: 150, base: 220, slow: 320 } as const
 /** Dokunma alanı alt sınırı (Apple 44 pt, Android 48 dp). */
 export const MIN_TOUCH = 48
 
-/** Dynamic Type: yazı büyür ama düzeni kıracak kadar değil. */
-export const MAX_FONT_SCALE = 1.6
+// P10d (plan §13): "Dynamic Type %200'e kadar düzen kırılmaz". 1.6 sınırı
+// büyük yazı isteyen kullanıcıya istediğini vermiyordu; düğme satırları
+// büyük yazıda alt alta geçer (mobile src/ui/action-row.tsx).
+export const MAX_FONT_SCALE = 2
