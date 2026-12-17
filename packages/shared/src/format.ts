@@ -96,3 +96,13 @@ export function formatRelativeTr(value: string | Date | null | undefined): strin
 
   return formatDateTr(d)
 }
+
+/** Kuruşu kullanıcıya gösterilecek biçime çevirir: 49900 -> "499,00 ₺". */
+export function formatKurus(kurus: number): string {
+  return `${(kurus / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`
+}
+
+/** Ondalıksız kısa biçim (kartlar, büyük tutarlar): 1234500 -> "12.345 ₺". */
+export function formatKurusShort(kurus: number): string {
+  return `${Math.round(kurus / 100).toLocaleString('tr-TR')} ₺`
+}

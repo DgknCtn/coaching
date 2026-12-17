@@ -15,6 +15,7 @@ import { clearQueryCache } from '@/lib/query'
 import { clearOutbox } from '@/lib/outbox-store'
 import { supabase } from '@/lib/supabase'
 import { registerPushIfPermitted, unregisterPush } from '@/lib/push'
+import { adminMode } from '@/lib/admin-mode'
 import { clearActivity, isInactive, lastActivity, limitFor, recordActivity } from '@/lib/inactivity'
 import { toast } from '@/ui/toast'
 import { t } from '@/i18n'
@@ -48,6 +49,12 @@ export type AuthState =
       profile: { id: string; fullName: string | null }
       access: AccessState
       workspaces: WorkspaceOption[]
+      /**
+       * Platform yöneticisi mi (P8). Tek kaynak sunucudaki
+       * is_platform_admin(): bayrak + iki aşamalı doğrulanmış oturum (177).
+       * Yalnız arayüz yönlendirmesi; her yönetim RPC'si kendisi denetler.
+       */
+      isAdmin?: boolean
     }
 
 type AuthContextValue = {
@@ -81,6 +88,12 @@ async function workspaceOptions(memberships: WorkspaceMembership[]): Promise<Wor
   return ids
     .map(id => ({ id, name: names.get(id) || 'Çalışma alanı', roles: rolesInWorkspace(memberships, id) }))
     .sort((a, b) => a.name.localeCompare(b.name, 'tr'))
+}
+
+/** Sunucuya göre platform yöneticisi mi (aal2 ister). Hata: yönetici sayılmaz. */
+async function platformAdmin(): Promise<boolean> {
+  const { data, error } = await supabase.rpc('is_platform_admin')
+  return !error && data === true
 }
 
 async function resolveAccess(session: Session): Promise<AuthState> {
@@ -117,6 +130,7 @@ async function resolveAccess(session: Session): Promise<AuthState> {
     session,
     profile: { id: profile.id as string, fullName: (profile.full_name as string | null) ?? null },
     workspaces: await workspaceOptions(memberships),
+    isAdmin: await platformAdmin(),
   }
   if (area && activeId) return { ...base, access: { kind: 'ok', area, workspaceId: activeId, roles } }
 
@@ -144,6 +158,8 @@ async function resolveAccess(session: Session): Promise<AuthState> {
  * tercihleri. Sorgu önbelleğini SIGNED_OUT olayı temizler (lib/query.tsx).
  */
 export async function performSignOut(): Promise<void> {
+  // Yönetici modu bir sonraki oturuma taşınmaz.
+  adminMode.exit()
   try {
     await unregisterPush()
   } catch {
@@ -196,7 +212,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return
       }
       const next = await resolveAccess(session)
-      const area = next.status === 'signedIn' && next.access.kind === 'ok' ? next.access.area : null
+      // Yönetici oturumu en kısa süreye tabi (12 saat, K-04), öğretmen de olsa.
+      const area =
+        next.status !== 'signedIn' ? null : next.isAdmin ? 'admin' : next.access.kind === 'ok' ? next.access.area : null
       areaRef.current = area
       if (await expireIfInactive(area)) return
       setState(next)

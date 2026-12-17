@@ -16,6 +16,8 @@ import { Text } from '@/ui/text'
 // sisteminin cihaz şifresine düşme seçeneği açıktır. Üç başarısız
 // denemeden sonra çıkış yapıp yeniden giriş önerilir. Biyometrik veri
 // cihazdan çıkmaz; İZ ona erişemez.
+//
+// PLATFORM YÖNETİCİSİNDE ZORUNLU (P8, plan §8): tercihten bağımsız açılır.
 
 const MAX_ATTEMPTS = 3
 
@@ -36,13 +38,14 @@ export function BiometricLock({ children }: { children: ReactNode }) {
   const { state, signOut } = useAuth()
   const { c } = useTheme()
   const signedIn = state.status === 'signedIn'
+  const forced = state.status === 'signedIn' && !!state.isAdmin
   const [locked, setLocked] = useState(false)
   const [failed, setFailed] = useState(0)
   const wasBackground = useRef(false)
 
   const lockIfEnabled = useCallback(async () => {
-    if (signedIn && (await prefs.biometricLock()) && (await biometricAvailable())) setLocked(true)
-  }, [signedIn])
+    if (signedIn && (forced || (await prefs.biometricLock())) && (await biometricAvailable())) setLocked(true)
+  }, [signedIn, forced])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- setLocked await'ten SONRA çalışır (eşzamanlı değil).

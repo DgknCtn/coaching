@@ -244,18 +244,8 @@ export function kurusToPriceString(kurus: number): string {
   return `${lira}.${String(remainder).padStart(2, '0')}`
 }
 
-/** Kullanıcıya gösterilecek biçim: 49900 -> "499,00 ₺" */
-export function formatKurus(kurus: number): string {
-  return `${(kurus / 100).toLocaleString('tr-TR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })} ₺`
-}
-
-/** Ondalıksız kısa biçim — büyük tutarlarda tablo ve kart başlıkları için. */
-export function formatKurusShort(kurus: number): string {
-  return `${Math.round(kurus / 100).toLocaleString('tr-TR')} ₺`
-}
+// Biçimlendirme ortak pakette (mobil yönetici paneli de kullanır).
+export { formatKurus, formatKurusShort } from '@iz/shared/format'
 
 /**
  * KDV dahil tutardan KDV'yi ayırır.

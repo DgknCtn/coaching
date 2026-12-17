@@ -1,3 +1,4 @@
+import { adminAttention } from '@iz/shared/admin/attention'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import {
@@ -87,32 +88,8 @@ export default async function AdminOverview({
   const conversionBase = trials + licensed
   const conversion = conversionBase > 0 ? `%${Math.round((licensed / conversionBase) * 100)}` : '—'
 
-  // DİKKAT: yalnız gerçekten bir şey varsa çizilir (her gün görünen
-  // "her şey yolunda" kartı gürültüdür).
-  const attention: { tone: 'destructive' | 'warning'; text: string; href?: string }[] = []
-  if (overview) {
-    if (overview.expiring_trials > 0)
-      attention.push({ tone: 'destructive', text: `${overview.expiring_trials} denemenin bitmesine 3 gün ya da daha az kaldı`, href: '/admin/gelir' })
-    if (overview.unmatched_orders > 0)
-      attention.push({ tone: 'destructive', text: `${overview.unmatched_orders} sipariş ödeme belirteci olmadan açık — elle mutabakat gerekiyor`, href: '/admin/gelir' })
-    if (overview.awaiting_payment > 0)
-      attention.push({ tone: 'warning', text: `${overview.awaiting_payment} çalışma alanında tamamlanmamış ödeme var`, href: '/admin/gelir' })
-    if (overview.open_tickets > 0)
-      attention.push({ tone: 'warning', text: `${overview.open_tickets} açık destek talebi bekliyor`, href: '/admin/talepler' })
-    if (overview.at_student_limit > 0)
-      attention.push({ tone: 'warning', text: `${overview.at_student_limit} çalışma alanı öğrenci limitine ulaştı`, href: '/admin/musteriler' })
-  }
-  if (system) {
-    if (system.deletion_due > 0)
-      attention.push({ tone: 'destructive', text: `${system.deletion_due} silme talebinin süresi doldu — yürütülmeli`, href: '/admin/uyum' })
-    if (system.purge_overdue > 0)
-      attention.push({ tone: 'destructive', text: `${system.purge_overdue} giriş kaydında 90 günlük kişisel veri temizlenmemiş`, href: '/admin/sistem' })
-    const lastPurge = system.cron.find((c) => c.job === 'purge-auth-events')
-    if (!lastPurge || new Date(lastPurge.started_at).getTime() < Date.now() - 2 * 86_400_000)
-      attention.push({ tone: 'warning', text: 'Saklama temizliği son 48 saatte çalışmadı', href: '/admin/sistem' })
-    else if (lastPurge.ok === false)
-      attention.push({ tone: 'destructive', text: 'Son saklama temizliği başarısız oldu', href: '/admin/sistem' })
-  }
+  // DİKKAT: kural ortak pakette (mobil yönetici paneli de kullanır).
+  const attention = adminAttention(overview, system).map(a => ({ ...a, href: `/admin/${a.target}` }))
 
   const windowLabel = days === 365 ? 'son 1 yıl' : `son ${days} gün`
 
