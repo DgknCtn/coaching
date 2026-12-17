@@ -14,6 +14,7 @@ import { QueryProvider } from '@/lib/query'
 import { useBadgeSync } from '@/features/inbox'
 import { useTheme } from '@/theme/tokens'
 import { ToastHost } from '@/ui/toast'
+import { adminPanelOpen, useAdminMode } from '@/lib/admin-mode'
 import { ErrorScreen } from '@/features/error-screen'
 import { Sentry, initSentry, sentryEnabled } from '@/lib/sentry'
 
@@ -30,6 +31,7 @@ function RootNavigator() {
   const { state } = useAuth()
   const { scheme, c } = useTheme()
   const onboarded = useOnboarded()
+  const adminModeOn = useAdminMode()
 
   const ready = onboarded !== null && state.status !== 'loading'
   useEffect(() => {
@@ -52,6 +54,11 @@ function RootNavigator() {
 
   const signedIn = state.status === 'signedIn'
   const mfa = state.status === 'mfa'
+  const isAdmin = state.status === 'signedIn' && !!state.isAdmin
+  // Yönetici paneli: yalnız yöneticiyse her zaman, öğretmen de olan yönetici
+  // "Yönetici paneli"ne geçince (lib/admin-mode). İki bölüm aynı anda açık
+  // kalmaz: yönlendirici girişte rastgele birini seçmesin.
+  const adminOpen = adminPanelOpen(isAdmin, area, adminModeOn)
 
   return (
     <>
@@ -67,16 +74,19 @@ function RootNavigator() {
         <Stack.Protected guard={mfa}>
           <Stack.Screen name="iki-asamali" />
         </Stack.Protected>
-        <Stack.Protected guard={signedIn && !area}>
+        <Stack.Protected guard={signedIn && !area && !isAdmin}>
           <Stack.Screen name="erisim" />
         </Stack.Protected>
-        <Stack.Protected guard={area === 'teacher'}>
+        <Stack.Protected guard={adminOpen}>
+          <Stack.Screen name="yonetim" />
+        </Stack.Protected>
+        <Stack.Protected guard={area === 'teacher' && !adminOpen}>
           <Stack.Screen name="(teacher)" />
         </Stack.Protected>
-        <Stack.Protected guard={area === 'student'}>
+        <Stack.Protected guard={area === 'student' && !adminOpen}>
           <Stack.Screen name="(student)" />
         </Stack.Protected>
-        <Stack.Protected guard={area === 'parent'}>
+        <Stack.Protected guard={area === 'parent' && !adminOpen}>
           <Stack.Screen name="(parent)" />
         </Stack.Protected>
         {/* Bileşen galerisi yalnız geliştirme derlemesinde (iz://dev-ui) ve

@@ -3,6 +3,9 @@ import { router, type Href } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 
+import { useAuth } from '@/auth/session'
+import { adminMode } from '@/lib/admin-mode'
+import { confirmBiometric } from '@/features/biometric-lock'
 import { useTeacher } from '@/teacher/use-teacher'
 import { WebOnlyHeader, WebOnlyLink } from '@/features/web-only'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
@@ -25,6 +28,8 @@ const ITEMS: Item[] = [
 export default function More() {
   const { c } = useTheme()
   const t = useTeacher()
+  const { state } = useAuth()
+  const isAdmin = state.status === 'signedIn' && !!state.isAdmin
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -49,6 +54,25 @@ export default function More() {
             <Text tone="muted">›</Text>
           </Pressable>
         ))}
+        {isAdmin ? (
+          // Yalnız platform yöneticisi görür (sunucu: is_platform_admin, aal2).
+          // Geçiş biyometrik onay ister (plan §8).
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Yönetici paneli. Platformun durumu, müşteriler ve sistem"
+            onPress={() => void confirmBiometric('Yönetici paneline geç').then(ok => ok && adminMode.enter())}
+            style={({ pressed }) => [styles.item, { backgroundColor: c.card, borderColor: c.primary, opacity: pressed ? 0.85 : 1 }]}
+          >
+            <SymbolView name={{ ios: 'gauge.with.dots.needle.33percent', android: 'monitoring' }} size={24} tintColor={c.primary} />
+            <View style={styles.flex}>
+              <Text style={{ fontWeight: '600' }}>Yönetici paneli</Text>
+              <Text variant="small" tone="muted">
+                Platformun durumu, müşteriler ve sistem
+              </Text>
+            </View>
+            <Text tone="muted">›</Text>
+          </Pressable>
+        ) : null}
         {/* F5 → v1.1: ağır editörler web panelinde (features/web-only.tsx). */}
         <WebOnlyHeader />
         <WebOnlyLink
