@@ -1,3 +1,4 @@
+import type { AdminAccountRow as AccountRow } from '@iz/shared/admin/types'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { GraduationCap, HeartHandshake, Users } from 'lucide-react'
@@ -15,17 +16,6 @@ import type { TeacherActivity, UserCounts } from '@/lib/admin/types'
 import { CleanupButton } from '../cleanup-button'
 
 /** 136 · admin_list_users — hesap temizliği listesi (yalnız kimlik ve rol). */
-interface AccountRow {
-  profile_id: string
-  full_name: string | null
-  email: string | null
-  roles: string[]
-  owned_workspaces: number
-  is_platform_admin: boolean
-  is_partner: boolean
-  created_at: string
-  last_sign_in_at: string | null
-}
 
 const ROLE_LABEL: Record<string, string> = {
   owner: 'Sahip',

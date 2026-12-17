@@ -51,12 +51,9 @@ export async function adminCloseTicketAction(
   return {}
 }
 
-export interface AdminMessage {
-  author_name: string | null
-  body: string
-  is_staff: boolean
-  created_at: string
-}
+export type { AdminTicketMessage as AdminMessage } from '@iz/shared/admin/types'
+import type { AdminTicketMessage as AdminMessage } from '@iz/shared/admin/types'
+
 
 /** Yazışmayı talep açıldığında yükler — hepsini önden çekmek gereksiz. */
 export async function adminLoadMessagesAction(

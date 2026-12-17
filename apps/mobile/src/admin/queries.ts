@@ -6,8 +6,9 @@ import {
   setStatusSchema,
   studentLimitSchema,
 } from '@iz/shared/admin/action-schemas'
-import type { AdminActionRow, Overview, SystemStatus, UserCounts, WorkspaceActivity, WorkspaceDetail, WorkspaceRow } from '@iz/shared/admin/types'
+import type { AdminAccountRow, AdminActionRow, AdminTicketMessage, AdminTicketRow, Overview, SupportMetrics, SystemStatus, UserCounts, WorkspaceActivity, WorkspaceDetail, WorkspaceRow } from '@iz/shared/admin/types'
 import { dbErrorToTr } from '@iz/shared/errors'
+import { closeTicket, replyTicket } from '@iz/shared/services/teacher-settings'
 import { confirmBiometric } from '@/features/biometric-lock'
 import { supabase } from '@/lib/supabase'
 import { toast } from '@/ui/toast'
@@ -134,6 +135,70 @@ export function useWorkspaceOp() {
     },
     onSuccess: (_r, op) => {
       toast.success(WORKSPACE_OP_DONE[op.kind])
+      void qc.invalidateQueries({ queryKey: ['admin'] })
+    },
+    onError: (e: Error) => toast.error(e.message),
+  })
+}
+
+// ------------------------------------------------------------------
+// P8c · KULLANICILAR VE DESTEK TALEPLERİ
+// ------------------------------------------------------------------
+
+/** Web /admin/kullanicilar ile aynı: arama + liste (salt okunur). */
+export function useAdminUsers(search: string) {
+  const q = search.trim()
+  return useQuery({
+    queryKey: ['admin', 'users', q],
+    meta: { persist: false },
+    queryFn: () => adminRpc<AdminAccountRow[]>('admin_list_users', { p_search: q || null, p_limit: 200 }),
+  })
+}
+
+export function useAdminTickets() {
+  return useQuery({
+    queryKey: ['admin', 'tickets'],
+    meta: { persist: false },
+    queryFn: async () => {
+      const [rows, metrics] = await Promise.all([
+        adminRpc<AdminTicketRow[]>('admin_list_tickets', { p_status: null, p_limit: 200 }),
+        adminRpc<SupportMetrics>('admin_support_metrics', { p_days: 90 }).catch(() => null),
+      ])
+      return { rows: rows ?? [], metrics }
+    },
+  })
+}
+
+export function useAdminTicketMessages(ticketId: string | undefined) {
+  return useQuery({
+    queryKey: ['admin', 'ticket', ticketId],
+    enabled: !!ticketId,
+    meta: { persist: false },
+    queryFn: () => adminRpc<AdminTicketMessage[]>('admin_ticket_messages', { p_ticket_id: ticketId }),
+  })
+}
+
+/**
+ * Yanıt ve kapatma. Yetki RPC'de (reply/close_support_ticket, 060):
+ * mesajın "destek ekibi" olduğunu sunucu çağırandan türetir, istemci
+ * gönderemez. Yıkıcı değil; biyometrik onay istenmez.
+ */
+export function useAdminTicketOp(ticketId: string | undefined) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (op: { kind: 'reply'; body: string } | { kind: 'close' }) => {
+      if (!ticketId) throw new Error('Talep bulunamadı.')
+      if (op.kind === 'reply') {
+        // Uzunluk denetimi ortak serviste (web ile aynı).
+        const r = await replyTicket(supabase, ticketId, op.body)
+        if ('error' in r && r.error) throw new Error(r.error)
+      } else {
+        const r = await closeTicket(supabase, ticketId)
+        if ('error' in r && r.error) throw new Error(r.error)
+      }
+    },
+    onSuccess: (_r, op) => {
+      toast.success(op.kind === 'reply' ? 'Yanıt gönderildi.' : 'Talep kapatıldı.')
       void qc.invalidateQueries({ queryKey: ['admin'] })
     },
     onError: (e: Error) => toast.error(e.message),
