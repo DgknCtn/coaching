@@ -48,7 +48,7 @@ export function ParentScreen({
           <EmptyState icon={{ ios: 'person.2', android: 'group' }} title="Bağlı öğrenci yok" description="Öğretmeniniz sizi öğrenciye bağlayınca burada görünür." />
         ) : (
           <View style={styles.block}>
-            <ChildPicker children={links.data ?? []} selected={child} />
+            <ChildPicker items={links.data ?? []} selected={child} />
             <Text variant="title">{child.full_name}</Text>
             {[child.exam_type, child.grade_level].filter(Boolean).length ? (
               <Text variant="small" tone="muted">

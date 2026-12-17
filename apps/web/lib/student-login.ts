@@ -12,11 +12,12 @@ import { createHmac, randomInt } from 'node:crypto'
 // İKİ ORTAM DEĞİŞKENİ (ikisi de yalnız sunucuda):
 //   STUDENT_LOGIN_SECRET        uzun rastgele değer. DEĞİŞTİRİLİRSE mevcut
 //                               kodlu öğrencilerin hepsi giriş yapamaz.
-//   STUDENT_LOGIN_EMAIL_DOMAIN  sistem içi adreslerin alan adı. MX kaydı
-//                               olan, SİZİN kontrolünüzdeki bir alan
-//                               olmalı (Supabase geçersiz alanları
-//                               reddediyor; olası bir e-posta yabancıya
-//                               gitmesin). Örn: ogrenci.alanadiniz.com
+//   STUDENT_LOGIN_EMAIL_DOMAIN  sistem içi adreslerin alan adı. SİZİN
+//                               kontrolünüzdeki bir alan olmalı (olası bir
+//                               e-posta yabancıya gitmesin). Bu adreslere
+//                               posta gönderilmez; DNS/MX kaydı GEREKMEZ
+//                               (canlıda kayıtsız alt alanla doğrulandı,
+//                               17.12.2026). Örn: ogrenci.alanadiniz.com
 
 export function studentLoginConfigured(): boolean {
   return Boolean(process.env.STUDENT_LOGIN_SECRET && process.env.STUDENT_LOGIN_EMAIL_DOMAIN)

@@ -63,8 +63,11 @@ async function ensureChannels() {
   await ensureCategories()
   if (Platform.OS !== 'android') return
   // Kanal adları sunucudaki EVENT_CHANNEL ile aynı (apps/web/lib/push/dispatch.ts).
+  // eslint-disable-next-line import/namespace -- AndroidImportance yerel enum; kural onu göremiyor.
   await Notifications.setNotificationChannelAsync('odevler', { name: 'Ödevler', importance: Notifications.AndroidImportance.DEFAULT })
+  // eslint-disable-next-line import/namespace -- AndroidImportance yerel enum; kural onu göremiyor.
   await Notifications.setNotificationChannelAsync('onaylar', { name: 'Onaylar', importance: Notifications.AndroidImportance.DEFAULT })
+  // eslint-disable-next-line import/namespace -- AndroidImportance yerel enum; kural onu göremiyor.
   await Notifications.setNotificationChannelAsync('hesap', { name: 'Hesap ve destek', importance: Notifications.AndroidImportance.DEFAULT })
   // eslint-disable-next-line import/namespace -- AndroidImportance yerel enum; kural onu göremiyor (üstteki satırlarla aynı yanlış alarm).
   await Notifications.setNotificationChannelAsync('dersler', { name: 'Ders hatırlatmaları', importance: Notifications.AndroidImportance.HIGH })

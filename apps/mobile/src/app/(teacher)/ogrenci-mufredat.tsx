@@ -82,7 +82,7 @@ export default function StudentCurriculum() {
         </Text>
         {(templates.data ?? []).length === 0 ? (
           <Text variant="small" tone="muted">
-            Henüz müfredat şablonunuz yok. Şablonları web'deki Müfredat ekranından oluşturabilirsiniz.
+            Henüz müfredat şablonunuz yok. Şablonları web&apos;deki Müfredat ekranından oluşturabilirsiniz.
           </Text>
         ) : (
           <>

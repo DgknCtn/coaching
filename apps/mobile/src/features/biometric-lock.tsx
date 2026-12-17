@@ -45,6 +45,7 @@ export function BiometricLock({ children }: { children: ReactNode }) {
   }, [signedIn])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- setLocked await'ten SONRA çalışır (eşzamanlı değil).
     void lockIfEnabled()
   }, [lockIfEnabled])
 
@@ -69,6 +70,7 @@ export function BiometricLock({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- unlock biyometrik onayı bekler; durum sonra değişir.
     if (locked && failed === 0) void unlock()
   }, [locked, failed, unlock])
 

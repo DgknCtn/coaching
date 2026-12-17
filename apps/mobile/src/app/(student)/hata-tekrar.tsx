@@ -25,10 +25,11 @@ export default function Review() {
   const qc = useQueryClient()
   const today = todayDateString()
   // Oturumun listesi başta sabitlenir; cevaplar listeyi kaydırmaz.
+  const loaded = q.dataUpdatedAt !== 0
   const queue = useMemo(
     () => (q.data?.mistakes ?? []).filter(m => isDue({ status: m.status as 'review', nextReviewOn: m.next_review_on }, today)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [q.dataUpdatedAt === 0 ? 0 : 1]
+    [loaded]
   )
   const [i, setI] = useState(0)
   const [shown, setShown] = useState(false)
