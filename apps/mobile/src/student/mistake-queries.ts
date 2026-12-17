@@ -21,7 +21,14 @@ export function useMistakes() {
     queryKey: ['student', 'mistakes', ctx?.studentId],
     enabled: !!ctx,
     meta: { persist: false },
-    queryFn: () => loadMistakeData(supabase, { workspaceId: ctx!.workspaceId, studentId: ctx!.studentId }),
+    // Yükleyici hata durumunda null döner (web böyle kullanıyor). Mobilde null
+    // "Hata Defteri kullanılamıyor" gibi görünüyordu; çevrimdışıyken bile.
+    // Hataya çevrilir: ekran "yüklenemedi, bağlantını kontrol et" + Tekrar dene.
+    queryFn: async () => {
+      const data = await loadMistakeData(supabase, { workspaceId: ctx!.workspaceId, studentId: ctx!.studentId })
+      if (!data) throw new Error('Hata Defteri yüklenemedi.')
+      return data
+    },
   })
 }
 

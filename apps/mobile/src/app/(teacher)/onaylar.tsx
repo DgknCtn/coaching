@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { COUNTER_LABEL } from '@iz/shared/homework-status'
@@ -26,7 +26,8 @@ export default function Approvals() {
   const list = useApprovals(tab === 'overdue' ? 'overdue' : 'approval')
   const checkins = usePendingCheckIns()
   const q = tab === 'checkin' ? checkins : list
-  const daysAgo = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000))
+  const [now] = useState(() => Date.now())
+  const daysAgo = (iso: string) => Math.max(0, Math.floor((now - new Date(iso).getTime()) / 86_400_000))
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>

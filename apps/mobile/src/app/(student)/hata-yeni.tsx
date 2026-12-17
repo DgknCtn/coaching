@@ -18,6 +18,9 @@ import { toast } from '@/ui/toast'
 
 // HATA EKLE — web formuyla (components/mistakes/mistake-form.tsx) aynı
 // alanlar ve aynı doğrulama (@iz/shared/mistakes/schema, servis).
+/** Kitabın testleri bundan fazlaysa düğme listesi yerine "Sayfa / soru" alanı kullanılır. */
+const MAX_TEST_CHIPS = 30
+
 export default function NewMistake() {
   const { c } = useTheme()
   const student = useStudent().data
@@ -28,6 +31,7 @@ export default function NewMistake() {
   const [examTag, setExamTag] = useState<ExamTag | null>(null)
   const [scopeId, setScopeId] = useState<string | null>(null)
   const [subjectText, setSubjectText] = useState('')
+  const [subjectError, setSubjectError] = useState<string | null>(null)
   const [topicId, setTopicId] = useState<string | null>(null)
   const [topicText, setTopicText] = useState('')
   const [bookId, setBookId] = useState<string | null>(null)
@@ -83,6 +87,13 @@ export default function NewMistake() {
   }
 
   function save() {
+    // Alanın yanında söylenir (yalnız kısa bir balon kaybolup gidiyordu ve
+    // ortak doğrulamanın "Ders seçin." metni öğrenciye "siz" diyordu).
+    if (!scopeId && !subjectText.trim()) {
+      setSubjectError('Dersi seç ya da adını yaz.')
+      toast.error('Dersi seç ya da adını yaz.')
+      return
+    }
     if (!reason) {
       toast.error('Hatanın nedenini seç.')
       return
@@ -118,7 +129,9 @@ export default function NewMistake() {
     )
   }
 
-  const PhotoSlot = ({ slot, label }: { slot: 'question' | 'solution'; label: string }) => (
+  // Çizim fonksiyonu (bileşen DEĞİL): her çizimde yeni bileşen türü yaratılsaydı
+  // alan baştan kurulur, fotoğraf titrerdi.
+  const photoSlot = (slot: 'question' | 'solution', label: string) => (
     <View style={styles.block}>
       <Text variant="small" style={{ fontWeight: '600' }}>
         {label}
@@ -154,7 +167,7 @@ export default function NewMistake() {
         </Text>
       </View>
 
-      <PhotoSlot slot="question" label="Soru fotoğrafı" />
+      {photoSlot('question', 'Soru fotoğrafı')}
       <Text variant="caption" tone="muted">
         Fotoğrafta yalnız soru olsun; yüz, isim ya da başka kişisel bilgi çekme.
       </Text>
@@ -175,7 +188,17 @@ export default function NewMistake() {
           }}
         />
       ) : null}
-      {!scopeId ? <TextField label={options?.subjects.length ? 'Ya da ders adı' : 'Ders'} value={subjectText} onChangeText={setSubjectText} maxLength={80} placeholder="Ders adı" /> : null}
+      {!scopeId ? <TextField
+          label={options?.subjects.length ? 'Ya da ders adı' : 'Ders'}
+          value={subjectText}
+          onChangeText={t => {
+            setSubjectText(t)
+            if (t.trim()) setSubjectError(null)
+          }}
+          maxLength={80}
+          placeholder="Ders adı"
+          error={subjectError}
+        /> : null}
 
       {subject?.topics.length ? (
         <Chips label="Konu" options={subject.topics.map(t => ({ value: t.id, label: t.name }))} value={topicId} allowClear onChange={setTopicId} />
@@ -195,7 +218,11 @@ export default function NewMistake() {
         />
       ) : null}
       {book?.tests.length ? (
-        <Chips label="Test" options={book.tests.map(t => ({ value: t.id, label: t.title }))} value={bookTestId} allowClear onChange={setBookTestId} />
+        // Sayfa sayfa testi olan kitapta yüzlerce düğme diziliyor, "Deftere ekle"
+        // çok aşağıda kalıyordu. Uzun listede seçim yerine "Sayfa / soru" alanı.
+        book.tests.length <= MAX_TEST_CHIPS ? (
+          <Chips label="Test" options={book.tests.map(t => ({ value: t.id, label: t.title }))} value={bookTestId} allowClear onChange={setBookTestId} />
+        ) : null
       ) : null}
       {!bookId ? <TextField label="Kaynak adı (isteğe bağlı)" value={sourceText} onChangeText={setSourceText} maxLength={160} placeholder="ör. 3D TYT Deneme 4" /> : null}
       <TextField label="Sayfa / soru" value={pageRef} onChangeText={setPageRef} maxLength={40} placeholder="s.48 / 6" />
@@ -217,7 +244,7 @@ export default function NewMistake() {
         multiline
         placeholder="Doğru yol neydi? Bir dahakine neye dikkat edeceksin?"
       />
-      <PhotoSlot slot="solution" label="Çözüm fotoğrafı (isteğe bağlı)" />
+      {photoSlot('solution', 'Çözüm fotoğrafı (isteğe bağlı)')}
 
       <Button label="Deftere ekle" loading={create.isPending} disabled={!!uploading} onPress={save} />
     </Screen>

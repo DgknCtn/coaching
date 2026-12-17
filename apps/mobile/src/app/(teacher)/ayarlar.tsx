@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { StyleSheet, Switch, View } from 'react-native'
 
 import { svc, supabase, useSettings, useSettingsOp } from '@/teacher/settings-queries'
@@ -23,12 +23,14 @@ export default function Settings() {
   const [current, setCurrent] = useState('')
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
-  useEffect(() => {
-    if (q.data) {
-      setFullName(q.data.fullName)
-      setWsName(q.data.workspaceName)
-    }
-  }, [q.data])
+  // Sunucudan gelen değerle formu doldur (veri değişince bir kez). Effect yerine
+  // çizim sırasında: ek bir çizim turu ve titreme olmaz.
+  const [filledFrom, setFilledFrom] = useState<typeof q.data>(undefined)
+  if (q.data && q.data !== filledFrom) {
+    setFilledFrom(q.data)
+    setFullName(q.data.fullName)
+    setWsName(q.data.workspaceName)
+  }
 
   const saveAccount = useSettingsOp((ctx, v: { n: string; w: string }) => svc.updateAccount(supabase, ctx, v.n, v.w), 'Bilgileriniz kaydedildi.')
   const notif = useSettingsOp((ctx, on: boolean) => svc.updateEmailNotifications(supabase, ctx, on))

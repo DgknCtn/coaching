@@ -40,7 +40,7 @@ export function CalendarCard() {
             </View>
           </View>
           <Text variant="caption" tone="muted">
-            Takvim seçimi ve etkinlik eşleştirme web'deki Ayarlar ekranında.
+            Takvim seçimi ve etkinlik eşleştirme web&apos;deki Ayarlar ekranında.
           </Text>
         </>
       ) : (

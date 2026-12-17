@@ -188,7 +188,9 @@ export default function AssignHomework() {
       <TextField label="Açıklama (isteğe bağlı)" value={title} onChangeText={setTitle} maxLength={120} placeholder="ör. Türev tekrarı" />
       <TextField label="Not (isteğe bağlı)" value={note} onChangeText={setNote} maxLength={1000} multiline placeholder="Öğrenciye iletmek istediğiniz not" />
       <Button
-        label={selected.size ? `${selected.size} çalışmayı yayınla` : 'Çalışma seçin'}
+        // Pasifken nedeni düğmenin kendisi söyler (yeni öğrencide önerilen gün
+        // yok; düğme sebepsiz soluk kalıyordu).
+        label={selected.size === 0 ? 'Çalışma seçin' : !due ? 'Teslim günü seçin' : `${selected.size} çalışmayı yayınla`}
         disabled={selected.size === 0 || !due}
         loading={publish.isPending}
         onPress={submit}

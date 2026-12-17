@@ -27,7 +27,7 @@ export default function AssignBook() {
       </Text>
       <TextField label="Kitap ya da yayın ara" value={search} onChangeText={setSearch} autoCorrect={false} />
       {queryFallback(books, { what: 'Kitaplar' })}
-      {books.data?.length === 0 ? <Text tone="muted">Kitap bulunamadı. Yeni kitabı web'deki Kitaplar ekranından ekleyin.</Text> : null}
+      {books.data?.length === 0 ? <Text tone="muted">Kitap bulunamadı. Yeni kitabı web&apos;deki Kitaplar ekranından ekleyin.</Text> : null}
       {(books.data ?? []).map(b => (
         <BookLine
           key={b.id}

@@ -12,7 +12,7 @@ export type Slide = {
   points?: string[]
 }
 
-export const ROLES: Array<{ role: OnboardingRole; title: string; body: string; icon: SymbolViewProps['name'] }> = [
+export const ROLES: { role: OnboardingRole; title: string; body: string; icon: SymbolViewProps['name'] }[] = [
   {
     role: 'teacher',
     title: 'Öğretmenim / Koçum',

@@ -100,7 +100,7 @@ export default function StudentAccess() {
       <Text variant="heading" accessibilityRole="header">
         Giriş bilgileri
       </Text>
-      <Text tone="muted">Öğrenciye ve veliye kullanıcı adı + 6 haneli PIN verin. PIN'ini unutan size giriş ekranından istek gönderir.</Text>
+      <Text tone="muted">Öğrenciye ve veliye kullanıcı adı + 6 haneli PIN verin. PIN&apos;ini unutan size giriş ekranından istek gönderir.</Text>
       {issued ? <IssuedBox issued={issued} /> : null}
       {queryFallback(q, { what: 'Giriş bilgileri' }) ?? (!d ? (
         <Text tone="muted">Giriş bilgileri alınamadı.</Text>
