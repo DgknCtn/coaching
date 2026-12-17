@@ -19,7 +19,8 @@ export default function RoleSelect() {
           İZ
         </Text>
         <Text variant="heading">İZ&apos;e hoş geldiniz</Text>
-        <Text tone="muted">Size uygun ekranları göstermemiz için seçin.</Text>
+        <Text variant="lead">Öğretmen, öğrenci ve veliyi aynı haftada buluşturan ödev ve çalışma takibi.</Text>
+        <Text tone="muted">Size uygun tanıtımı göstermemiz için seçin.</Text>
       </View>
       <View style={styles.cards}>
         {ROLES.map(r => (
