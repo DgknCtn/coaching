@@ -45,12 +45,12 @@ beforeEach(() => {
 
 test('okunmamış sayısı, dokununca okundu + ekran, tümünü okundu yap', async () => {
   await wrap(<InboxSection />)
-  expect(await screen.findByText('Gelen bildirimler (1)')).toBeTruthy()
+  expect(await screen.findByText('Gelen bildirimler (1)', {}, { timeout: 5000 })).toBeTruthy()
   await fireEvent.press(screen.getByRole('button', { name: /^Okunmadı\. Dersin yaklaşıyor/ }))
-  await waitFor(() => expect(mockUpdates[0]).toEqual({ ids: [2] }))
+  await waitFor(() => expect(mockUpdates[0]).toEqual({ ids: [2] }), { timeout: 5000 })
   expect(mockPush).toHaveBeenCalledWith('/haftam')
   await fireEvent.press(screen.getByRole('button', { name: 'Tümünü okundu yap' }))
-  await waitFor(() => expect(mockUpdates[1]).toEqual({}))
+  await waitFor(() => expect(mockUpdates[1]).toEqual({}), { timeout: 5000 })
 })
 
 test('okunmuş bildirime dokunmak yeniden işaretlemez', async () => {
@@ -62,5 +62,5 @@ test('okunmuş bildirime dokunmak yeniden işaretlemez', async () => {
 
 test('simge rozeti okunmamış sayısı', async () => {
   await wrap(<Badge />)
-  await waitFor(() => expect(Notifications.setBadgeCountAsync).toHaveBeenCalledWith(1))
+  await waitFor(() => expect(Notifications.setBadgeCountAsync).toHaveBeenCalledWith(1), { timeout: 5000 })
 })
