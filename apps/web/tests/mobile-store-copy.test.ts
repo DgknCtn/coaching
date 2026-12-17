@@ -38,3 +38,36 @@ describe('mobil uygulamada satış ifadesi yok', () => {
     expect(ihlal).toEqual([])
   })
 })
+
+// MAĞAZA METNİ (apps/mobile/store.config.json → EAS metadata, App Store;
+// apps/mobile/store/play-listing.tr.json → Play Console'a elle). Meta veri
+// de satış/yönlendirme içeremez ve mağaza karakter sınırlarına uymalıdır.
+describe('mağaza metni', () => {
+  const apple = JSON.parse(readFileSync(join(REPO_ROOT, 'apps/mobile/store.config.json'), 'utf8')).apple.info.tr
+  const play = JSON.parse(readFileSync(join(REPO_ROOT, 'apps/mobile/store/play-listing.tr.json'), 'utf8'))
+
+  it('satış ifadesi yok', () => {
+    const metin = [apple.title, apple.subtitle, apple.description, apple.promoText, apple.releaseNotes, ...apple.keywords, play.title, play.shortDescription, play.fullDescription]
+    expect(metin.filter((t: string) => YASAK.test(t))).toEqual([])
+  })
+
+  it('App Store sınırları', () => {
+    expect(apple.title.length).toBeLessThanOrEqual(30)
+    expect(apple.subtitle.length).toBeLessThanOrEqual(30)
+    expect(apple.keywords.join(',').length).toBeLessThanOrEqual(100)
+    expect(apple.promoText.length).toBeLessThanOrEqual(170)
+    expect(apple.description.length).toBeLessThanOrEqual(4000)
+    for (const u of [apple.supportUrl, apple.privacyPolicyUrl]) expect(u).toMatch(/^https:\/\//)
+  })
+
+  it('Google Play sınırları', () => {
+    expect(play.title.length).toBeLessThanOrEqual(30)
+    expect(play.shortDescription.length).toBeLessThanOrEqual(80)
+    expect(play.fullDescription.length).toBeLessThanOrEqual(4000)
+  })
+
+  it('destek ve gizlilik sayfaları web uygulamasında var', () => {
+    expect(existsSync(join(REPO_ROOT, 'apps/web/app/destek-mobil'))).toBe(true)
+    expect(existsSync(join(REPO_ROOT, 'apps/web/app/gizlilik'))).toBe(true)
+  })
+})
