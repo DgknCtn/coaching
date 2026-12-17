@@ -12,6 +12,7 @@ import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { toast } from '@/ui/toast'
 import { InboxSection } from './inbox'
+import { QuietHours } from './quiet-hours'
 
 // BİLDİRİMLER — ön izin ekranı ve olay başına tercih (docs/mobile-plan.md
 // §6.5). Sistem istemi yalnız "Bildirimleri aç" ile; reddedildiyse sistem
@@ -81,7 +82,7 @@ export function NotificationsScreen() {
               </Text>
             ))}
             <Text variant="caption" tone="muted">
-              Gece 22:00 ile sabah 08:00 arasında bildirim gönderilmez. Kilit ekranında öğrencinin yalnız adı görünür.
+              Sessiz saatte bildirim gönderilmez (aşağıdan seçebilirsiniz). Kilit ekranında öğrencinin yalnız adı görünür.
             </Text>
             {perm === 'granted' ? (
               <Text variant="small" tone="success">
@@ -107,6 +108,7 @@ export function NotificationsScreen() {
               </View>
             ))}
           </View>
+          <QuietHours />
         </>
       )}
     </Screen>
