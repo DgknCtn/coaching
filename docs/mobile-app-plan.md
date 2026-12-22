@@ -1,6 +1,7 @@
 # İZ Mobil — Profesyonel Uygulama Planı (Claude Code için)
 
 > Hazırlanma: 14.12.2026 · Repo: `DgknCtn/coaching` · Hedef: iOS + Android, Expo SDK 58
+> **22.12.2026:** Görünüm, akış, onboarding ve satın almada `docs/mobil-ux-plan.md` geçerlidir; güvenlik, gizlilik ve erişilebilirlik kuralları burada kalır.
 > **Claude Code'a not:** Bu dosya *ne* yapılacağını ve *kalite çıtasını* tanımlar. Uygulamadan önce `apps/mobile/AGENTS.md`, `docs/mobile-plan.md` (mağaza kuralları, envanter, kararlar) ve `docs/mobile-v1-kalanlar.md` (varsa) okunur. Çelişki olursa: **güvenlik ve mağaza kuralları > bu dosya > eski plan**. Her faz ayrı dal + PR; her PR'da typecheck, lint, jest, expo-doctor, expo export geçer. Belirsiz kararlar **[K]** ile işaretli: kendin karar verme, kullanıcıya sor.
 
 ---
@@ -248,6 +249,8 @@ Ton: güven veren, özet, salt okunur.
 
 > ⚠️ En riskli alan. Apple 3.1.1 / 3.1.3 ve Google Play Ödemeler politikası. Mevcut durum: web'de **iyzico** ile öğretmen aboneliği (`lib/billing/*`, `/api/billing/callback`, mutabakat). Eski karar K-01 = A (uygulamada satış yok). Kullanıcı artık ödemeyi mobilde istiyor → aşağıdaki mimari ve **[K-P1]** kararı gerekli. Claude Code: uygulamadan önce Apple App Review Guidelines ve Play Payments politikasının güncel metnini oku, bulgularını kullanıcıya özetle.
 
+> **22.12.2026 (K-U1):** K-01 A ve K-P1 geçersiz; aşağıdaki Seçenek 2 (IAP) ilk sürüme alındı. Faz U6: `docs/mobil-ux-plan.md` §9.
+
 **9.1 İki ayrı ödeme türü var — kurallar farklı**
 | Tür | Örnek | Kural (doğrulanacak) | Yöntem |
 |---|---|---|---|
@@ -434,11 +437,15 @@ Ton: güven veren, özet, salt okunur.
 
 Önerilen sıra: P0 → P1 → P2 → P3/P4/P5 (paralel olabilir) → P6 → P10 → P11 → P12; **P7 ve P8 kararlar netleşince**, mağaza sürümünü bekletmeyecekse v1.1'e.
 
+> **22.12.2026 (K-U6):** Mağazaya ilk gönderim yenilemeyi bekler. P7'nin öğretmen aboneliği kısmı U6'dır; P11 ve P12, `docs/mobil-ux-plan.md` §11'deki U1–U6 bitince başlar.
+
 ---
 
 ## 21. Açık kararlar (kullanıcı verecek)
 
 > **14.12.2026:** aşağıdaki kararların hepsi önerilen seçenekle verildi (K-04: öğrenci/veli 30 gün, öğretmen 14 gün, admin 12 saat). Ayrıntı: `docs/mobile-v1-kalanlar.md` §1.
+>
+> **22.12.2026:** K-P1 geçersiz: uygulamada kayıt ve satın alma açılıyor (K-U1). K-08 → maskot pozlarını Doğukan çizdirecek (K-U2). Ayrıntı: `docs/mobil-ux-plan.md` §14.
 
 | # | Soru | Öneri |
 |---|---|---|

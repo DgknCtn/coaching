@@ -57,6 +57,8 @@
 > **14.12.2026 kararları:** K-12 → Sentry AB (kuruldu) · K-04 → 30 gün hareketsizlik (öğrenci/veli) · K-05 → yazılı politika + 30 gün bekleme · K-07 → hedef yaş 13+, hesabı öğretmen açar · F5 → v1.1. **Bekleyen:** K-13, K-14.
 >
 > **14.12.2026, yeni plan (`docs/mobile-app-plan.md` §21) kararları:** K-P1 → v1'de uygulamada satış yok (yalnız abonelik durumu) · K-P2/K-P3 → v1.1, hukuk/mali onaydan sonra · K-A1 → §8 tablosu kadar mobil admin · K-A2 → aynı uygulamada gizli `(admin)` grubu · K-04 genişledi → öğrenci/veli 30 gün, **öğretmen 14 gün, admin 12 saat** · K-08 → geçici SF/Material Symbols · K-10 → yalnız sunucu tarafı kimliksiz sayaçlar · K-11 → i18n altyapısı hazır, İngilizce metin v1.1 · K-D1 → Onaylar ve Bugün'de Realtime · K-N1 → mesajlaşma yok · K-S1 → App Preview P11'de · K-S2 → Huawei yok. Fazlar artık `docs/mobile-app-plan.md` §20 (P0–P12) ile izlenir; bu belgedeki A–F eşlemesi: A≈P0, B≈P2–P5, C≈P6, D≈P11 (Universal Links), E≈P10, F≈P11.
+>
+> **22.12.2026 kararları (`docs/mobil-ux-plan.md` §14):** K-01 A, K-02 ve K-P1 geçersiz → uygulamada kayıt ve satın alma açılıyor, ikisi birlikte yayımlanır (K-U1) · K-08 → maskot pozlarını Doğukan çizdirecek (K-U2) · mağazaya ilk gönderim U1–U6 bitince (K-U6).
 
 | # | Karar | Önerim | Neyi bloklar |
 |---|---|---|---|
@@ -166,13 +168,13 @@ Envanter (`docs/mobile-plan.md §2.2` ile karşılaştırıldı, 14.12):
 **Yasal / içerik**
 - [ ] Gizlilik politikası: mobil, push, kamera, AI, yurt dışı aktarım bölümleri canlıda; KVKK aydınlatma metni.
 - [ ] Kullanım koşulları, destek URL'si, hesap silme URL'si (web) çalışıyor.
-- [ ] Uygulama içinde fiyat/satın al/web'e yönlendirme dili yok (3.1.1, K-01 A).
+- [ ] Uygulama içinde fiyat/satın al/web'e yönlendirme dili yok (3.1.1, K-01 A). *(22.12.2026: U6'ya kadar geçerli, sonra daralır; `docs/mobil-ux-plan.md` §9.4)*
 
 **Apple (App Store Connect)**
 - [ ] App kaydı, App Privacy formu (§4.3 ile birebir), yaş derecesi anketi, export compliance.
 - [ ] Ekran görüntüleri: 6.9" ve 6.5" iPhone (+ iPad gerekiyorsa) — demo veriyle, TR (+ K-11 EN).
 - [ ] Açıklama, anahtar kelimeler, alt başlık, kategori (Eğitim), destek/pazarlama URL.
-- [ ] İnceleme notu: rol sekmeleri, PIN açıklaması, demo öğretmen/öğrenci/veli hesapları (süresiz lisans), K-01 gerekçesi (3.1.3(c)).
+- [ ] İnceleme notu: rol sekmeleri, PIN açıklaması, demo öğretmen/öğrenci/veli hesapları (süresiz lisans), K-01 gerekçesi (3.1.3(c)) *(22.12.2026: K-U1 sonrası yeniden yazılacak)*.
 - [ ] Birleşik Privacy Manifest kontrolü (prebuild sonrası).
 
 **Google Play**
