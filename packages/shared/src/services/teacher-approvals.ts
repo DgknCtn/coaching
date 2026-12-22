@@ -21,6 +21,8 @@ export async function approveItem(db: SupabaseClient, workspaceId: string, homew
   return { success: true }
 }
 
+const selectionSchema = z.array(uuidSchema).min(1, 'En az bir çalışma seçin.').max(500)
+
 const rejectSchema = z.object({
   homeworkItemId: uuidSchema,
   note: z.string().trim().max(500).optional().or(z.literal('')),
@@ -44,18 +46,33 @@ export async function rejectItem(db: SupabaseClient, workspaceId: string, homewo
   return { success: true }
 }
 
-export async function approveBatch(db: SupabaseClient, homeworkBatchId: string, bookId?: string): Promise<ApprovalResult> {
-  const parsedBatch = uuidSchema.safeParse(homeworkBatchId)
-  if (!parsedBatch.success) return { error: firstIssue(parsedBatch.error) }
-  let parsedBookId: string | null = null
-  if (bookId) {
-    const parsedBook = uuidSchema.safeParse(bookId)
-    if (!parsedBook.success) return { error: firstIssue(parsedBook.error) }
-    parsedBookId = parsedBook.data
+/** Toplu ret RPC'si yok: tek tek, sekizerli gider. Kısmi başarı gizlenmez. */
+export async function rejectSelected(
+  db: SupabaseClient,
+  workspaceId: string,
+  homeworkItemIds: string[],
+  note?: string
+): Promise<{ success: true; error?: undefined; returned: number; failed: number } | { error: string; success?: undefined }> {
+  const parsed = z.object({ ids: selectionSchema, note: rejectSchema.shape.note }).safeParse({ ids: homeworkItemIds, note })
+  if (!parsed.success) return { error: firstIssue(parsed.error) }
+  const { ids } = parsed.data
+  const errors: string[] = []
+  for (let i = 0; i < ids.length; i += 8) {
+    const results = await Promise.all(
+      ids.slice(i, i + 8).map(id => db.rpc('reject_homework_item', { p_homework_item_id: id, p_note: parsed.data.note || null }))
+    )
+    for (const { error } of results) if (error) errors.push(error.message)
   }
-  const { error } = await db.rpc('approve_homework_items_bulk', { p_homework_batch_id: parsedBatch.data, p_book_id: parsedBookId })
-  if (error) return { error: dbErrorToTr(error.message) }
-  return { success: true }
+  const returned = ids.length - errors.length
+  if (returned === 0) return { error: dbErrorToTr(errors[0]) }
+  await logAudit(db, {
+    workspaceId,
+    action: 'homework.reject',
+    entityType: 'homework_item',
+    entityId: ids[0],
+    detail: { count: returned, hasNote: !!parsed.data.note },
+  })
+  return { success: true, returned, failed: errors.length }
 }
 
 /**
@@ -63,7 +80,7 @@ export async function approveBatch(db: SupabaseClient, homeworkBatchId: string, 
  * döndürülür — kısmi başarı gizlenmez.
  */
 export async function approveSelected(db: SupabaseClient, homeworkItemIds: string[], studiedOn?: string): Promise<ApprovalResult> {
-  const parsed = z.array(uuidSchema).min(1, 'En az bir çalışma seçin.').max(500).safeParse(homeworkItemIds)
+  const parsed = selectionSchema.safeParse(homeworkItemIds)
   if (!parsed.success) return { error: firstIssue(parsed.error) }
   const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().safeParse(studiedOn || undefined)
   if (!day.success) return { error: 'Geçersiz çalışma günü.' }

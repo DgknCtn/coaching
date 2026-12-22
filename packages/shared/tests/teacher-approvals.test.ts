@@ -1,6 +1,6 @@
-import { expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { approveItem, approveSelected, rejectItem } from '../src/services/teacher-approvals'
+import { approveItem, approveSelected, rejectItem, rejectSelected } from '../src/services/teacher-approvals'
 import { groupApprovals } from '../src/loaders/teacher-approvals'
 
 const ID = '11111111-1111-4111-8111-111111111111'
@@ -27,19 +27,82 @@ it('seçili onay: boş liste reddedilir, onaylanan sayı döner', async () => {
   expect(await approveSelected(d.client, [ID, ID])).toEqual({ success: true, approved: 2 })
 })
 
-it('gruplama: aynı ödev + kitap tek grup', () => {
-  const row = (id: string, book: string) => ({
-    id,
-    submitted_at: null,
-    studied_on: null,
-    homework_batch_id: 'b1',
-    book_id: book,
-    homework_batches: { due_date: '2026-12-01', title: 'Hafta', student_id: 's', students: { full_name: 'Ali' } },
-    books: { title: 'Kitap', tracking_mode: 'test' },
-    book_sections: null,
-    book_tests: null,
+const row = (id: string, o: { batch?: string; due?: string; student?: string; book?: string; section?: [string, number]; page?: number; at?: string } = {}) => ({
+  id,
+  submitted_at: o.at ?? '2026-12-20T10:00:00Z',
+  studied_on: null,
+  homework_batch_id: o.batch ?? 'b1',
+  book_id: o.book ?? 'k1',
+  homework_batches: { due_date: o.due ?? '2026-12-01', title: 'Hafta', student_id: o.student ?? 's1', students: { full_name: 'Ali' } },
+  books: { title: 'Biyoloji', tracking_mode: 'page' },
+  book_sections: { title: o.section?.[0] ?? 'Hücre', order_index: o.section?.[1] ?? 1 },
+  book_tests: { title: `Sayfa ${o.page ?? 1}`, order_index: o.page ?? 1 },
+})
+
+describe('groupApprovals', () => {
+  it('onay kuyruğu: öğrenci + kitap tek satır; iki ayrı ödevden gelse de (C4)', () => {
+    const g = groupApprovals(
+      [
+        row('3', { batch: 'b2', page: 10, at: '2026-12-21T10:00:00Z' }),
+        row('1', { page: 8, at: '2026-12-19T10:00:00Z' }),
+        row('2', { page: 9 }),
+        row('4', { book: 'k2', page: 1 }),
+        row('5', { student: 's2', page: 1 }),
+      ],
+      'student'
+    )
+    expect(g.map(x => [x.key, x.what, x.count])).toEqual([
+      ['s1:k1', 'Hücre, sayfa 8–10', 3],
+      ['s1:k2', 'Hücre, sayfa 1', 1],
+      ['s2:k1', 'Hücre, sayfa 1', 1],
+    ])
+    // Kalemler kitap sırasında; bekleme süresi EN ESKİ teslimden sayılır.
+    expect(g[0].items.map(i => i.id)).toEqual(['1', '2', '3'])
+    expect(g[0].submittedAt).toBe('2026-12-19T10:00:00Z')
   })
-  const g = groupApprovals([row('1', 'k1'), row('2', 'k1'), row('3', 'k2')])
-  expect(g.map(x => x.count)).toEqual([2, 1])
-  expect(g[0].studentName).toBe('Ali')
+
+  it('bir öğrencinin satırları yan yana; sırayı en çok bekleyen iş belirler', () => {
+    const g = groupApprovals([row('1', { student: 's2' }), row('2'), row('3', { student: 's2', book: 'k2' })], 'student')
+    expect(g.map(x => x.key)).toEqual(['s2:k1', 's2:k2', 's1:k1'])
+  })
+
+  it('geciken iş ödev bazında kalır: teslim günleri farklı', () => {
+    const g = groupApprovals([row('1'), row('2', { batch: 'b2', due: '2026-12-08' })], 'batch')
+    expect(g.map(x => [x.key, x.dueDate])).toEqual([
+      ['b1:k1', '2026-12-01'],
+      ['b2:k1', '2026-12-08'],
+    ])
+  })
+})
+
+describe('rejectSelected', () => {
+  const ids = Array.from({ length: 9 }, (_, i) => `11111111-1111-4111-8111-11111111111${i}`)
+
+  it('hepsi aynı notla geri gönderilir, denetim kaydı tektir', async () => {
+    const d = db()
+    expect(await rejectSelected(d.client, 'ws', ids, ' tekrar çöz ')).toEqual({ success: true, returned: 9, failed: 0 })
+    const rejects = d.rpc.mock.calls.filter(c => c[0] === 'reject_homework_item')
+    expect(rejects.map(c => c[1].p_homework_item_id)).toEqual(ids)
+    expect(new Set(rejects.map(c => c[1].p_note))).toEqual(new Set(['tekrar çöz']))
+    expect(d.rpc.mock.calls.filter(c => c[0] === 'log_audit_event')).toHaveLength(1)
+  })
+
+  it('kısmi başarı gizlenmez', async () => {
+    const d = db()
+    d.rpc.mockImplementation(async (_: string, a: { p_homework_item_id?: string }) =>
+      a.p_homework_item_id === ids[0] ? { data: null, error: { message: 'olmadı' } } : { data: null, error: null }
+    )
+    expect(await rejectSelected(d.client, 'ws', ids.slice(0, 3))).toEqual({ success: true, returned: 2, failed: 1 })
+  })
+
+  it('hiçbiri gitmediyse hata; geçersiz seçim RPC çağırmaz', async () => {
+    const d = db()
+    d.rpc.mockResolvedValue({ data: null, error: { message: 'Permission denied' } })
+    expect(await rejectSelected(d.client, 'ws', ids.slice(0, 2))).toHaveProperty('error')
+    expect(d.rpc.mock.calls.filter(c => c[0] === 'log_audit_event')).toHaveLength(0)
+    const e = db()
+    expect((await rejectSelected(e.client, 'ws', [])).error).toBe('En az bir çalışma seçin.')
+    expect(await rejectSelected(e.client, 'ws', ids, 'x'.repeat(501))).toHaveProperty('error')
+    expect(e.rpc).not.toHaveBeenCalled()
+  })
 })
