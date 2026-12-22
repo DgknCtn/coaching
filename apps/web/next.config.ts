@@ -1,5 +1,8 @@
 // Canlı, müfredat çatısından (tymm-mufredat dalı) önceki hâlde; 07.12.2026 yerel test.
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 /**
  * Güvenlik başlıkları (Faz 1).
@@ -36,15 +39,23 @@ import type { NextConfig } from "next";
  * klasik durum. Adres derleme zamanında ortamdan okunuyor; sabit
  * yazılsaydı proje taşındığında fark edilmeden kırılırdı.
  */
-const supabaseOrigin = (() => {
-  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL
+const supabaseOrigin = originOf(process.env.NEXT_PUBLIC_SUPABASE_URL)
+
+/**
+ * Hata kayıtlarının gittiği adres (Sentry, AB). Yazılmazsa tarayıcıdaki
+ * hatalar CSP'ye takılır ve hiçbir belirti vermeden kaybolur. DSN
+ * tanımlı değilse izin de açılmaz.
+ */
+const sentryOrigin = originOf(process.env.NEXT_PUBLIC_SENTRY_DSN)
+
+function originOf(raw: string | undefined): string {
   if (!raw) return ''
   try {
     return new URL(raw).origin
   } catch {
     return ''
   }
-})()
+}
 
 const csp = [
   "default-src 'self'",
@@ -61,7 +72,7 @@ const csp = [
   // dosyasının indirilmesi.
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  ["connect-src 'self'", supabaseOrigin].filter(Boolean).join(' '),
+  ["connect-src 'self'", supabaseOrigin, sentryOrigin].filter(Boolean).join(' '),
   // Ödeme sağlayıcısına form gönderimi: iyzico ödeme sayfasına POST
   // ediliyor. Yazılmazsa ödeme akışı CSP tarafından durdurulur.
   "form-action 'self' https://sandbox-api.iyzipay.com https://api.iyzipay.com https://sandbox-cpp.iyzipay.com https://cpp.iyzipay.com",
@@ -108,6 +119,10 @@ const nextConfig: NextConfig = {
   // Sunucu kimliğini gizle: saldırgana bedava bilgi verilmez.
   poweredByHeader: false,
 
+  // Ortak paket TypeScript olarak duruyor. Sayfalardan çağrılınca Next
+  // kendisi çeviriyor; instrumentation-client.ts'ten çağrılınca çevirmiyor.
+  transpilePackages: ["@iz/shared"],
+
   experimental: {
     // lucide-react barrel dosyasından import ediliyor (ör. `import { Check,
     // Clock3 } from 'lucide-react'`). Bu ayar olmadan geliştirme derlemesi
@@ -131,9 +146,57 @@ const nextConfig: NextConfig = {
     },
   },
 
+  // SENTRY ÇEKİRDEĞİ SUNUCU PAKETİNE BİR KEZ GİRSİN.
+  //
+  // Mobil uygulama SDK'nın 10. sürümünü kullandığı için npm, 11. sürümün
+  // çekirdeğini altı pakete ayrı ayrı kuruyor. Hepsi gömülünce sunucu
+  // açılışı 123 ms uzuyordu; tek kopyayla 61 ms (5 MB → 1,8 MB). Kopyalar
+  // aynı sürüm. İki uygulama aynı sürüme geçince bu blok silinebilir.
+  webpack(config, { nextRuntime }) {
+    if (nextRuntime !== "nodejs") return config;
+    const nested = join(dirname(require.resolve("@sentry/nextjs/package.json")), "node_modules");
+    for (const name of ["@sentry/core", "@sentry/conventions"]) {
+      const copy = join(nested, name);
+      if (existsSync(copy)) config.resolve.alias[name] = copy;
+    }
+    return config;
+  },
+
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
 };
 
-export default nextConfig;
+/**
+ * SENTRY DERLEME ADIMI: kaynak haritalarını yükler ki hata kaydında
+ * sıkıştırılmış kod yerine gerçek satır görünsün.
+ *
+ * SENTRY_AUTH_TOKEN yalnız Vercel'de. Yoksa harita ÜRETİLMEZ; varsa
+ * yüklendikten sonra yayından silinir. İki durumda da kaynak kod
+ * tarayıcıya açılmaz.
+ */
+export default withSentryConfig(nextConfig, {
+  org: "dogukan-cetin",
+  project: "iz-web",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  telemetry: false,
+  widenClientFileUpload: true,
+
+  // Sentry'deki bir arıza ya da süresi dolmuş anahtar yayını durdurmasın.
+  errorHandler: (error) => {
+    console.warn("[sentry] kaynak haritaları yüklenemedi:", error.message);
+  },
+
+  // Yalnız hata izleme (lib/sentry/options.ts): sayfaları, paketleri ve
+  // middleware'i sarmalamaya gerek yok, hatalar instrumentation.ts'ten
+  // geliyor. Kapalı özelliklerin kodu tarayıcıya da inmesin.
+  autoInstrument: false,
+  buildTimeInstrumentation: false,
+  routeManifestInjection: false,
+  suppressOnRouterTransitionStartWarning: true,
+  // Yalnız derlemede: Turbopack (`next dev`) bu ayarı görünce uyarı basıyor.
+  ...(process.env.NODE_ENV === "production" && {
+    bundleSizeOptimizations: { excludeDebugStatements: true, excludeTracing: true },
+  }),
+});

@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalShell title="Gizlilik ve KVKK Aydınlatma Metni" updatedAt="30 Kasım 2026">
+    <LegalShell title="Gizlilik ve KVKK Aydınlatma Metni" updatedAt="22 Aralık 2026">
       <p>
         Bu metin, {BRAND.name} platformunda kişisel verilerin nasıl işlendiğini açıklar.
         Platform; öğretmenlerin, öğrencilerin ve velilerin akademik takip verilerini
@@ -68,6 +68,16 @@ export default function PrivacyPage() {
           <strong className="text-foreground">Kullanım kayıtları:</strong> oturum
           bilgileri ve hesap güvenliği için tutulan teknik kayıtlar; öğretmenin yaptığı
           geri alınamaz işlemlerin denetim kaydı (kim, ne zaman, hangi işlem).
+        </li>
+        <li>
+          <strong className="text-foreground">Hata kayıtları:</strong> site ya da mobil
+          uygulama hata verdiğinde arızanın teknik kaydı; hatanın metni, çıktığı sayfa,
+          uygulama sürümü, tarayıcı ve işletim sistemi bilgisi. Kayda kimliğiniz, IP
+          adresiniz ve yazdıklarınız{' '}
+          <strong className="text-foreground">eklenmez</strong>; hata metnine karışan
+          e-posta, telefon ve şifreler gönderilmeden önce maskelenir. Kayıtlar Sentry
+          hizmetinin Avrupa Birliği&apos;ndeki sunucularında en fazla 90 gün tutulur ve
+          yalnız arızayı gidermek için kullanılır.
         </li>
         <li>
           <strong className="text-foreground">Ödeme ve abonelik:</strong> plan

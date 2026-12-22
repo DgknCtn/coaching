@@ -18,23 +18,32 @@
 // Raporlayıcı DIŞARIDAN verilir (paylaşılan paket ortamı okuyamaz ve
 // sunucu koduna bağlanamaz): web lib/auth-errors.ts'te kendi merkezî
 // hata kaydını bağlar, mobil kendi raporlayıcısını. Verilmezse susar.
-type Reporter = (error: Error, context: { source: string }) => void
+//
+// `expected`: kullanıcıya özel metni olan olağan durum (yanlış şifre,
+// süresi dolmuş davet, RPC'nin Türkçe uyarısı). Arıza değildir; raporlayıcı
+// log'a yazar ama hata izleme servisine göndermez.
+type Reporter = (error: Error, context: { source: string; expected: boolean }) => void
 let reporter: Reporter | null = null
 
 export function setErrorReporter(fn: Reporter | null) {
   reporter = fn
 }
 
-function report(source: string, message: string | null | undefined) {
+function report(source: string, message: string | null | undefined, expected: boolean) {
   if (!reporter || !message) return
-  reporter(new Error(message), { source })
+  reporter(new Error(message), { source, expected })
 }
 
 // Supabase/GoTrue İngilizce hata mesajlarını kullanıcıya uygun Türkçe
 // mesajlara çevirir; eşleşme yoksa genel bir mesaj döner (ham DB/auth
 // mesajlarını sızdırmamak için).
 export function authErrorToTr(message: string): string {
-  report('auth', message)
+  const known = knownAuthError(message)
+  report('auth', message, known !== null)
+  return known ?? 'İşlem tamamlanamadı. Lütfen tekrar deneyin.'
+}
+
+function knownAuthError(message: string): string | null {
   const m = message.toLowerCase()
   if (m.includes('invalid login credentials')) return 'E-posta veya şifre hatalı.'
   if (m.includes('email not confirmed')) return 'E-posta adresiniz henüz doğrulanmamış.'
@@ -44,7 +53,7 @@ export function authErrorToTr(message: string): string {
   if (m.includes('rate limit') || m.includes('too many'))
     return 'Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin.'
   if (m.includes('captcha')) return 'Doğrulama başarısız. Lütfen tekrar deneyin.'
-  return 'İşlem tamamlanamadı. Lütfen tekrar deneyin.'
+  return null
 }
 
 // Veritabanı/RPC hatalarını kullanıcıya göstermeden önce süzer.
@@ -62,10 +71,14 @@ export function authErrorToTr(message: string): string {
 // iç hataları — tek bir genel mesaja iner.
 const TURKISH_CHARS = /[çğıİöşüÇĞÖŞÜ]/
 
+// Tırnak içine bakılmaz: Postgres geçersiz girdiyi alıntılar, oradaki Türkçe
+// harf kullanıcının yazdığından gelir (`invalid input … "Ayşe"`).
+const isBusinessRule = (message: string) => TURKISH_CHARS.test(message.replace(/"[^"]*"/g, ''))
+
 export const GENERIC_DB_ERROR = 'İşlem tamamlanamadı. Lütfen tekrar deneyin.'
 
 export function dbErrorToTr(message: string | null | undefined): string {
-  report('db', message)
+  report('db', message, !!message && isBusinessRule(message))
   if (!message) return GENERIC_DB_ERROR
 
   const m = message.toLowerCase()
@@ -75,7 +88,7 @@ export function dbErrorToTr(message: string | null | undefined): string {
   if (m.includes('permission denied')) return 'Bu işlem için yetkiniz yok.'
 
   // Kasıtlı Türkçe iş kuralı mesajları olduğu gibi gösterilir.
-  if (TURKISH_CHARS.test(message)) return message
+  if (isBusinessRule(message)) return message
 
   return GENERIC_DB_ERROR
 }
@@ -83,7 +96,12 @@ export function dbErrorToTr(message: string | null | undefined): string {
 // accept_invitation RPC'sinin fırlattığı iş kuralı hatalarını Türkçeleştirir;
 // eşleşme yoksa genel bir mesaj döner (ham DB mesajını sızdırmadan).
 export function inviteErrorToTr(message: string): string {
-  report('invite', message)
+  const known = knownInviteError(message)
+  report('invite', message, known !== null)
+  return known ?? 'Davet kabul edilemedi. Lütfen tekrar deneyin.'
+}
+
+function knownInviteError(message: string): string | null {
   const m = message.toLowerCase()
   if (m.includes('already used') || m.includes('invalid'))
     return 'Bu davet geçersiz veya zaten kullanılmış.'
@@ -92,5 +110,5 @@ export function inviteErrorToTr(message: string): string {
     return 'Bu davet yalnız öğretmeninin gönderdiği linkle kabul edilebilir.'
   if (m.includes('different email'))
     return 'Bu davet farklı bir e-posta adresi için oluşturulmuş.'
-  return 'Davet kabul edilemedi. Lütfen tekrar deneyin.'
+  return null
 }

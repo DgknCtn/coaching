@@ -39,6 +39,12 @@ Eşikler bu sayılara göre konuldu.
 
 Uygulama tarafında yapısal hata kaydı zaten var: `lib/observability.ts` JSON yazıyor, Vercel çalışma zamanı loglarında topluyor. Eksik olan, **ne zaman birinin bakacağı**.
 
+**Sentry** (org `dogukan-cetin`, AB bölgesi; web `iz-web`, mobil `iz-mobile`) yakalanmamış hataları ve `reportError` çağrılarını toplar, yeni bir hatada e-posta atar.
+- DSN tanımlı değilse kapalıdır: yerelde ve CI'da hata yalnız konsolda kalır. Yerelde denemek için `.env.local`'e `NEXT_PUBLIC_SENTRY_DSN` ekleyin.
+- Yanlış şifre, süresi dolmuş davet gibi olağan durumlar gitmez (`expected`, `@iz/shared/errors`).
+- Kişisel veri gitmez: maskeler `@iz/shared/scrub`, web'de gönderilen alanların listesi `lib/sentry/scrub.ts`. Bekçi: `tests/sentry-server.test.ts`.
+- Performans izleme, ekran kaydı ve log gönderimi bilinçli olarak kapalı (K-12, `docs/mobile-plan.md` §7).
+
 ### Supabase
 
 | Ölçü | Uyarı | Kritik | Kritikte yapılacak |
@@ -284,6 +290,7 @@ LOAD_STAGE=taban npm run load
 | `CALENDAR_TOKEN_KEY` | Vercel | **Kayıtlı Google bağlantılarının hepsi** (şifreli token çözülemez); öğretmenler yeniden bağlar | Yalnız sızıntıda. Biçimde sürüm öneki (`v1:`) var; iki anahtarlı geçiş yazılmadan düzenli rotasyon yapılmaz |
 | `STUDENT_LOGIN_SECRET` | Vercel | **Kullanıcı adı + PIN ile giren herkes** (şifre bu anahtardan türetiliyor) | Yalnız sızıntıda; ardından tüm üye şifreleri yeniden yazılmalı. Düzenli rotasyon dışı |
 | `AI_GATEWAY_API_KEY`, `EXPO_ACCESS_TOKEN` | Vercel | Yok | Sağlayıcı panelinden yenile, yaz, yeniden dağıt |
+| `SENTRY_AUTH_TOKEN` | Vercel (yalnız derleme) | Yok. Geçersizse yayın durmaz ama yeni hatalarda satır yerine sıkıştırılmış kod görünür | Sentry → Settings → Developer Settings → Organization Tokens; yenisini üret, yaz, eskisini iptal et |
 
 **Rotasyon kaydı:** her döndürmeden sonra tarih ve anahtar adı aşağıya eklenir (değer değil).
 
