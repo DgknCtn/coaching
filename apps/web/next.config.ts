@@ -16,8 +16,8 @@ import type { NextConfig } from "next";
  * render'ına çevirir; güvenlik için ödenecek bedel, ürünün en hızlı
  * sayfalarının yavaşlaması olurdu.
  *
- * NE KAZANDIRIYOR: bu kod tabanında hiç üçüncü taraf script, iframe ya
- * da <img> etiketi yok (arandı, sıfır sonuç). Dolayısıyla script-src
+ * NE KAZANDIRIYOR: bu kod tabanında hiç üçüncü taraf script ya da iframe
+ * yok (arandı, sıfır sonuç). Dolayısıyla script-src
  * 'self' DIŞARIDAN script yüklenmesini tamamen kapatıyor — XSS'in
  * pratikteki ana taşıyıcısı bu. 'unsafe-inline' yalnız Next.js'in kendi
  * önyükleme script'i için gerekiyor ve satır içi script enjeksiyonuna
@@ -59,7 +59,8 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   // data: — OG görseli ve ikonlar; blob: — istemcide üretilen yedek
   // dosyasının indirilmesi.
-  "img-src 'self' data: blob:",
+  // Supabase kökeni — Hata Defteri fotoğrafları imzalı Storage adresinden gelir.
+  ["img-src 'self' data: blob:", supabaseOrigin].filter(Boolean).join(' '),
   "font-src 'self' data:",
   ["connect-src 'self'", supabaseOrigin].filter(Boolean).join(' '),
   // Ödeme sağlayıcısına form gönderimi: iyzico ödeme sayfasına POST
