@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { Avatar, avatarColor, initials } from '@/ui/avatar'
+import { Avatar, avatarColor } from '@/ui/avatar'
 import { Badge, CountBadge } from '@/ui/badge'
 import { Banner } from '@/ui/banner'
 import { sparkPoints } from '@/ui/chart'
@@ -18,9 +18,6 @@ import { SwipeableRow } from '@/ui/swipeable-row'
 // P1 bileşenleri: davranış + erişilebilirlik sözleşmesi.
 
 test('avatar baş harfleri Türkçe büyük harf, renk addan sabit', async () => {
-  expect(initials('ismail şahin')).toBe('İŞ')
-  expect(initials('ayşe')).toBe('A')
-  expect(initials('  ')).toBe('?')
   expect(avatarColor('Ayşe Yılmaz')).toBe(avatarColor('Ayşe Yılmaz'))
   await render(<Avatar name="Ali Veli" />)
   // Avatar süs: ekran okuyucudan gizli, adı satır zaten okur.

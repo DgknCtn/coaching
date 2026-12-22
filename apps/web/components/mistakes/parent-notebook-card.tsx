@@ -30,10 +30,10 @@ export function ParentNotebookCard({ summary: s }: { summary: ParentNotebookSumm
 
 function Cell({ k, v, sub }: { k: string; v: string; sub?: string }) {
   return (
-    <div className="px-2 py-3">
+    <div className="flex flex-col px-2 py-3">
+      <dt className="order-1 text-xs text-muted-foreground">{k}</dt>
       <dd className="text-lg font-semibold tabular-nums">{v}</dd>
-      <dt className="text-xs text-muted-foreground">{k}</dt>
-      {sub && <p className="text-[11px] text-muted-foreground">{sub}</p>}
+      {sub && <dd className="order-2 text-[11px] text-muted-foreground">{sub}</dd>}
     </div>
   )
 }

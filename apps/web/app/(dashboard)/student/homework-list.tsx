@@ -215,9 +215,9 @@ function WorkBlock({ card, studiedOn }: { card: Card; studiedOn: string }) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+      <div className="-ml-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         {card.items.length > 1 && (
-          <Button variant="ghost" size="sm" className="-ml-2.5 touch-target text-muted-foreground" aria-expanded={open} onClick={() => setOpen(v => !v)}>
+          <Button variant="ghost" size="sm" className="touch-target text-muted-foreground" aria-expanded={open} onClick={() => setOpen(v => !v)}>
             {open ? <ChevronDown /> : <ChevronRight />}
             {open ? 'Gizle' : 'Tek tek göster'}
           </Button>
@@ -226,7 +226,7 @@ function WorkBlock({ card, studiedOn }: { card: Card; studiedOn: string }) {
           <Button
             variant="ghost"
             size="sm"
-            className="touch-target text-muted-foreground first:-ml-2.5"
+            className="touch-target text-muted-foreground"
             disabled={isPending}
             onClick={() => startTransition(() => runUndo(card.submitted.map(i => i.id)))}
           >
@@ -238,7 +238,7 @@ function WorkBlock({ card, studiedOn }: { card: Card; studiedOn: string }) {
         {started && card.bookId && (
           <Link
             href={`/student/hata-defteri/yeni?kitap=${card.bookId}`}
-            className="touch-target px-2.5 py-1 font-medium text-primary first:pl-0 hover:underline"
+            className="touch-target px-2.5 py-1 font-medium text-primary hover:underline"
           >
             Yanlışlarını deftere ekle
           </Link>

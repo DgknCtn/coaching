@@ -32,6 +32,9 @@ describe('organizeStudentHomework', () => {
     expect(organizeStudentHomework([b('x', '2999-01-01', null, ['pending'])], null).past.sections.length).toBe(1)
     expect(organizeStudentHomework([], null).subtitle).toBeUndefined()
   })
+  it('bu hafta geciken yoksa alt başlık yine büyük harfle başlar', () => {
+    expect(organizeStudentHomework([b('eski', '2020-01-01', null, ['pending'])], null).subtitle).toBe('Geçmişten 1 gecikmiş · 1 açık ödev')
+  })
 })
 
 // Haftam "açık bir çalışma haftan yok" derken 19 sayfa teslim bekliyordu

@@ -7,7 +7,8 @@ interface ProgressBarProps {
   /** Onay bekleyen pay (0–100): dolgunun yanında açık tonda çizilir (§2.0). */
   submitted?: number
   className?: string
-  label?: string
+  /** Ekran okuyucuda çubuğun adı; adsız çubuk yalnız sayı okur. */
+  label: string
   /** Dolgu rengi. Varsayılan 'primary' — mevcut kullanımlar değişmez. */
   /** R? / Faz 4: kota göstergesi uyarı ve sınır tonlarını da kullanıyor. */
   tone?: 'primary' | 'success' | 'warning' | 'destructive'

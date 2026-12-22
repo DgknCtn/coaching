@@ -121,7 +121,7 @@ export function organizeStudentHomework<T extends { due_date: string | null; hom
   const pastOpenCount = openOf(past.buckets)
   const openCount = openOf(current.buckets) + pastOpenCount
   // KAPSAM YAZILI (R7-06.11): hangi gecikmenin hangisi olduğu söylenir.
-  const subtitle =
+  const parts =
     overdueThisWeek + pastOverdueCount > 0
       ? [
           overdueThisWeek > 0 ? `Bu hafta ${overdueThisWeek} gecikmiş` : null,
@@ -133,6 +133,7 @@ export function organizeStudentHomework<T extends { due_date: string | null; hom
       : openCount > 0
         ? `${openCount} açık ödev`
         : undefined
+  const subtitle = parts && parts.charAt(0).toLocaleUpperCase('tr-TR') + parts.slice(1)
   return { split, current, past, overdueThisWeek, pastOverdueCount, pastOpenCount, openCount, subtitle }
 }
 

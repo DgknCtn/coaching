@@ -879,3 +879,7 @@ Kaynak: web yenileme planı §2.0, §7.5, C4, O1–O3, O7, V1, V2, G1, G2. Migra
 **Veli bandı (V2).** Geciken iş kitap kitap söylenir, çünkü ödevin kendi adı ("3. Ödev Planı") veliye bir şey anlatmaz: *"Biyoloji ödevinin 19 sayfası 4 gündür gecikiyor."*
 
 **Plan sonucu (Mini 06) yerinde.** Devir ve çıkarma verilen toplamı azaltmaz, kapanış sonucu sonradan değişmez. Öğretmenin listesinde cümle bugünkü işi anlatır; ikisi ayrışınca altında "Plan sonucu: 2/6 · %33,3 · 2 devredildi" yazar.
+
+**Panel açılışında baştan çizme (React #418).** Üç panelde açılışların yaklaşık dörtte birinde sunucudan gelen sayfa atılıp tarayıcıda yeniden çiziliyordu. Hata ekranının (`error.tsx`) dosyası sayfadan geç inince Next 15'in içindeki React, `<main>` öğesindeki yerini kaybediyor. Düzenler artık sayfayı `PageSlot` içinde çizer: aynı koşulda eski sürümde 45 açılışın 12'si, yenisinde 45'te 0. Yanında `error.tsx` olan her düzen `<PageSlot>{children}</PageSlot>` kullanır; `tests/layout-hydration.test.ts` bunu korur. Next 16'ya geçilince silinebilir.
+
+**Çerçeveli düğme.** `buttonVariants({ variant: 'outline' })` bağlantılarda çerçevesiz çiziliyordu (21 yer); kenar rengi artık tabanda değil, her türün kendi sınıfında. `ProgressBar`'ın `label`'ı zorunludur: adsız çubuk ekran okuyucuda yalnız sayı okur.

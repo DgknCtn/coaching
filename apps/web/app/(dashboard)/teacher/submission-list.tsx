@@ -74,7 +74,7 @@ function Row({ group, mode, showStudent, now }: { group: ApprovalGroup; mode: 'a
 
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
-      <div className="flex min-w-0 flex-1 items-start gap-3 max-sm:basis-full">
+      <div className="flex min-w-0 flex-1 basis-full items-start gap-3 sm:basis-64">
         {showStudent && <Initial name={group.studentName} />}
         <div className="min-w-0 space-y-0.5">
           {showStudent && (
@@ -84,12 +84,22 @@ function Row({ group, mode, showStudent, now }: { group: ApprovalGroup; mode: 'a
           )}
           <p className="text-sm break-words">
             {group.what}
-            {group.count > 1 && <span className="text-muted-foreground"> · {units(group.count)}</span>}
+            {group.count > 1 && (
+              <>
+                {' '}
+                <span className="whitespace-nowrap text-muted-foreground">{`· ${units(group.count)}`}</span>
+              </>
+            )}
           </p>
           <p className="text-xs break-words text-muted-foreground">
-            {mode === 'approval'
-              ? `${group.bookTitle} · ${formatRelativeTime(group.submittedAt, now).toLocaleLowerCase('tr')} gönderildi`
-              : [group.bookTitle, group.batchTitle].filter(Boolean).join(' · ')}
+            {mode === 'approval' ? (
+              <>
+                {group.bookTitle} ·{' '}
+                <span className="whitespace-nowrap">{`${formatRelativeTime(group.submittedAt, now).toLocaleLowerCase('tr')} gönderildi`}</span>
+              </>
+            ) : (
+              [group.bookTitle, group.batchTitle].filter(Boolean).join(' · ')
+            )}
           </p>
           {mode === 'approval' && group.count > 1 && (
             <button
@@ -107,7 +117,7 @@ function Row({ group, mode, showStudent, now }: { group: ApprovalGroup; mode: 'a
       {mode === 'overdue' ? (
         <p className="text-sm font-medium text-destructive max-sm:pl-11">{overdueDays(group.dueDate, new Date(now))} gündür gecikiyor</p>
       ) : (
-        <div className="flex gap-2 max-sm:w-full">
+        <div className="ml-auto flex gap-2 max-sm:w-full">
           <Button
             variant="secondary"
             className="max-sm:h-11 max-sm:flex-1"

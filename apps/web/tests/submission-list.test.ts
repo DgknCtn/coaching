@@ -39,6 +39,15 @@ describe('onay bekleyen satır', () => {
     expect(text(out)).toContain('2 gün önce')
   })
 
+  it('dairede ad ve soyadın baş harfi yazar, mobildeki gibi', () => {
+    expect(text(html({ groups: [group({ studentName: 'ismail kaya' })] }))).toContain('|İK|')
+  })
+
+  it('ne zaman gönderildiği satır sonunda ortadan bölünmez', () => {
+    expect(html()).toContain('<span class="whitespace-nowrap">2 gün önce gönderildi</span>')
+    expect(html()).toMatch(/ <span class="[^"]*whitespace-nowrap[^"]*">· 9 sayfa<\/span>/)
+  })
+
   it('düğmeler hangi işi etkilediğini ekran okuyucuya da söyler', () => {
     expect(html()).toContain('aria-label="Onayla: Örnek Öğrenci, Sinir Sistemi, sayfa 2–10"')
     expect(html()).toContain('aria-label="Geri gönder: Örnek Öğrenci, Sinir Sistemi, sayfa 2–10"')
@@ -54,6 +63,10 @@ describe('onay bekleyen satır', () => {
     expect(row).toMatch(/(^| )px-[1-9]/)
     expect(row).toContain('flex-wrap')
     expect(html()).toContain('max-sm:w-full')
+  })
+
+  it('tablette yazıya yer kalmazsa düğmeler alta iner, "test 1–5" bölünmez', () => {
+    expect(html()).toContain('sm:basis-64')
   })
 
   it('öğrenci sayfasında ad tekrar edilmez', () => {

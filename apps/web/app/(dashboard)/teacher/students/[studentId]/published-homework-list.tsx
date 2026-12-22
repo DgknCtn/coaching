@@ -325,7 +325,7 @@ export function PublishedHomeworkList({
 
       <ul className="divide-y overflow-hidden rounded-lg border bg-card">
         {active.map(batch => (
-          <li key={batch.id} className="flex items-start gap-3 px-3 py-1">
+          <li key={batch.id} className="flex items-start pl-4 pr-3 py-1">
             <input
               type="checkbox"
               checked={selected.has(batch.id)}

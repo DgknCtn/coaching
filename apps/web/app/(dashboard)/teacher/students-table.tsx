@@ -281,7 +281,7 @@ export function StudentsTable({ rows }: { rows: DashboardRow[] }) {
             // saatten az kaldı ve belirgin geride") iki satıra kırılıp
             // satır yüksekliğini bozuyordu. Metin kesilir, "+N" her zaman
             // görünür; tamamı title ve ekran okuyucuda.
-            <span className="flex max-w-56 items-baseline justify-end gap-1 text-xs text-muted-foreground" title={s.signals.join(' · ')}>
+            <span className="flex max-w-80 items-baseline justify-end gap-1 text-xs text-muted-foreground" title={s.signals.join(' · ')}>
               <span className="min-w-0 truncate">{s.signals[0]}</span>
               {s.signals.length > 1 && (
                 <>

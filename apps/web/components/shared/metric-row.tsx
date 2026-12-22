@@ -31,9 +31,9 @@ export function MetricRow({ metrics, className }: MetricRowProps) {
   return (
     <div
       className={cn(
-        // gap-px + zemin rengi: her kırılma noktasında tek piksel hairline,
-        // nth-child border hilelerine gerek kalmadan.
-        'grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border md:grid-cols-4',
+        // gap-px + hücrenin kendi halkası: her kırılma noktasında tek piksel çizgi.
+        // Çizgi zeminden gelseydi satırı doldurmayan sayaçtan sonra gri hücre kalırdı.
+        'grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-card md:grid-cols-4',
         className
       )}
     >
@@ -57,12 +57,12 @@ export function MetricRow({ metrics, className }: MetricRowProps) {
           <Link
             key={m.label}
             href={m.href}
-            className="bg-card p-4 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            className="bg-card p-4 ring-1 ring-border transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
           >
             {body}
           </Link>
         ) : (
-          <div key={m.label} className="bg-card p-4">
+          <div key={m.label} className="bg-card p-4 ring-1 ring-border">
             {body}
           </div>
         )

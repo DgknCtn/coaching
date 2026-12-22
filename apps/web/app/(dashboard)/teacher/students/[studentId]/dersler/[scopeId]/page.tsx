@@ -142,7 +142,7 @@ export default async function CourseDetailPage({
                       </p>
                     </div>
                     <div className="w-32 shrink-0">
-                      <ProgressBar value={pct} />
+                      <ProgressBar value={pct} label={`${b.title} ilerlemesi`} />
                       <p className="mt-0.5 text-right text-xs tabular-nums text-muted-foreground">
                         {b.completedTests}/{b.totalTests}
                       </p>
