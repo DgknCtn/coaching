@@ -1,7 +1,6 @@
 import { View } from 'react-native'
 
-import { batchStateLabel, counterLabel, deriveBatchState } from '@iz/shared/homework-status'
-import { formatDateTr } from '@iz/shared/format'
+import { counterLabel } from '@iz/shared/homework-status'
 import { formatNet } from '@iz/shared/mistakes/net'
 import { REASON_LABEL } from '@iz/shared/mistakes/reasons'
 import { parentStatusBanner } from '@iz/shared/parent-status'
@@ -9,6 +8,7 @@ import { ParentScreen } from '@/parent/parent-screen'
 import { Metric, metricRow, ParentSection } from '@/parent/section'
 import { useParentStudent } from '@/parent/queries'
 import { space, useTheme } from '@/theme/tokens'
+import { BatchRow } from '@/ui/batch-row'
 import { Text } from '@/ui/text'
 import { WelcomeCard } from '@/features/first-run'
 import { NotificationPrompt } from '@/features/notification-prompt'
@@ -33,11 +33,14 @@ function Overview({ studentId }: { studentId: string }) {
         <ParentSection title="Ödev durumu şu an alınamadı" description="Gecikmiş çalışma olup olmadığı şu an gösterilemiyor. Bu, gecikme olmadığı anlamına gelmez." />
       ) : banner.kind === 'overdue' ? (
         <View style={{ borderLeftWidth: 4, borderLeftColor: c.warning, paddingLeft: space[3], gap: 2 }}>
-          <Text style={{ fontWeight: '600' }}>{banner.count} gecikmiş ödev grubu</Text>
+          <Text style={{ fontWeight: '600' }}>{banner.title}</Text>
+          {banner.more.map(line => (
+            <Text key={line} variant="small" tone="muted">
+              {line}
+            </Text>
+          ))}
           <Text variant="small" tone="muted">
-            {d.teacherName
-              ? `Teslim tarihi geçmiş çalışmalar var. ${d.teacherName} ile iletişime geçebilirsiniz.`
-              : 'Teslim tarihi geçmiş çalışmalar var. Öğretmenle iletişime geçebilirsiniz.'}
+            {`${d.teacherName ? `${d.teacherName} ile` : 'Öğretmenle'} iletişime geçebilirsiniz.`}
           </Text>
         </View>
       ) : banner.kind === 'noOverdue' ? (
@@ -66,21 +69,11 @@ function Overview({ studentId }: { studentId: string }) {
       <ParentSection title="Son ödevler" unavailable={!d.batches.ok}>
         {d.batches.ok && d.batches.data.length === 0 ? <Text variant="small" tone="muted">Henüz ödev yok.</Text> : null}
         {d.batches.ok
-          ? d.batches.data.map(b => {
-              const state = deriveBatchState({
-                dueDate: b.due_date as string | null,
-                items: ((b.homework_items ?? []) as { status: string; rejected_at: string | null }[]),
-              })
-              return (
-                <View key={b.id as string} style={{ gap: 2, paddingVertical: space[1] }}>
-                  <Text>{b.title as string}</Text>
-                  <Text variant="caption" tone="muted">
-                    {batchStateLabel(state, 'parent')}
-                    {b.due_date ? ` · teslim ${formatDateTr(b.due_date as string)}` : ''}
-                  </Text>
-                </View>
-              )
-            })
+          ? d.batches.data.map(b => (
+              <View key={b.id as string} style={{ paddingVertical: space[2] }}>
+                <BatchRow batch={b} />
+              </View>
+            ))
           : null}
       </ParentSection>
 

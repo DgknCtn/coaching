@@ -1,19 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import * as Haptics from 'expo-haptics'
+import { useQuery } from '@tanstack/react-query'
 
 import { loadStudentBatches } from '@iz/shared/loaders/student-homework'
-import {
-  revertCompleted,
-  type ServiceResult,
-} from '@iz/shared/services/student-homework'
 import { supabase } from '@/lib/supabase'
-import { toast } from '@/ui/toast'
-import type { OutboxOp } from '@/lib/outbox'
-import { batchOp, enqueueAndFlush, itemOp } from './outbox-sync'
 import { useStudent } from './use-student'
 
-// Okuma ve yazma web ile AYNI paylaşılan kodla (@iz/shared). Mobil yalnız
-// kendi oturumunu verir; yetki RLS'te.
+// Okuma web ile AYNI paylaşılan kodla (@iz/shared). Mobil yalnız kendi
+// oturumunu verir; yetki RLS'te. Teslim ve geri alma haftam-queries'te.
 
 export function useStudentHomework() {
   const student = useStudent()
@@ -48,59 +40,5 @@ export function useOpenCheckIn() {
   })
 }
 
-function useStudentMutation<V>(run: (v: V) => Promise<ServiceResult>, success: (v: V) => string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: async (v: V) => {
-      const res = await run(v)
-      if (res.error) throw new Error(res.error)
-      return v
-    },
-    onSuccess: v => {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-      toast.success(success(v))
-      void qc.invalidateQueries({ queryKey: ['student'] })
-    },
-    onError: (e: Error) => {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-      toast.error(e.message)
-    },
-  })
-}
-
-/** Teslim ÇEVRİMDIŞI ÇALIŞIR (P4): giden kutusuna yazılır, hemen denenir. */
-function useQueuedSubmit<V>(build: (owner: string, v: V) => OutboxOp, sent: string) {
-  const qc = useQueryClient()
-  const ctx = useStudent().data
-  return useMutation({
-    networkMode: 'always',
-    mutationFn: async (v: V) => {
-      if (!ctx) throw new Error('Öğrenci bilgisi yüklenemedi.')
-      return enqueueAndFlush(build(ctx.studentId, v))
-    },
-    onSuccess: queued => {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-      if (queued) toast.success('Bağlantı yok; internet gelince gönderilecek.')
-      else {
-        toast.success(sent)
-        void qc.invalidateQueries({ queryKey: ['student'] })
-      }
-    },
-    onError: (e: Error) => {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-      toast.error(e.message)
-    },
-  })
-}
-
-export const useSubmitItem = () =>
-  useQueuedSubmit((owner, v: { id: string; label: string }) => itemOp(owner, v.id, v.label), 'Onaya gönderildi.')
-export const useRevertItem = () =>
-  useStudentMutation((id: string) => revertCompleted(supabase, id), () => 'İşaret geri alındı.')
-export const useSubmitBatch = () =>
-  useQueuedSubmit(
-    (owner, v: { id: string; itemIds: string[]; label: string }) => batchOp(owner, v.id, v.itemIds, v.label),
-    'Kalanların hepsi onaya gönderildi.'
-  )
 // Durum bildirimi çevrimdışı çalışır: tanım haftam-queries'te (giden kutusu).
 export { useSubmitCheckIn } from './haftam-queries'

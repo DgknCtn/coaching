@@ -104,6 +104,12 @@ export function isOverdue(dueDate: string | null | undefined, today?: Date): boo
   return dueDate < toDateString(today ?? new Date())
 }
 
+/** Teslim gününün üstünden geçen takvim günü; geçmediyse 0. */
+export function overdueDays(dueDate: string | null | undefined, today?: Date): number {
+  if (!dueDate) return 0
+  return Math.max(0, Math.round((Date.parse(todayDateString(today)) - Date.parse(dueDate)) / 86_400_000))
+}
+
 /**
  * Tek aktif durumu türetir.
  *

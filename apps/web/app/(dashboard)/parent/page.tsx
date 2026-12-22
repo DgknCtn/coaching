@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { BookOpen, Users } from 'lucide-react'
-import { deriveBatchState } from '@/lib/homework-status'
 import { getParentContext } from '@/lib/workspace'
 import { ParentNotebookCard } from '@/components/mistakes/parent-notebook-card'
 import { Badge } from '@/components/ui/badge'
@@ -30,6 +29,7 @@ import { formatPercent } from '@/lib/format'
 import { ParentSchoolExams } from './school-exams'
 import { PaymentNoticeButton } from './payment-notice-button'
 import { loadParentStudent } from '@iz/shared/loaders/parent-overview'
+import { summarizeBatch } from '@iz/shared/work-summary'
 
 export const metadata: Metadata = { title: 'Veli paneli' }
 
@@ -41,7 +41,7 @@ const EXPLAINERS: ExplainerCard[] = [
     title: 'Sayılar ne anlama geliyor?',
     items: [
       { text: '"Tamamlanan" yalnız öğretmenin onayladığı çalışmaları sayar.', tone: 'positive' },
-      { text: '"Onay Bekleyen" öğrencinin gönderdiği ama henüz onaylanmamış çalışmadır; tamamlanan sayısına girmez.', tone: 'negative' },
+      { text: '"Onay Bekleyen" öğrencinin gönderdiği, öğretmenin henüz bakmadığı çalışmadır. Gecikmiş sayılmaz; onaylanınca tamamlanana eklenir.', tone: 'positive' },
       { text: '"Süresi Geçen" ayrı bir toplam değildir — bekleyenlerin içindeki teslim tarihi geçmiş kısımdır.' },
     ],
   },
@@ -260,11 +260,14 @@ export default async function ParentPage({
             {banner.kind === 'overdue' && (
               <AlertBanner
                 tone="warning"
-                title={`${banner.count} gecikmiş ödev grubu`}
+                title={banner.title}
                 description={
-                  teacherName
-                    ? `Teslim tarihi geçmiş çalışmalar var. ${teacherName} ile iletişime geçebilirsiniz.`
-                    : 'Teslim tarihi geçmiş çalışmalar var. Öğretmenle iletişime geçebilirsiniz.'
+                  <>
+                    {banner.more.map((line) => (
+                      <p key={line}>{line}</p>
+                    ))}
+                    <p>{teacherName ? `${teacherName} ile` : 'Öğretmenle'} iletişime geçebilirsiniz.</p>
+                  </>
                 }
               />
             )}
@@ -538,25 +541,15 @@ export default async function ParentPage({
                         orderIndex: one(i.book_tests)?.order_index ?? null,
                       }))
                     )
-                    const total = items.filter((i) => i.status !== 'cancelled').length
-                    const completed = items.filter((i) => i.status === 'completed').length
-                    // Satır rozeti de aynı türeticiden: liste ile üstteki
-                    // uyarı farklı kural kullanırsa veli çelişkili iki
-                    // sayı görür.
-                    const batchOverdue =
-                      deriveBatchState({
-                        dueDate: batch.due_date,
-                        items,
-                      }) === 'overdue'
 
                     return (
                       <li key={batch.id}>
                         <HomeworkBatchRow
                           title={batch.title}
                           dueDate={batch.due_date}
-                          completed={completed}
-                          total={total}
-                          isOverdue={batchOverdue}
+                          // Üstteki uyarıyla aynı kural: gönderilen iş
+                          // gecikmiş sayılmaz (web-ux-plan §2.0).
+                          summary={summarizeBatch(batch)}
                           detail={detail}
                           note={batch.description}
                           dateStyle={{ day: 'numeric', month: 'long' }}

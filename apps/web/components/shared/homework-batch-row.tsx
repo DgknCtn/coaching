@@ -3,17 +3,22 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { ProgressBar } from '@/components/shared/progress-bar'
+import { WorkProgress } from '@/components/shared/work-progress'
 import type { HomeworkDetailBook } from '@/lib/homework-detail'
 import { formatUnitCount } from '@/lib/unit-labels'
 import { cn } from '@/lib/utils'
+import type { WorkSummary } from '@iz/shared/work-summary'
 
 interface HomeworkBatchRowProps {
   title: string | null
   dueDate: string
-  completed: number
-  total: number
-  isOverdue: boolean
+  /**
+   * Çubuk ve ortak cümle (web-ux-plan §2.0). Aktif yükten çıkarılmış
+   * ödevde verilmez: o iş artık beklenmiyor, "gecikti" de denmez.
+   */
+  summary?: WorkSummary
+  /** Özetin altında tek satır (öğretmende plan sonucu). */
+  footer?: React.ReactNode
   /** Başlık yokken tarihin hangi biçimde yazılacağı. */
   dateStyle?: Intl.DateTimeFormatOptions
   /**
@@ -26,19 +31,13 @@ interface HomeworkBatchRowProps {
 }
 
 const defaultDateStyle: Intl.DateTimeFormatOptions = {
-  weekday: 'short',
+  weekday: 'long',
   day: 'numeric',
-  month: 'short',
+  month: 'long',
 }
 
-/**
- * ISO olmayan tarih dizeleri (ör. demo verisindeki "18 Haziran 2026") için
- * "Invalid Date" basmak yerine değeri olduğu gibi göster.
- */
-function formatDate(value: string, style?: Intl.DateTimeFormatOptions) {
-  const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString('tr-TR', style)
-}
+const formatDate = (value: string, style: Intl.DateTimeFormatOptions) =>
+  new Date(value).toLocaleDateString('tr-TR', style)
 
 /**
  * Ödev paketi satırı.
@@ -50,47 +49,42 @@ function formatDate(value: string, style?: Intl.DateTimeFormatOptions) {
 export function HomeworkBatchRow({
   title,
   dueDate,
-  completed,
-  total,
-  isOverdue,
+  summary,
+  footer,
   dateStyle = defaultDateStyle,
   detail,
   note,
 }: HomeworkBatchRowProps) {
   const [open, setOpen] = useState(false)
 
-  const pct = total > 0 ? Math.round((completed / total) * 100) : 0
-  const isComplete = total > 0 && completed === total
+  const isOverdue = !!summary && summary.overdue > 0
+  const isComplete = !!summary && summary.total > 0 && summary.approved === summary.total
   const label = title ?? formatDate(dueDate, dateStyle)
 
   const trimmedNote = note?.trim()
   const expandable = (detail?.length ?? 0) > 0 || Boolean(trimmedNote)
 
   const header = (
-    <div className="flex items-center justify-between gap-4 p-4">
+    <div className="flex items-start gap-2 p-4">
+      {expandable &&
+        (open ? (
+          <ChevronDown className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+        ) : (
+          <ChevronRight className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+        ))}
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          {expandable &&
-            (open ? (
-              <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-            ) : (
-              <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
-            ))}
-          <p className="truncate text-sm font-medium">{label}</p>
+        {/* Ad ilk satırda TEK BAŞINA (G1): telefonda rozet ve sayaçla aynı
+            satırda hiç görünmüyordu. */}
+        <p className="text-sm font-medium">{label}</p>
+        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          Teslim: {formatDate(dueDate, defaultDateStyle)}
           {isOverdue && <Badge variant="warning">Süresi geçti</Badge>}
-          {isComplete && !isOverdue && <Badge variant="success">Tamamlandı</Badge>}
+          {isComplete && <Badge variant="success">Tamamlandı</Badge>}
         </div>
-        <p className="mt-1 text-xs text-muted-foreground">Teslim: {formatDate(dueDate)}</p>
-        {total > 0 && (
-          <ProgressBar value={pct} label={`${label} ilerlemesi`} className="mt-2 max-w-[120px]" />
+        {summary && <WorkProgress summary={summary} label={label} className="mt-3 max-w-md" />}
+        {footer && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground tabular-nums">{footer}</div>
         )}
-      </div>
-      <div className="shrink-0 text-right">
-        <p className="text-sm tabular-nums">
-          {completed}
-          <span className="text-muted-foreground">/{total}</span>
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">tamamlandı</p>
       </div>
     </div>
   )

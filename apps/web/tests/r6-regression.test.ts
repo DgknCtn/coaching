@@ -143,7 +143,7 @@ describe('R6-18 · R2 onay akışı zinciri', () => {
   //
   // Burada test edilebilen kısım GÖRÜNÜRLÜK SÖZLEŞMESİDİR: öğrenci ekranı
   // notu yalnız "İade Edildi" durumunda gösterir
-  // (app/(dashboard)/student/homework-list.tsx:300). Durum türetmesi
+  // (packages/shared/src/work-cards.ts, `returned`). Durum türetmesi
   // kaymışsa not sessizce görünmez olur; aşağıdaki test bunu yakalar.
   it('kabul #94: öğretmen notu yalnız iade edilmiş çalışmada görünür', () => {
     const due = '2026-08-30'

@@ -119,7 +119,7 @@ export default function Today() {
                       style={[styles.row, { minHeight: MIN_TOUCH }]}
                     >
                       <Text style={styles.flex}>{a.name}</Text>
-                      <Text variant="caption" style={{ color: a.status === 'mudahale' ? c.destructive : c.warning, fontWeight: '600' }}>
+                      <Text variant="caption" style={{ color: a.status === 'mudahale' ? c.destructive : a.status === 'geride' ? c.warning : c.mutedForeground, fontWeight: '600' }}>
                         {STATUS_LABEL[a.status]}
                       </Text>
                     </Pressable>

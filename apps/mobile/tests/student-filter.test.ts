@@ -48,6 +48,12 @@ test('çipler yalnız var olan değerlerden, öncelik sırasıyla ve sayılı', 
   expect(f.examOptions.map(o => o.value)).toEqual(['LGS', 'YKS'])
 })
 
+test('onay bekleyen ve plansız öğrenciler de süzülür', () => {
+  const rows = [row('A', { status: 'plan_yok' }), row('B', { status: 'onay_bekliyor' }), row('C', { status: 'takip_et' }), row('D', { status: 'mudahale' })]
+  const f = filterStudents({ rows, archived: [] }, none)
+  expect(f.statusOptions.map(o => o.label)).toEqual(['Müdahale Gerekli (1)', 'Onayınızı bekliyor (1)', 'Plan yok (1)', 'Takip Et (1)'])
+})
+
 test('veri yokken boş', () => {
   expect(filterStudents(undefined, none)).toEqual({ rows: [], archived: [], statusOptions: [], examOptions: [] })
 })

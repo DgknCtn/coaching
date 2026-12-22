@@ -1,9 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { localDateString, todayDateString } from '../homework-status'
 import { statusFromOperationRow, type OperationStatusRow } from '../operation-status'
-import type { StudentStatus } from '../student-status'
+import { STATUS_ORDER, type StudentStatus } from '../student-status'
 import { firstIssue, uuidSchema } from '../validation'
 import { dbErrorToTr } from '../errors'
+import { loadStudentWorkloads, workloadOf } from './student-workload'
 
 // ÖĞRETMEN · BUGÜN — web /teacher ile aynı kaynaklar: öğrencilerin işletim
 // görünümü (durum hesabı ortak), ±2 günlük planlı görüşmeler ve son 14
@@ -17,7 +18,7 @@ export type AttentionRow = { studentId: string; name: string; status: StudentSta
 export type DayNote = { id: string; studentId: string; studentName: string; date: string; text: string; seen: boolean }
 
 export async function loadTeacherToday(db: SupabaseClient, workspaceId: string, now: Date = new Date()) {
-  const [studentsRes, upcomingRes, dayNotesRes] = await Promise.all([
+  const [studentsRes, upcomingRes, dayNotesRes, workloads] = await Promise.all([
     db.from('teacher_student_operation_view').select('*').eq('workspace_id', workspaceId),
     db
       .from('service_sessions')
@@ -34,6 +35,7 @@ export async function loadTeacherToday(db: SupabaseClient, workspaceId: string, 
       .gte('note_date', localDateString(new Date(now.getTime() - 14 * 86_400_000)))
       .order('updated_at', { ascending: false })
       .limit(30),
+    loadStudentWorkloads(db, workspaceId, now),
   ])
   if (studentsRes.error) throw studentsRes.error
   const today = todayDateString(now)
@@ -54,13 +56,14 @@ export async function loadTeacherToday(db: SupabaseClient, workspaceId: string, 
         .filter(s => s.at && localDateString(new Date(s.at)) === today)
         .sort((a, b) => a.at.localeCompare(b.at))
 
+  // Onay bekleyenler burada tekrarlanmaz: kendi kartları var.
   const attention: AttentionRow[] = rows
     .map(r => {
-      const c = statusFromOperationRow(r, now)
+      const c = statusFromOperationRow(r, workloadOf(workloads, r.student_id), now)
       return { studentId: r.student_id, name: r.student_full_name ?? '—', status: c.status, signals: c.signals as string[] }
     })
-    .filter(r => r.status === 'mudahale' || r.status === 'geride')
-    .sort((a, b) => (a.status === b.status ? a.name.localeCompare(b.name, 'tr') : a.status === 'mudahale' ? -1 : 1))
+    .filter(r => r.status === 'mudahale' || r.status === 'geride' || r.status === 'plan_yok')
+    .sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || a.name.localeCompare(b.name, 'tr'))
 
   const notes: DayNote[] = dayNotesRes.error
     ? []

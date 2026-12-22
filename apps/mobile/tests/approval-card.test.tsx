@@ -12,22 +12,36 @@ import { GroupCard } from '@/teacher/approval-card'
 
 const group = {
   key: 'k',
-  batchId: 'b',
-  bookId: 'bk',
   batchTitle: 'Hafta 3',
   dueDate: '2026-12-01',
   studentId: 's',
   studentName: 'Ali Yılmaz',
   bookTitle: 'Limit',
   trackingMode: 'test',
+  what: 'Türev, test 1–2',
+  submittedAt: null,
   count: 2,
   items: [
-    { id: 'i1', sectionTitle: 'Türev', unitTitle: 'Test 1', submittedAt: null, studiedOn: null },
-    { id: 'i2', sectionTitle: 'Türev', unitTitle: 'Test 2', submittedAt: null, studiedOn: null },
+    { id: 'i1', sectionTitle: 'Türev', sectionOrderIndex: 1, unitTitle: 'Test 1', unitOrderIndex: 1, submittedAt: null, studiedOn: null },
+    { id: 'i2', sectionTitle: 'Türev', sectionOrderIndex: 1, unitTitle: 'Test 2', unitOrderIndex: 2, submittedAt: null, studiedOn: null },
   ],
 }
 
 beforeEach(() => jest.clearAllMocks())
+
+test('kart açılmadan hangi çalışmalar olduğu okunur', async () => {
+  await render(<GroupCard group={group} mode="approval" />)
+  expect(screen.getByText('Türev, test 1–2')).toBeTruthy()
+  // Satır iki ayrı ödevi birleştirebilir; tek bir teslim günü yazılmaz.
+  expect(screen.queryByText(/teslim/)).toBeNull()
+})
+
+test('geciken kart kaç gün geciktiğini söyler', async () => {
+  jest.useFakeTimers({ now: new Date('2026-12-05T12:00:00+03:00') })
+  await render(<GroupCard group={group} mode="overdue" />)
+  expect(screen.getByText('4 gündür gecikiyor')).toBeTruthy()
+  jest.useRealTimers()
+})
 
 test('grubu toplu onaylar', async () => {
   await render(<GroupCard group={group} mode="approval" />)

@@ -14,7 +14,7 @@ import { Section } from '@/components/shared/section'
 import { AlertBanner } from '@/components/shared/alert-banner'
 import { ProgressBar } from '@/components/shared/progress-bar'
 import { loadMistakeData } from '@/lib/mistakes/load'
-import { STUDENT_BATCHES_SELECT, organizeStudentHomework } from '@iz/shared/loaders/student-homework'
+import { STUDENT_BATCHES_SELECT, organizeStudentHomework, type StudentBatch } from '@iz/shared/loaders/student-homework'
 import { todayStats } from '@/lib/mistakes/today'
 import { formatPercent } from '@/lib/format'
 import { TodayCard } from '@/components/mistakes/today-card'
@@ -93,7 +93,7 @@ export default async function StudentPage() {
   // ödev yoksa öğrenciye "Tüm ödevler tamamlandı" bile deniyordu.
   //
   // Artık her grup deriveBatchState ile tam olarak BİR kovaya düşüyor.
-  const allBatches = batches ?? []
+  const allBatches = (batches ?? []) as unknown as StudentBatch[]
 
   // ============================================================
   // GÜNCEL HAFTA EN ÜSTTE (R7-06.02)
@@ -174,8 +174,7 @@ export default async function StudentPage() {
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   {batchStateLabel(section.state, 'student')}
                 </p>
-                {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                <HomeworkList batches={section.items as any} />
+                <HomeworkList batches={section.items} />
               </div>
             ))}
           </div>

@@ -4,7 +4,7 @@ import { studentLoginConfigured } from '@/lib/student-login'
 import { InterventionSection } from './intervention-section'
 import { singleResult } from '@/lib/data-result'
 import Link from 'next/link'
-import { compareHomeworkItems, isOverdue } from '@/lib/homework-status'
+import { compareHomeworkItems } from '@/lib/homework-status'
 import { buildHomeworkDetail, type HomeworkDetailItem } from '@/lib/homework-detail'
 import {
   AcademicNotesPanel,
@@ -36,11 +36,12 @@ import { AssignBookDialog } from './assign-book-dialog'
 import { InviteList, type InviteListRow } from './invite-list'
 import { deriveInviteStatus } from '@/lib/invite-status'
 import { loadAssignableBooks } from '@/lib/assignable-books'
-import { PendingApprovalList } from './pending-approval-list'
 import { EmptyState } from '@/components/shared/empty-state'
 import { PageHeader } from '@/components/shared/page-header'
 import { MetricTiles } from '@/components/shared/metric-tiles'
 import { COUNTER_LABEL, OVERDUE_HINT } from '@/lib/homework-status'
+import { APPROVAL_ITEM_SELECT, groupApprovals, type ApprovalItemRow } from '@iz/shared/loaders/teacher-approvals'
+import { SubmissionList } from '../../submission-list'
 import { Section } from '@/components/shared/section'
 import { PublishedHomeworkList } from './published-homework-list'
 import { loadOpenWork } from '@/lib/open-homework'
@@ -183,16 +184,11 @@ export default async function StudentDetailPage({
     need.pendingApprovalItems
       ? supabase
           .from('homework_items')
-          .select(`
-            id, book_id, homework_batch_id,
-            books(title, tracking_mode),
-            book_sections(title, order_index),
-            book_tests(title, order_index, page_start),
-            homework_batches!inner(student_id, workspace_id, title, due_date)
-          `)
+          .select(APPROVAL_ITEM_SELECT)
+          .eq('workspace_id', workspaceId)
           .eq('status', 'pending_approval')
           .eq('homework_batches.student_id', studentId)
-          .eq('homework_batches.workspace_id', workspaceId)
+          .order('submitted_at', { ascending: true })
       : skip,
     // Davet geçmişi: "gönderdim mi, açık mı, kabul edildi mi?" sorusunun
     // arayüzdeki tek cevabı. Son 10 kayıt yeter — eskisi arşiv değeri taşımaz.
@@ -377,6 +373,7 @@ export default async function StudentDetailPage({
   // iki ekranda iki farklı bant alırdı.
   const weekOperation = weekOperationRes.data
   const now = new Date()
+  const approvalGroups = groupApprovals((pendingApprovalItems ?? []) as unknown as ApprovalItemRow[], 'student')
   const lastSubmittedAt =
     (lastSubmittedRows?.[0]?.submitted_at as string | null | undefined) ?? null
 
@@ -1087,26 +1084,15 @@ export default async function StudentDetailPage({
 
       {tab?.slug === 'odevler' && (
           <div className="space-y-8">
-            <PendingApprovalList
-              studentId={studentId}
-              items={(pendingApprovalItems ?? []).map((item) => ({
-                id: item.id,
-                book_id: item.book_id ?? null,
-                homework_batch_id: item.homework_batch_id,
-                books: item.books as unknown as { title: string } | null,
-                // order_index'ler ödev içi sıralama için (R7-06.07);
-                // liste kendi sırasını bu alanlardan kuruyor.
-                book_sections: item.book_sections as unknown as {
-                  title: string
-                  order_index: number | null
-                } | null,
-                book_tests: item.book_tests as unknown as {
-                  title: string
-                  order_index: number | null
-                  page_start: number | null
-                } | null,
-              }))}
-            />
+            {approvalGroups.length > 0 && (
+              <Section
+                title={COUNTER_LABEL.pendingApproval}
+                description={`${pendingApprovalItems?.length} çalışma gönderildi, onayınızı bekliyor.`}
+                variant="card"
+              >
+                <SubmissionList groups={approvalGroups} showStudent={false} now={now.getTime()} />
+              </Section>
+            )}
 
             <Section
               title="Ödevler"
@@ -1170,10 +1156,6 @@ export default async function StudentDetailPage({
                       batch.status === 'archived'
                         ? allItems
                         : allItems.filter((i) => i.status !== 'cancelled')
-                    // İz V2 R03: devredilen kalem de 'cancelled' — ama aktif
-                    // yükten çıkarılmadı, başka haftaya taşındı. Ayrı sayılır.
-                    const carriedCount = allItems.filter((i) => i.carried_to_item_id).length
-                    const releasedCount = allItems.length - items.length - carriedCount
                     // MİNİ 06: VERİLEN toplam iptal edilenleri DÜŞMEZ. Testte
                     // devirden sonra ilk plan 2/6 → 2/4 görünüyordu. Kapanmış
                     // planda kapanış sonucu gösterilir; sonraki tamamlamalar
@@ -1185,8 +1167,6 @@ export default async function StudentDetailPage({
                         : planResult(
                             allItems.map((i) => ({ status: i.status, carriedToItemId: i.carried_to_item_id }))
                           )
-                    const total = result.given
-                    const completed = result.done
                     // R6-06: detay assignment_items'tan türetilir; ödev
                     // kaydında ayrı bir kopya metin tutulmaz.
                     //
@@ -1216,10 +1196,6 @@ export default async function StudentDetailPage({
                           orderIndex: one(i.book_tests)?.order_index ?? null,
                         }))
                     )
-                    // R6-02: teslim gününün tamamı kullanılabilir. Gecikme
-                    // kararı lib/homework-status.ts'ten gelir.
-                    const batchOverdue =
-                      isOverdue(batch.due_date) && items.some((i) => i.status === 'pending')
                     return {
                       id: batch.id,
                       title: plan ? planDisplayTitle(plan) : batch.title,
@@ -1229,13 +1205,8 @@ export default async function StudentDetailPage({
                       dueDate: batch.due_date,
                       dueAt: (batch.due_at as string | null) ?? null,
                       description: batch.description,
-                      completed,
-                      total,
-                      isOverdue: batchOverdue,
                       detail,
                       status: batch.status,
-                      releasedCount,
-                      carriedCount,
                       weeklyFlowId: (batch.weekly_flow_id as string | null) ?? null,
                       // Sağ panel kalemleri — sıra detaydakiyle aynı.
                       items: [...items]

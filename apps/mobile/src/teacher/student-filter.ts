@@ -1,13 +1,11 @@
 import type { TeacherStudentRow } from '@iz/shared/loaders/teacher-students'
-import { STATUS_LABEL, type StudentStatus } from '@iz/shared/student-status'
+import { STATUS_LABEL, STATUS_ORDER, type StudentStatus } from '@iz/shared/student-status'
 
 // ÖĞRENCİ LİSTESİ FİLTRESİ (mobile-app-plan §5.2) — saf; ekran yalnız
 // seçimleri tutar. Arama ve sıralama Türkçe (tr): "İ/ı" doğru eşleşir.
 export type StudentView = 'active' | 'archived'
 type Archived = { id: string; fullName: string; detail: string; archivedAt: string | null }
 type Data = { rows: TeacherStudentRow[]; archived: Archived[] } | undefined
-
-const STATUS_ORDER: StudentStatus[] = ['mudahale', 'geride', 'takip_et', 'yolunda']
 
 export function filterStudents(
   data: Data,

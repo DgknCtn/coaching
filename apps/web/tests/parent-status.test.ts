@@ -10,6 +10,8 @@ import { parentStatusBanner } from '@/lib/parent-status'
 // Bu dosyanın en önemli iddiası tek: **bilinmeyen durumdan olumlu özet
 // üretilmez.** Diğer testler o iddianın komşuları.
 
+const late = (days: number) => ({ name: 'Biyoloji', count: 19, unit: 'page', days })
+
 describe('parentStatusBanner · bilinmeyen durum', () => {
   it('ödev durumu alınamadıysa olumlu özet ÜRETMEZ — kitaplar gelmiş olsa bile', () => {
     // KUSURUN TAM TEKRARI: eski kodda bu girdi "Her şey yolunda" veriyordu.
@@ -29,36 +31,34 @@ describe('parentStatusBanner · bilinmeyen durum', () => {
   it('kitap sayısı bilinmiyor ve ödev grubu yoksa olumlu özet göstermez', () => {
     // Ödev durumu biliniyor (grup yok), ama etkinlik bilinmiyor. "Gecikmiş
     // çalışma görünmüyor" demek için ortada görünen bir çalışma olmalı.
-    expect(parentStatusBanner({ overdue: 0, open: 0, total: 0 }, null)).toEqual({ kind: 'none' })
+    expect(parentStatusBanner({ overdue: [], open: 0, total: 0 }, null)).toEqual({ kind: 'none' })
   })
 })
 
 describe('parentStatusBanner · bilinen durum', () => {
-  it('gecikme varsa sayısıyla uyarır', () => {
-    expect(parentStatusBanner({ overdue: 2, open: 3, total: 5 }, 4)).toEqual({
+  it('gecikme varsa hangi işin, ne kadarının, kaç gündür geciktiğini söyler', () => {
+    expect(parentStatusBanner({ overdue: [late(4), late(2)], open: 3, total: 5 }, 4)).toEqual({
       kind: 'overdue',
-      count: 2,
+      title: 'Biyoloji ödevinin 19 sayfası 4 gündür gecikiyor.',
+      more: ['Biyoloji ödevinin 19 sayfası 2 gündür gecikiyor.'],
     })
   })
 
   it('gecikme uyarısı kitap verisi gelmese de verilir', () => {
     // Gecikme sayısı biliniyorsa, kitap sorgusunun düşmesi onu
     // geçersiz kılmaz — ikisi bağımsız bilgi.
-    expect(parentStatusBanner({ overdue: 1, open: 1, total: 1 }, null)).toEqual({
-      kind: 'overdue',
-      count: 1,
-    })
+    expect(parentStatusBanner({ overdue: [late(4)], open: 1, total: 1 }, null).kind).toBe('overdue')
   })
 
   it('gecikme yok ve ödev grubu varsa olumlu özet verir', () => {
-    expect(parentStatusBanner({ overdue: 0, open: 2, total: 4 }, 0)).toEqual({
+    expect(parentStatusBanner({ overdue: [], open: 2, total: 4 }, 0)).toEqual({
       kind: 'noOverdue',
       open: 2,
     })
   })
 
   it('ödev grubu yok ama kitap varsa olumlu özet verir', () => {
-    expect(parentStatusBanner({ overdue: 0, open: 0, total: 0 }, 3)).toEqual({
+    expect(parentStatusBanner({ overdue: [], open: 0, total: 0 }, 3)).toEqual({
       kind: 'noOverdue',
       open: 0,
     })
@@ -67,6 +67,6 @@ describe('parentStatusBanner · bilinen durum', () => {
   it('hiç etkinlik yoksa hiçbir şey söylemez', () => {
     // Boş bir hesapta "gecikme yok" demek teknik olarak doğru ama
     // anlamsız bir güvence olur.
-    expect(parentStatusBanner({ overdue: 0, open: 0, total: 0 }, 0)).toEqual({ kind: 'none' })
+    expect(parentStatusBanner({ overdue: [], open: 0, total: 0 }, 0)).toEqual({ kind: 'none' })
   })
 })

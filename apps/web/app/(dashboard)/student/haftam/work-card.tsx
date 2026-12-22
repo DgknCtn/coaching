@@ -104,7 +104,7 @@ export function WorkCard({
       // GERİ AL TİKİN HEMEN YANINDA (§10): yanlış tik, öğrencinin
       // ekranda yapabileceği en kolay hata. Düzeltmesi de o kadar kolay
       // olmalı — ayrı bir ekrana gitmek gerekmemeli.
-      toast.success(`${res.count ?? ids.length} çalışma tamamlandı.`, {
+      toast.success(`${res.count ?? ids.length} çalışma öğretmenine gönderildi.`, {
         action: {
           label: 'Geri al',
           onClick: () => {

@@ -5,7 +5,8 @@ import { z } from 'zod'
 import { getTeacherContext } from '@/lib/workspace'
 import { dbErrorToTr } from '@/lib/auth-errors'
 import { firstIssue, uuidSchema } from '@/lib/validation'
-import { statusFromOperationRow, type OperationStatusRow } from '@/lib/operation-status'
+import { loadStudentWorkloads, workloadOf } from '@iz/shared/loaders/student-workload'
+import { recordableStatus, statusFromOperationRow, type OperationStatusRow } from '@/lib/operation-status'
 
 // MÜDAHALE KAYDI (B16 · 118).
 //
@@ -31,21 +32,25 @@ export async function openInterventionAction(studentId: string, note?: string, s
 
   const { supabase, workspaceId, profile } = await getTeacherContext()
 
-  const { data: row, error: rowError } = await supabase
-    .from('teacher_student_operation_view')
-    .select('*')
-    .eq('workspace_id', workspaceId)
-    .eq('student_id', sid.data)
-    .maybeSingle()
+  const now = new Date()
+  const [{ data: row, error: rowError }, workloads] = await Promise.all([
+    supabase
+      .from('teacher_student_operation_view')
+      .select('*')
+      .eq('workspace_id', workspaceId)
+      .eq('student_id', sid.data)
+      .maybeSingle(),
+    loadStudentWorkloads(supabase, workspaceId, now, sid.data),
+  ])
   if (rowError) return { error: dbErrorToTr(rowError.message) }
   if (!row) return { error: 'Öğrenci bulunamadı.' }
 
-  const computed = statusFromOperationRow(row as OperationStatusRow, new Date())
+  const computed = statusFromOperationRow(row as OperationStatusRow, workloadOf(workloads, sid.data), now)
 
   const { error } = await supabase.from('interventions').insert({
     workspace_id: workspaceId,
     student_id: sid.data,
-    opened_status: computed.status,
+    opened_status: recordableStatus(computed.status),
     opened_signals: computed.signals,
     note: n.data || null,
     session_id: sess?.success ? sess.data : null,

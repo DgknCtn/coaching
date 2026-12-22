@@ -2,9 +2,12 @@ import type { Metadata } from 'next'
 import { Waypoints } from 'lucide-react'
 import { EmptyState } from '@/components/shared/empty-state'
 import { PageHeader } from '@/components/shared/page-header'
+import { Section } from '@/components/shared/section'
 import { getStudentContext } from '@/lib/workspace'
 import { loadHaftamView } from '@iz/shared/loaders/haftam'
+import { homeworkOutsideWeek, loadStudentBatches } from '@iz/shared/loaders/student-homework'
 import { loadFocusSummary } from '@iz/shared/focus'
+import { HomeworkList } from '../homework-list'
 import { FocusTimer } from './focus-timer'
 import { HaftamClient } from './haftam-client'
 
@@ -45,11 +48,21 @@ export default async function HaftamPage() {
   // Hesapların hiçbiri burada değil: görünüm mobil ile ortak yükleyiciden
   // (@iz/shared/loaders/haftam). Sorgu hatası fırlatılır ve sayfa hata
   // sınırına (student/error.tsx) düşer (B01).
-  const [view, focus] = await Promise.all([
+  const [view, homework, focus] = await Promise.all([
     loadHaftamView(supabase, { studentId: student.id, workspaceId }),
+    loadStudentBatches(supabase, { studentId: student.id, workspaceId }),
     // Odak süresi (183): tablo yoksa ya da okunamazsa zamanlayıcı gizlenir.
     loadFocusSummary(supabase, student.id, new Date(Date.now() - 7 * 86_400_000)),
   ])
+
+  // HAFTA AÇILMADAN VERİLEN ÖDEV DE BURADA (web-ux-plan O1): 19 sayfası
+  // teslim bekleyen öğrenciye "çalışma haftan yok" denmez.
+  const outside = homeworkOutsideWeek(homework.batches, homework.activeFlowId)
+  const outsideSection = outside.length > 0 && (
+    <Section title="Haftaya bağlı olmayan ödevler">
+      <HomeworkList batches={outside} />
+    </Section>
+  )
 
   if (!view) {
     return (
@@ -62,13 +75,15 @@ export default async function HaftamPage() {
             doğrulandı): görüşmenin takvimde olması yeni çalışma
             haftasının başladığı anlamına gelmiyor. Bu yüzden boş durum
             bir hata değil, normal bir hâl — metin de öyle. */}
-        <div className="rounded-lg border bg-card">
-          <EmptyState
-            icon={Waypoints}
-            title="Şu an açık bir çalışma haftan yok"
-            description="Öğretmenin yeni bir çalışma haftası açtığında bu haftanın yükü ve son teslimi burada görünecek."
-          />
-        </div>
+        {outsideSection || (
+          <div className="rounded-lg border bg-card">
+            <EmptyState
+              icon={Waypoints}
+              title="Şu an açık bir çalışma haftan yok"
+              description="Öğretmenin yeni bir çalışma haftası açtığında bu haftanın yükü ve son teslimi burada görünecek."
+            />
+          </div>
+        )}
       </div>
     )
   }
@@ -93,6 +108,7 @@ export default async function HaftamPage() {
       />
       {focus.available && <FocusTimer weekMinutes={focus.minutes} />}
       <HaftamClient view={view} />
+      {outsideSection && <div className="max-w-4xl">{outsideSection}</div>}
     </div>
   )
 }

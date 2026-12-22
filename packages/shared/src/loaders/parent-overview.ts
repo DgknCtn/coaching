@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { deriveBatchState, isOpenBatch } from '../homework-status'
+import { parentBatchSummary, type ParentBatchRow } from '../parent-status'
 import { CONTACT_KIND_LABEL, contactKindOf, type ServiceLike } from '../service-structure'
 import { listResult, singleResult } from '../data-result'
 import type { MistakeReason } from '../mistakes/reasons'
@@ -83,11 +83,12 @@ export async function loadParentStudent(
     // aylardır açık duran bir ödev velinin ekranına hiç yansımadan
     // olumlu bir mesaj gösterilebiliyordu.
     //
-    // Bu sorgu SINIRSIZ ama hafif: yalnız tarih ve kalem durumları.
+    // Bu sorgu SINIRSIZ ama hafif: tarih, kalem durumları ve üst bandın
+    // söyleyeceği kitap adı (web-ux-plan V2).
     // Sınır listede kalır, karara sızmaz.
     db
       .from('homework_batches')
-      .select('id, due_date, homework_items(status, rejected_at)')
+      .select('title, due_date, homework_items(status, rejected_at, books(title, tracking_mode))')
       .eq('student_id', ctx.studentId)
       .eq('workspace_id', ctx.workspaceId)
       .eq('status', 'active'),
@@ -169,29 +170,15 @@ export async function loadParentStudent(
   const notice = singleResult(noticeRes, 'parent.payment_notice')
   const payment = singleResult(paymentRes, 'parent.payment_state')
 
-  // Özet, SINIRSIZ listeden türer (yukarıdaki yorum). Gruplar
-  // deriveBatchState ile tek bir duruma indirgeniyor; "onay
-  // bekleyen" iş öğrencinin gecikmesi sayılmıyor.
+  // Özet, SINIRSIZ listeden türer (yukarıdaki yorum); hesabı
+  // parent-status.ts'te. "Onay bekleyen" iş öğrencinin gecikmesi
+  // sayılmıyor.
   //
   // SORGU DÜŞTÜYSE ÖZET YOK — SIFIR DEĞİL. `null`, "gecikme sayısı
   // bilinmiyor" demek; 0 ise "gecikme yok" demek. İkisini aynı
   // değerle taşımak, bu dosyanın yanlış olumlu özet üretmesinin
   // sebebiydi.
-  const batchSummary = allBatches.ok
-    ? (() => {
-        const states = allBatches.data.map(b =>
-          deriveBatchState({
-            dueDate: b.due_date as string | null,
-            items: (b.homework_items ?? []) as { status: string; rejected_at: string | null }[],
-          })
-        )
-        return {
-          overdue: states.filter(st => st === 'overdue').length,
-          open: states.filter(isOpenBatch).length,
-          total: states.length,
-        }
-      })()
-    : null
+  const batchSummary = allBatches.ok ? parentBatchSummary(allBatches.data as unknown as ParentBatchRow[]) : null
 
   // Ay sayaçları: iki sorgunun İKİSİ de gelmeli. Yalnız biri gelirse
   // "2 / 5 hizmet yapıldı" cümlesi eksik veriyle kurulmuş olurdu.

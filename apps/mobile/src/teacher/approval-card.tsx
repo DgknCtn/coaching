@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 
 import type { ApprovalGroup } from '@iz/shared/loaders/teacher-approvals'
-import { formatDateTr } from '@iz/shared/format'
-import { unitLabel } from '@iz/shared/unit-labels'
+import { overdueDays } from '@iz/shared/homework-status'
+import { formatUnitCount } from '@iz/shared/unit-labels'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { Text } from '@/ui/text'
@@ -26,13 +26,15 @@ export function GroupCard({ group, mode }: { group: ApprovalGroup; mode: 'approv
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(o => !o)} style={styles.head}>
         <View style={styles.flex}>
           <Text style={{ fontWeight: '600' }}>{group.studentName}</Text>
-          <Text variant="small" tone="muted">
-            {[group.bookTitle, group.batchTitle].filter(Boolean).join(' · ')}
+          <Text variant="small">{group.what}</Text>
+          <Text variant="caption" tone="muted">
+            {group.bookTitle} · {formatUnitCount(group.count, group.trackingMode)}
           </Text>
-          <Text variant="caption" tone={mode === 'overdue' ? 'destructive' : 'muted'}>
-            {group.count} {unitLabel(group.trackingMode)}
-            {group.dueDate ? ` · teslim ${formatDateTr(group.dueDate)}` : ''}
-          </Text>
+          {mode === 'overdue' ? (
+            <Text variant="caption" tone="destructive">
+              {`${overdueDays(group.dueDate)} gündür gecikiyor`}
+            </Text>
+          ) : null}
         </View>
         <Text tone="muted">{open ? '▲' : '▼'}</Text>
       </Pressable>

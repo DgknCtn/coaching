@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { Check, NotebookPen } from 'lucide-react'
+import { initials } from '@iz/shared/initials'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/shared/empty-state'
@@ -151,14 +152,14 @@ function UpdateRow({ update }: { update: StudentUpdate }) {
   )
 }
 
-/** Öğrenci adının baş harfi — satırları göz ucuyla ayırmak için. */
+/** Öğrencinin baş harfleri — satırları göz ucuyla ayırmak için. */
 export function Initial({ name }: { name: string }) {
   return (
     <span
       aria-hidden
       className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
     >
-      {name.trim().charAt(0).toLocaleUpperCase('tr') || '?'}
+      {initials(name)}
     </span>
   )
 }

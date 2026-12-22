@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { statusFromOperationRow, type OperationStatusRow } from '../operation-status'
 import type { StudentStatus } from '../student-status'
 import { loadStudentTags, type StudentTag } from '../student-tags'
+import { loadStudentWorkloads, workloadOf } from './student-workload'
 
 // ÖĞRETMENİN ÖĞRENCİ LİSTESİ — web (/teacher/students) ve mobil (Öğrenciler)
 // aynı kaynak (teacher_student_operation_view) ve aynı durum hesabı
@@ -31,7 +32,7 @@ type OperationRow = OperationStatusRow & {
 }
 
 export async function loadTeacherStudents(db: SupabaseClient, workspaceId: string, now: Date = new Date()) {
-  const [operationRes, progressRes, archivedRes] = await Promise.all([
+  const [operationRes, progressRes, archivedRes, workloads] = await Promise.all([
     db.from('teacher_student_operation_view').select('*').eq('workspace_id', workspaceId).order('student_full_name').limit(500),
     db.from('teacher_student_overview_view').select('student_id, completion_percentage').eq('workspace_id', workspaceId).limit(500),
     db
@@ -41,6 +42,7 @@ export async function loadTeacherStudents(db: SupabaseClient, workspaceId: strin
       .eq('status', 'archived')
       .order('archived_at', { ascending: false, nullsFirst: false })
       .limit(500),
+    loadStudentWorkloads(db, workspaceId, now),
   ])
   if (operationRes.error) throw operationRes.error
   const completionById = new Map<string, number>(
@@ -49,7 +51,7 @@ export async function loadTeacherStudents(db: SupabaseClient, workspaceId: strin
   const tagData = await loadStudentTags(db, workspaceId)
   const tagById = new Map((tagData?.tags ?? []).map(t => [t.id, t]))
   const rows: TeacherStudentRow[] = ((operationRes.data ?? []) as OperationRow[]).map(s => {
-    const computed = statusFromOperationRow(s, now)
+    const computed = statusFromOperationRow(s, workloadOf(workloads, s.student_id), now)
     return {
       student_id: s.student_id,
       student_full_name: s.student_full_name,

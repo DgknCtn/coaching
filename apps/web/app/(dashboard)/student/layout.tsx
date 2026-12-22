@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { InstallHint } from '@/components/shared/install-hint'
 import { AppSidebar } from '@/components/shared/app-sidebar'
+import { PageSlot } from '@/components/shared/page-slot'
 import { getSidebarCollapsed } from '@/lib/sidebar-prefs'
 import { getStudentContext } from '@/lib/workspace'
 
@@ -36,7 +37,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
       />
       <main className="flex-1 overflow-auto pt-14 md:pt-0">
         <InstallHint />
-        {children}
+        <PageSlot>{children}</PageSlot>
       </main>
     </div>
   )

@@ -4,20 +4,20 @@ import { STATUS_LABEL, type StudentStatus } from '@/lib/student-status'
 // ÖĞRENCİ DURUM ROZETİ — panel tablosu, landing ve demo AYNI rozeti kullanır.
 //
 // Etiket `STATUS_LABEL`'dan (lib/student-status.ts) gelir. Önceden landing
-// ve demo eski üçlü sözlüğü ("İyi / Dikkat / Kritik") elle yazıyordu; ürün
-// ise dörtlü sözlükle (Yolunda / Takip Et / Geride / Müdahale Gerekli)
-// çalışıyordu. Ziyaretçi vitrinde bir kelime, kayıttan sonra başka bir
-// kelime görüyordu.
+// ve demo kendi sözlüğünü elle yazıyordu; ziyaretçi vitrinde bir kelime,
+// kayıttan sonra başka bir kelime görüyordu.
 //
 // Renk YALNIZ sinyal verir; anlamı etiket taşır.
 export const STUDENT_STATUS_VARIANT: Record<
   StudentStatus,
-  'success' | 'warning' | 'destructive'
+  'success' | 'warning' | 'destructive' | 'info' | 'neutral'
 > = {
   yolunda: 'success',
   takip_et: 'warning',
   geride: 'warning',
   mudahale: 'destructive',
+  onay_bekliyor: 'info',
+  plan_yok: 'neutral',
 }
 
 export function StudentStatusBadge({

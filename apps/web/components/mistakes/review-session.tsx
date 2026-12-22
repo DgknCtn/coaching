@@ -88,7 +88,7 @@ export function ReviewSession({
           Tekrarı bitir
         </button>
       </div>
-      <ProgressBar value={Math.round((index / total) * 100)} />
+      <ProgressBar label="Tekrar ilerlemesi" value={Math.round((index / total) * 100)} />
 
       <div className="space-y-3 rounded-lg border bg-card p-4">
         <div>

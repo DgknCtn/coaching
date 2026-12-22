@@ -25,19 +25,73 @@
 // kusurun kaynağıydı.
 // ============================================================
 
+import { deriveBatchState, isOpenBatch, overdueDays } from './homework-status'
+import type { UnitMode } from './unit-labels'
+import { overdueSentence } from './work-summary'
+
+/** Teslim günü geçmiş bir ödevin tek kitabı. */
+export interface OverdueWork {
+  name: string
+  /** Gönderilmemiş çalışma sayısı. */
+  count: number
+  unit: UnitMode
+  days: number
+}
+
 export interface BatchSummary {
-  /** Teslim tarihi geçmiş grup sayısı. */
-  overdue: number
+  /** Teslim tarihi geçmiş işler, en çok geciken önce. */
+  overdue: OverdueWork[]
   /** Henüz kapanmamış grup sayısı. */
   open: number
   /** Toplam aktif grup sayısı. */
   total: number
 }
 
+type Nested<T> = T | T[] | null | undefined
+
+/** Durum sorgusunun satırı (loaders/parent-overview.ts). */
+export interface ParentBatchRow {
+  title: string | null
+  due_date: string | null
+  homework_items:
+    | { status: string; rejected_at: string | null; books?: Nested<{ title: string; tracking_mode: string | null }> }[]
+    | null
+}
+
+/**
+ * Aktif ödevlerin özeti. Geciken iş KİTAP KİTAP sayılır: ödevin kendi adı
+ * ("3. Ödev Planı") veliye bir şey anlatmaz. Öğrencinin gönderdiği iş
+ * gecikme sayılmaz (web-ux-plan §2.0).
+ */
+export function parentBatchSummary(batches: readonly ParentBatchRow[], today?: Date): BatchSummary {
+  const overdue: OverdueWork[] = []
+  let open = 0
+  for (const batch of batches) {
+    const items = batch.homework_items ?? []
+    const state = deriveBatchState({ dueDate: batch.due_date, items, today })
+    if (isOpenBatch(state)) open++
+    if (state !== 'overdue') continue
+
+    const byName = new Map<string, OverdueWork>()
+    for (const item of items) {
+      if (item.status !== 'pending') continue
+      const book = Array.isArray(item.books) ? item.books[0] : item.books
+      const name = book?.title ?? batch.title ?? 'Kitap'
+      const work = byName.get(name)
+      if (work) work.count++
+      else byName.set(name, { name, count: 1, unit: book ? (book.tracking_mode ?? 'test') : null, days: overdueDays(batch.due_date, today) })
+    }
+    overdue.push(...byName.values())
+  }
+  overdue.sort((a, b) => b.days - a.days || b.count - a.count)
+  return { overdue, open, total: batches.length }
+}
+
 export type ParentBanner =
   /** Ödev durumu alınamadı: ne uyarı ne olumlu özet gösterilebilir. */
   | { kind: 'unknown' }
-  | { kind: 'overdue'; count: number }
+  /** `title` en çok geciken iş; `more` en çok iki iş daha ve kalanın sayısı. */
+  | { kind: 'overdue'; title: string; more: string[] }
   /** Gecikme olmadığı BİLİNİYOR ve gösterilecek bir etkinlik var. */
   | { kind: 'noOverdue'; open: number }
   /** Hiçbir şey söylenmez: etkinlik yok ya da bilinmiyor. */
@@ -57,7 +111,11 @@ export function parentStatusBanner(
   // diyemeyiz (bilmiyoruz), "gecikme yok" diyemeyiz (bilmiyoruz).
   if (batchSummary === null) return { kind: 'unknown' }
 
-  if (batchSummary.overdue > 0) return { kind: 'overdue', count: batchSummary.overdue }
+  if (batchSummary.overdue.length > 0) {
+    const [title, ...more] = batchSummary.overdue.slice(0, 3).map(overdueSentence)
+    const rest = batchSummary.overdue.length - 3
+    return { kind: 'overdue', title, more: rest > 0 ? [...more, `${rest} ödev daha gecikiyor.`] : more }
+  }
 
   // ETKİNLİK YALNIZ BİLİNEN VERİDEN.
   //

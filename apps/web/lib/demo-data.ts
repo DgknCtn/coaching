@@ -17,6 +17,9 @@
 // her dağıtımda kendiliğinden tazelenir ve elle bakım gerektirmez.
 // ============================================================
 
+import { localDateString } from '@iz/shared/homework-status'
+import { summarizeWork, type WorkSummary } from '@iz/shared/work-summary'
+
 const TR_MONTHS = [
   'Ocak',
   'Şubat',
@@ -31,6 +34,17 @@ const TR_MONTHS = [
   'Kasım',
   'Aralık',
 ]
+
+/**
+ * Aynı gün, veritabanındaki biçimiyle ("2026-09-12"). Gecikme hesabına giren
+ * tarih böyle yazılır: "21 Aralık 2026" metin olarak karşılaştırılamaz.
+ */
+export const demoDueDate = (offsetDays: number, now: Date = new Date()): string =>
+  localDateString(new Date(now.getTime() + offsetDays * 86_400_000))
+
+/** Demo ödevinin özeti; ürünün cümlesi (web-ux-plan §2.0). */
+export const demoWork = (done: number, total: number, dueDate: string): WorkSummary =>
+  summarizeWork(Array.from({ length: total }, (_, i) => ({ status: i < done ? 'completed' : 'pending', dueDate })))
 
 /** `-3` üç gün önce, `+4` dört gün sonra. Çıktı: "12 Eylül 2026". */
 export function demoDate(offsetDays: number, now: Date = new Date()): string {

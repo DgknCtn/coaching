@@ -7,70 +7,7 @@ import { getTeacherContext } from '@/lib/workspace'
 import { uuidSchema, firstIssue } from '@/lib/validation'
 import { dbErrorToTr } from '@/lib/auth-errors'
 import { logAudit } from '@/lib/audit'
-
-export async function approveHomeworkItemAction(homeworkItemId: string, studentId: string) {
-  const parsed = uuidSchema.safeParse(homeworkItemId)
-  if (!parsed.success) return { error: firstIssue(parsed.error) }
-
-  await getTeacherContext()
-  const supabase = await createClient()
-
-  const { error } = await supabase.rpc('approve_homework_item', {
-    p_homework_item_id: homeworkItemId,
-  })
-
-  if (error) return { error: dbErrorToTr(error.message) }
-  revalidatePath(`/teacher/students/${studentId}`)
-  return { success: true }
-}
-
-const rejectSchema = z.object({
-  homeworkItemId: uuidSchema,
-  note: z.string().trim().max(500).optional().or(z.literal('')),
-})
-
-export async function rejectHomeworkItemAction(homeworkItemId: string, studentId: string, note?: string) {
-  const parsed = rejectSchema.safeParse({ homeworkItemId, note })
-  if (!parsed.success) return { error: firstIssue(parsed.error) }
-
-  await getTeacherContext()
-  const supabase = await createClient()
-
-  const { error } = await supabase.rpc('reject_homework_item', {
-    p_homework_item_id: parsed.data.homeworkItemId,
-    p_note: parsed.data.note || null,
-  })
-
-  if (error) return { error: dbErrorToTr(error.message) }
-  revalidatePath(`/teacher/students/${studentId}`)
-  return { success: true }
-}
-
-// Toplu onay (R3 v2 §E): 100 test için 100 ayrı onay tıklaması beklenemez.
-// Alttaki homework_items ve test_completions kayıtları tek tek korunur.
-export async function approveHomeworkBatchAction(homeworkBatchId: string, studentId: string, bookId?: string) {
-  const parsedBatch = uuidSchema.safeParse(homeworkBatchId)
-  if (!parsedBatch.success) return { error: firstIssue(parsedBatch.error) }
-
-  let parsedBookId: string | null = null
-  if (bookId) {
-    const parsedBook = uuidSchema.safeParse(bookId)
-    if (!parsedBook.success) return { error: firstIssue(parsedBook.error) }
-    parsedBookId = parsedBook.data
-  }
-
-  await getTeacherContext()
-  const supabase = await createClient()
-
-  const { error } = await supabase.rpc('approve_homework_items_bulk', {
-    p_homework_batch_id: parsedBatch.data,
-    p_book_id: parsedBookId,
-  })
-
-  if (error) return { error: dbErrorToTr(error.message) }
-  revalidatePath(`/teacher/students/${studentId}`)
-  return { success: true }
-}
+import { rejectSelected } from '@iz/shared/services/teacher-approvals'
 
 // ============================================================
 // AKTİF YÜKTEN ÇIKAR — R7-06.01
@@ -228,6 +165,17 @@ export async function approveItemsAction(studentId: string, itemIds: string[], s
 
   revalidateStudentHomework(parsed.data.studentId)
   return { success: true, count: approved }
+}
+
+/** Seçili teslimler öğrenciye geri döner; notu öğrenci görür. */
+export async function returnItemsAction(studentId: string, itemIds: string[], note?: string) {
+  const parsed = uuidSchema.safeParse(studentId)
+  if (!parsed.success) return { error: firstIssue(parsed.error) }
+
+  const { workspaceId } = await getTeacherContext()
+  const result = await rejectSelected(await createClient(), workspaceId, itemIds, note)
+  if (result.success) revalidateStudentHomework(parsed.data)
+  return result
 }
 
 export async function completeItemsManuallyAction(studentId: string, itemIds: string[]) {
