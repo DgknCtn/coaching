@@ -2,8 +2,9 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowUpRight, Bell, CalendarDays, Clock, FileText, Plus } from 'lucide-react'
 import { getTeacherContext } from '@/lib/workspace'
+import { loadStudentWorkloads, workloadOf } from '@iz/shared/loaders/student-workload'
 import { noticeSignal, STATUS_THRESHOLDS } from '@/lib/student-status'
-import { statusFromOperationRow } from '@/lib/operation-status'
+import { silentDaysFromRow, statusFromOperationRow, type OperationStatusRow } from '@/lib/operation-status'
 import { APP_TIME_ZONE, localDateString, todayDateString } from '@/lib/homework-status'
 import { formatSessionClock, formatSessionWeekdayLong } from '@/lib/service-structure'
 import { Button } from '@/components/ui/button'
@@ -28,31 +29,18 @@ export const metadata: Metadata = { title: 'Bugün' }
 export const dynamic = 'force-dynamic'
 
 /** 080 · teacher_student_operation_view — Dashboard'un tek kaynağı. */
-type StudentRow = {
+type StudentRow = OperationStatusRow & {
   student_id: string
   student_full_name: string | null
   exam_type: string | null
   grade_level: string | null
-  flow_started_at: string | null
-  weekly_total: number | null
-  weekly_submitted: number | null
-  weekly_submitted_percent: number | null
-  approval_pending_count: number | null
-  overdue_work_count: number | null
-  last_check_in_at: string | null
-  status_update_due_at: string | null
   has_important_note: boolean | null
-  next_contact_at: string | null
   next_contact_kind: 'ders' | 'kocluk' | null
   next_contact_participation: 'birebir' | 'grup' | null
-  submission_cutoff_at: string | null
   // 097 · akış kapsamlı
   weekly_planned_units: number | null
   // 103 · HAREKET SİNYALLERİ (R8 §15-§16)
   last_real_work_at: string | null
-  last_planning_at: string | null
-  last_academic_note_at: string | null
-  days_since_real_work: number | null
 }
 
 const shortDateFormatter = new Intl.DateTimeFormat('tr-TR', {
@@ -177,7 +165,8 @@ export default async function TeacherDashboard() {
   // soruluyordu. Ama bir performans iyileştirmesi olarak sunulamaz.
   const hasLicense = usage?.licenseStatus === 'active'
 
-  const [studentsRes, upcomingRes, dayNotesRes, staleRes] = await Promise.all([
+  const now = new Date()
+  const [studentsRes, upcomingRes, dayNotesRes, staleRes, workloads] = await Promise.all([
     supabase
       .from('teacher_student_operation_view')
       .select('*')
@@ -209,7 +198,9 @@ export default async function TeacherDashboard() {
       .limit(30),
     // ESKİ GECİKMELER (179): 30 günden eski bekleyen kalemler durum
     // hesabına katılmıyor; burada ayrıca sayılır.
-    supabase.from('student_overdue_homework_view').select('stale_overdue_items').eq('workspace_id', workspaceId)
+    supabase.from('student_overdue_homework_view').select('stale_overdue_items').eq('workspace_id', workspaceId),
+    // VERİLEN İŞ: durum, geciken sayıya değil verilen işe oranla bakar.
+    loadStudentWorkloads(supabase, workspaceId, now),
   ])
 
   // PRD · B01 — hata ve boşluk ayrı. Bu sayfada ÖĞRENCİ LİSTESİ her şeyin
@@ -221,7 +212,6 @@ export default async function TeacherDashboard() {
   const upcoming = listResult(upcomingRes, 'teacher.upcoming_sessions')
   const dayNotes = listResult(dayNotesRes, 'teacher.day_notes')
 
-  const now = new Date()
   const today = todayDateString(now)
 
   // Bugünkü temaslar: sorgu düştüyse `null` — "Bugün yok" DEĞİL.
@@ -246,8 +236,8 @@ export default async function TeacherDashboard() {
   // View yalnız GİRDİLERİ döndürüyor; eşikler SQL'e gömülmedi ki
   // ayarlanabilir kalsınlar (§7 notu).
   const rows = raw.map((s) => {
-    const status = statusFromOperationRow(s, now)
-    return { ...s, computed: status }
+    const work = workloadOf(workloads, s.student_id)
+    return { ...s, computed: statusFromOperationRow(s, work, now), silentDays: silentDaysFromRow(s, work) }
   })
 
   // SIRALAMA: next_contact_at ASC (§6). Alfabetik sıralama KALDIRILDI —
@@ -360,17 +350,17 @@ export default async function TeacherDashboard() {
   // Ölçüt tempo DEĞİL, hareket: uzun süredir gerçek akademik hareket
   // göstermeyen öğrenciler. §18'in ayrımı gereği yüzdesi iyi görünen
   // ama ortada olmayan öğrenci de buraya düşer.
+  //
+  // Sessizlik durum rozetiyle AYNI hesaptan gelir (silentDaysFromRow):
+  // teslimi onay bekleyen öğrenci hareketsiz değildir, sıra öğretmendedir.
   // ============================================================
   const followUps: FollowUpStudent[] = rows
-    .filter((s) => {
-      const days = s.days_since_real_work
-      return days !== null && days >= STATUS_THRESHOLDS.silentWorkDays
-    })
-    .sort((a, b) => (b.days_since_real_work ?? 0) - (a.days_since_real_work ?? 0))
+    .filter((s) => s.silentDays !== null && s.silentDays >= STATUS_THRESHOLDS.silentWorkDays)
+    .sort((a, b) => (b.silentDays ?? 0) - (a.silentDays ?? 0))
     .map((s) => ({
       id: s.student_id,
       name: s.student_full_name ?? 'İsimsiz öğrenci',
-      silenceLabel: `${s.days_since_real_work} gündür çalışma hareketi yok`,
+      silenceLabel: `${s.silentDays} gündür çalışma hareketi yok`,
       // Öğretmenin temas etmeden önce bilmesi gereken üç şey (§17B).
       facts: [
         s.last_real_work_at

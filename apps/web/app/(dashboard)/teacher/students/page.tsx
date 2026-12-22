@@ -18,6 +18,7 @@ import { ProgressBar } from '@/components/shared/progress-bar'
 import { studentScreenBySlug } from '@/components/nav-config'
 import { listResult } from '@/lib/data-result'
 import { counterLabel } from '@/lib/homework-status'
+import { loadStudentWorkloads, workloadOf } from '@iz/shared/loaders/student-workload'
 import { statusFromOperationRow, type OperationStatusRow } from '@/lib/operation-status'
 import type { StudentStatus } from '@/lib/student-status'
 import { formatPercent } from '@/lib/format'
@@ -80,7 +81,8 @@ export default async function StudentsPage({
   // ve gecikme artık panelin satırından; kitap ilerlemesi (yalnız
   // overview'da var) ayrı okunup öğrenci kimliğiyle eşleniyor.
   // ============================================================
-  const [operationRes, progressRes, archivedRes] = await Promise.all([
+  const now = new Date()
+  const [operationRes, progressRes, archivedRes, workloads] = await Promise.all([
     supabase
       .from('teacher_student_operation_view')
       .select('*')
@@ -99,6 +101,7 @@ export default async function StudentsPage({
       .eq('status', 'archived')
       .order('archived_at', { ascending: false, nullsFirst: false })
       .limit(500),
+    loadStudentWorkloads(supabase, workspaceId, now),
   ])
 
   const archivedStudents: ArchivedStudent[] = (archivedRes.data ?? []).map(s => ({
@@ -122,9 +125,8 @@ export default async function StudentsPage({
   const tagById = new Map((tagData?.tags ?? []).map(t => [t.id, t]))
   const activeTag = query.etiket && tagById.has(query.etiket) ? tagById.get(query.etiket)! : null
 
-  const now = new Date()
   const allRows: StudentRow[] = (operation.ok ? (operation.data as OperationRow[]) : []).map((s) => {
-    const computed = statusFromOperationRow(s, now)
+    const computed = statusFromOperationRow(s, workloadOf(workloads, s.student_id), now)
     return {
       student_id: s.student_id,
       student_full_name: s.student_full_name,

@@ -1,94 +1,78 @@
-// Dashboard durum motoru (R7 / Site Testi 01 §7).
+// Öğrenci durum motoru (docs/web-ux-plan.md §7.5).
 //
-// ============================================================
-// BU DOSYA NEYİ DEĞİŞTİRİYOR
-// ============================================================
-// Dashboard bugüne kadar öğrenciyi ETİKETLEMİYORDU; `describeStudentAttention`
-// yalnız somut olguyu yazıyordu ("3 geciken çalışma"). R5.5'in §7.2 sınırı
-// bunu açıkça yasaklıyordu: *"Ana ekran yorumlayıcı risk/sağlık/düzen puanı
-// üretmez."*
+// Öğretmenin sorusu "kimle ilk ilgilenmeliyim?"dir. Motor teslimleri, geciken
+// işi, haftanın temposunu, sessizliği ve haftalık planı birlikte okur; tek
+// etiket ve o etiketin nedenlerini döndürür.
 //
-// R7 / Site Testi 01 bu sınırı KALDIRIYOR ve tersini istiyor: *"Öğretmen elle
-// 'Yolunda / Geride' seçmeyecek. Sistem dört veri kümesini birlikte
-// okuyacak."* Değişiklik bilinçlidir ve DOKUMANTASYON.md §8'de hangi belgeyle
-// geldiği yazılıdır — sessizce yapılsaydı altı ay sonra hangi kuralın geçerli
-// olduğunu kimse bilemezdi.
+// 22.12.2026'da değişen kural: 16 öğrencinin 15'i alarmdaydı. Tek geciken
+// çalışma "Geride", iki hafif işaret "Müdahale" yapıyordu; öğretmenin henüz
+// bakmadığı teslim de öğrencinin sessizliği sayılıyordu.
 //
-// ============================================================
-// TEMPO BANDIYLA KARIŞTIRILMAMALI
-// ============================================================
-// `lib/weekly-flow.ts` · `paceBand()` de dört etiket üretir ama BAŞKA bir
-// soruyu yanıtlar: "bu öğrenci haftalık yükü yetiştirir mi?" — yalnız tempo.
+//   Onayınızı bekliyor  Öğrenci göndermiş, sıra öğretmende.
+//   Müdahale Gerekli    Yalnız uzun sessizlik ya da ağır gecikme.
+//   Geride              İşin önemli bir payı gecikmiş ya da haftanın
+//                       temposu belirgin düşük.
+//   Plan yok            Haftalık plan yok, boş ya da çoktan bitmiş. Bu da
+//                       öğretmenin işi.
+//   Takip Et            Hafif işaret.
+//   Yolunda             İşaret yok.
 //
-// Buradaki motor OPERASYON TRİYAJIDIR: teslim yüzdesi, beklenen yüzde,
-// temasa kalan süre, gecikmiş ödev ve gecikmiş bildirim BİRLİKTE okunur.
-// Öğretmenin sorusu "kimle ilk ilgilenmeliyim?"dir, "hızı yeter mi?" değil.
-// İkisi tek fonksiyona sıkıştırılsaydı, biri değiştiğinde diğeri sessizce
-// bozulurdu.
+// TEMPO BANDIYLA KARIŞTIRILMAMALI: `weekly-flow.ts` · `paceBand()` yalnız
+// "hızı yeter mi?" sorusunu yanıtlar.
 //
-// SAF: `new Date()` ÇAĞIRMAZ. Zaman hep parametreyle gelir (repo kalıbı:
-// lib/weekly-flow.ts, lib/service-structure.ts) — aksi hâlde sınır değerler
-// test edilemezdi.
+// SAF: `new Date()` ÇAĞIRMAZ; bütün süreler parametreyle gelir.
 
-export type StudentStatus = 'yolunda' | 'takip_et' | 'geride' | 'mudahale'
+import { countWithSuffix } from './work-summary'
+
+export type StudentStatus = 'yolunda' | 'takip_et' | 'geride' | 'mudahale' | 'onay_bekliyor' | 'plan_yok'
 
 export const STATUS_LABEL: Record<StudentStatus, string> = {
   yolunda: 'Yolunda',
   takip_et: 'Takip Et',
   geride: 'Geride',
   mudahale: 'Müdahale Gerekli',
+  onay_bekliyor: 'Onayınızı bekliyor',
+  plan_yok: 'Plan yok',
 }
 
+/** İlgi sırası: süzgeçler ve listeler bu sırayı kullanır. */
+export const STATUS_ORDER: readonly StudentStatus[] = [
+  'mudahale',
+  'geride',
+  'onay_bekliyor',
+  'plan_yok',
+  'takip_et',
+  'yolunda',
+]
+
 /**
- * Eşikler — TEK yerde ve AYARLANABİLİR.
+ * Eşikler TEK yerde ve AYARLANABİLİR; karşılaştırmaların içine yazılmaz.
  *
- * Belgenin kendi notu: *"Bu eşikler ilk sürüm için başlangıç
- * değerleridir. Kodda sabit gömülmek yerine ayarlanabilir konfigürasyon
- * olarak tutulması önerilir."* Bu yüzden karşılaştırmaların içine
- * yazılmadılar; ileride çalışma alanı başına ayarlanacaklarsa
- * değiştirilecek tek yer burasıdır.
+ * Başlangıç değerleri 23.12.2026'da mevcut 16 öğrencinin eski ve yeni sonucu
+ * yan yana çıkarılarak seçildi. Son sözü öğretmenin işaretlediği liste söyler.
  */
 export interface StatusThresholds {
   /** "Takip Et": beklenen ilerlemenin bu kadar PUAN altı. */
   watchGapPoints: number
   /** "Geride": beklenen ilerlemenin bu kadar PUAN altı. */
   behindGapPoints: number
-  /** "Geride": temasa bu kadar saat kalmışken ilerleme eşiğin altındaysa. */
+  /** "Geride": temasa bu kadar saat kalmışken ilerleme aşağıdaki eşiğin altındaysa. */
   contactSoonHours: number
-  /** Yukarıdaki kuralın ilerleme eşiği (%). */
   contactSoonMinPercent: number
-  /** "Müdahale": temasa bu kadar saatten az kalmış ve belirgin geride. */
-  contactImminentHours: number
-  /** "Müdahale": durum bildirimi bu kadar saat gecikmişse. */
-  checkInCriticalHours: number
-  /** "Müdahale": bu kadar risk sinyali BİRLİKTE görüldüyse. */
-  combinedSignalCount: number
-  /**
-   * "Geride": bu kadar gündür GERÇEK çalışma hareketi yoksa (R8 §16).
-   *
-   * Teslim yok ama not ya da plan var: öğrenci karanlıkta değil,
-   * öğretmen bağlamı biliyor. Tek başına "geride" sinyali.
-   */
+  /** Teslim günü gelen işin ne kadarı (%) gecikmişse "Takip Et" / "Geride". */
+  overdueWatchPercent: number
+  overdueBehindPercent: number
+  /** "Müdahale": payı bu kadar (%) ve en eskisi bu kadar gündür gecikiyorsa. */
+  overdueHeavyPercent: number
+  overdueHeavyDays: number
+  /** Bundan az geciken çalışma tek başına "Geride" ya da "Müdahale" yapmaz. */
+  overdueMinCount: number
+  /** "Takip Et": bekleyen işi varken bu kadar gündür çalışma yoksa. */
   silentWorkDays: number
-  /**
-   * "Müdahale": bu kadar gündür hiçbir hareket yoksa (R8 §16, §18).
-   *
-   * Teslim YOK, planlama YOK, akademik not YOK. Belgedeki Tarık örneği.
-   * Bu, "çok geride" demek değil: öğrencinin durumu hakkında YETERLİ
-   * GÖRÜNÜRLÜK YOK ve öğretmenin temas etmesi gerekiyor.
-   */
-  totalSilenceDays: number
-  /**
-   * Planlama ya da akademik notun "hâlâ geçerli" sayıldığı süre (gün).
-   *
-   * Altı ay önce yazılmış bir not, öğrencinin bugün karanlıkta
-   * olmadığını göstermez. Bu eşik 103'te SQL'e gömülüydü ve orada iki
-   * sorun çıkardı: hem ayarlanamazdı hem de aynı pencere teslim
-   * zamanına da uygulandığı için en sessiz öğrenciyi listeden
-   * düşürüyordu (106). Artık ham zamanlar view'dan geliyor, karar
-   * burada veriliyor.
-   */
-  signalOfLifeDays: number
+  /** "Müdahale": bu kadar gündür çalışma, plan, not, bildirim HİÇBİRİ yoksa. */
+  longSilenceDays: number
+  /** Haftalık plan bu kadar gün önce bitmiş ve yenisi açılmamışsa plan yok sayılır. */
+  planEndedDays: number
 }
 
 export const STATUS_THRESHOLDS: StatusThresholds = {
@@ -96,202 +80,135 @@ export const STATUS_THRESHOLDS: StatusThresholds = {
   behindGapPoints: 20,
   contactSoonHours: 48,
   contactSoonMinPercent: 70,
-  contactImminentHours: 24,
-  checkInCriticalHours: 48,
-  combinedSignalCount: 2,
+  overdueWatchPercent: 10,
+  overdueBehindPercent: 25,
+  overdueHeavyPercent: 50,
+  overdueHeavyDays: 7,
+  overdueMinCount: 2,
   silentWorkDays: 3,
-  totalSilenceDays: 3,
-  signalOfLifeDays: 30,
+  longSilenceDays: 7,
+  planEndedDays: 7,
 }
 
 const HOUR_MS = 3_600_000
 
+/** Geciken iş; son 30 günün teslim günleri üzerinden (179). */
+export interface OverdueWork {
+  /** Teslim günü geçmiş, gönderilmemiş çalışma. */
+  count: number
+  /** Aynı sürede teslim günü gelen bütün iş. Okunamadıysa null: oran uydurulmaz. */
+  due: number | null
+  /** En eski gecikmenin yaşı (gün). */
+  oldestDays: number | null
+}
+
 export interface StatusInput {
-  /** Teslim edilen / toplam yük × 100. Yük yoksa 0. */
+  /** Öğrencinin gönderdiği, öğretmenin henüz bakmadığı çalışma. */
+  pendingApproval: number
+  /** Haftalık akış açık mı? */
+  hasPlan: boolean
+  /** Haftaya verilen iş. 0: hafta açık ama ödev verilmemiş. */
+  plannedItems: number
+  /** Haftanın bitişinden bu yana geçen gün; sürüyorsa eksi. */
+  daysSincePlanEnd: number | null
+  /** Teslim edilen / haftanın yükü × 100. */
   submittedPercent: number
-  /**
-   * O ana kadar gelinmiş OLMASI BEKLENEN yüzde.
-   *
-   * NULL = ölçülemiyor (hafta açılmamış ya da hiç yük yayınlanmamış).
-   * Bu durumda tempo boyutu HİÇ DEĞERLENDİRİLMEZ: sıfır yükü sıfır
-   * süreye bölüp öğrenciyi geride göstermek, henüz iş verilmemiş
-   * öğrenciyi suçlamak olurdu (aynı gerekçe `calculateFlowPace`'in
-   * null dönmesinde de var).
-   */
+  /** O ana kadar gelinmiş olması beklenen yüzde. Ölçülemiyorsa null. */
   expectedPercent: number | null
   /** Sıradaki temasa kalan süre (ms). Temas planlanmadıysa null. */
   msToNextContact: number | null
-  /** Teslim tarihi geçmiş, tamamlanmamış benzersiz çalışma sayısı. */
-  overdueWorkCount: number
+  overdue: OverdueWork
   /** Durum bildiriminin gecikme süresi (saat). Gecikme yoksa 0. */
   checkInOverdueHours: number
-  /** Bu temasın teslim kesim saati geçti mi? */
-  submissionCutoffPassed: boolean
   /**
-   * Son GERÇEK çalışma hareketinden (teslim) bu yana geçen gün.
-   *
-   * NULL = bu pencerede hiç teslim yok. "0 gün" ile karıştırılmamalı:
-   * biri "bugün çalıştı", diğeri "hiç çalışmadı".
-   *
-   * R8 §16: sistemin ana sinyali budur. Plan yapmış olmak bunu
-   * gizlememelidir.
+   * Bekleyen işi varken kaç gündür çalışma yok. Bekleyen iş yoksa ya da
+   * öğrenci hiç teslim yapmadıysa null: ölçülemeyen şey suçlama değildir.
    */
-  daysSinceRealWork?: number | null
-  /**
-   * Öğrenci bu süre içinde planlama ya da akademik not üretti mi?
-   *
-   * Belgedeki ayrımın kodda karşılığı: teslim yapmayan ama not yazan
-   * öğrenci (Buse) ile hiçbir iz bırakmayan öğrenci (Tarık) aynı
-   * kefeye konmaz. İlki geride olabilir; ikincisi görünürlük sorunudur.
-   */
-  hasRecentSignalOfLife?: boolean
+  silentDays: number | null
+  /** Planlama, akademik not, durum bildirimi: son izden bu yana geçen gün. */
+  lastSignDays: number | null
 }
 
 export interface StatusResult {
   status: StudentStatus
-  /**
-   * Kararı doğuran sinyaller — ekranda gösterilmese de hata ayıklamada
-   * ve testte "neden bu etiket?" sorusunu cevaplar.
-   */
+  /** Kararın nedenleri, en önemlisi başta. Yolunda ise boş. */
   signals: string[]
 }
 
-/**
- * Belgedeki dört kuralı sırayla uygular.
- *
- * SIRA ÖNEMLİ ve en ağırdan hafife doğrudur: bir öğrenci hem "20+ puan
- * geride" hem "bildirim 48 saat gecikmiş" olabilir; bu durumda
- * gösterilecek etiket daha acil olandır.
- *
- * §7'nin kuralları:
- *   Yolunda           Beklenen ilerlemeye yakın/üstünde; kritik gecikme
- *                     yok; bildirim gecikmemiş.
- *   Takip Et          Beklenenin ~10-20 puan altında; henüz kritik risk
- *                     yok.
- *   Geride            20+ puan geride VEYA görüşmeye ≤48 saat kalmış ve
- *                     ilerleme <%70 VEYA gecikmiş çalışma var.
- *   Müdahale Gerekli  Teslim kesimi geçmiş ve eksik var; bildirim 48+
- *                     saat gecikmiş; görüşmeye <24 saat ve öğrenci
- *                     belirgin geride; YA DA birden fazla kritik sinyal
- *                     birlikte.
- *
- * SON MADDENİN OKUNUŞU: ilk üç koşulun her biri TEK BAŞINA müdahale
- * demek. "Birden fazla kritik sinyal birlikte" ise bunlardan hiçbiri tek
- * başına oluşmamışken RİSK SİNYALLERİNİN üst üste binmesini yakalar —
- * tek başına "Geride" sayılacak üç işaretten ikisi aynı anda varsa
- * öğrenci artık takip değil müdahale konusudur.
- */
+function overdueText({ count, due, oldestDays }: OverdueWork): string {
+  if (due === null) return `${count} geciken çalışma`
+  const old = oldestDays !== null && oldestDays > 1
+  if (due <= 1) return old ? `1 çalışma ${oldestDays} gündür gecikiyor` : '1 çalışma gecikti'
+  const share = count >= due ? 'hepsi' : countWithSuffix(count)
+  return `${due} çalışmanın ${share} gecikti${old ? `, en eskisi ${oldestDays} gündür` : ''}`
+}
+
 export function computeStudentStatus(
   input: StatusInput,
-  thresholds: StatusThresholds = STATUS_THRESHOLDS
+  t: StatusThresholds = STATUS_THRESHOLDS
 ): StatusResult {
-  const {
-    submittedPercent,
-    expectedPercent,
-    msToNextContact,
-    overdueWorkCount,
-    checkInOverdueHours,
-    submissionCutoffPassed,
-    daysSinceRealWork = null,
-    hasRecentSignalOfLife = false,
-  } = input
+  const { overdue, silentDays } = input
 
-  // Tempo ölçülemiyorsa fark SIFIR sayılır — yokluk, gerilik değildir.
-  const gap = expectedPercent === null ? 0 : expectedPercent - submittedPercent
+  const planIssue = !input.hasPlan
+    ? 'Haftalık plan yok'
+    : input.plannedItems === 0
+      ? 'Haftaya ödev verilmedi'
+      : input.daysSincePlanEnd !== null && input.daysSincePlanEnd >= t.planEndedDays
+        ? `Haftalık plan ${input.daysSincePlanEnd} gün önce bitti`
+        : null
 
-  const hoursToContact =
-    msToNextContact === null ? null : msToNextContact / HOUR_MS
-
-  const contactWithin = (hours: number) =>
-    hoursToContact !== null && hoursToContact <= hours
-
-  // --- Tek başına müdahale gerektiren koşullar (§7) ---
   const critical: string[] = []
-  if (submissionCutoffPassed && submittedPercent < 100) {
-    critical.push('Teslim kesimi geçti, eksik var')
-  }
-  if (checkInOverdueHours >= thresholds.checkInCriticalHours) {
-    critical.push(`Bildirim ${Math.floor(checkInOverdueHours)} saat gecikti`)
-  }
-  if (contactWithin(thresholds.contactImminentHours) && gap >= thresholds.behindGapPoints) {
-    critical.push('Temasa 24 saatten az kaldı ve belirgin geride')
-  }
-  // ============================================================
-  // TAM SESSİZLİK (R8 §16, §18)
-  //
-  // Teslim yok, planlama yok, akademik not yok. Belgedeki Tarık örneği.
-  //
-  // Bu koşulun "çok geride" ile ilgisi YOK ve bilerek tempodan bağımsız:
-  // *"Müdahale Gerekli yalnız 'çok geride' demek değildir. Aynı zamanda
-  // öğrencinin durumu hakkında yeterli görünürlük yok ve öğretmenin
-  // temas etmesi gerekiyor."* Yüzdesi iyi görünen bir öğrenci de
-  // günlerdir ortada yoksa temas konusudur.
-  // ============================================================
-  if (
-    daysSinceRealWork !== null &&
-    daysSinceRealWork >= thresholds.totalSilenceDays &&
-    !hasRecentSignalOfLife
-  ) {
-    critical.push(`${daysSinceRealWork} gündür hiçbir hareket yok`)
-  }
-
-  // --- "Geride" sayılacak risk sinyalleri ---
-  // Bunların HER BİRİ tek başına "Geride" demek; İKİSİ birlikte
-  // müdahale eşiğini de aşar.
-  const risk: string[] = []
-  if (gap >= thresholds.behindGapPoints) {
-    risk.push(`Beklenenin ${Math.round(gap)} puan altında`)
-  }
-  if (overdueWorkCount > 0) {
-    risk.push(`${overdueWorkCount} geciken çalışma`)
-  }
-  if (
-    contactWithin(thresholds.contactSoonHours) &&
-    submittedPercent < thresholds.contactSoonMinPercent
-  ) {
-    risk.push('Temas yaklaştı, ilerleme yetersiz')
-  }
-  // ÇALIŞMA HAREKETİ YOK AMA İZ VAR (R8 §16 · Buse örneği).
-  //
-  // Öğrenci teslim yapmamış ama not yazmış ya da planını kurmuş:
-  // öğretmen bağlamı biliyor. Sistem bunu otomatik BAŞARI saymaz —
-  // risk sinyalidir — ama öğrencinin karanlıkta olmadığını da bilir,
-  // o yüzden müdahale değil.
-  //
-  // PLANLAMA BU SİNYALİ SİLMEZ, YALNIZ YUMUŞATIR: kural yine son
-  // GERÇEK çalışma hareketine bakıyor (§16).
-  if (
-    daysSinceRealWork !== null &&
-    daysSinceRealWork >= thresholds.silentWorkDays &&
-    hasRecentSignalOfLife
-  ) {
-    risk.push(`${daysSinceRealWork} gündür çalışma teslimi yok`)
-  }
-
-  if (critical.length > 0) {
-    return { status: 'mudahale', signals: [...critical, ...risk] }
-  }
-  if (risk.length >= thresholds.combinedSignalCount) {
-    return { status: 'mudahale', signals: risk }
-  }
-  if (risk.length > 0) {
-    return { status: 'geride', signals: risk }
-  }
-
-  // --- Takip Et ---
+  const behind: string[] = []
   const watch: string[] = []
-  if (gap >= thresholds.watchGapPoints) {
-    watch.push(`Beklenenin ${Math.round(gap)} puan altında`)
-  }
-  // "Yolunda" için belge bildirim gecikmemiş olmayı ŞART koşuyor. 48
-  // saati bulmamış bir gecikme kritik değil ama "yolunda" da değil.
-  if (checkInOverdueHours > 0) {
-    watch.push('Durum bildirimi gecikti')
-  }
-  if (watch.length > 0) {
-    return { status: 'takip_et', signals: watch }
+
+  // GECİKEN İŞ: 200 işin 17'si ile 20 işin 17'si aynı şey değildir.
+  if (overdue.count > 0) {
+    const percent = overdue.due ? (overdue.count / overdue.due) * 100 : null
+    const enough = percent !== null && overdue.count >= t.overdueMinCount
+    if (enough && percent >= t.overdueHeavyPercent && (overdue.oldestDays ?? 0) >= t.overdueHeavyDays) {
+      critical.push(overdueText(overdue))
+    } else if (enough && percent >= t.overdueBehindPercent) {
+      behind.push(overdueText(overdue))
+    } else if (percent === null || percent >= t.overdueWatchPercent) {
+      watch.push(overdueText(overdue))
+    }
   }
 
+  // SESSİZLİK: plan yapmak, not yazmak çalışmak değildir ama öğrencinin
+  // karanlıkta olmadığını gösterir.
+  if (silentDays !== null) {
+    const quietDays = Math.min(silentDays, input.lastSignDays ?? silentDays)
+    if (quietDays >= t.longSilenceDays) critical.push(`${quietDays} gündür hiçbir hareket yok`)
+    else if (silentDays >= t.silentWorkDays) watch.push(`${silentDays} gündür çalışma teslimi yok`)
+  }
+
+  // TEMPO yalnız süren ve içinde iş olan haftada ölçülür.
+  if (!planIssue) {
+    const gap = input.expectedPercent === null ? 0 : input.expectedPercent - input.submittedPercent
+    if (gap >= t.behindGapPoints) behind.push(`Beklenenin ${Math.round(gap)} puan altında`)
+    else if (gap >= t.watchGapPoints) watch.push(`Beklenenin ${Math.round(gap)} puan altında`)
+    if (
+      input.msToNextContact !== null &&
+      input.msToNextContact <= t.contactSoonHours * HOUR_MS &&
+      input.submittedPercent < t.contactSoonMinPercent
+    ) {
+      behind.push('Temas yaklaştı, ilerleme yetersiz')
+    }
+  }
+
+  if (input.checkInOverdueHours > 0) watch.push('Durum bildirimi gecikti')
+
+  const plan = planIssue ? [planIssue] : []
+  if (input.pendingApproval > 0) {
+    return {
+      status: 'onay_bekliyor',
+      signals: [`${input.pendingApproval} çalışma onayınızı bekliyor`, ...critical, ...behind, ...plan, ...watch],
+    }
+  }
+  if (critical.length > 0) return { status: 'mudahale', signals: [...critical, ...behind, ...plan, ...watch] }
+  if (behind.length > 0) return { status: 'geride', signals: [...behind, ...plan, ...watch] }
+  if (planIssue) return { status: 'plan_yok', signals: [...plan, ...watch] }
+  if (watch.length > 0) return { status: 'takip_et', signals: watch }
   return { status: 'yolunda', signals: [] }
 }
 
@@ -319,10 +236,7 @@ export interface NoticeSignal {
  * Bu yüzden fonksiyon notun METNİNİ parametre olarak bile almaz; alsaydı
  * bir gün birinin onu ekrana basması an meselesi olurdu.
  *
- * `describeStudentAttention` (lib/student-attention.ts) bu sütunun YERİNE
- * GEÇMEZ: o, gecikmiş çalışma ve onay kuyruğunu da karıştırarak tek bir
- * "dikkat" cümlesi üretiyor. Burada istenen yalnız TEMAS ekseni; gecikme
- * ve onay kendi sütunlarında zaten görünüyor.
+ * Yalnız TEMAS ekseni: gecikme ve onay kendi sütunlarında zaten görünüyor.
  */
 export function noticeSignal(input: {
   checkInOverdueHours: number

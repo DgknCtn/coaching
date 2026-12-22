@@ -91,13 +91,13 @@ export function InterventionControls({
   // AÇIK MÜDAHALE YOK
   if (!open) {
     if (mode !== 'open') {
-      // Yolunda olan öğrenciye de açılabilir (öğretmen bir şey fark etmiş
-      // olabilir) ama düğme öne çıkarılmaz.
+      // Her öğrenciye açılabilir (öğretmen bir şey fark etmiş olabilir) ama
+      // düğme yalnız gerçekten geride kalan öğrencide öne çıkar.
       return (
         <Button
           type="button"
           size="sm"
-          variant={currentStatus === 'yolunda' ? 'outline' : 'default'}
+          variant={currentStatus === 'mudahale' || currentStatus === 'geride' ? 'default' : 'outline'}
           onClick={() => setMode('open')}
         >
           Müdahale başlat

@@ -10,205 +10,225 @@ import {
 } from '@/lib/student-status'
 
 // ============================================================
-// DURUM MOTORU — R7 / SİTE TESTİ 01 §7
+// DURUM MOTORU (docs/web-ux-plan.md §7.5)
 //
-// NEDEN BU TEST VAR
+// Etiket öğretmenin gününü sıralıyor. 22.12.2026'da 16 öğrencinin 15'i
+// alarmdaydı: teslim yapıp onay bekleyen öğrenci "Müdahale", 51 işinin
+// hiçbirini yapmayan "Geride" görünüyordu. Herkes kırmızıysa kimse
+// kırmızı değildir.
 //
-// Bu fonksiyon öğrenciyi ETİKETLİYOR ve etiket öğretmenin gününü
-// sıralıyor: "Müdahale Gerekli" yazan satır önce açılır. Yanlış bir
-// eşik, gerçekten geride olan öğrenciyi "Yolunda" gösterip görünmez
-// yapar — ekranın sessiz kalması, hata vermesinden daha tehlikelidir.
-//
-// Belgenin kendi uyarısı eşiklerin ilk sürüm değerleri olduğunu söylüyor;
-// bu yüzden testler SINIR DEĞERLERİ kilitliyor, sayıları değil. Eşik
-// değişirse test de değişmeli — ama kazara kaymaları yakalanır.
+// Eşik sayıları STATUS_THRESHOLDS'tan okunur: eşik ayarlanınca test değil,
+// yalnız o tablo değişir.
 // ============================================================
+
+const T = STATUS_THRESHOLDS
+const HOUR = 3_600_000
 
 /** Her boyutu nötr olan bir öğrenci; testler tek tek bozar. */
 function base(overrides: Partial<StatusInput> = {}): StatusInput {
   return {
+    pendingApproval: 0,
+    hasPlan: true,
+    plannedItems: 30,
+    daysSincePlanEnd: -3,
     submittedPercent: 80,
     expectedPercent: 80,
-    msToNextContact: 5 * 24 * 3_600_000, // 5 gün
-    overdueWorkCount: 0,
+    msToNextContact: 5 * 24 * HOUR,
+    overdue: { count: 0, due: 0, oldestDays: null },
     checkInOverdueHours: 0,
-    submissionCutoffPassed: false,
+    silentDays: null,
+    lastSignDays: null,
     ...overrides,
   }
 }
 
-const T = STATUS_THRESHOLDS
+/** Son bir ayda teslim günü gelen `due` işten `count` tanesi yapılmamış. */
+const overdue = (count: number, due: number, oldestDays: number) => ({ overdue: { count, due, oldestDays } })
 
-describe('Yolunda — dört koşulun hepsi temiz', () => {
-  it('beklenen ilerlemenin üstündeki öğrenci yolundadır', () => {
-    expect(computeStudentStatus(base({ submittedPercent: 95 })).status).toBe('yolunda')
+const status = (o: Partial<StatusInput>) => computeStudentStatus(base(o)).status
+const signals = (o: Partial<StatusInput>) => computeStudentStatus(base(o)).signals
+
+describe('Onayınızı bekliyor: öğrenci teslim ettiyse sıra öğretmende', () => {
+  it('22 gündür onay bekleyen 17 iş öğrencinin sessizliği sayılmaz (C2)', () => {
+    const r = computeStudentStatus(base({ pendingApproval: 17, silentDays: 22 }))
+    expect(r.status).toBe('onay_bekliyor')
+    expect(r.signals[0]).toBe('17 çalışma onayınızı bekliyor')
   })
 
-  it('beklenene eşit ilerleme yolundadır', () => {
-    expect(computeStudentStatus(base()).status).toBe('yolunda')
-  })
-
-  it('yolunda olan öğrencide sinyal listesi boştur', () => {
-    expect(computeStudentStatus(base()).signals).toEqual([])
+  it('ağır gecikme de olsa müdahale sayılmaz, ama gecikme gizlenmez', () => {
+    // §2.0'ın örneği: 24 sayfanın 5'i onayda, 19'u gecikmiş.
+    const r = computeStudentStatus(base({ pendingApproval: 5, ...overdue(19, 24, 30) }))
+    expect(r.status).toBe('onay_bekliyor')
+    expect(r.signals).toEqual(['5 çalışma onayınızı bekliyor', "24 çalışmanın 19'u gecikti, en eskisi 30 gündür"])
   })
 })
 
-describe('Takip Et — 10-20 puan arası, kritik risk yok', () => {
-  it('tam 10 puan geride kalan takip edilir', () => {
-    const r = computeStudentStatus(
-      base({ submittedPercent: 100 - T.watchGapPoints, expectedPercent: 100 })
-    )
+describe('Geciken iş: sayıyla değil, oranla ve yaşla', () => {
+  it('tek geciken çalışma "Geride" yapmaz', () => {
+    expect(status(overdue(1, 1, 1))).not.toBe('geride')
+    expect(status(overdue(1, 1, 60))).not.toBe('mudahale')
+  })
+
+  it('aynı 17 geciken iş, 20 işte "Geride", 200 işte "Yolunda"', () => {
+    expect(status(overdue(17, 20, 2))).toBe('geride')
+    expect(status(overdue(17, 200, 2))).toBe('yolunda')
+  })
+
+  it('küçük pay "Takip Et"', () => {
+    expect(status(overdue(T.overdueWatchPercent, 100, 29))).toBe('takip_et')
+    expect(status(overdue(T.overdueWatchPercent - 1, 100, 29))).toBe('yolunda')
+  })
+
+  it('ağır gecikme (çoğu yapılmamış ve üzerinden zaman geçmiş) müdahaledir', () => {
+    expect(status(overdue(51, 51, 20))).toBe('mudahale')
+    expect(status(overdue(T.overdueHeavyPercent, 100, T.overdueHeavyDays))).toBe('mudahale')
+  })
+
+  it('aynı pay henüz yeniyse müdahale değil "Geride"', () => {
+    expect(status(overdue(11, 11, T.overdueHeavyDays - 1))).toBe('geride')
+  })
+
+  it('gerekçe oranı söyler', () => {
+    expect(signals(overdue(44, 82, 18))).toEqual(["82 çalışmanın 44'ü gecikti, en eskisi 18 gündür"])
+    expect(signals(overdue(11, 11, 1))).toEqual(['11 çalışmanın hepsi gecikti'])
+  })
+
+  it('verilen iş okunamadıysa oran uydurulmaz: yalnız takip edilir', () => {
+    const r = computeStudentStatus(base({ overdue: { count: 40, due: null, oldestDays: null } }))
     expect(r.status).toBe('takip_et')
+    expect(r.signals).toEqual(['40 geciken çalışma'])
+  })
+})
+
+describe('Müdahale Gerekli yalnız uzun sessizlik ya da ağır gecikmedir', () => {
+  it('uzun sessizlik: teslim, plan, not, bildirim yok', () => {
+    const r = computeStudentStatus(base({ silentDays: T.longSilenceDays }))
+    expect(r.status).toBe('mudahale')
+    expect(r.signals[0]).toBe(`${T.longSilenceDays} gündür hiçbir hareket yok`)
   })
 
-  it('9 puan geride henüz yolundadır', () => {
-    expect(
-      computeStudentStatus(base({ submittedPercent: 91, expectedPercent: 100 })).status
-    ).toBe('yolunda')
+  it('ne kadar uzun sessizse o kadar görünür (106 regresyonu)', () => {
+    expect(status({ silentDays: 32 })).toBe('mudahale')
+    expect(status({ silentDays: 200, lastSignDays: 180 })).toBe('mudahale')
   })
 
-  it('bildirim gecikmişse ilerleme iyi olsa bile yolunda DEĞİLDİR', () => {
-    // §7: "Yolunda ... bildirim gecikmemiş." Şart, ilerlemeden bağımsız.
-    const r = computeStudentStatus(base({ checkInOverdueHours: 5 }))
+  it('kısa sessizlik takip edilir, müdahale değildir', () => {
+    expect(status({ silentDays: T.silentWorkDays })).toBe('takip_et')
+    expect(status({ silentDays: T.longSilenceDays - 1 })).toBe('takip_et')
+    expect(status({ silentDays: T.silentWorkDays - 1 })).toBe('yolunda')
+  })
+
+  it('Buse: günlerdir teslim yok ama dün not yazmış; karanlıkta değil', () => {
+    const r = computeStudentStatus(base({ silentDays: 12, lastSignDays: 1 }))
     expect(r.status).toBe('takip_et')
-    expect(r.signals).toContain('Durum bildirimi gecikti')
-  })
-})
-
-describe('Geride — üç ayrı yoldan', () => {
-  it('20+ puan geride', () => {
-    expect(
-      computeStudentStatus(
-        base({ submittedPercent: 100 - T.behindGapPoints, expectedPercent: 100 })
-      ).status
-    ).toBe('geride')
+    expect(r.signals).toEqual(['12 gündür çalışma teslimi yok'])
   })
 
-  it('gecikmiş çalışma tek başına yeter', () => {
-    // İlerleme beklenenle aynı olsa bile.
-    const r = computeStudentStatus(base({ overdueWorkCount: 3 }))
-    expect(r.status).toBe('geride')
-    expect(r.signals).toContain('3 geciken çalışma')
+  it('ölçülemeyen sessizlik (hiç teslim yok, bekleyen iş yok) suçlama değildir', () => {
+    expect(status({ silentDays: null })).toBe('yolunda')
   })
 
-  it('temasa ≤48 saat kalmış ve ilerleme %70 altındaysa', () => {
+  it('hafif işaretlerin üst üste binmesi müdahale yapmaz', () => {
     const r = computeStudentStatus(
       base({
-        submittedPercent: 60,
-        // Beklenen de 60: tempo açısından sorun YOK, sorun temasın
-        // yaklaşmış olması. Belge bunu ayrı bir yol olarak sayıyor.
-        expectedPercent: 60,
-        msToNextContact: T.contactSoonHours * 3_600_000,
+        submittedPercent: 0,
+        expectedPercent: 100,
+        msToNextContact: 5 * HOUR,
+        checkInOverdueHours: 200,
+        ...overdue(11, 11, 1),
       })
     )
     expect(r.status).toBe('geride')
   })
+})
 
-  it('temas yakın ama ilerleme %70 üstündeyse geride DEĞİL', () => {
-    expect(
-      computeStudentStatus(
-        base({
-          submittedPercent: T.contactSoonMinPercent,
-          expectedPercent: T.contactSoonMinPercent,
-          msToNextContact: 24 * 3_600_000,
-        })
-      ).status
-    ).toBe('yolunda')
+describe('Geride ve Takip Et: haftanın temposu', () => {
+  it('beklenenin belirgin altında', () => {
+    expect(status({ submittedPercent: 100 - T.behindGapPoints, expectedPercent: 100 })).toBe('geride')
   })
 
-  it('temas planlanmamışsa yakınlık kuralı hiç çalışmaz', () => {
-    // null "çok yakın" demek değildir; temassız öğrenci listenin
-    // sonunda kalır (§6) ve bu kuralla cezalandırılmaz.
-    expect(
-      computeStudentStatus(
-        base({ submittedPercent: 10, expectedPercent: 10, msToNextContact: null })
-      ).status
-    ).toBe('yolunda')
+  it('beklenenin biraz altında', () => {
+    expect(status({ submittedPercent: 100 - T.watchGapPoints, expectedPercent: 100 })).toBe('takip_et')
+    expect(status({ submittedPercent: 100 - T.watchGapPoints + 1, expectedPercent: 100 })).toBe('yolunda')
+  })
+
+  it('temas yaklaştı ve iş az', () => {
+    const soon = { expectedPercent: 60, submittedPercent: 60, msToNextContact: T.contactSoonHours * HOUR }
+    expect(status(soon)).toBe('geride')
+    expect(status({ ...soon, msToNextContact: null })).toBe('yolunda')
+    expect(status({ ...soon, submittedPercent: T.contactSoonMinPercent })).toBe('yolunda')
+  })
+
+  it('beklenti ölçülemiyorsa tempo yargılanmaz', () => {
+    expect(status({ submittedPercent: 0, expectedPercent: null })).toBe('yolunda')
+  })
+
+  it('durum bildirimi gecikmesi takip edilir', () => {
+    expect(signals({ checkInOverdueHours: 5 })).toEqual(['Durum bildirimi gecikti'])
+    expect(status({ checkInOverdueHours: 500 })).toBe('takip_et')
   })
 })
 
-describe('Müdahale Gerekli — her biri TEK BAŞINA', () => {
-  it('teslim kesimi geçmiş ve eksik var', () => {
-    const r = computeStudentStatus(
-      base({ submissionCutoffPassed: true, submittedPercent: 90 })
-    )
+describe('Plan yok: öğretmenin işi', () => {
+  it('haftalık akış hiç açılmamış', () => {
+    const r = computeStudentStatus(base({ hasPlan: false, plannedItems: 0, daysSincePlanEnd: null }))
+    expect(r).toEqual({ status: 'plan_yok', signals: ['Haftalık plan yok'] })
+  })
+
+  it('hafta açık ama ödev verilmemiş: "95 puan geride" denmez', () => {
+    const r = computeStudentStatus(base({ plannedItems: 0, submittedPercent: 0, expectedPercent: 95, msToNextContact: 3 * HOUR }))
+    expect(r).toEqual({ status: 'plan_yok', signals: ['Haftaya ödev verilmedi'] })
+  })
+
+  it('haftası çoktan bitmiş, yenisi açılmamış öğrenci "Yolunda" değildir', () => {
+    const r = computeStudentStatus(base({ daysSincePlanEnd: 30, submittedPercent: 0, expectedPercent: null }))
+    expect(r).toEqual({ status: 'plan_yok', signals: ['Haftalık plan 30 gün önce bitti'] })
+  })
+
+  it('hafta yeni bittiyse yenisi için süre tanınır', () => {
+    expect(status({ daysSincePlanEnd: T.planEndedDays - 1 })).toBe('yolunda')
+    expect(status({ daysSincePlanEnd: T.planEndedDays })).toBe('plan_yok')
+  })
+
+  it('bitmiş haftanın temposu ölçülmez', () => {
+    expect(status({ daysSincePlanEnd: 30, submittedPercent: 59, expectedPercent: 100 })).toBe('plan_yok')
+  })
+
+  it('daha ağır bir durum varsa o yazılır, plansızlık ikinci gerekçe olur', () => {
+    const r = computeStudentStatus(base({ hasPlan: false, plannedItems: 0, daysSincePlanEnd: null, ...overdue(51, 51, 20) }))
     expect(r.status).toBe('mudahale')
-    expect(r.signals).toContain('Teslim kesimi geçti, eksik var')
-  })
-
-  it('kesim geçmiş ama iş bitmişse müdahale YOK', () => {
-    expect(
-      computeStudentStatus(
-        base({ submissionCutoffPassed: true, submittedPercent: 100, expectedPercent: 100 })
-      ).status
-    ).toBe('yolunda')
-  })
-
-  it('bildirim 48+ saat gecikmiş', () => {
-    expect(
-      computeStudentStatus(base({ checkInOverdueHours: T.checkInCriticalHours })).status
-    ).toBe('mudahale')
-  })
-
-  it('47 saatlik gecikme henüz kritik değil', () => {
-    expect(
-      computeStudentStatus(base({ checkInOverdueHours: T.checkInCriticalHours - 1 })).status
-    ).toBe('takip_et')
-  })
-
-  it('temasa <24 saat ve belirgin geride', () => {
-    const r = computeStudentStatus(
-      base({
-        submittedPercent: 100 - T.behindGapPoints,
-        expectedPercent: 100,
-        msToNextContact: 12 * 3_600_000,
-      })
-    )
-    expect(r.status).toBe('mudahale')
+    expect(r.signals).toContain('Haftalık plan yok')
   })
 })
 
-describe('Müdahale Gerekli — birden fazla risk sinyali birlikte', () => {
-  it('iki "geride" sinyali üst üste binerse müdahaleye çıkar', () => {
-    // Tek başına her biri "Geride" olurdu: 20+ puan geride VE gecikmiş
-    // çalışma. Belge: "ya da birden fazla kritik sinyal birlikte."
-    const r = computeStudentStatus(
-      base({
-        submittedPercent: 100 - T.behindGapPoints,
-        expectedPercent: 100,
-        overdueWorkCount: 2,
-      })
-    )
-    expect(r.status).toBe('mudahale')
-    expect(r.signals.length).toBeGreaterThanOrEqual(T.combinedSignalCount)
+describe('Yolunda', () => {
+  it('her şey temizse gerekçe de yoktur', () => {
+    expect(computeStudentStatus(base())).toEqual({ status: 'yolunda', signals: [] })
   })
 
-  it('tek sinyal müdahaleye çıkmaz', () => {
-    expect(
-      computeStudentStatus(
-        base({ submittedPercent: 100 - T.behindGapPoints, expectedPercent: 100 })
-      ).status
-    ).toBe('geride')
+  it('yolunda olmayan her sonuç bir neden söyler', () => {
+    const cases: Partial<StatusInput>[] = [
+      { pendingApproval: 1 },
+      { silentDays: 40 },
+      { hasPlan: false },
+      { checkInOverdueHours: 1 },
+      { submittedPercent: 0, expectedPercent: 90 },
+      overdue(9, 10, 9),
+    ]
+    for (const c of cases) expect(signals(c).length).toBeGreaterThan(0)
   })
 })
 
-describe('yük yayınlanmamış öğrenci suçlanmaz', () => {
-  it('beklenen yüzde ölçülemiyorsa tempo boyutu hiç bakılmaz', () => {
-    // calculateFlowPace'in null dönmesiyle aynı gerekçe: sıfır yükü
-    // sıfır süreye bölüp "geride" demek, henüz iş verilmemiş öğrenciyi
-    // borçlu doğurmak olurdu.
-    expect(
-      computeStudentStatus(base({ submittedPercent: 0, expectedPercent: null })).status
-    ).toBe('yolunda')
-  })
-
-  it('yük yokken bile gecikmiş çalışma görünür', () => {
-    // Tempo ölçülemiyor olması, geçmişten kalan gecikmeyi gizlemez.
-    expect(
-      computeStudentStatus(
-        base({ submittedPercent: 0, expectedPercent: null, overdueWorkCount: 4 })
-      ).status
-    ).toBe('geride')
+describe('etiketler', () => {
+  it('her durumun Türkçe karşılığı var', () => {
+    expect(STATUS_LABEL).toEqual({
+      yolunda: 'Yolunda',
+      takip_et: 'Takip Et',
+      geride: 'Geride',
+      mudahale: 'Müdahale Gerekli',
+      onay_bekliyor: 'Onayınızı bekliyor',
+      plan_yok: 'Plan yok',
+    })
   })
 })
 
@@ -290,15 +310,6 @@ describe('expectedProgressPercent — kesim zamanı üzerinden', () => {
   })
 })
 
-describe('etiketler', () => {
-  it('dört durumun da Türkçe karşılığı var', () => {
-    expect(STATUS_LABEL.yolunda).toBe('Yolunda')
-    expect(STATUS_LABEL.takip_et).toBe('Takip Et')
-    expect(STATUS_LABEL.geride).toBe('Geride')
-    expect(STATUS_LABEL.mudahale).toBe('Müdahale Gerekli')
-  })
-})
-
 describe('noticeSignal — Bildirim / Not sütunu (§5)', () => {
   it('gecikmiş bildirim her şeyin önünde gelir', () => {
     // Öncelik: gecikmiş bildirim → önemli not → zamanında bildirim.
@@ -354,106 +365,5 @@ describe('noticeSignal — Bildirim / Not sütunu (§5)', () => {
     })
     expect(Object.values(r).join(' ')).not.toMatch(/[a-zçğıöşü]{20,}/i)
     expect(r.label).toBe('Not var')
-  })
-})
-
-// ============================================================
-// HAREKET SİNYALİ — R8 §16 / §18
-//
-// Belge üç öğrenciyi adıyla örnekliyor ve üçü de farklı sonuç vermeli.
-// Bu üçlü, motorun "plan yapmak çalışmak değildir" kuralını koruduğunu
-// kanıtlayan en kısa yol.
-// ============================================================
-describe('sessizlik ve takip mantığı (R8 §16)', () => {
-  it('Sude: not yazmıyor ama düzenli teslim yapıyor -> sorun yok', () => {
-    // Not yazmamak bir eksiklik DEĞİLDİR (§13). Teslim akıyorsa
-    // öğrenci sessiz olabilir.
-    const r = computeStudentStatus(
-      base({ daysSinceRealWork: 0, hasRecentSignalOfLife: false })
-    )
-    expect(r.status).toBe('yolunda')
-  })
-
-  it('Buse: teslim yok ama not yazmış -> Geride, müdahale değil', () => {
-    // "Yarın sınavım var, ona hazırlanıyorum." Sistem bunu otomatik
-    // başarı saymaz ama öğrencinin karanlıkta olmadığını bilir.
-    const r = computeStudentStatus(
-      base({
-        daysSinceRealWork: T.silentWorkDays,
-        hasRecentSignalOfLife: true,
-      })
-    )
-    expect(r.status).toBe('geride')
-    expect(r.signals.join(' ')).toContain('çalışma teslimi yok')
-  })
-
-  it('Tarık: teslim yok, plan yok, not yok -> Müdahale Gerekli', () => {
-    const r = computeStudentStatus(
-      base({
-        daysSinceRealWork: 4,
-        hasRecentSignalOfLife: false,
-      })
-    )
-    expect(r.status).toBe('mudahale')
-    expect(r.signals.join(' ')).toContain('hiçbir hareket yok')
-  })
-
-  it('PLAN YAPMIŞ OLMAK ÇALIŞMAMAYI GİZLEMEZ (§16)', () => {
-    // Belgenin "daha önemli ikinci durumu": Tarık pazartesi bütün
-    // haftayı planladı ama dört gündür hiçbir çalışma tamamlamadı.
-    // Planlama `hasRecentSignalOfLife` değerini true yapar; bu onu
-    // müdahaleden çıkarır ama GERİDE olmaktan çıkarmaz.
-    const r = computeStudentStatus(
-      base({ daysSinceRealWork: 4, hasRecentSignalOfLife: true })
-    )
-    expect(r.status).not.toBe('yolunda')
-    expect(r.signals.join(' ')).toContain('4 gündür çalışma teslimi yok')
-  })
-
-  it('hiç teslim kaydı olmayan öğrenci (null) sessiz sayılmaz', () => {
-    // NULL "hiç çalışmadı" değil "bu pencerede veri yok" demek; yeni
-    // öğrenciyi ilk gün müdahale listesine düşürmek yanlış olurdu.
-    const r = computeStudentStatus(
-      base({ daysSinceRealWork: null, hasRecentSignalOfLife: false })
-    )
-    expect(r.status).toBe('yolunda')
-  })
-
-  it('eşiğin altındaki sessizlik sinyal üretmez', () => {
-    const r = computeStudentStatus(
-      base({
-        daysSinceRealWork: T.totalSilenceDays - 1,
-        hasRecentSignalOfLife: false,
-      })
-    )
-    expect(r.status).toBe('yolunda')
-  })
-})
-
-describe('sessizlik eşiği uzun süreyi ELEMEZ (R8 · 106 regresyonu)', () => {
-  it('32 gündür teslim yapmayan öğrenci müdahale listesine girer', () => {
-    // GERÇEK BİR KUSURUN TESTİ: 103'te sinyal view'ı son 30 günle
-    // sınırlıydı. Son teslimi 32 gün önce olan öğrencinin zamanı
-    // pencerenin dışında kalıyor, NULL dönüyor ve "veri yok" sayılıyordu.
-    //
-    // Sonuç tam tersine dönüyordu: öğrenci ne kadar uzun süredir
-    // sessizse listede görünme ihtimali o kadar AZALIYORDU. Bu satır,
-    // eşiği en açık aşan öğrencinin elenmediğini kilitliyor.
-    const r = computeStudentStatus(
-      base({ daysSinceRealWork: 32, hasRecentSignalOfLife: false })
-    )
-    expect(r.status).toBe('mudahale')
-    expect(r.signals.join(' ')).toContain('32 gündür hiçbir hareket yok')
-  })
-
-  it('uzun sessizlik + eski bir not: yine de müdahale', () => {
-    // Hayat belirtisi YAKIN olmalı; eşiği aşan eski bir not
-    // "karanlıkta değil" demek değildir (hasRecentSignalOfLife bu
-    // kararı çağıran tarafta veriyor, eşik STATUS_THRESHOLDS'ta).
-    expect(T.signalOfLifeDays).toBeGreaterThan(0)
-    const r = computeStudentStatus(
-      base({ daysSinceRealWork: 45, hasRecentSignalOfLife: false })
-    )
-    expect(r.status).toBe('mudahale')
   })
 })

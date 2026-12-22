@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { STATUS_LABEL } from '@/lib/student-status'
+import { FEATURES } from '@/lib/features/catalog'
 import { counterLabel } from '@/lib/homework-status'
 import { demoStudents, demoSummary } from '@/components/marketing/demo/demo-students'
 
@@ -78,6 +79,21 @@ describe('vitrin ↔ ürün paritesi', () => {
       // "Yolunda" değilse bir gerekçesi olmalı — üründe de öyle.
       if (s.status !== 'yolunda') expect(s.signals.length).toBeGreaterThan(0)
     }
+  })
+
+  it('demo durumları ve nedenleri ürünün kuralından çıkıyor', () => {
+    expect(demoStudents.map(s => [s.status, s.signals[0] ?? null])).toEqual([
+      ['yolunda', null],
+      ['takip_et', "14 çalışmanın 2'si gecikti, en eskisi 3 gündür"],
+      ['mudahale', "9 çalışmanın 5'i gecikti, en eskisi 8 gündür"],
+      ['yolunda', null],
+      ['geride', "10 çalışmanın 3'ü gecikti, en eskisi 2 gündür"],
+    ])
+  })
+
+  it('özellik kataloğu bütün durumları sayıyor', () => {
+    const text = FEATURES.find(f => f.id === 'student-status')!.shortDescription
+    for (const label of Object.values(STATUS_LABEL)) expect(text).toContain(label)
   })
 
   it('sahne özeti listeden türüyor', () => {

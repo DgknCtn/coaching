@@ -3,6 +3,7 @@ import { SectionUnavailable } from '@/components/shared/section-unavailable'
 import { StudentStatusBadge } from '@/components/shared/student-status-badge'
 import { createClient } from '@/lib/supabase/server'
 import { listResult, type QueryResult } from '@/lib/data-result'
+import { loadStudentWorkloads, workloadOf } from '@iz/shared/loaders/student-workload'
 import { statusFromOperationRow, type OperationStatusRow } from '@/lib/operation-status'
 import { formatSessionLong, SESSION_STATUS_LABEL, type SessionStatus } from '@/lib/service-structure'
 import { OUTCOME_LABEL, openDays, type InterventionRow } from '@/lib/interventions'
@@ -32,7 +33,7 @@ export async function InterventionSection({
   const from = new Date(now.getTime() - 30 * 86_400_000).toISOString()
   const to = new Date(now.getTime() + 14 * 86_400_000).toISOString()
 
-  const [listRes, sessionsRes] = await Promise.all([
+  const [listRes, sessionsRes, workloads] = await Promise.all([
     supabase
       .from('interventions')
       .select(
@@ -52,6 +53,7 @@ export async function InterventionSection({
       .lte('planned_at', to)
       .order('planned_at', { ascending: false })
       .limit(30),
+    loadStudentWorkloads(supabase, workspaceId, now, studentId),
   ])
 
   const list = listResult(listRes, 'intervention.list')
@@ -71,7 +73,7 @@ export async function InterventionSection({
   }
 
   const current = row.data
-    ? statusFromOperationRow(row.data, now)
+    ? statusFromOperationRow(row.data, workloadOf(workloads, studentId), now)
     : { status: 'yolunda' as StudentStatus, signals: [] as string[] }
   const all = list.data as InterventionRow[]
   const open = all.find((i) => i.status === 'open') ?? null

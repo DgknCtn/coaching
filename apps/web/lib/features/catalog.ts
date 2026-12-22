@@ -179,7 +179,7 @@ export const FEATURES: Feature[] = [
     title: 'Öğrenci durumu ve nedeni',
     category: 'student-management',
     status: 'available',
-    shortDescription: 'Yolunda, Takip Et, Geride, Müdahale Gerekli — gerekçesiyle.',
+    shortDescription: 'Yolunda, Takip Et, Geride, Müdahale Gerekli, Onayınızı bekliyor, Plan yok: nedeniyle birlikte.',
     benefit: 'Kimin takibe ihtiyacı olduğunu tek tek kontrol etmeden görürsünüz.',
     bullets: [
       'Durum kurala dayalı ve açıklanabilir: geciken iş, düşen tempo, gelmeyen bildirim.',

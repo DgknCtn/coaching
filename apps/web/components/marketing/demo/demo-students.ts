@@ -1,5 +1,5 @@
 import { demoDate } from '@/lib/demo-data'
-import type { StudentStatus } from '@/lib/student-status'
+import { computeStudentStatus, type StatusInput, type StudentStatus } from '@/lib/student-status'
 
 // DEMO ÖĞRENCİ VERİSİ — tablo ve detay paneli için TEK KAYNAK.
 //
@@ -36,9 +36,8 @@ export interface DemoStudent {
   name: string
   exam: string
   grade: string
-  /** Ürünün durum sözlüğü (lib/student-status.ts) — demoya özel etiket yok. */
+  /** Durum ve nedeni ürünün motorundan çıkar; demoya özel etiket yok. */
   status: StudentStatus
-  /** Durumun NEDENİ; üründe panel tablosu bunu rozetin altında gösterir. */
   signals: string[]
   completion: number
   overdue: number
@@ -53,14 +52,31 @@ export interface DemoStudent {
   note: string
 }
 
+/** Haftası süren, sessiz olmayan bir öğrenci; satırlar yalnız farkını yazar. */
+const WEEK: StatusInput = {
+  pendingApproval: 0,
+  hasPlan: true,
+  plannedItems: 8,
+  daysSincePlanEnd: -3,
+  submittedPercent: 100,
+  expectedPercent: null,
+  msToNextContact: null,
+  overdue: { count: 0, due: 8, oldestDays: null },
+  checkInOverdueHours: 0,
+  silentDays: null,
+  lastSignDays: null,
+}
+const withStatus = ({ input, ...student }: Omit<DemoStudent, 'status' | 'signals'> & { input?: Partial<StatusInput> }): DemoStudent => ({
+  ...student,
+  ...computeStudentStatus({ ...WEEK, ...input }),
+})
+
 export const demoStudents: DemoStudent[] = [
-  {
+  withStatus({
     id: '1',
     name: 'Ayşe Y.',
     exam: 'YKS',
     grade: '12. Sınıf',
-    status: 'yolunda',
-    signals: [],
     completion: 92,
     overdue: 0,
     books: 3,
@@ -73,14 +89,13 @@ export const demoStudents: DemoStudent[] = [
       { title: 'TYT Türkçe Soru Kitabı', subject: 'Türkçe', done: 60, total: 80 },
     ],
     note: 'Düzenli çalışıyor, tempo korunmalı.',
-  },
-  {
+  }),
+  withStatus({
     id: '2',
     name: 'Mehmet K.',
     exam: 'YKS',
     grade: '12. Sınıf',
-    status: 'takip_et',
-    signals: ['2 geciken çalışma'],
+    input: { overdue: { count: 2, due: 14, oldestDays: 3 } },
     completion: 67,
     overdue: 2,
     books: 4,
@@ -96,14 +111,13 @@ export const demoStudents: DemoStudent[] = [
       { title: 'TYT Fizik Soru Bankası', subject: 'Fizik', done: 96, total: 180 },
     ],
     note: 'Matematikte tempo düştü; haftalık yük azaltılabilir.',
-  },
-  {
+  }),
+  withStatus({
     id: '3',
     name: 'Zeynep A.',
     exam: 'YKS',
     grade: '11. Sınıf',
-    status: 'mudahale',
-    signals: ['5 geciken çalışma', '4 gündür çalışma teslimi yok'],
+    input: { overdue: { count: 5, due: 9, oldestDays: 8 }, silentDays: 4 },
     completion: 34,
     overdue: 5,
     books: 2,
@@ -111,7 +125,7 @@ export const demoStudents: DemoStudent[] = [
     totalTasks: 9,
     lastActiveDays: 4,
     tasks: [
-      { name: 'TYT Matematik — Test 4', tone: 'red', due: demoDate(-6) },
+      { name: 'TYT Matematik — Test 4', tone: 'red', due: demoDate(-8) },
       { name: 'Fizik — 30 soru', tone: 'red', due: demoDate(-4) },
       { name: 'Paragraf — 20 soru', tone: 'yellow', due: demoDate(1) },
     ],
@@ -120,14 +134,12 @@ export const demoStudents: DemoStudent[] = [
       { title: 'TYT Fizik Soru Bankası', subject: 'Fizik', done: 22, total: 180 },
     ],
     note: 'Matematikte son iki haftadır gerileme var.',
-  },
-  {
+  }),
+  withStatus({
     id: '4',
     name: 'Ali Rıza D.',
     exam: 'LGS',
     grade: '8. Sınıf',
-    status: 'yolunda',
-    signals: [],
     completion: 78,
     overdue: 1,
     books: 3,
@@ -139,14 +151,13 @@ export const demoStudents: DemoStudent[] = [
       { title: 'LGS Matematik Soru Bankası', subject: 'Matematik', done: 142, total: 200 },
     ],
     note: 'Deneme sonuçları istikrarlı.',
-  },
-  {
+  }),
+  withStatus({
     id: '5',
     name: 'Elif Ş.',
     exam: 'YKS',
     grade: '12. Sınıf',
-    status: 'geride',
-    signals: ['3 geciken çalışma', 'Haftalık teslim beklenenin gerisinde'],
+    input: { overdue: { count: 3, due: 10, oldestDays: 2 }, submittedPercent: 50, expectedPercent: 80 },
     completion: 55,
     overdue: 3,
     books: 5,
@@ -162,7 +173,7 @@ export const demoStudents: DemoStudent[] = [
       { title: 'TYT Türkçe Soru Kitabı', subject: 'Türkçe', done: 44, total: 80 },
     ],
     note: 'Kimya haftalık planın gerisinde.',
-  },
+  }),
 ]
 
 // ============================================================

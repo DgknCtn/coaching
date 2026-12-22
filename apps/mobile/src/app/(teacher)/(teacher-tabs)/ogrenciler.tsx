@@ -25,6 +25,8 @@ const TONE: Record<StudentStatus, keyof Palette> = {
   takip_et: 'warning',
   geride: 'warning',
   mudahale: 'destructive',
+  onay_bekliyor: 'info',
+  plan_yok: 'mutedForeground',
 }
 
 export default function Students() {
