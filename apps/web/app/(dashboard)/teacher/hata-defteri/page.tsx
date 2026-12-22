@@ -11,6 +11,7 @@ import { MetricRow } from '@/components/shared/metric-row'
 import { EmptyState } from '@/components/shared/empty-state'
 import { ModuleUnavailable } from '@/components/mistakes/module-unavailable'
 import { cn } from '@/lib/utils'
+import { formatPercent } from '@/lib/format'
 
 export const metadata: Metadata = { title: 'Soru ve Hata Takibi' }
 
@@ -116,7 +117,7 @@ export default async function MistakeOverviewPage({ searchParams }: { searchPara
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums">{r.stats.questionsToday}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{r.stats.questions7d}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{r.stats.accuracy7d === null ? '—' : `%${r.stats.accuracy7d}`}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{r.stats.accuracy7d === null ? '—' : formatPercent(r.stats.accuracy7d)}</td>
                   <td className={cn('px-3 py-2 text-right tabular-nums', r.stats.due >= 10 && 'font-semibold text-warning')}>{r.stats.due}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{r.stats.inReview}</td>
                   <td className="px-3 py-2">

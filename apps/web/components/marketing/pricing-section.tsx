@@ -21,6 +21,7 @@ import {
 import { SectionHeading } from './section-heading'
 import { GuaranteeStrip } from './guarantee-strip'
 import { registerHref } from '@/lib/signup-source'
+import { formatPercent } from '@/lib/format'
 
 // FİYATLANDIRMA — lisans hesaplayıcısı (058).
 //
@@ -174,7 +175,7 @@ export function PricingSection({ pricing = DEFAULT_PRICING }: { pricing?: Pricin
                   {q.totalDiscountPercent > 0 && (
                     <p className="mt-4 flex flex-wrap items-center gap-2 text-sm">
                       <span className="rounded-sm bg-success-subtle px-2 py-0.5 text-xs font-medium text-success-foreground">
-                        %{q.totalDiscountPercent} indirim
+                        {formatPercent(q.totalDiscountPercent)} indirim
                       </span>
                       {/* ÜSTÜ ÇİZİLİ FİYAT YOK (İnceleme raporu §6.2): "liste
                           fiyatı" hiç uygulanmış bir fiyat değil, 1 öğrenci ·

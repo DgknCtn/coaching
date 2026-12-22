@@ -11,6 +11,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { accuracy, formatNet, net, penaltyDivisor, type ExamTag } from '@/lib/mistakes/net'
 import type { QuestionLogView } from '@/lib/mistakes/load'
 import type { QuestionLogInput } from '@/lib/mistakes/schema'
+import { formatPercent } from '@/lib/format'
 import { Chip } from './mistake-form'
 
 // SORU ÇÖZÜMÜ KAYDI — doğru/yanlış/boş artı-eksi ile; net anında
@@ -44,6 +45,7 @@ export function QuestionLogger({
 
   const divisor = penaltyDivisor(examTag)
   const liveNet = net(counts.correct, counts.wrong, divisor)
+  const liveAccuracy = accuracy(counts.correct, counts.wrong, counts.blank)
   const total = counts.correct + counts.wrong + counts.blank
 
   function submit() {
@@ -138,7 +140,7 @@ export function QuestionLogger({
             {divisor > 0 && <span className="text-muted-foreground"> · {divisor} yanlış 1 doğruyu götürür</span>}
           </span>
           <span className="text-muted-foreground">
-            {total} soru{accuracy(counts.correct, counts.wrong, counts.blank) !== null ? ` · %${accuracy(counts.correct, counts.wrong, counts.blank)} doğru` : ''}
+            {total} soru{liveAccuracy !== null ? ` · ${formatPercent(liveAccuracy)} doğru` : ''}
           </span>
         </div>
         <Button className="w-full" disabled={isPending || total === 0} onClick={submit}>

@@ -17,6 +17,7 @@ import { DataTable, type Column } from '@/components/shared/data-table'
 import { SearchInput } from '@/components/shared/search-input'
 import { SegmentedField } from '@/components/shared/segmented-field'
 import { cn } from '@/lib/utils'
+import { formatPercent } from '@/lib/format'
 
 /**
  * Dashboard öğrenci tablosu (R7-01 §5).
@@ -216,7 +217,7 @@ export function StudentsTable({ rows }: { rows: DashboardRow[] }) {
           <span className={cn('tabular-nums', SUBMISSION_TONE[s.status])}>
             {s.weeklySubmitted}
             <span className="opacity-70">/{s.weeklyTotal}</span>
-            <span className="ml-1.5 text-xs opacity-70">%{s.weeklyPercent}</span>
+            <span className="ml-1.5 text-xs opacity-70">{formatPercent(s.weeklyPercent)}</span>
           </span>
         ),
     },

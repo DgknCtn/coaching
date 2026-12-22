@@ -21,7 +21,7 @@ import { WindowPicker, parseWindow } from '@/components/admin/window-picker'
 import { createClient } from '@/lib/supabase/server'
 import { listResult } from '@/lib/data-result'
 import { formatKurusShort } from '@/lib/billing/pricing'
-import { formatRelativeTr } from '@/lib/format'
+import { formatRelativeTr, formatPercent } from '@/lib/format'
 import { percentChange, splitHalves } from '@/lib/admin/chart-scale'
 import {
   dayLabel,
@@ -86,7 +86,7 @@ export default async function AdminOverview({
   const trials = overview?.trial_workspaces ?? 0
   const licensed = overview?.licensed_workspaces ?? 0
   const conversionBase = trials + licensed
-  const conversion = conversionBase > 0 ? `%${Math.round((licensed / conversionBase) * 100)}` : '—'
+  const conversion = conversionBase > 0 ? formatPercent(Math.round((licensed / conversionBase) * 100)) : '—'
 
   // DİKKAT: kural ortak pakette (mobil yönetici paneli de kullanır).
   const attention = adminAttention(overview, system).map(a => ({ ...a, href: `/admin/${a.target}` }))

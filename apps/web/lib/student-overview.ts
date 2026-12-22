@@ -27,6 +27,7 @@
 
 import { deriveFlowStatus, type FlowItem, type FlowStatus } from '@/lib/curriculum-flow'
 import { todayDateString } from '@/lib/homework-status'
+import { formatPercent } from '@/lib/format'
 
 // ============================================================
 // Akademik Akış özeti
@@ -565,7 +566,7 @@ export function buildWeeklyFocus(input: {
   if (slowest) {
     items.push({
       id: `resource-${slowest.bookId}`,
-      text: `${slowest.title} planında %${slowest.planPercentage}`,
+      text: `${slowest.title} planında ${formatPercent(slowest.planPercentage)}`,
       href: `/teacher/students/${studentId}/books/${slowest.bookId}`,
     })
   }

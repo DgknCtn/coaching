@@ -14,6 +14,7 @@ import { AiSummaryPanel } from './ai-summary-panel'
 import { aiSummariesEnabled } from '@/lib/ai/gateway'
 import { hasAiConsent } from '@/lib/ai/consent'
 import { bookLevelLabel } from '@/lib/book-taxonomy'
+import { formatPercent } from '@/lib/format'
 
 export const metadata: Metadata = { title: 'Rapor' }
 
@@ -115,13 +116,13 @@ export default async function StudentReportPage({
           // farklı kümeler ve karışabiliyordu.
           {
             label: 'Genel ilerleme',
-            value: `${overallPct}%`,
+            value: formatPercent(overallPct),
             hint: `atanmış kitaplardaki ${totalTests} çalışmanın onaylananları`,
           },
           { label: 'Tamamlanan çalışma', value: completedTests, subValue: `/${totalTests}` },
           {
             label: 'Ödev tamamlama',
-            value: `${hwRate}%`,
+            value: formatPercent(hwRate),
             hint: `verilen ${hwTotal} ödev kaleminden ${hwCompleted} onaylı`,
           },
           { label: 'Geciken çalışma', value: hwOverdue },
@@ -173,7 +174,7 @@ export default async function StudentReportPage({
                 <div className="flex items-center gap-3">
                   <ProgressBar value={pct} label={`${b.book_title} ilerlemesi`} className="flex-1" />
                   <span className="w-10 text-right text-xs tabular-nums text-muted-foreground">
-                    {pct}%
+                    {formatPercent(pct)}
                   </span>
                 </div>
               </div>

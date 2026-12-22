@@ -26,6 +26,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { attachExamCurriculum, loadStudentExams } from '@iz/shared/loaders/student-exams'
 import { loadExamCurriculumTable } from '@iz/shared/loaders/exam-curriculum-table'
 import { loadCurriculumCatalog } from '@/lib/curriculum-catalog'
+import { formatPercent } from '@/lib/format'
 import { ParentSchoolExams } from './school-exams'
 import { PaymentNoticeButton } from './payment-notice-button'
 import { loadParentStudent } from '@iz/shared/loaders/parent-overview'
@@ -446,7 +447,7 @@ export default async function ParentPage({
                     // sayfa, konu) karışık olabildiği için "test" denmiyor.
                     {
                       label: 'Genel ilerleme',
-                      value: `${overallPct}%`,
+                      value: formatPercent(overallPct),
                       hint: `${books.length} kitaptaki ${overallTotal} çalışmanın onaylananları`,
                     },
                     {

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { LucideIcon } from 'lucide-react'
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { formatPercent } from '@/lib/format'
 import { Sparkline } from './charts/sparkline'
 
 // KPI KARTI (dataviz: stat tile) — etiket · değer · değişim · eğilim.
@@ -66,7 +67,7 @@ export function KpiCard({
                   <ArrowDownRight className="size-3" aria-hidden />
                 ) : null}
                 {change > 0 ? '+' : ''}
-                {change}%
+                {formatPercent(change)}
                 <span className="sr-only"> önceki döneme göre</span>
               </span>
             )}

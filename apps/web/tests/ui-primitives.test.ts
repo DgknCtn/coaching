@@ -101,7 +101,7 @@ describe('ProgressRing · değer kırpma', () => {
   it('halka ekran okuyucudan gizli, yüzde metinde', () => {
     // Renk ve yay tek başına anlam taşımaz; sayı her zaman yazılı.
     expect(SRC).toMatch(/aria-hidden/)
-    expect(SRC).toMatch(/%\{safe\}/)
+    expect(SRC).toMatch(/\{formatPercent\(safe\)\}/)
   })
 
   it('semantik token kullanıyor, ham palet değil', () => {

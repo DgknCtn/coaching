@@ -11,6 +11,7 @@ import {
   quote,
   VAT_RATE,
 } from '@/lib/billing/pricing'
+import { formatPercent } from '@/lib/format'
 
 // ÖN BİLGİLENDİRME FORMU — TASLAK.
 //
@@ -73,8 +74,8 @@ export default async function PreliminaryInfoPage() {
 
       <LegalHeading>Fiyatlar</LegalHeading>
       <p>
-        Tutarlar <strong className="text-foreground">KDV dahildir</strong> (%
-        {Math.round(VAT_RATE * 100)}). Kargo veya teslimat bedeli yoktur.
+        Tutarlar <strong className="text-foreground">KDV dahildir</strong> (
+        {formatPercent(Math.round(VAT_RATE * 100))}). Kargo veya teslimat bedeli yoktur.
       </p>
       <p>
         Fiyat, seçtiğiniz <strong className="text-foreground">öğrenci sayısı</strong>{' '}

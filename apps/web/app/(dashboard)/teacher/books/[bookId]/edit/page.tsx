@@ -18,6 +18,7 @@ import { EditSteps, parseEditStep } from './edit-steps'
 import { SectionTopics } from './section-topics'
 import { Badge } from '@/components/ui/badge'
 import { unitLabel } from '@/lib/unit-labels'
+import { formatPercent } from '@/lib/format'
 
 export const metadata: Metadata = { title: 'Kitabı düzenle' }
 
@@ -221,7 +222,7 @@ export default async function BookEditPage({
     .filter((r) => !r.parent_section_id)
     .map((r) => ({ id: r.id, title: r.title, pages: pagesOf(r), topicIds: (r.book_section_topics ?? []).map((t) => t.topic_id) }))
   const withTopics = topicSections.filter((s) => s.topicIds.length > 0).length
-  const official = curriculumReady && coverage.totalUnits > 0 ? `%${coverage.percent}` : null
+  const official = curriculumReady && coverage.percent !== null ? formatPercent(coverage.percent) : null
   const unit = unitLabel(book.tracking_mode ?? 'test')
 
   return (

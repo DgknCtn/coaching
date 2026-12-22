@@ -20,6 +20,7 @@ import { listResult } from '@/lib/data-result'
 import { counterLabel } from '@/lib/homework-status'
 import { statusFromOperationRow, type OperationStatusRow } from '@/lib/operation-status'
 import type { StudentStatus } from '@/lib/student-status'
+import { formatPercent } from '@/lib/format'
 import { LinkTabs } from '@/components/shared/link-tabs'
 import { ArchivedStudents, type ArchivedStudent } from './archived-students'
 
@@ -228,7 +229,7 @@ export default async function StudentsPage({
               className="w-20"
             />
             <span className="w-9 text-right text-xs tabular-nums text-muted-foreground">
-              {s.completion}%
+              {formatPercent(s.completion)}
             </span>
           </div>
         ),

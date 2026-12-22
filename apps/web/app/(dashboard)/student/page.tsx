@@ -16,6 +16,7 @@ import { ProgressBar } from '@/components/shared/progress-bar'
 import { loadMistakeData } from '@/lib/mistakes/load'
 import { STUDENT_BATCHES_SELECT, organizeStudentHomework } from '@iz/shared/loaders/student-homework'
 import { todayStats } from '@/lib/mistakes/today'
+import { formatPercent } from '@/lib/format'
 import { TodayCard } from '@/components/mistakes/today-card'
 
 export const metadata: Metadata = { title: 'Ödevlerim' }
@@ -240,7 +241,7 @@ export default async function StudentPage() {
                     <p className="mt-1 text-sm text-muted-foreground">{p.subject}</p>
                   </div>
                   <span className="shrink-0 text-2xl font-semibold tabular-nums tracking-tight">
-                    {p.completion_percentage}%
+                    {formatPercent(p.completion_percentage)}
                   </span>
                 </div>
                 <ProgressBar

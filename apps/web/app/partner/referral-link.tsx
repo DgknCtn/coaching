@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Copy, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { formatPercent } from '@/lib/format'
 
 // PAYLAŞILABİLİR BAĞLANTI.
 //
@@ -58,11 +59,11 @@ export function ReferralLink({ code, rate, discountRate }: { code: string; rate:
         <p className="text-sm text-muted-foreground">
           Kodunuz: <strong className="font-medium text-foreground">{code}</strong> ·
           Komisyon oranınız:{' '}
-          <strong className="font-medium text-foreground">%{Math.round(rate * 100)}</strong>
+          <strong className="font-medium text-foreground">{formatPercent(Math.round(rate * 100))}</strong>
           {discountRate > 0 && (
             <>
               {' '}· Getirdiğiniz koçun indirimi:{' '}
-              <strong className="font-medium text-foreground">%{Math.round(discountRate * 100)}</strong>
+              <strong className="font-medium text-foreground">{formatPercent(Math.round(discountRate * 100))}</strong>
             </>
           )}
         </p>

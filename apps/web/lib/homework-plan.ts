@@ -10,6 +10,8 @@
 // tanımlar SQL'de (_homework_plan_title, _homework_plan_result) — ikisi
 // testte eşlenir; ayrışırsa kart ile kapanış sonucu farklı sayardı.
 
+import { formatPercent } from '@/lib/format'
+
 export interface HomeworkPlanRef {
   id: string
   planNo: number
@@ -113,7 +115,7 @@ export function planResultLine(r: PlanResult): string {
   const pct = planPercent(r)
   return [
     `${r.done}/${r.given}`,
-    pct !== null ? `%${pct.toLocaleString('tr-TR')}` : null,
+    pct !== null ? formatPercent(pct) : null,
     r.carried > 0 ? `${r.carried} devredildi` : null,
     r.released > 0 ? `${r.released} aktif yükten çıkarıldı` : null,
     r.pendingApproval > 0 ? `${r.pendingApproval} onay bekliyor` : null,

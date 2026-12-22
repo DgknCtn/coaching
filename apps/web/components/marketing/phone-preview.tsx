@@ -3,6 +3,7 @@ import { demoStudents } from './demo/demo-students'
 import { PhoneFrame } from './phone-frame'
 import { DEMO_WEEK } from './demo/tour-fixtures'
 import { cn } from '@/lib/utils'
+import { formatPercent } from '@/lib/format'
 
 // TELEFONDA ÖĞRENCİ — "Haftam"ın sadeleştirilmiş temsili.
 //
@@ -56,7 +57,7 @@ export function PhonePreview({ className }: { className?: string }) {
               <li key={b.title}>
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="truncate text-[11px]">{b.title}</p>
-                  <p className="text-[11px] tabular-nums text-muted-foreground">%{pct}</p>
+                  <p className="text-[11px] tabular-nums text-muted-foreground">{formatPercent(pct)}</p>
                 </div>
                 <div className="mt-1 h-1.5 rounded-full bg-muted">
                   <div className="h-1.5 rounded-full bg-primary" style={{ width: `${pct}%` }} />

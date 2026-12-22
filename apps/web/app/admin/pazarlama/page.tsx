@@ -4,6 +4,7 @@ import { Section } from '@/components/shared/section'
 import { SectionUnavailable } from '@/components/shared/section-unavailable'
 import { createClient } from '@/lib/supabase/server'
 import { CATEGORIES } from '@/lib/features/catalog'
+import { formatPercent } from '@/lib/format'
 
 // PAZARLAMA ÖZETİ — Feature Showcase PRD §14.3 KPI paneli (migration 158).
 // Veriler anonim olay sayılarıdır; kişi bazlı hiçbir bilgi yoktur.
@@ -36,7 +37,7 @@ const EVENT_LABEL: Record<string, string> = {
 }
 
 function pct(a: number, b: number): string {
-  return b > 0 ? `%${Math.round((a / b) * 1000) / 10}` : '—'
+  return b > 0 ? formatPercent((a / b) * 100) : '—'
 }
 
 function Table({ rows, label }: { rows: [string, number][]; label: string }) {
