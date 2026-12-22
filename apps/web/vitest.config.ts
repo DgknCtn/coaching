@@ -35,6 +35,9 @@ import { fileURLToPath } from 'node:url'
 const env = loadEnv('test', process.cwd(), '')
 
 export default defineConfig({
+  // Next de böyle derliyor; bileşen çizen testler React'i içe aktarmak
+  // zorunda kalmasın (submission-tone.test.ts).
+  esbuild: { jsx: 'automatic' },
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],

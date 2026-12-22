@@ -89,7 +89,7 @@ function UpdateRow({ update }: { update: StudentUpdate }) {
       className={cn(
         // GÖRÜLMEMİŞ SATIR SOL KENARDA İNCE BİR ÇİZGİYLE AYRILIR: rozet tek
         // başına listenin ortasında kayboluyordu.
-        'flex items-start gap-3 border-l-2 py-3 pl-3 first:pt-1 last:pb-1',
+        'flex items-start gap-3 border-l-2 py-3 pr-4 pl-3.5',
         update.seen ? 'border-transparent' : 'border-info'
       )}
     >

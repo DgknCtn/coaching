@@ -60,20 +60,6 @@ export interface DashboardRow {
   signals: string[]
 }
 
-/**
- * Teslim oranının rengi DURUMDAN gelir, kendi eşiğinden değil.
- *
- * Oran için ayrı bir eşik tablosu yazmak (örneğin "%50 altı kırmızı")
- * aynı satırda iki farklı "geride" tanımı yaratırdı: rozet yeşil,
- * oran kırmızı. Renk kaynağı tek olmalı.
- */
-const SUBMISSION_TONE: Record<StudentStatus, string> = {
-  yolunda: 'text-success-foreground',
-  takip_et: 'text-warning-foreground',
-  geride: 'text-warning-foreground',
-  mudahale: 'text-destructive-foreground',
-}
-
 type StatusFilter = 'hepsi' | 'dikkat' | 'yolunda'
 
 const FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
@@ -214,7 +200,9 @@ export function StudentsTable({ rows }: { rows: DashboardRow[] }) {
         s.weeklyTotal === 0 ? (
           <span className="text-muted-foreground">—</span>
         ) : (
-          <span className={cn('tabular-nums', SUBMISSION_TONE[s.status])}>
+          // Renk yalnız orandan: hepsi teslim edildiyse yeşil. Eksik oran renk
+          // almaz, haftanın ilk günü herkes %0'dır; uyarıyı durum rozeti verir.
+          <span className={cn('tabular-nums', s.weeklySubmitted >= s.weeklyTotal && 'text-success-foreground')}>
             {s.weeklySubmitted}
             <span className="opacity-70">/{s.weeklyTotal}</span>
             <span className="ml-1.5 text-xs opacity-70">{formatPercent(s.weeklyPercent)}</span>
