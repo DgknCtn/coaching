@@ -196,18 +196,20 @@ export function StudentsTable({ rows }: { rows: DashboardRow[] }) {
       key: 'submitted',
       header: 'Teslim',
       align: 'center',
-      render: (s) =>
-        s.weeklyTotal === 0 ? (
-          <span className="text-muted-foreground">—</span>
-        ) : (
-          // Renk yalnız orandan: hepsi teslim edildiyse yeşil. Eksik oran renk
-          // almaz, haftanın ilk günü herkes %0'dır; uyarıyı durum rozeti verir.
-          <span className={cn('tabular-nums', s.weeklySubmitted >= s.weeklyTotal && 'text-success-foreground')}>
+      render: (s) => {
+        if (s.weeklyTotal === 0) return <span className="text-muted-foreground">—</span>
+        // Renk yalnız orandan: hepsi teslim edildiyse yeşil. Eksik oran renk
+        // almaz, haftanın ilk günü herkes %0'dır; uyarıyı durum rozeti verir.
+        const done = s.weeklySubmitted >= s.weeklyTotal
+        const rest = done ? undefined : 'opacity-70' // yeşilin soluğu okunmuyor
+        return (
+          <span className={cn('tabular-nums', done && 'text-success-foreground')}>
             {s.weeklySubmitted}
-            <span className="opacity-70">/{s.weeklyTotal}</span>
-            <span className="ml-1.5 text-xs opacity-70">{formatPercent(s.weeklyPercent)}</span>
+            <span className={rest}>/{s.weeklyTotal}</span>
+            <span className={cn('ml-1.5 text-xs', rest)}>{formatPercent(s.weeklyPercent)}</span>
           </span>
-        ),
+        )
+      },
     },
     {
       key: 'approval',
