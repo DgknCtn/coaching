@@ -331,7 +331,7 @@ export function FlowClient({
   const percent = flow && flow.total > 0 ? Math.round((flow.delivered / flow.total) * 100) : 0
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto max-w-6xl space-y-4 p-6 md:p-8">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h1 className="text-xl font-semibold">Haftalık Akış</h1>

@@ -307,7 +307,7 @@ export function StudentsTable({ rows }: { rows: DashboardRow[] }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 px-4 pt-4">
         <SearchInput
           value={query}
           onChange={setQuery}
@@ -327,7 +327,7 @@ export function StudentsTable({ rows }: { rows: DashboardRow[] }) {
           filtre açık unutulduğunda öğretmen eksik listeyi tam liste
           sanardı. */}
       {filtering && (
-        <p className="text-xs text-muted-foreground">
+        <p className="px-4 text-xs text-muted-foreground">
           {rows.length} öğrenciden {visible.length} tanesi gösteriliyor.
         </p>
       )}
