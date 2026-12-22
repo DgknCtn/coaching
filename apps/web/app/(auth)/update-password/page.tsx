@@ -45,8 +45,8 @@ export default function UpdatePasswordPage() {
 
   return (
     <AuthShell
-      title="Yeni şifre belirle"
-      description="Bundan sonra bu şifreyle giriş yapacaksın"
+      title="Yeni şifre belirleyin"
+      description="Bundan sonra bu şifreyle giriş yapacaksınız"
       footer={
         <p className="text-center text-sm text-muted-foreground">
           <Link href="/forgot-password" className="font-medium text-primary underline-offset-4 hover:underline">

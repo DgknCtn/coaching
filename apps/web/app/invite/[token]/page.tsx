@@ -10,7 +10,7 @@ import { SwitchAccountButton } from './switch-account-button'
 
 // ?hata= kodları /invite/[token]/kabul'den gelir.
 const ACCEPT_ERRORS: Record<string, string> = {
-  sure: 'Bu davetin süresi dolmuş. Öğretmeninden yeni bir link iste.',
+  sure: 'Bu davetin süresi dolmuş. Öğretmeninizden yeni bir link isteyin.',
   gecersiz: 'Bu davet geçersiz ya da zaten kullanılmış.',
 }
 
@@ -140,8 +140,8 @@ export default async function InvitePage({
             className="mb-6 rounded-md border border-destructive-border bg-destructive-subtle px-3 py-2.5 text-sm text-destructive-foreground"
           >
             Bu davet <strong>{maskEmail(invitation.invited_email)}</strong> adresine gönderildi;
-            sen <strong>{maskEmail(user?.email)}</strong> ile girdin. Daveti kabul etmek için
-            davetin gönderildiği hesapla gir.
+            siz <strong>{maskEmail(user?.email)}</strong> ile girdiniz. Daveti kabul etmek için
+            davetin gönderildiği hesapla girin.
           </div>
         )}
         {hata && ACCEPT_ERRORS[hata] && (

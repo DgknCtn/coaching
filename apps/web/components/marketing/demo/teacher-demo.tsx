@@ -9,6 +9,7 @@ import { Section } from '@/components/shared/section'
 import { ProgressBar } from '@/components/shared/progress-bar'
 import { academicYearLabel, demoRelative } from '@/lib/demo-data'
 import { cn } from '@/lib/utils'
+import { formatPercent } from '@/lib/format'
 import { demoStudents, demoSummary, type DemoStudent } from './demo-students'
 import { StudentDetailPanel } from './student-detail-panel'
 import { HomeworkMock } from '../mock/homework-mock'
@@ -54,7 +55,7 @@ export function TeacherDemo() {
           { label: 'Aktif Öğrenci', value: summary.students },
           {
             label: `Bu Hafta ${counterLabel('delivered')}`,
-            value: `${summary.deliveredPercent}%`,
+            value: formatPercent(summary.deliveredPercent),
             hint: `${summary.delivered}/${summary.total} çalışma`,
           },
           { label: counterLabel('overdue'), value: summary.overdue },
@@ -147,7 +148,7 @@ export function TeacherDemo() {
                           className="w-20"
                         />
                         <span className="w-9 text-right text-xs tabular-nums text-muted-foreground">
-                          {s.completion}%
+                          {formatPercent(s.completion)}
                         </span>
                       </div>
                     </td>

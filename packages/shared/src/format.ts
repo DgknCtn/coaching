@@ -97,6 +97,13 @@ export function formatRelativeTr(value: string | Date | null | undefined): strin
   return formatDateTr(d)
 }
 
+const percentTr = new Intl.NumberFormat('tr-TR', { style: 'percent', maximumFractionDigits: 1 })
+
+/** `%66`, `%33,3` — 0–100 arası değer alır, oran değil. */
+export function formatPercent(value: number): string {
+  return percentTr.format(value / 100)
+}
+
 /** Kuruşu kullanıcıya gösterilecek biçime çevirir: 49900 -> "499,00 ₺". */
 export function formatKurus(kurus: number): string {
   return `${(kurus / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`

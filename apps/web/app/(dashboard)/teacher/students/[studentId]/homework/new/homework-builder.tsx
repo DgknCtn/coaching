@@ -1523,10 +1523,10 @@ export function HomeworkBuilder({
 
                   <p className="text-[11px] text-muted-foreground" aria-live="polite">
                     {draftStatus === 'saving' && 'Taslak kaydediliyor…'}
-                    {draftStatus === 'saved' && 'Taslak kaydedildi · yenilesen de geri gelir'}
+                    {draftStatus === 'saved' && 'Taslak kaydedildi · yenileseniz de geri gelir'}
                     {draftStatus === 'error' && (
                       <span className="text-destructive">
-                        Taslak kaydedilemedi — sayfayı yenilersen son değişiklikler kaybolur.{' '}
+                        Taslak kaydedilemedi — sayfayı yenilerseniz son değişiklikler kaybolur.{' '}
                         <button
                           type="button"
                           className="underline underline-offset-2"

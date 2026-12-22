@@ -19,6 +19,7 @@ import { loadBookMap } from '@/lib/book-map'
 import { loadKeepActiveTopicIds } from '@/lib/topic-overrides'
 import { loadWorkspaceScopes } from '@/lib/student-scopes'
 import { resolveInterimScope, resolvePlanScope } from '@/lib/plan-scope'
+import { formatPercent } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/shared/empty-state'
@@ -242,7 +243,7 @@ export default async function StudentBookDetailPage({
           <span className="text-muted-foreground">
             {completedTests} / {totalTests} {unitLabel(book.trackingMode)} tamamlandı
           </span>
-          <span className="font-medium tabular-nums">{percentage}%</span>
+          <span className="font-medium tabular-nums">{formatPercent(percentage)}</span>
         </div>
         <ProgressBar value={percentage} label={`${book.title} ilerlemesi`} />
         <p className="text-xs text-muted-foreground">
@@ -255,7 +256,7 @@ export default async function StudentBookDetailPage({
         {scope.scopeType !== 'whole_book' && (
           <p className="text-xs text-muted-foreground">
             Kitabın geneli: {scope.bookCompletedUnits} / {scope.bookTotalUnits}{' '}
-            {unitLabel(book.trackingMode)} · %{scope.bookPercentage}
+            {unitLabel(book.trackingMode)} · {formatPercent(scope.bookPercentage)}
           </p>
         )}
       </div>
@@ -298,7 +299,7 @@ export default async function StudentBookDetailPage({
         {interim && (
           <p className="mt-3 text-xs text-muted-foreground">
             Ara hedef kapsamı: {interim.label} · {interim.completedUnits} /{' '}
-            {interim.totalUnits} {unitLabel(book.trackingMode)} · %{interim.percentage}
+            {interim.totalUnits} {unitLabel(book.trackingMode)} · {formatPercent(interim.percentage)}
             {interim.targetEndDate &&
               ` · ${new Date(interim.targetEndDate).toLocaleDateString('tr-TR')}`}
           </p>

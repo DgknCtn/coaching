@@ -300,7 +300,7 @@ export default async function TeacherTasksPage({
             ? `Tek öğrenciye daraltıldı: ${
                 studentGroups[0]?.studentName ?? 'seçili öğrenci'
               }.`
-            : 'Bugün aksiyon almanı bekleyen işler.'
+            : 'Bugün aksiyon almanızı bekleyen işler.'
         }
       />
 

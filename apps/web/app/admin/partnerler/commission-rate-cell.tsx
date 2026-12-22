@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ActionDialog } from '@/components/admin/action-dialog'
 import { setPartnerDiscountAction, updatePartnerAction } from './actions'
+import { formatPercent } from '@/lib/format'
 
 // İki oran aynı hücreyle düzenlenir: partnerin komisyonu ve koça verilen
 // ilk ödeme indirimi (180). İndirim en fazla %50.
@@ -47,7 +48,7 @@ export function CommissionRateCell({
 
   return (
     <span className="flex items-center justify-end gap-0.5">
-      <span className="tabular-nums">%{current}</span>
+      <span className="tabular-nums">{formatPercent(current)}</span>
       <ActionDialog
         triggerLabel="Düzenle"
         trigger={
@@ -63,12 +64,12 @@ export function CommissionRateCell({
         title={k.title}
         description={k.description}
         submitLabel="Kaydet"
-        successMessage={`${partnerName} ${k.noun} %${parsed} olarak güncellendi.`}
+        successMessage={`${partnerName} ${k.noun} ${formatPercent(parsed)} olarak güncellendi.`}
         preview={
           valid ? (
             <p>
-              Oran: <span className="text-muted-foreground">%{current}</span> →{' '}
-              <span className="font-medium">%{parsed}</span>
+              Oran: <span className="text-muted-foreground">{formatPercent(current)}</span> →{' '}
+              <span className="font-medium">{formatPercent(parsed)}</span>
             </p>
           ) : (
             <p className="text-muted-foreground">0 ile {k.max} arasında bir yüzde girin.</p>

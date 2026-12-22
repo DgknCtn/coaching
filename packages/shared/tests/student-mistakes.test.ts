@@ -32,7 +32,7 @@ describe('createMistake', () => {
   it('başka öğrencinin klasöründeki fotoğraf bağlanamaz', async () => {
     const d = db()
     const r = await createMistake(d.client, ctx, { ...base, questionPhotoPath: `${WS}/${OTHER}/${PHOTO}.jpg` })
-    expect(r).toEqual({ error: 'Fotoğraf yüklenemedi; yeniden deneyin.' })
+    expect(r).toEqual({ error: 'Fotoğraf yüklenemedi; yeniden dene.' })
     expect(d.insert).not.toHaveBeenCalled()
   })
   it('kendi klasöründeki fotoğrafla kaydeder; öğrenci ve rol sunucudan', async () => {
@@ -42,7 +42,7 @@ describe('createMistake', () => {
   })
   it('ders olmadan kaydetmez', async () => {
     const d = db()
-    expect((await createMistake(d.client, ctx, { examTag: 'TYT', reason: 'islem_hatasi' })).error).toBe('Ders seçin.')
+    expect((await createMistake(d.client, ctx, { examTag: 'TYT', reason: 'islem_hatasi' })).error).toBe('Ders seçilmedi.')
   })
 })
 
@@ -61,5 +61,5 @@ describe('deleteMistake', () => {
 it('soru kaydı en az bir soru ister', async () => {
   const d = db()
   const r = await logQuestions(d.client, ctx, { logDate: '2026-12-01', examTag: 'TYT', subjectText: 'Mat', correct: 0, wrong: 0, blank: 0 })
-  expect(r.error).toBe('En az bir soru girin.')
+  expect(r.error).toBe('En az bir soru girilmeli.')
 })

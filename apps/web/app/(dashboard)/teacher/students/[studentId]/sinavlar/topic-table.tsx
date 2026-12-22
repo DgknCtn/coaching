@@ -3,7 +3,7 @@
 import { Fragment, useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { formatDateTr } from '@/lib/format'
+import { formatDateTr, formatPercent } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { Metrics, TopicTable as Table } from '@iz/shared/exam-topic-table'
 
@@ -16,7 +16,7 @@ import type { Metrics, TopicTable as Table } from '@iz/shared/exam-topic-table'
 // satır, alt notlar kısa ve kesilmeden aynı hizada durur.
 
 const short = (d: string) => formatDateTr(d).replace(/ \d{4}$/, '')
-const pct = (r: number | null) => (r === null ? '—' : `%${Math.round(r * 100)}`)
+const pct = (r: number | null) => (r === null ? '—' : formatPercent(Math.round(r * 100)))
 
 type Score = { got: number | null; max: number } | null
 
@@ -36,7 +36,7 @@ function ExamCell({ exam }: { exam: Score | undefined }) {
   if (exam.got === null) return <td className={NUM}>? / {exam.max}</td>
   return (
     <td className={cn(NUM, 'font-medium')}>
-      %{Math.round((exam.got / exam.max) * 100)}
+      {formatPercent(Math.round((exam.got / exam.max) * 100))}
       <Note>
         {exam.got} / {exam.max}
       </Note>

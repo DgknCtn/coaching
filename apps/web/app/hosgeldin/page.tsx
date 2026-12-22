@@ -57,11 +57,11 @@ export default async function WelcomePage({
 
   return (
     <AuthShell
-      title="Hoş geldin"
+      title="Hoş geldiniz"
       description={
         pending.length > 0
-          ? 'Seni bekleyen bir davet var.'
-          : 'Devam etmek için nasıl kullanacağını seç.'
+          ? 'Sizi bekleyen bir davet var.'
+          : 'Devam etmek için nasıl kullanacağınızı seçin.'
       }
       footer={<SignOutLink />}
     >
@@ -74,7 +74,7 @@ export default async function WelcomePage({
       {/* Davet listesi okunamadıysa "davetin yok" DENMEZ (B01). */}
       {!invitations.ok && (
         <p className="mb-5 text-sm text-destructive">
-          Bekleyen davetlerin şu an kontrol edilemedi. Sayfayı yenileyip tekrar dene.
+          Bekleyen davetleriniz şu an kontrol edilemedi. Sayfayı yenileyip tekrar deneyin.
         </p>
       )}
 
@@ -85,7 +85,7 @@ export default async function WelcomePage({
               <GraduationCap className="size-4 text-primary" /> Öğretmen / koçum
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Kendi çalışma alanını kur; öğrencilerini ve velilerini davet et.
+              Kendi çalışma alanınızı kurun; öğrencilerinizi ve velilerini davet edin.
             </p>
             {/* Onay ekranına gider; kurulum orada, açık bir tıklamayla. */}
             <Link
@@ -103,23 +103,23 @@ export default async function WelcomePage({
             <Users className="size-4 text-primary" /> Öğrenci ya da veliyim
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Öğretmeninden davet linki iste. Linki açıp bu hesapla kabul edebilirsin.
+            Öğretmeninizden davet linki isteyin. Linki açıp bu hesapla kabul edebilirsiniz.
             {pending.length === 0 &&
-              ' Öğretmenin davetini farklı bir e-postaya gönderdiyse o hesapla gir.'}{' '}
-            E-postan yoksa öğretmeninden kullanıcı adı + PIN iste.
+              ' Öğretmeniniz daveti farklı bir e-postaya gönderdiyse o hesapla girin.'}{' '}
+            E-postanız yoksa öğretmeninizden kullanıcı adı + PIN isteyin.
           </p>
         </div>
       </div>
 
       {memberEntry && (
         <p className="mt-5 text-center text-xs text-muted-foreground">
-          Koç musun?{' '}
+          Koç musunuz?{' '}
           <Link
             href="/kurulum/ogretmen"
             prefetch={false}
             className="font-medium text-primary underline-offset-4 hover:underline"
           >
-            Kendi çalışma alanını kur
+            Kendi çalışma alanınızı kurun
           </Link>
         </p>
       )}

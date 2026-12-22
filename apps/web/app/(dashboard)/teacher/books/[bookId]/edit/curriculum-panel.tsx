@@ -10,6 +10,7 @@ import type { BookCoverage } from '@iz/shared/curriculum-coverage'
 import { suggestNodeForSection } from '@iz/shared/curriculum-match'
 import { setSectionCurriculumAction } from '../actions'
 import { PageRangeMapper, type SavedRange } from './page-range-mapper'
+import { formatPercent } from '@/lib/format'
 
 // RESMÎ MÜFREDAT PANELİ (187). Her bölüm / sayfa aralığı bir öğrenme
 // çıktısına ya da yalnız temaya (karma, tekrar) bağlanır. Kitabın kendi
@@ -128,7 +129,7 @@ export function CurriculumPanel({
         </div>
       </div>
 
-      {coverage.totalUnits > 0 && (
+      {coverage.percent !== null && (
         <div
           className={
             coverage.unmappedUnits > 0
@@ -138,7 +139,7 @@ export function CurriculumPanel({
         >
           {coverage.unmappedUnits > 0 && <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />}
           <span>
-            Birimlerin %{coverage.percent} kadarı müfredata bağlı ({coverage.outcomeUnits} öğrenme çıktısında,{' '}
+            Birimlerin {formatPercent(coverage.percent)} kadarı müfredata bağlı ({coverage.outcomeUnits} öğrenme çıktısında,{' '}
             {coverage.themeOnlyUnits} yalnız temada).
             {coverage.unmappedUnits > 0 &&
               ` Eşlenmemiş: ${coverage.unmappedUnits}${coverage.unmappedPages ? ` (sf. ${coverage.unmappedPages})` : ''}.`}

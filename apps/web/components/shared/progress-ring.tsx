@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils'
+import { formatPercent } from '@/lib/format'
 
 /**
  * Halka (donut) gösterge.
@@ -89,7 +90,7 @@ export function ProgressRing({
           />
         )}
       </svg>
-      <span className={cn('absolute font-medium tabular-nums', dims.text)}>%{safe}</span>
+      <span className={cn('absolute font-medium tabular-nums', dims.text)}>{formatPercent(safe)}</span>
     </span>
   )
 }

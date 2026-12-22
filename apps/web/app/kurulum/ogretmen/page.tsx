@@ -33,8 +33,8 @@ export default async function TeacherSetupPage() {
 
   return (
     <AuthShell
-      title="Koç çalışma alanını kur"
-      description="Son bir adım: hesabın koç olarak açılacak."
+      title="Koç çalışma alanınızı kurun"
+      description="Son bir adım: hesabınız koç olarak açılacak."
       footer={<SignOutLink />}
     >
       <p className="mb-4 rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
@@ -44,9 +44,9 @@ export default async function TeacherSetupPage() {
       <div className="mb-5 flex items-start gap-2 rounded-lg border border-warning-border bg-warning-subtle px-3 py-2.5 text-sm text-warning-foreground">
         <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
         <p>
-          Kendi çalışma alanını açıp öğrencilerini ve velilerini davet edeceksin.{' '}
-          <span className="font-medium">Öğrenci ya da veliysen bunu yapma</span>; öğretmeninden
-          davet linki ya da kullanıcı adı + PIN iste.
+          Kendi çalışma alanınızı açıp öğrencilerinizi ve velilerini davet edeceksiniz.{' '}
+          <span className="font-medium">Öğrenci ya da veliyseniz bunu yapmayın</span>;
+          öğretmeninizden davet linki ya da kullanıcı adı + PIN isteyin.
         </p>
       </div>
 

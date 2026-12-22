@@ -5,6 +5,7 @@ import { loadMistakeData, loadMistakeFormOptions } from '@/lib/mistakes/load'
 import { examTagsFor, formatNet } from '@/lib/mistakes/net'
 import { questionDays } from '@/lib/mistakes/analytics'
 import { todayStats } from '@/lib/mistakes/today'
+import { formatPercent } from '@/lib/format'
 import { PageHeader } from '@/components/shared/page-header'
 import { MetricRow } from '@/components/shared/metric-row'
 import { QuestionLogger } from '@/components/mistakes/question-logger'
@@ -49,7 +50,7 @@ export default async function QuestionLogPage() {
           { label: 'Bugün', value: stats.questionsToday, subValue: data.targets.dailyQuestions ? `hedef ${data.targets.dailyQuestions}` : undefined },
           { label: 'Bugünkü net', value: formatNet(stats.netToday) },
           { label: 'Gün serisi', value: stats.dayStreak },
-          { label: 'Son 7 gün', value: stats.questions7d, subValue: stats.accuracy7d !== null ? `%${stats.accuracy7d} doğru` : undefined },
+          { label: 'Son 7 gün', value: stats.questions7d, subValue: stats.accuracy7d !== null ? `${formatPercent(stats.accuracy7d)} doğru` : undefined },
         ]}
       />
       <QuestionLogger
@@ -69,7 +70,7 @@ export default async function QuestionLogPage() {
                 <span>{shortDay(d.day)}</span>
                 <span className="tabular-nums text-muted-foreground">
                   {d.total} soru · net <span className="font-medium text-foreground">{formatNet(d.net)}</span>
-                  {d.accuracy !== null ? ` · %${d.accuracy}` : ''}
+                  {d.accuracy !== null ? ` · ${formatPercent(d.accuracy)}` : ''}
                 </span>
               </li>
             ))}

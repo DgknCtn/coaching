@@ -1,6 +1,7 @@
 import { CalendarDays, Video } from 'lucide-react'
 import { StudentStatusBadge } from '@/components/shared/student-status-badge'
 import { counterLabel } from '@/lib/homework-status'
+import { formatPercent } from '@/lib/format'
 import { demoStudents, demoSummary } from '../demo/demo-students'
 import { BrowserWindow } from './browser-window'
 
@@ -11,7 +12,7 @@ export function StudentListMock({ rows = 4 }: { rows?: number }) {
   const summary = demoSummary()
   const stats = [
     { label: 'Öğrenci', value: String(summary.students) },
-    { label: `Bu hafta ${counterLabel('delivered').toLocaleLowerCase('tr')}`, value: `${summary.deliveredPercent}%` },
+    { label: `Bu hafta ${counterLabel('delivered').toLocaleLowerCase('tr')}`, value: formatPercent(summary.deliveredPercent) },
     { label: counterLabel('overdue'), value: String(summary.overdue) },
     { label: 'Dikkat isteyen', value: String(summary.needsAttention) },
   ]

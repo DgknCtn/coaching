@@ -4,6 +4,7 @@ import { LegalShell, LegalHeading } from '@/components/marketing/legal-shell'
 import { BRAND } from '@/lib/brand'
 import { TRIAL_DAYS } from '@/lib/plans'
 import { VAT_RATE } from '@/lib/billing/pricing'
+import { formatPercent } from '@/lib/format'
 
 // MESAFELİ SATIŞ SÖZLEŞMESİ — TASLAK.
 //
@@ -74,8 +75,8 @@ export default function DistanceSalesPage() {
 
       <LegalHeading>4. Bedel ve ödeme</LegalHeading>
       <p>
-        Satış bedeli, ödeme ekranında gösterilen ve KDV dahil (%
-        {Math.round(VAT_RATE * 100)}) olan tutardır. Ödeme, ödeme kuruluşunun güvenli
+        Satış bedeli, ödeme ekranında gösterilen ve KDV dahil (
+        {formatPercent(Math.round(VAT_RATE * 100))}) olan tutardır. Ödeme, ödeme kuruluşunun güvenli
         sayfası üzerinden kredi veya banka kartıyla alınır; kart bilgileri SATICI
         sistemlerine iletilmez ve saklanmaz.
       </p>

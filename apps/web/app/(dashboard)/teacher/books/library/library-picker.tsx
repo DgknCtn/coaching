@@ -94,8 +94,8 @@ export function LibraryPicker({ books }: { books: LibraryBook[] }) {
       const skipped = result.skipped ?? 0
       toast.success(
         skipped > 0
-          ? `${copied} kitap havuzuna eklendi, ${skipped} kitap atlandı.`
-          : `${copied} kitap havuzuna eklendi.`
+          ? `${copied} kitap havuzunuza eklendi, ${skipped} kitap atlandı.`
+          : `${copied} kitap havuzunuza eklendi.`
       )
 
       setSelected(new Set())

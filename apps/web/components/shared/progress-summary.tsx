@@ -3,6 +3,7 @@ import { unitLabel } from '@/lib/unit-labels'
 import type { UnitMode } from '@/lib/unit-labels'
 import { ProgressBar } from '@/components/shared/progress-bar'
 import { cn } from '@/lib/utils'
+import { formatPercent } from '@/lib/format'
 
 /**
  * "41 / 168 test tamamlandı · Plan çizgisinin 7 test gerisinde · %24,4"
@@ -50,7 +51,7 @@ export function ProgressSummary({
         <div className="flex items-baseline gap-3">
           <span className="text-xs text-muted-foreground">{pace.phrase}</span>
           <span className="text-sm font-semibold tabular-nums">
-            %{percentage.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}
+            {formatPercent(percentage)}
           </span>
         </div>
       </div>

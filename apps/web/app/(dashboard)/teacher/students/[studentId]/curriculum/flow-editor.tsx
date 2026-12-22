@@ -58,6 +58,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { CalendarRange } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { formatPercent } from '@/lib/format'
 
 // Müfredat Akışı editörü (R5.2).
 //
@@ -628,7 +629,7 @@ export function CurriculumFlowEditor({
                 },
                 {
                   label: 'İlerleme',
-                  value: `%${selectedProgress} (${
+                  value: `${formatPercent(selectedProgress)} (${
                     selectedWeek === null ? 0 : Math.max(0, selectedWeek - 1)
                   }/${durationWeeks(selected)} hafta)`,
                 },

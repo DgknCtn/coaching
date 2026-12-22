@@ -6,7 +6,7 @@ import { Section } from '@/components/shared/section'
 import { SectionUnavailable } from '@/components/shared/section-unavailable'
 import { EmptyState } from '@/components/shared/empty-state'
 import { createClient } from '@/lib/supabase/server'
-import { formatDateTimeTr } from '@/lib/format'
+import { formatDateTimeTr, formatPercent } from '@/lib/format'
 import { formatKurus } from '@/lib/billing/pricing'
 import { adminActionLabel } from '@/lib/admin/action-schemas'
 
@@ -70,7 +70,7 @@ const VALUE_LABEL: Record<string, string> = {
 function show(key: string, value: unknown): string {
   if (value === null || value === undefined) return '—'
   if (key === 'gross_kurus' || key === 'commission_kurus') return formatKurus(Number(value))
-  if (key === 'commission_rate') return `%${Math.round(Number(value) * 1000) / 10}`
+  if (key === 'commission_rate') return formatPercent(Number(value) * 100)
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(value)) return formatDateTimeTr(value)
   if (typeof value === 'string') return VALUE_LABEL[value] ?? value
   return String(value)

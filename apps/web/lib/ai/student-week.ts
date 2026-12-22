@@ -13,6 +13,8 @@
 // (tests/ai-student-week.test.ts).
 // ============================================================
 
+import { formatPercent } from '@/lib/format'
+
 export const NAME_TOKEN = '{ÖĞRENCİ}'
 
 export type SummaryKind = 'coach' | 'parent' | 'plan'
@@ -118,7 +120,7 @@ function factLines(f: WeekFacts): string {
   ]
   if (f.books.length) {
     lines.push('Kitap ilerlemesi (öğretmen onaylı):')
-    for (const b of f.books) lines.push(`- ${b.title}${b.subject ? ` (${b.subject})` : ''}: %${b.percent}`)
+    for (const b of f.books) lines.push(`- ${b.title}${b.subject ? ` (${b.subject})` : ''}: ${formatPercent(b.percent)}`)
   } else {
     lines.push('Atanmış kitap yok.')
   }

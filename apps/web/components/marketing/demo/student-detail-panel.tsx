@@ -1,6 +1,7 @@
 import { StudentStatusBadge } from '@/components/shared/student-status-badge'
 import { ProgressBar } from '@/components/shared/progress-bar'
 import { demoRelative } from '@/lib/demo-data'
+import { formatPercent } from '@/lib/format'
 import type { DemoStudent } from './demo-students'
 
 // ÖĞRENCİ DETAYI — demo tablosunda bir satıra basınca açılan panel.
@@ -53,7 +54,7 @@ export function StudentDetailPanel({ student }: { student: DemoStudent }) {
               className="flex-1"
             />
             <span className="w-9 text-right text-xs tabular-nums text-muted-foreground">
-              {weekPercent}%
+              {formatPercent(weekPercent)}
             </span>
           </div>
 
@@ -107,7 +108,7 @@ export function StudentDetailPanel({ student }: { student: DemoStudent }) {
                   <div className="flex items-baseline justify-between gap-3 text-sm">
                     <span className="min-w-0 truncate">{book.title}</span>
                     <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                      {book.done} / {book.total} · {pct}%
+                      {book.done} / {book.total} · {formatPercent(pct)}
                     </span>
                   </div>
                   <ProgressBar

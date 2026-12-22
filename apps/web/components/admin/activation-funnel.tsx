@@ -1,4 +1,5 @@
 import { activationFunnel, formatHours, type ActivationRow } from '@/lib/activation'
+import { formatPercent } from '@/lib/format'
 
 // AKTİVASYON HUNİSİ (B17 · 120) — Kullanım sekmesinde çizilir.
 // Oran: aralıkta açılan alanlara göre. Süre: açılıştan o adıma ortanca.
@@ -21,7 +22,7 @@ export function ActivationFunnel({ rows }: { rows: ActivationRow[] }) {
             <div className="h-full rounded-full bg-chart-1" style={{ width: `${step.percent}%` }} />
           </div>
           <span className="tabular-nums text-muted-foreground">
-            {step.reached} · %{step.percent}
+            {step.reached} · {formatPercent(step.percent)}
             {step.key !== 'created' && ` · ${formatHours(step.medianHours)}`}
           </span>
         </li>

@@ -74,6 +74,7 @@ import { calculateFlowPace, deliverySilence } from '@/lib/weekly-flow'
 import { ThisWeekCard, type ThisWeekView } from '@/components/shared/this-week-card'
 import { AcademicFlowCard } from '@/components/shared/academic-flow-card'
 import { studentDetailNeeds, type StudentDetailTab } from '@/lib/student-detail-needs'
+import { formatPercent } from '@/lib/format'
 
 export const metadata: Metadata = { title: 'Genel Bakış' }
 
@@ -1068,7 +1069,7 @@ export default async function StudentDetailPage({
                                 {/* Yüksek seviyeli ilerleme oranı (§4.3):
                                     plan detayı değil, tek bir yüzde. */}
                                 <span className="text-xs tabular-nums text-muted-foreground">
-                                  %{item.percentage}
+                                  {formatPercent(item.percentage)}
                                 </span>
                                 <Badge variant={item.badge}>{item.statusLabel}</Badge>
                               </div>

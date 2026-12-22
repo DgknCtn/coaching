@@ -2,6 +2,7 @@ import { calculatePlanTempo, parentTempoSentence } from '@/lib/plan-pace'
 import type { UnitMode } from '@/lib/unit-labels'
 import { ProgressBar } from '@/components/shared/progress-bar'
 import { cn } from '@/lib/utils'
+import { formatPercent } from '@/lib/format'
 
 // Velinin gördüğü plan/tempo satırı.
 //
@@ -49,7 +50,7 @@ export function ParentTempoRow({
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="truncate text-sm font-medium">{bookTitle}</p>
         <p className="shrink-0 text-xs tabular-nums text-muted-foreground">
-          {completedUnits}/{totalUnits} · %{tempo.completionPercentage}
+          {completedUnits}/{totalUnits} · {formatPercent(tempo.completionPercentage)}
         </p>
       </div>
 

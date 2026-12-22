@@ -17,6 +17,7 @@ import { DataTable, type Column } from '@/components/shared/data-table'
 import { SearchInput } from '@/components/shared/search-input'
 import { SegmentedField } from '@/components/shared/segmented-field'
 import { cn } from '@/lib/utils'
+import { formatPercent } from '@/lib/format'
 
 /**
  * Dashboard öğrenci tablosu (R7-01 §5).
@@ -57,20 +58,6 @@ export interface DashboardRow {
   status: StudentStatus
   /** Durumun gerekçeleri (computeStudentStatus.signals); yolunda ise boş. */
   signals: string[]
-}
-
-/**
- * Teslim oranının rengi DURUMDAN gelir, kendi eşiğinden değil.
- *
- * Oran için ayrı bir eşik tablosu yazmak (örneğin "%50 altı kırmızı")
- * aynı satırda iki farklı "geride" tanımı yaratırdı: rozet yeşil,
- * oran kırmızı. Renk kaynağı tek olmalı.
- */
-const SUBMISSION_TONE: Record<StudentStatus, string> = {
-  yolunda: 'text-success-foreground',
-  takip_et: 'text-warning-foreground',
-  geride: 'text-warning-foreground',
-  mudahale: 'text-destructive-foreground',
 }
 
 type StatusFilter = 'hepsi' | 'dikkat' | 'yolunda'
@@ -209,16 +196,20 @@ export function StudentsTable({ rows }: { rows: DashboardRow[] }) {
       key: 'submitted',
       header: 'Teslim',
       align: 'center',
-      render: (s) =>
-        s.weeklyTotal === 0 ? (
-          <span className="text-muted-foreground">—</span>
-        ) : (
-          <span className={cn('tabular-nums', SUBMISSION_TONE[s.status])}>
+      render: (s) => {
+        if (s.weeklyTotal === 0) return <span className="text-muted-foreground">—</span>
+        // Renk yalnız orandan: hepsi teslim edildiyse yeşil. Eksik oran renk
+        // almaz, haftanın ilk günü herkes %0'dır; uyarıyı durum rozeti verir.
+        const done = s.weeklySubmitted >= s.weeklyTotal
+        const rest = done ? undefined : 'opacity-70' // yeşilin soluğu okunmuyor
+        return (
+          <span className={cn('tabular-nums', done && 'text-success-foreground')}>
             {s.weeklySubmitted}
-            <span className="opacity-70">/{s.weeklyTotal}</span>
-            <span className="ml-1.5 text-xs opacity-70">%{s.weeklyPercent}</span>
+            <span className={rest}>/{s.weeklyTotal}</span>
+            <span className={cn('ml-1.5 text-xs', rest)}>{formatPercent(s.weeklyPercent)}</span>
           </span>
-        ),
+        )
+      },
     },
     {
       key: 'approval',
@@ -318,7 +309,7 @@ export function StudentsTable({ rows }: { rows: DashboardRow[] }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 px-4 pt-4">
         <SearchInput
           value={query}
           onChange={setQuery}
@@ -338,7 +329,7 @@ export function StudentsTable({ rows }: { rows: DashboardRow[] }) {
           filtre açık unutulduğunda öğretmen eksik listeyi tam liste
           sanardı. */}
       {filtering && (
-        <p className="text-xs text-muted-foreground">
+        <p className="px-4 text-xs text-muted-foreground">
           {rows.length} öğrenciden {visible.length} tanesi gösteriliyor.
         </p>
       )}
@@ -359,7 +350,7 @@ export function StudentsTable({ rows }: { rows: DashboardRow[] }) {
             : {
                 icon: Users,
                 title: 'Henüz öğrenci yok',
-                description: 'İlk öğrencini ekleyerek takip etmeye başla.',
+                description: 'İlk öğrencinizi ekleyerek takibe başlayın.',
                 action: { label: 'Öğrenci Ekle', href: '/teacher/students/new' },
               }
         }

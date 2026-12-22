@@ -30,6 +30,7 @@ import { ProgressBar } from '@/components/shared/progress-bar'
 import { SectionRowMenu } from '@/components/shared/section-row-menu'
 import { cn } from '@/lib/utils'
 import { selectedInSection } from '@/lib/section-selection'
+import { formatPercent } from '@/lib/format'
 
 interface Props {
   book: BookMapBook
@@ -309,7 +310,7 @@ function SectionRow({
         </td>
         <td className="border-b px-3 py-2.5 text-right">
           <div className="flex flex-col items-end gap-1">
-            <span className="text-sm font-medium tabular-nums">%{progress.percentage}</span>
+            <span className="text-sm font-medium tabular-nums">{formatPercent(progress.percentage)}</span>
             <ProgressBar
               value={progress.percentage}
               label={`${section.title} ilerlemesi`}

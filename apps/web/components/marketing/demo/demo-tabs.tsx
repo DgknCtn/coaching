@@ -13,7 +13,7 @@ const tabs = [
     label: 'Koç',
     fullLabel: 'Koç Görünümü',
     Icon: GraduationCap,
-    description: 'Öğrencileri yönet, riskleri takip et',
+    description: 'Öğrencileri yönetin, riskleri takip edin',
   },
   {
     id: 'student',
@@ -27,7 +27,7 @@ const tabs = [
     label: 'Veli',
     fullLabel: 'Veli Görünümü',
     Icon: Users,
-    description: 'Çocuğunun gelişimini takip et',
+    description: 'Çocuğunuzun gelişimini takip edin',
   },
 ] as const
 

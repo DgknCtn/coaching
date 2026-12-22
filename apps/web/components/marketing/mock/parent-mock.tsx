@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { StudentStatusBadge } from '@/components/shared/student-status-badge'
 import { PhoneFrame } from '../phone-frame'
+import { formatPercent } from '@/lib/format'
 
 // VELİ PANELİ — öğretmenin ONAYLADIĞI veri: onaylı/teslim ayrımı, geciken
 // iş, kitap ilerlemesi. Veli hiçbir şeyi değiştiremez.
@@ -45,7 +46,7 @@ export function ParentMock() {
               <li key={b.title}>
                 <div className="flex justify-between text-[11px]">
                   <span>{b.title}</span>
-                  <span className="tabular-nums text-muted-foreground">%{b.pct}</span>
+                  <span className="tabular-nums text-muted-foreground">{formatPercent(b.pct)}</span>
                 </div>
                 <div className="mt-1 h-1.5 rounded-full bg-muted">
                   <div className="h-1.5 rounded-full bg-primary" style={{ width: `${b.pct}%` }} />

@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/shared/page-header'
 import { createClient } from '@/lib/supabase/server'
 import { formatKurus, formatKurusShort } from '@/lib/billing/pricing'
 import { daysLeft, planLabel, workspaceStatusLabel } from '@/lib/plans'
-import { formatDateTr, formatRelativeTr } from '@/lib/format'
+import { formatDateTr, formatRelativeTr, formatPercent } from '@/lib/format'
 import { auditActionLabel } from '@/lib/audit'
 import { Section } from '@/components/shared/section'
 import { SectionUnavailable } from '@/components/shared/section-unavailable'
@@ -328,7 +328,7 @@ export default async function AdminWorkspaceDetail({
                   label="Aktif öğrenci (7 gün)"
                   value={
                     activity.counts.students > 0
-                      ? `%${Math.round((activity.counts.active_students_7d / activity.counts.students) * 100)}`
+                      ? formatPercent(Math.round((activity.counts.active_students_7d / activity.counts.students) * 100))
                       : '—'
                   }
                   hint={`${activity.counts.active_students_7d} / ${activity.counts.students}`}

@@ -35,7 +35,7 @@ function InvitationRow({ invitation }: { invitation: PendingInvitation }) {
   return (
     <li className="rounded-lg border border-primary/40 bg-primary/5 p-4">
       <p className="text-sm">
-        <span className="font-semibold">{invitation.workspace_name}</span> seni{' '}
+        <span className="font-semibold">{invitation.workspace_name}</span> sizi{' '}
         {invitation.student_name && (
           <>
             <span className="font-medium">{invitation.student_name}</span> için{' '}

@@ -40,7 +40,7 @@ export async function createMistake(
   // Fotoğraf yolu yalnız bu öğrencinin klasöründe olabilir (depolama kuralı
   // da aynısını uygular); başkasının dosyası kayda bağlanamaz.
   if (!photoPathAllowed(v.questionPhotoPath, ctx.workspaceId, ctx.studentId) || !photoPathAllowed(v.solutionPhotoPath, ctx.workspaceId, ctx.studentId))
-    return { error: 'Fotoğraf yüklenemedi; yeniden deneyin.' }
+    return { error: 'Fotoğraf yüklenemedi; yeniden dene.' }
   const { data, error } = await db
     .from('mistakes')
     .insert({

@@ -6,6 +6,7 @@ import { ProgressBar } from '@/components/shared/progress-bar'
 import { formatNet } from '@/lib/mistakes/net'
 import type { StudyTargets } from '@/lib/mistakes/load'
 import type { todayStats } from '@/lib/mistakes/today'
+import { formatPercent } from '@/lib/format'
 
 // ÖĞRENCİ ANA SAYFASI — "Bugün" kartı. Mevcut ödev listesinin ÜSTÜNE
 // eklenir; ödev akışına dokunmaz. Hedefleri koç belirler.
@@ -72,7 +73,7 @@ export function TodayCard({ stats, targets }: { stats: Stats; targets: StudyTarg
         {targets.dailyQuestions > 0 && <ProgressBar value={(stats.questionsToday / targets.dailyQuestions) * 100} />}
         <dl className="grid grid-cols-4 gap-2 text-center">
           <Mini k="Net" v={formatNet(stats.netToday)} />
-          <Mini k="Doğruluk" v={stats.accuracyToday === null ? '—' : `%${stats.accuracyToday}`} />
+          <Mini k="Doğruluk" v={stats.accuracyToday === null ? '—' : formatPercent(stats.accuracyToday)} />
           <Mini k="Gün seri" v={String(stats.dayStreak)} />
           <Mini k="7 gün" v={String(stats.questions7d)} />
         </dl>

@@ -43,7 +43,7 @@ export default async function LibraryPage({ searchParams }: PageProps) {
   const header = (
     <PageHeader
       title="Kaynak Kütüphanesi"
-      subtitle="Hazır kurulmuş kaynakları seçip kendi havuzuna ekle"
+      subtitle="Hazır kurulmuş kaynakları seçip kendi havuzunuza ekleyin"
       action={
         <Button size="sm" variant="outline" render={<Link href="/teacher/books" />}>
           <ArrowLeft />
@@ -63,7 +63,7 @@ export default async function LibraryPage({ searchParams }: PageProps) {
           <EmptyState
             icon={Library}
             title="Kütüphane henüz hazır değil"
-            description="Ortak kaynak kütüphanesi hazırlanıyor. Bu arada kendi kitaplarını havuza elle ekleyebilirsin."
+            description="Ortak kaynak kütüphanesi hazırlanıyor. Bu arada kendi kitaplarınızı havuza elle ekleyebilirsiniz."
             action={{ label: 'Yeni kitap ekle', href: '/teacher/books/new' }}
           />
         </Section>
@@ -194,7 +194,7 @@ export default async function LibraryPage({ searchParams }: PageProps) {
               <EmptyState
                 icon={Library}
                 title="Filtreye uyan kaynak yok"
-                description="Filtreleri temizleyip tekrar dene."
+                description="Filtreleri temizleyip tekrar deneyin."
               />
             </Section>
           ) : (

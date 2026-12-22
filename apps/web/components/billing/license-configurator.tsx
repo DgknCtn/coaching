@@ -36,6 +36,7 @@ import {
 import { BRAND, contactMailto } from '@/lib/brand'
 import { PLAN_INCLUDED } from '@/lib/plans'
 import { cn } from '@/lib/utils'
+import { formatPercent } from '@/lib/format'
 
 // LİSANS YAPILANDIRICISI.
 //
@@ -228,7 +229,7 @@ export function LicenseConfigurator({
                         off > 0 ? 'text-success-foreground' : 'invisible'
                       )}
                     >
-                      %{off}
+                      {formatPercent(off)}
                     </span>
                   </label>
                 )
@@ -300,7 +301,7 @@ export function LicenseConfigurator({
               {q.totalDiscountPercent > 0 && (
                 <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
                   <span className="rounded-sm bg-success-subtle px-2 py-0.5 text-xs font-medium text-success-foreground">
-                    %{q.totalDiscountPercent} avantaj
+                    {formatPercent(q.totalDiscountPercent)} avantaj
                   </span>
                   {/* Üstü çizili "liste fiyatı" yok: hiç uygulanmış bir
                       fiyat değil (İnceleme raporu §6.2; vitrinle aynı kural). */}
@@ -319,19 +320,19 @@ export function LicenseConfigurator({
                 <ul className="mt-3 space-y-1 text-xs text-muted-foreground">
                   {q.durationDiscountPercent > 0 && (
                     <li>
-                      {q.months} aylık kullanım: %{q.durationDiscountPercent} indirim
+                      {q.months} aylık kullanım: {formatPercent(q.durationDiscountPercent)} indirim
                     </li>
                   )}
                   {q.volumeDiscountPercent > 0 && (
                     <li>
-                      {q.studentCount} öğrenci: %{q.volumeDiscountPercent} indirim
+                      {q.studentCount} öğrenci: {formatPercent(q.volumeDiscountPercent)} indirim
                     </li>
                   )}
                   {/* Partner kodu: ayrı satır ve TUTAR olarak — hangi
                       koddan geldiği ve ne kadar düştüğü açık olsun (180). */}
                   {q.partnerDiscountKurus > 0 && partnerDiscount && (
                     <li className="font-medium text-success-foreground">
-                      Partner indirimi ({partnerDiscount.code}, %{Math.round(partnerDiscount.rate * 100)}, ilk ödeme): −{formatKurus(q.partnerDiscountKurus)}
+                      Partner indirimi ({partnerDiscount.code}, {formatPercent(Math.round(partnerDiscount.rate * 100))}, ilk ödeme): −{formatKurus(q.partnerDiscountKurus)}
                     </li>
                   )}
                 </ul>
@@ -354,7 +355,7 @@ export function LicenseConfigurator({
                     >
                       {tier.minStudents} öğrenciye
                     </button>{' '}
-                    çıkarsanız ({tier.needed} kişi daha) adet indirimi %{tier.percent} olur.
+                    çıkarsanız ({tier.needed} kişi daha) adet indirimi {formatPercent(tier.percent)} olur.
                   </span>
                 </p>
               )}

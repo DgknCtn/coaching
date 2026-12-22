@@ -458,7 +458,7 @@ export async function toggleChecklistItem(db: SupabaseClient, itemId: string, do
 export async function setTaskMinutes(db: SupabaseClient, taskId: string, minutes: number): Promise<HaftamResult> {
   const parsed = uuidSchema.safeParse(taskId)
   if (!parsed.success) return { error: firstIssue(parsed.error) }
-  if (!Number.isInteger(minutes) || minutes < 0 || minutes > 6000) return { error: 'Geçerli bir dakika girin.' }
+  if (!Number.isInteger(minutes) || minutes < 0 || minutes > 6000) return { error: 'Geçerli bir dakika gir.' }
   const { error } = await db.rpc('set_academic_task_minutes', { p_task_id: parsed.data, p_minutes: minutes })
   if (error) return { error: dbErrorToTr(error.message) }
   return { success: true }
@@ -476,12 +476,12 @@ export async function addOwnTask(db: SupabaseClient, ctx: StudentCtx, input: {
   checklist?: string[]
 }): Promise<HaftamResult> {
   const scope = uuidSchema.safeParse(input.scopeId)
-  if (!scope.success) return { error: 'Ders seçin.' }
+  if (!scope.success) return { error: 'Ders seç.' }
   const title = (input.title ?? '').trim()
   if (!title || title.length > 300) return { error: 'Çalışma metni 1-300 karakter olmalı.' }
   if (!['gorev', 'checklist', 'sure'].includes(input.kind)) return { error: 'Geçersiz tür.' }
   if (input.kind === 'sure' && !(input.targetMinutes && input.targetMinutes > 0)) {
-    return { error: 'Süre için dakika girin.' }
+    return { error: 'Süre için dakika gir.' }
   }
 
   const { error } = await db.rpc('create_academic_task', {

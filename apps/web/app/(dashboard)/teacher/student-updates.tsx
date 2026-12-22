@@ -89,13 +89,14 @@ function UpdateRow({ update }: { update: StudentUpdate }) {
       className={cn(
         // GÖRÜLMEMİŞ SATIR SOL KENARDA İNCE BİR ÇİZGİYLE AYRILIR: rozet tek
         // başına listenin ortasında kayboluyordu.
-        'flex items-start gap-3 border-l-2 py-3 pl-3 first:pt-1 last:pb-1',
+        'flex flex-wrap items-start gap-3 border-l-2 py-3 pr-4 pl-3.5',
         update.seen ? 'border-transparent' : 'border-info'
       )}
     >
       <Initial name={update.studentName} />
 
-      <div className="min-w-0 flex-1">
+      {/* Telefonda satırın kalanını kaplar; düğme notun altına iner. */}
+      <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-2.75rem)]">
         <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
           <Link
             href={`/teacher/students/${update.studentId}`}
@@ -133,7 +134,7 @@ function UpdateRow({ update }: { update: StudentUpdate }) {
           type="button"
           variant="outline"
           size="sm"
-          className="shrink-0"
+          className="shrink-0 max-sm:ml-11"
           disabled={isPending}
           aria-label={`${update.studentName} notunu görüldü olarak işaretle`}
           onClick={() =>

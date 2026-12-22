@@ -1,6 +1,7 @@
 import { calculatePlanPace, calculatePlanTempo } from '@/lib/plan-pace'
 import { formatTempo, formatUnitCount, formatUnitProgress } from '@/lib/unit-labels'
 import type { UnitMode } from '@/lib/unit-labels'
+import { formatPercent } from '@/lib/format'
 
 interface PlanTempoCardProps {
   bookTitle: string
@@ -40,7 +41,7 @@ export function PlanTempoCard({
       <div className="mb-3 flex items-baseline justify-between gap-3">
         <h3 className="truncate text-sm font-medium">{bookTitle}</h3>
         <span className="shrink-0 text-sm font-semibold tabular-nums">
-          {tempo.completionPercentage}%
+          {formatPercent(tempo.completionPercentage)}
         </span>
       </div>
 

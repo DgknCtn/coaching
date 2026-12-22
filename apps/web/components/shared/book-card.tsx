@@ -4,6 +4,7 @@ import { ProgressBar } from '@/components/shared/progress-bar'
 import { formatUnitCount, unitLabel } from '@/lib/unit-labels'
 import type { UnitMode } from '@/lib/unit-labels'
 import { cn } from '@/lib/utils'
+import { formatPercent } from '@/lib/format'
 
 interface BookCardProps {
   book: {
@@ -95,12 +96,12 @@ export function BookCard({ book, progress, href, className }: BookCardProps) {
 
       {progress && (
         <div className="mt-auto space-y-2 border-t pt-3">
-          <div className="flex justify-between text-sm">
+          <div className="flex justify-between gap-3 text-sm">
             <span className="text-muted-foreground">
               {progress.completed} / {progress.total} {unitLabel(book.tracking_mode)}{' '}
               tamamlandı
             </span>
-            <span className="font-medium tabular-nums">{progress.percentage}%</span>
+            <span className="font-medium tabular-nums">{formatPercent(progress.percentage)}</span>
           </div>
           <ProgressBar value={progress.percentage} label={`${book.title} ilerlemesi`} />
           {progress.targetDate && (

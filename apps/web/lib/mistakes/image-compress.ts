@@ -29,6 +29,6 @@ export async function compressImage(file: File): Promise<Blob> {
     if (out && out.size <= TARGET_BYTES) break
   }
   if (!out) throw new Error('Görsel işlenemedi.')
-  if (out.size > MAX_BYTES) throw new Error('Görsel çok büyük; daha yakından, yalnız soruyu çekmeyi deneyin.')
+  if (out.size > MAX_BYTES) throw new Error('Görsel çok büyük. Fotoğraf daha yakından, yalnız soru görünecek şekilde çekilmeli.')
   return out
 }

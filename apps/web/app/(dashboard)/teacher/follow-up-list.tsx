@@ -73,19 +73,20 @@ function FollowUpRow({ student }: { student: FollowUpStudent }) {
       // Onay kalıcı değil: aynı düğmeyle ikinci kez kopyalanabildiği
       // anlaşılsın diye birkaç saniye sonra eski hâline döner.
       setTimeout(() => setCopied(false), 2000)
-      toast.success('Mesaj kopyalandı. WhatsApp grubundan gönderebilirsin.')
+      toast.success('Mesaj kopyalandı. WhatsApp grubundan gönderebilirsiniz.')
     } catch {
       // Pano izni yoksa sessizce başarısız olmak yerine söylüyoruz:
       // öğretmen mesajın kopyalandığını sanıp boş yapıştırmamalı.
-      toast.error('Kopyalanamadı. Metni elle yazman gerekebilir.')
+      toast.error('Kopyalanamadı. Metni elle yazmanız gerekebilir.')
     }
   }
 
   return (
-    <li className="flex flex-wrap items-start gap-3 py-3 first:pt-1 last:pb-1">
+    <li className="flex flex-wrap items-start gap-3 px-4 py-3">
       <Initial name={student.name} />
 
-      <div className="min-w-0 flex-1">
+      {/* Telefonda satırın kalanını kaplar; düğme altına, adın hizasına iner. */}
+      <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-2.75rem)]">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <Link
             href={`/teacher/students/${student.id}`}

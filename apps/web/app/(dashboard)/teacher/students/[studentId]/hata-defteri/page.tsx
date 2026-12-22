@@ -14,6 +14,7 @@ import { MistakeForm } from '@/components/mistakes/mistake-form'
 import { LogRow } from '@/components/mistakes/question-logger'
 import { ModuleUnavailable } from '@/components/mistakes/module-unavailable'
 import { cn } from '@/lib/utils'
+import { formatPercent } from '@/lib/format'
 import { setTeacherNoteAction, teacherCreateMistakeAction, teacherDeleteMistakeAction } from './actions'
 import { TargetsForm } from './targets-form'
 
@@ -87,7 +88,7 @@ export default async function TeacherMistakePage({
           { label: 'Bekleyen tekrar', value: stats.due },
           { label: 'Tekrarda / öğrenildi', value: `${stats.inReview} / ${stats.learned}` },
           { label: 'Bugün soru', value: stats.questionsToday, subValue: `net ${formatNet(stats.netToday)}` },
-          { label: 'Son 7 gün soru', value: stats.questions7d, subValue: stats.accuracy7d !== null ? `%${stats.accuracy7d} doğru` : undefined },
+          { label: 'Son 7 gün soru', value: stats.questions7d, subValue: stats.accuracy7d !== null ? `${formatPercent(stats.accuracy7d)} doğru` : undefined },
         ]}
       />
 
@@ -123,7 +124,7 @@ export default async function TeacherMistakePage({
                   <span>{shortDay(d.day)}</span>
                   <span className="tabular-nums text-muted-foreground">
                     {d.total} soru · net {formatNet(d.net)}
-                    {d.accuracy !== null ? ` · %${d.accuracy}` : ''}
+                    {d.accuracy !== null ? ` · ${formatPercent(d.accuracy)}` : ''}
                   </span>
                 </h3>
                 <ul className="divide-y rounded-lg border bg-card">
@@ -149,6 +150,7 @@ export default async function TeacherMistakePage({
             öğrencinin klasörüne yüklenir.
           </p>
           <MistakeForm
+            role="teacher"
             workspaceId={workspaceId}
             studentId={studentId}
             examTags={examTagsFor(student.exam_type)}

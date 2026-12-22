@@ -1,7 +1,9 @@
 import { mistakeSummary, questionDays, reviewSeries } from '@/lib/mistakes/analytics'
 import type { MistakeData } from '@/lib/mistakes/load'
 import { formatNet } from '@/lib/mistakes/net'
+import { REASON_ADVICE_TEACHER } from '@/lib/mistakes/reasons'
 import { istanbulDay } from '@/lib/mistakes/today'
+import { formatPercent } from '@/lib/format'
 
 // ANALİZ — yalnız kayıtlı veriden. Öneri cümlesi en sık nedene göre
 // sabit bir kalıptır; başarı tahmini YAPILMAZ.
@@ -34,8 +36,8 @@ export function MistakeAnalysis({ data, today, audience }: { data: MistakeData; 
     <div className="space-y-6">
       <dl className="grid grid-cols-3 divide-x rounded-lg border bg-card text-center">
         <Stat k="Toplam hata" v={String(s.total)} />
-        <Stat k="Öğrenildi" v={s.learnedPercent === null ? '—' : `%${s.learnedPercent}`} />
-        <Stat k="Tekrar başarısı" v={s.reviewSuccessPercent === null ? '—' : `%${s.reviewSuccessPercent}`} />
+        <Stat k="Öğrenildi" v={s.learnedPercent === null ? '—' : formatPercent(s.learnedPercent)} />
+        <Stat k="Tekrar başarısı" v={s.reviewSuccessPercent === null ? '—' : formatPercent(s.reviewSuccessPercent)} />
       </dl>
 
       {s.reasons.length > 0 && (
@@ -48,7 +50,7 @@ export function MistakeAnalysis({ data, today, audience }: { data: MistakeData; 
           </ul>
           {s.advice && (
             <p className="rounded-md bg-muted/50 p-2 text-sm">
-              {audience === 'teacher' ? s.advice.replace('En sık nedenin', 'Öğrencinin en sık nedeni') : s.advice}
+              {audience === 'teacher' ? REASON_ADVICE_TEACHER[s.reasons[0].reason] : s.advice}
             </p>
           )}
         </section>
@@ -84,7 +86,7 @@ export function MistakeAnalysis({ data, today, audience }: { data: MistakeData; 
                   <span>{shortDay(d.day)}</span>
                   <span className="tabular-nums text-muted-foreground">
                     {d.total} soru · net <span className="font-medium text-foreground">{formatNet(d.net)}</span>
-                    {d.accuracy !== null ? ` · %${d.accuracy}` : ''}
+                    {d.accuracy !== null ? ` · ${formatPercent(d.accuracy)}` : ''}
                   </span>
                 </li>
               ))}

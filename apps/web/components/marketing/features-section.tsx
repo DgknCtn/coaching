@@ -11,7 +11,7 @@ const roles = [
     description:
       'Tüm öğrencilerinizi tek ekrandan yönetin. Kimin neden takibe ihtiyacı olduğunu, gerekçesiyle birlikte erkenden görün.',
     features: [
-      'Tek ekranda ödev: kitap seç, sayfa aralığı yaz, yayımla',
+      'Tek ekranda ödev: kitap seçin, sayfa aralığı yazın, yayımlayın',
       'Haftalık Akış: haftanın yükü, tempo ve tek son teslim',
       'Teslimleri onaylama — ilerlemeye yalnız onaylı iş sayılır',
       // ÜRÜNÜN DURUM SÖZLÜĞÜ (lib/student-status.ts) — elle yazılmıyor.

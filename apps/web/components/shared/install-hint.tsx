@@ -78,7 +78,7 @@ export function InstallHint() {
     >
       <Smartphone className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
       <div className="min-w-0 flex-1 space-y-2">
-        <p className="font-medium">Ana ekrana ekle, uygulama gibi açılsın.</p>
+        <p className="font-medium">Ana ekrana eklenince uygulama gibi açılır.</p>
         {promptEvent ? (
           <Button type="button" size="sm" onClick={install}>
             Ana ekrana ekle
@@ -86,8 +86,8 @@ export function InstallHint() {
         ) : (
           <p className="text-muted-foreground">
             {isIos
-              ? 'Safari’de alttaki Paylaş düğmesine dokun, sonra “Ana Ekrana Ekle”yi seç.'
-              : 'Tarayıcı menüsünden (⋮) “Ana ekrana ekle” ya da “Uygulamayı yükle”yi seç.'}
+              ? 'Safari’de alttaki Paylaş düğmesi › “Ana Ekrana Ekle”.'
+              : 'Tarayıcı menüsü (⋮) › “Ana ekrana ekle” ya da “Uygulamayı yükle”.'}
           </p>
         )}
       </div>

@@ -128,7 +128,7 @@ export default function RegisterPage() {
       hero={REGISTER_HERO}
       footer={
         <p className="text-center text-sm text-muted-foreground">
-          Zaten hesabın var mı?{' '}
+          Zaten hesabınız var mı?{' '}
           <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">
             Giriş yap
           </Link>
@@ -145,11 +145,11 @@ export default function RegisterPage() {
         <Users className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
         <span>
           Bu kayıt <span className="font-medium">koç ve öğretmenler</span> içindir. Öğrenci ya da
-          veliysen hesap açma; kullanıcı adını ve PIN&apos;ini öğretmeninden al ve{' '}
+          veliyseniz hesap açmayın; kullanıcı adınızı ve PIN&apos;inizi öğretmeninizden alıp{' '}
           <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">
             giriş ekranından
           </Link>{' '}
-          gir.
+          girin.
         </span>
       </p>
 

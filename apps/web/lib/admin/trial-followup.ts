@@ -48,13 +48,13 @@ export function trialFollowups(rows: TrialWorkspaceRow[], now: Date = new Date()
 export function followupMailto(f: TrialFollowup, brandName: string): string | null {
   if (!f.row.owner_email) return null
   const first = f.row.owner_name?.trim().split(/\s+/)[0]
-  const subject = `${brandName} denemen hakkında`
+  const subject = `${brandName} denemeniz hakkında`
   const body = [
     first ? `Merhaba ${first},` : 'Merhaba,',
     '',
-    `${brandName} deneme süren yakında bitiyor. Kurulumda takıldığın bir yer olduysa birlikte bakabiliriz; ilk öğrenciyi eklemek ve ilk ödevi vermek birkaç dakika sürüyor.`,
+    `${brandName} deneme süreniz yakında bitiyor. Kurulumda takıldığınız bir yer olduysa birlikte bakabiliriz; ilk öğrenciyi eklemek ve ilk ödevi vermek birkaç dakika sürüyor.`,
     '',
-    'Uygun olduğun bir zamanı yazarsan kısa bir görüşme ayarlayalım.',
+    'Uygun olduğunuz bir zamanı yazarsanız kısa bir görüşme ayarlayalım.',
   ].join('\n')
   return `mailto:${f.row.owner_email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
 }

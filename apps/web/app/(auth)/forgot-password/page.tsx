@@ -43,8 +43,8 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthShell
-      title="Şifreni sıfırla"
-      description="E-posta adresine bir sıfırlama bağlantısı gönderelim"
+      title="Şifrenizi sıfırlayın"
+      description="E-posta adresinize bir sıfırlama bağlantısı gönderelim"
       footer={
         <p className="text-center text-sm text-muted-foreground">
           <Link href="/login" className="font-medium text-primary underline-offset-4 hover:underline">
@@ -56,12 +56,12 @@ export default function ForgotPasswordPage() {
       {sent ? (
         <div className="space-y-3">
           <p className="text-sm">
-            Bu adres kayıtlıysa sıfırlama bağlantısı gönderildi. Gelen kutunu
-            (ve spam klasörünü) kontrol et.
+            Bu adres kayıtlıysa sıfırlama bağlantısı gönderildi. Gelen kutunuzu
+            (ve spam klasörünü) kontrol edin.
           </p>
           <p className="text-xs text-muted-foreground">
             Bağlantı kısa süre içinde geçerliliğini yitirir; gelmezse birkaç
-            dakika sonra tekrar deneyebilirsin.
+            dakika sonra tekrar deneyebilirsiniz.
           </p>
         </div>
       ) : (
