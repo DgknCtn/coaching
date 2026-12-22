@@ -17,7 +17,7 @@ olduğunu, neyin kısmen var olduğunu ve neyin sıfırdan yapılacağını gös
 | 10.2 | Öğrenci notları ve etiketler | P1 | **Var** (Faz 2b) | Etiketler (159), liste süzgeci, notlarda arama |
 | 10.1 | Aktivite zaman tüneli | P1 | **Var** (Faz 2c) | Öğrenci → Diğer → Zaman Tüneli (`lib/activity-timeline.ts`) |
 | 10.3 | Ödev şablonları | P1 | **Var** (Faz 2d) | Ödev şablonları (160), Ödev Ver'de uygula/kaydet |
-| 10.5 | Akıllı öğrenci durumu | P1 | **Var** | `lib/student-status.ts` — kurala dayalı, gerekçeli (Yolunda / Takip Et / Geride / Müdahale) |
+| 10.5 | Akıllı öğrenci durumu | P1 | **Var** | `lib/student-status.ts` — kurala dayalı, gerekçeli (Müdahale Gerekli / Geride / Onayınızı bekliyor / Plan yok / Takip Et / Yolunda) |
 | 10.6 | Haftalık yük görselleştirme | P2 | **Kısmen** | Haftalık Akış tempo şeridi, öğrencinin gün dağıtımı (Haftam) |
 | 10.7 | Hedef takibi | P2 | **Kısmen** | Kitap hedefleri ve ara hedefler (`student_book_targets`) |
 | 10.8 | İlerleme içgörüleri | P2 | **Kısmen** | Rapor sayfası (`students/[id]/report`) ve AI özet |

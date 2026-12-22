@@ -830,13 +830,13 @@ Sonuç: on kişilik bir grup dersini "Yapıldı" işaretlemek için öğretmenin
 
 **Sürükle-bırak eklendi ama menü kaldı.** R7'de sürükleme bilinçli olarak reddedilmişti: dar ekranda dokunma/kaydırma çakışıyor ve klavyeyle erişilemiyor. O gerekçe hâlâ geçerli; değişen şey V2'nin sürüklemeyi tarif etmesi. Çözüm ikisini birden tutmak: menü birincil ve erişilebilir yol, sürükleme yalnız kolaylık katmanı. İkisi de aynı sunucu eylemini çağırıyor, o yüzden davranış ayrışamaz. Sürükleme tek başına bırakılsaydı klavye kullanan öğrenci çalışmasını hiçbir güne koyamazdı. Kütüphane eklenmedi.
 
-**Öğrenciye operasyon dili gösterilmiyor (§8).** "Onaya gönderildi / onay bekliyor" yok; öğrenci açısından cümle tek: tikledim = işimi bitirdim. Tek istisna öğretmen iadesi (§11), çünkü orada öğrencinin yapması gereken yeni bir iş var — ama "red" diye değil "tekrar bak" diye. Geri al tikin hemen yanında (§10) ve **öğretmenin onayladığı işi geri aldırmıyor** (097 kuralı korundu).
+**Öğrenciye operasyon dili gösterilmiyor (§8).** *(W0b'de değişti: öğrenci de "5'i gönderildi, onay bekliyor" cümlesini okur; aşağıda "Ortak iş özeti".)* "Onaya gönderildi / onay bekliyor" yok; öğrenci açısından cümle tek: tikledim = işimi bitirdim. Tek istisna öğretmen iadesi (§11), çünkü orada öğrencinin yapması gereken yeni bir iş var — ama "red" diye değil "tekrar bak" diye. Geri al tikin hemen yanında (§10) ve **öğretmenin onayladığı işi geri aldırmıyor** (097 kuralı korundu).
 
 **Toplu işlemler tek RPC (102).** 200 kalemi 200 ayrı çağrıyla teslim etmek, 140'ıncıda ağ koparsa kartın yarısını teslim edilmiş bırakırdı. Yetki listedeki HER kalem için ayrı denetleniyor; biri bile yabancıysa işlemin tamamı reddediliyor — "yetkisizleri atla" davranışı öğrenciye sessizce eksik sonuç döndürürdü.
 
-**Planlama hareketi çalışma hareketi değildir (103, §15-§16).** Öğretmen tarafında en keskin kural bu. `last_real_work_at`, `last_planning_at` ve `last_academic_note_at` AYRI tutuluyor; sistemin ana sinyali teslimdir. *Pazartesi bütün haftayı planlamak, dört gün çalışmamayı gizlememelidir.* Durum motoruna iki eşik eklendi: teslim yok ama not/plan var → Geride (öğretmen bağlamı biliyor); hiçbir iz yok → Müdahale Gerekli. Belgedeki Sude / Buse / Tarık örnekleri birebir teste çevrildi.
+**Planlama hareketi çalışma hareketi değildir (103, §15-§16).** Öğretmen tarafında en keskin kural bu. `last_real_work_at`, `last_planning_at` ve `last_academic_note_at` AYRI tutuluyor; sistemin ana sinyali teslimdir. *Pazartesi bütün haftayı planlamak, dört gün çalışmamayı gizlememelidir.* Durum motoruna iki eşik eklendi: teslim yok ama not/plan var → Geride (öğretmen bağlamı biliyor); hiçbir iz yok → Müdahale Gerekli. Belgedeki Sude / Buse / Tarık örnekleri birebir teste çevrildi. *(Durum kuralı W0b'de değişti; aşağıda "Durum hesabı".)*
 
-**"Müdahale Gerekli" yalnız "çok geride" demek değil (§18).** Yeni sessizlik koşulu bilerek tempodan bağımsız: yüzdesi iyi görünen ama günlerdir ortada olmayan öğrenci de temas konusudur. Ölçüt görünürlük.
+**"Müdahale Gerekli" yalnız "çok geride" demek değil (§18).** *(W0b'de değişti: onay bekleyen teslim varken sessizlik alarm vermez.)* Yeni sessizlik koşulu bilerek tempodan bağımsız: yüzdesi iyi görünen ama günlerdir ortada olmayan öğrenci de temas konusudur. Ölçüt görünürlük.
 
 **Öğretmene iki akış, ek operasyon yok (§17).** Öğrenci Güncellemeleri ve Takip Gerekenler, öğrenci Haftam'da kendi işini yaparken kendiliğinden doluyor; öğretmen için ayrı rapor doldurma adımı yok (§20). "Görüldü" işareti (104) bir görev değil liste temizleme aracı; bildirim sistemi kurulmadı (§21: her hareket bildirim değil). Notun metnini öğretmenin değiştirememesi için işaret RLS UPDATE ile değil tek sütuna yazan bir RPC ile veriliyor.
 
@@ -859,3 +859,23 @@ Sonuç: on kişilik bir grup dersini "Yapıldı" işaretlemek için öğretmenin
 **Gün notu Öğrenci Hafızası'na girdi (§13).** Hafıza paneli artık öğretmenin notlarıyla öğrencinin gün notlarını tek kronolojik çizgide gösteriyor — *"haftalık görüşmede otomatik görünür, Öğrenci Hafızası'na eklenir."* İkisi aynı kutuya konmadı: öğretmenin notu düzenlenebilir/sabitlenebilir/silinebilir, öğrencinin notu SALT OKUNUR. Öğretmenin öğrenci ağzından yazılmış bir cümleyi değiştirebilmesi notun bağlam değerini yok ederdi, silebilmesi de öğrencinin bıraktığı izi ortadan kaldırırdı. Koruma şemada da var: 101 öğretmene yalnız SELECT veriyor.
 
 **Son Akademik İz'e ise OLAY olarak giriyor, metin olarak değil.** O blok bir olay kaydı (R7/02 §4) ve `buildAcademicTrail` not metnini parametre olarak bile almıyor — gün notu için de almıyor. Metin hafıza panelinde okunuyor; iz yalnız "ne zaman bir şey oldu" diyor.
+
+---
+
+## W0b — Ortak iş özeti, durum hesabı, gruplu onay ve teslim
+
+Kaynak: web yenileme planı §2.0, §7.5, C4, O1–O3, O7, V1, V2, G1, G2. Migration yok.
+
+**Ortak iş özeti (`packages/shared/src/work-summary.ts`).** Öğretmen, öğrenci ve veli aynı ödeve bakınca aynı cümleyi okur: *"24 sayfanın 5'i gönderildi, onay bekliyor. 19 sayfa gecikti."* Önceden her ekran kendi sayısını seçiyordu; 5 sayfa öğretmenin onayını beklerken veli "0/24 tamamlandı" görüyordu. Yüzde yine yalnız onaylananı sayar, onay bekleyen pay çubukta açık tondadır. Yeni bir ekran ödev sayısı gösterecekse `summarizeBatch` ve `workSentence` kullanılır, ayrı sayı kurulmaz.
+
+**Durum hesabı (`student-status.ts`).** Altı durum var: Müdahale Gerekli, Geride, Onayınızı bekliyor, Plan yok, Takip Et, Yolunda. Eski kural geciken çalışmayı adet sayıyordu; 24 sayfalık tek ödev 24 gecikme oluyor ve neredeyse herkes alarmda görünüyordu. Yeni kural geciken işi teslim günü gelen işe böler, en eski gecikmenin gününe ve son teslime bakar. Öğrenci işini gönderdiyse sıra öğretmendedir: sessizlik alarmı çalmaz. Eşikler `STATUS_THRESHOLDS` içinde ve **geçicidir**; öğretmenin gerçek listeyi işaretlemesiyle kesinleşir.
+
+**Gruplu onay (C4, G2).** Onay listesi öğrenci + ödev + bölüm başına tek satır: "Sinir Sistemi, sayfa 4–8", yanında "Geri gönder" ve "Onayla". Tek tek seçmek satırın ayrıntısında. Gruplama `loaders/teacher-approvals.ts` içinde, web ve mobil ortak.
+
+**Gruplu teslim (O2, O3, O7).** Öğrencinin ödevi kitap başına tek karttır (`work-cards.ts`): "Hepsini bitirdim" ya da "Şu sayfaya kadar". Teslimin tek adı "Bitirdim"dir; web ve mobil `submit_homework_items_by_ids` RPC'sini kullanır. Mobilin kuyruğunda eski sürümden kalan `submitItem`/`submitBatch` işlemleri hâlâ gönderilir, yenisi yazılmaz.
+
+**Haftam açık ödevi gizlemez (O1).** Haftaya bağlı olmayan ödevler ayrı başlıkta durur (`homeworkOutsideWeek`); ödev varken "çalışma haftan yok" denmez.
+
+**Veli bandı (V2).** Geciken iş kitap kitap söylenir, çünkü ödevin kendi adı ("3. Ödev Planı") veliye bir şey anlatmaz: *"Biyoloji ödevinin 19 sayfası 4 gündür gecikiyor."*
+
+**Plan sonucu (Mini 06) yerinde.** Devir ve çıkarma verilen toplamı azaltmaz, kapanış sonucu sonradan değişmez. Öğretmenin listesinde cümle bugünkü işi anlatır; ikisi ayrışınca altında "Plan sonucu: 2/6 · %33,3 · 2 devredildi" yazar.
