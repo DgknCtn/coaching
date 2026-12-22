@@ -348,7 +348,7 @@ export function StudentsTable({ rows }: { rows: DashboardRow[] }) {
             : {
                 icon: Users,
                 title: 'Henüz öğrenci yok',
-                description: 'İlk öğrencini ekleyerek takip etmeye başla.',
+                description: 'İlk öğrencinizi ekleyerek takibe başlayın.',
                 action: { label: 'Öğrenci Ekle', href: '/teacher/students/new' },
               }
         }

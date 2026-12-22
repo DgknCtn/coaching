@@ -82,7 +82,7 @@ export async function passwordLogin(
 // ============================================================
 
 export const memberCodeSchema = z.object({
-  username: z.string().trim().toLowerCase().regex(USERNAME_PATTERN, 'Kullanıcı adını kontrol et.'),
+  username: z.string().trim().toLowerCase().regex(USERNAME_PATTERN, 'Kullanıcı adınızı kontrol edin.'),
   pin: z.string().trim().regex(/^[0-9]{6}$/, 'PIN 6 haneli olmalı.'),
 })
 
@@ -157,7 +157,7 @@ export async function unifiedLogin(
   secret: string
 ): Promise<LoginResult> {
   const id = identifier.trim()
-  if (!id) return { ok: false, error: 'E-posta adresini ya da kullanıcı adını yaz.' }
+  if (!id) return { ok: false, error: 'E-posta adresinizi ya da kullanıcı adınızı yazın.' }
   if (id.includes('@')) return passwordLogin(supabase, id, secret)
   return memberPinLogin(supabase, id, secret)
 }
@@ -173,7 +173,7 @@ export async function pinResetRequest(
   username: string
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const parsed = memberCodeSchema.shape.username.safeParse(username)
-  if (!parsed.success) return { ok: false, error: 'Kullanıcı adını kontrol et.' }
+  if (!parsed.success) return { ok: false, error: 'Kullanıcı adınızı kontrol edin.' }
 
   const limit = await checkRateLimit('passwordReset', `pin:${parsed.data}`)
   if (!limit.allowed) return { ok: false, error: rateLimitMessage(limit.retryAfterSeconds) }

@@ -141,7 +141,7 @@ export function InterventionControls({
           kapanmaz — karar öğretmenin (118). */}
       {currentStatus === 'yolunda' && mode === 'idle' && (
         <p className="text-xs text-success-foreground">
-          Öğrencinin durumu artık Yolunda. Müdahaleyi kapatabilirsin.
+          Öğrencinin durumu artık Yolunda. Müdahaleyi kapatabilirsiniz.
         </p>
       )}
 

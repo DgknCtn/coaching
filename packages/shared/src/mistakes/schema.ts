@@ -35,7 +35,7 @@ export const mistakeInputSchema = z
     questionPhotoPath: optText(300),
     solutionPhotoPath: optText(300),
   })
-  .refine(v => v.scopeId || v.subjectText, { message: 'Ders seçin.', path: ['scopeId'] })
+  .refine(v => v.scopeId || v.subjectText, { message: 'Ders seçilmedi.', path: ['scopeId'] })
 
 export type MistakeInput = z.input<typeof mistakeInputSchema>
 
@@ -51,8 +51,8 @@ export const questionLogSchema = z
     wrong: z.number().int().min(0).max(1000),
     blank: z.number().int().min(0).max(1000),
   })
-  .refine(v => v.correct + v.wrong + v.blank > 0, { message: 'En az bir soru girin.' })
-  .refine(v => v.scopeId || v.subjectText, { message: 'Ders seçin.' })
+  .refine(v => v.correct + v.wrong + v.blank > 0, { message: 'En az bir soru girilmeli.' })
+  .refine(v => v.scopeId || v.subjectText, { message: 'Ders seçilmedi.' })
 
 export type QuestionLogInput = z.input<typeof questionLogSchema>
 

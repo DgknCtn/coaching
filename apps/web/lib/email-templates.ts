@@ -49,8 +49,8 @@ function render(subject: string, l: Layout): EmailContent {
   const footer = l.footer
     ? l.footer
     : l.optOut
-    ? `Bu iletiyi ${BRAND.name} hesabınla ilgili olduğu için aldın. Hatırlatmaları Ayarlar sayfasından kapatabilirsin: ${absoluteUrl('/teacher/ayarlar')}`
-    : `Bu iletiyi ${BRAND.name} hesabındaki bir işlem nedeniyle aldın.`
+    ? `Bu iletiyi ${BRAND.name} hesabınızla ilgili olduğu için aldınız. Hatırlatmaları Ayarlar sayfasından kapatabilirsiniz: ${absoluteUrl('/teacher/ayarlar')}`
+    : `Bu iletiyi ${BRAND.name} hesabınızdaki bir işlem nedeniyle aldınız.`
 
   const text = [hello, '', ...l.paragraphs.flatMap((p) => [p, '']), `${l.cta.label}: ${url}`, '', '—', footer].join('\n')
 
@@ -80,50 +80,50 @@ export function reminderEmail(input: {
 }): EmailContent {
   const name = input.teacherName?.trim().split(/\s+/)[0] ?? null
   const day = formatDayTr(input.endsAt)
-  const plan = { label: 'Planını seç', path: '/teacher/ayarlar/abonelik' }
-  const renew = { label: 'Lisansını yenile', path: '/teacher/ayarlar/abonelik' }
-  const keep = 'Verilerinin hiçbiri silinmez; plan aldığında kaldığın yerden devam edersin.'
+  const plan = { label: 'Planınızı seçin', path: '/teacher/ayarlar/abonelik' }
+  const renew = { label: 'Lisansınızı yenileyin', path: '/teacher/ayarlar/abonelik' }
+  const keep = 'Verilerinizin hiçbiri silinmez; plan aldığınızda kaldığınız yerden devam edersiniz.'
 
   switch (input.kind) {
     case 'trial_3':
-      return render(`${BRAND.name} denemen ${day} tarihinde bitiyor`, {
+      return render(`${BRAND.name} denemeniz ${day} tarihinde bitiyor`, {
         greetingName: name,
-        paragraphs: [`Deneme süren ${day} tarihinde bitiyor. Öğrencilerinin takibi kesintisiz sürsün istersen öğrenci sayına ve süreye göre planını şimdi seçebilirsin.`, keep],
+        paragraphs: [`Deneme süreniz ${day} tarihinde bitiyor. Öğrencilerinizin takibi kesintisiz sürsün isterseniz öğrenci sayınıza ve süreye göre planınızı şimdi seçebilirsiniz.`, keep],
         cta: plan,
         optOut: true,
       })
     case 'trial_1':
-      return render(`${BRAND.name} denemen yarın bitiyor`, {
+      return render(`${BRAND.name} denemeniz yarın bitiyor`, {
         greetingName: name,
-        paragraphs: [`Deneme süren ${day} tarihinde, yani yarın bitiyor. Bittiğinde öğrenci ve veli ekranları da kapanır.`, keep],
+        paragraphs: [`Deneme süreniz ${day} tarihinde, yani yarın bitiyor. Bittiğinde öğrenci ve veli ekranları da kapanır.`, keep],
         cta: plan,
         optOut: true,
       })
     case 'trial_ended':
-      return render(`${BRAND.name} deneme süren doldu`, {
+      return render(`${BRAND.name} deneme süreniz doldu`, {
         greetingName: name,
-        paragraphs: ['Deneme süren doldu ve çalışma alanın şu an erişime kapalı.', keep],
+        paragraphs: ['Deneme süreniz doldu ve çalışma alanınız şu an erişime kapalı.', keep],
         cta: plan,
         optOut: true,
       })
     case 'license_7':
-      return render(`${BRAND.name} lisansın ${day} tarihinde bitiyor`, {
+      return render(`${BRAND.name} lisansınız ${day} tarihinde bitiyor`, {
         greetingName: name,
-        paragraphs: [`Lisansın ${day} tarihinde bitiyor. Yenilediğinde yeni süre mevcut bitişin üstüne eklenir; bir gün bile kaybetmezsin.`],
+        paragraphs: [`Lisansınız ${day} tarihinde bitiyor. Yenilediğinizde yeni süre mevcut bitişin üstüne eklenir; bir gün bile kaybetmezsiniz.`],
         cta: renew,
         optOut: true,
       })
     case 'license_1':
-      return render(`${BRAND.name} lisansın yarın bitiyor`, {
+      return render(`${BRAND.name} lisansınız yarın bitiyor`, {
         greetingName: name,
-        paragraphs: [`Lisansın ${day} tarihinde, yani yarın bitiyor. Bittiğinde öğrenci ve veli ekranları da kapanır.`, keep],
+        paragraphs: [`Lisansınız ${day} tarihinde, yani yarın bitiyor. Bittiğinde öğrenci ve veli ekranları da kapanır.`, keep],
         cta: renew,
         optOut: true,
       })
     case 'license_ended':
-      return render(`${BRAND.name} lisansının süresi doldu`, {
+      return render(`${BRAND.name} lisansınızın süresi doldu`, {
         greetingName: name,
-        paragraphs: ['Lisansının süresi doldu ve çalışma alanın şu an erişime kapalı.', keep],
+        paragraphs: ['Lisansınızın süresi doldu ve çalışma alanınız şu an erişime kapalı.', keep],
         cta: renew,
         optOut: true,
       })
@@ -139,31 +139,31 @@ export function activationEmail(input: { kind: ActivationKind; teacherName: stri
 
   switch (input.kind) {
     case 'activation_student':
-      return render('İlk öğrencini ekle', {
+      return render('İlk öğrencinizi ekleyin', {
         greetingName: name,
         paragraphs: [
           `${BRAND.name}'i denemenin en kısa yolu bir öğrenciyle başlamak. Ad, sınıf ve veli telefonu yeterli; birkaç dakika sürer.`,
-          'Öğrenciyi ekledikten sonra ödev verebilir, haftalık akışını takip edebilirsin.',
+          'Öğrenciyi ekledikten sonra ödev verebilir, haftalık akışını takip edebilirsiniz.',
         ],
         cta: { label: 'Öğrenci ekle', path: '/teacher/students/new' },
         optOut: true,
       })
     case 'activation_homework':
-      return render('İlk ödevi ver', {
+      return render('İlk ödevi verin', {
         greetingName: name,
         paragraphs: [
-          'Öğrencin hazır. Şimdi ona ilk ödevi ver: kitaptan sayfa aralığı ya da kendi görevin. Öğrenci teslim ettiğinde onayını bekleyen işler panonda görünür.',
-          'Kimin ödevini yaptığını, kimin geride kaldığını buradan izlersin.',
+          'Öğrenciniz hazır. Şimdi ona ilk ödevi verin: kitaptan sayfa aralığı ya da kendi göreviniz. Öğrenci teslim ettiğinde onayınızı bekleyen işler panonuzda görünür.',
+          'Kimin ödevini yaptığını, kimin geride kaldığını buradan izlersiniz.',
         ],
         cta: { label: 'Öğrencilerime git', path: '/teacher/students' },
         optOut: true,
       })
     case 'activation_parent':
-      return render('Veli bağlantısını gönder', {
+      return render('Veli bağlantısını gönderin', {
         greetingName: name,
         paragraphs: [
-          'Ödevler akmaya başladı. Veliyi de dahil et: davet bağlantısıyla veli, çocuğunun teslim ve ilerleme durumunu uygulama indirmeden web\'den görür.',
-          'Velinin "ödevini yaptı mı?" sorusu böylece sana gelmeden cevaplanır.',
+          'Ödevler akmaya başladı. Veliyi de dahil edin: davet bağlantısıyla veli, çocuğunun teslim ve ilerleme durumunu uygulama indirmeden web\'den görür.',
+          'Velinin "ödevini yaptı mı?" sorusu böylece size gelmeden cevaplanır.',
         ],
         cta: { label: 'Öğrencilerime git', path: '/teacher/students' },
         optOut: true,
@@ -212,6 +212,6 @@ export function parentWeeklyEmail(input: {
     paragraphs,
     cta: { label: 'Ayrıntıları gör', path: `/parent?student=${encodeURIComponent(input.studentId)}` },
     optOut: true,
-    footer: `Bu özeti ${BRAND.name}'de bağlı olduğun öğrenci için her Pazar alırsın. Almak istemiyorsan: ${absoluteUrl(input.unsubscribePath)}`,
+    footer: `Bu özeti ${BRAND.name}'de bağlı olduğunuz öğrenci için her Pazar alırsınız. Almak istemiyorsanız: ${absoluteUrl(input.unsubscribePath)}`,
   })
 }

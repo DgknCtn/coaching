@@ -21,17 +21,17 @@ export default function LoginPage() {
       description={
         pinEnabled
           ? 'Koçlar e-posta ve şifreyle, öğrenci ve veliler öğretmenin verdiği kullanıcı adı ve PIN ile girer.'
-          : 'E-posta adresin ve şifrenle gir.'
+          : 'E-posta adresiniz ve şifrenizle girin.'
       }
       footer={
         <div className="space-y-2 text-center text-sm text-muted-foreground">
           <p>
-            Koç musun, hesabın yok mu?{' '}
+            Koç musunuz, hesabınız yok mu?{' '}
             <Link
               href="/register"
               className="font-medium text-primary underline-offset-4 hover:underline"
             >
-              {TRIAL_DAYS} gün ücretsiz dene
+              {TRIAL_DAYS} gün ücretsiz deneyin
             </Link>
           </p>
           <p className="text-xs">
@@ -49,11 +49,11 @@ export default function LoginPage() {
       )}
 
       <p className="mt-6 rounded-lg bg-muted/50 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
-        Daha önce Google ile giriyorsan: e-posta adresinle{' '}
+        Daha önce Google ile giriyorsanız: e-posta adresinizle{' '}
         <Link href="/forgot-password" className="font-medium underline-offset-4 hover:underline">
-          şifre belirle
+          şifre belirleyin
         </Link>
-        , sonra buradan gir.
+        , sonra buradan girin.
       </p>
     </AuthShell>
   )

@@ -150,6 +150,7 @@ export default async function TeacherMistakePage({
             öğrencinin klasörüne yüklenir.
           </p>
           <MistakeForm
+            role="teacher"
             workspaceId={workspaceId}
             studentId={studentId}
             examTags={examTagsFor(student.exam_type)}

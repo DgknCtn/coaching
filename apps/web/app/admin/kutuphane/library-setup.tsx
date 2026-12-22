@@ -46,9 +46,9 @@ export function LibrarySetup({
           {/* İçe aktarma ANA YOL; tek tek girmek isteyen için alan
               değiştirme yolu duruyor ama artık zorunlu değil. */}
           <p className="mt-1 text-xs text-muted-foreground">
-            &quot;Yedek al&quot; ile indirdiğin .json dosyasını buradan aktarabilir ya da
+            &quot;Yedek al&quot; ile indirdiğiniz .json dosyasını buradan aktarabilir ya da
             üst menüden <span className="font-medium text-foreground">Kaynak Kütüphanesi</span>{' '}
-            alanına geçip kitapları tek tek girebilirsin.
+            alanına geçip kitapları tek tek girebilirsiniz.
           </p>
         </div>
 

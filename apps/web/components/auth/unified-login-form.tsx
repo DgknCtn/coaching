@@ -20,7 +20,7 @@ import { Label } from '@/components/ui/label'
 
 // /auth/callback'in döndürdüğü hata kodları.
 const CALLBACK_ERRORS: Record<string, string> = {
-  google: 'Google ile giriş artık kullanılmıyor. E-postanla ve şifrenle gir; şifren yoksa "Şifremi unuttum" ile belirle.',
+  google: 'Google ile giriş artık kullanılmıyor. E-posta ve şifrenizle girin; şifreniz yoksa "Şifremi unuttum" ile belirleyin.',
   gecersiz_baglanti: 'Bağlantı geçersiz. Lütfen yeniden giriş yapın.',
   baglanti_suresi_doldu: 'Bağlantının süresi dolmuş. Lütfen yeniden giriş yapın.',
 }

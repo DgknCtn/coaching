@@ -56,9 +56,9 @@ test('koç PIN verir, öğrenci aynı ekrandan girer; unutulan PIN talebi ve yen
   const forgot = await (await browser.newContext()).newPage()
   await forgot.goto('/login')
   await forgot.getByRole('button', { name: "PIN'imi unuttum" }).click()
-  await forgot.getByLabel('Kullanıcı adın').fill(first.username)
+  await forgot.getByLabel('Kullanıcı adınız').fill(first.username)
   await forgot.getByRole('button', { name: 'Öğretmenime bildir' }).click()
-  await expect(forgot.getByRole('status')).toContainText('İsteğin iletildi')
+  await expect(forgot.getByRole('status')).toContainText('İsteğiniz iletildi')
 
   await coach.goto('/teacher')
   const card = coach.getByRole('region', { name: /PIN talepleri/ })

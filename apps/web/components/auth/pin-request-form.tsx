@@ -36,7 +36,7 @@ export function PinRequestForm() {
     return (
       <p role="status" className="flex items-start gap-2 text-sm text-muted-foreground">
         <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
-        İsteğin iletildi. Öğretmenin yeni PIN verince sana iletecek.
+        İsteğiniz iletildi. Öğretmeniniz yeni PIN verince size iletecek.
       </p>
     )
   }
@@ -47,7 +47,7 @@ export function PinRequestForm() {
     startTransition(async () => {
       const res = await requestPinResetAction(username)
       if (res.success) setSent(true)
-      else setError(res.error ?? 'İstek gönderilemedi, tekrar dene.')
+      else setError(res.error ?? 'İstek gönderilemedi, tekrar deneyin.')
     })
   }
 
@@ -56,7 +56,7 @@ export function PinRequestForm() {
     <form method="post" onSubmit={submit} noValidate className="space-y-3 text-left">
       <fieldset disabled={pending} className="space-y-3 disabled:opacity-70">
         <div className="space-y-2">
-          <Label htmlFor="pin-request-username">Kullanıcı adın</Label>
+          <Label htmlFor="pin-request-username">Kullanıcı adınız</Label>
           <Input
             id="pin-request-username"
             autoComplete="username"

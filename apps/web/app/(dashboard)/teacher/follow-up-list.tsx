@@ -73,11 +73,11 @@ function FollowUpRow({ student }: { student: FollowUpStudent }) {
       // Onay kalıcı değil: aynı düğmeyle ikinci kez kopyalanabildiği
       // anlaşılsın diye birkaç saniye sonra eski hâline döner.
       setTimeout(() => setCopied(false), 2000)
-      toast.success('Mesaj kopyalandı. WhatsApp grubundan gönderebilirsin.')
+      toast.success('Mesaj kopyalandı. WhatsApp grubundan gönderebilirsiniz.')
     } catch {
       // Pano izni yoksa sessizce başarısız olmak yerine söylüyoruz:
       // öğretmen mesajın kopyalandığını sanıp boş yapıştırmamalı.
-      toast.error('Kopyalanamadı. Metni elle yazman gerekebilir.')
+      toast.error('Kopyalanamadı. Metni elle yazmanız gerekebilir.')
     }
   }
 

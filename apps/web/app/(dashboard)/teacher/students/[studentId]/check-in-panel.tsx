@@ -35,7 +35,7 @@ export function CheckInScheduleForm({ studentId, intervalDays, isActive }: Props
       <p className="text-sm font-medium">Bildirim planı</p>
       <p className="mt-1 text-sm text-muted-foreground">
         Öğrenciden kaç günde bir durum bildirimi istensin? Süresi geçen ve 24 saat
-        içinde cevaplanmayan bildirim dashboard&apos;da dikkatine düşer.
+        içinde cevaplanmayan bildirim dashboard&apos;da dikkatinize düşer.
       </p>
 
       <div className="mt-4 flex flex-wrap items-end gap-4">

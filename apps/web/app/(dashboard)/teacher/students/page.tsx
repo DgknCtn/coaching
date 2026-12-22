@@ -282,7 +282,7 @@ export default async function StudentsPage({
         title={screen ? screen.label : 'Öğrenciler'}
         subtitle={
           screen
-            ? 'Hangi öğrenci için açılacağını seç.'
+            ? 'Hangi öğrenci için açılacağını seçin.'
             : rows.length
               ? `${rows.length} öğrenci`
               : undefined
@@ -352,7 +352,7 @@ export default async function StudentsPage({
             empty={{
               icon: Users,
               title: 'Henüz öğrenci yok',
-              description: 'İlk öğrencini ekleyerek takip etmeye başla.',
+              description: 'İlk öğrencinizi ekleyerek takibe başlayın.',
               action: { label: 'İlk öğrenciyi ekle', href: '/teacher/students/new' },
             }}
           />

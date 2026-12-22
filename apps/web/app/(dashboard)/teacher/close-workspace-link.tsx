@@ -30,7 +30,7 @@ export function CloseWorkspaceLink() {
   return (
     <>
       <p className="text-center text-xs text-muted-foreground">
-        Öğrenci ya da veli misin?{' '}
+        Öğrenci ya da veli misiniz?{' '}
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -45,8 +45,8 @@ export function CloseWorkspaceLink() {
           <DialogHeader>
             <DialogTitle>Koç alanını kapat</DialogTitle>
             <DialogDescription>
-              Bu boş çalışma alanı silinecek. Ardından öğretmeninin davetini kabul edebilir ya da
-              ondan kullanıcı adı + PIN isteyebilirsin. Hesabın silinmez.
+              Bu boş çalışma alanı silinecek. Ardından öğretmeninizin davetini kabul edebilir ya da
+              ondan kullanıcı adı + PIN isteyebilirsiniz. Hesabınız silinmez.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

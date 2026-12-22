@@ -27,6 +27,7 @@ const OTHER = '__diger'
 type PhotoSlot = { path: string; preview: string } | null
 
 export function MistakeForm({
+  role,
   workspaceId,
   studentId,
   examTags,
@@ -35,6 +36,7 @@ export function MistakeForm({
   doneHref,
   defaults,
 }: {
+  role: 'student' | 'teacher'
   workspaceId: string
   studentId: string
   examTags: ExamTag[]
@@ -72,7 +74,7 @@ export function MistakeForm({
       const ext = blob.type === 'image/webp' ? 'webp' : 'jpg'
       const path = `${workspaceId}/${studentId}/${crypto.randomUUID()}.${ext}`
       const { error } = await createClient().storage.from(PHOTO_BUCKET).upload(path, blob, { contentType: blob.type })
-      if (error) throw new Error('Fotoğraf yüklenemedi; bağlantınızı kontrol edip yeniden deneyin.')
+      if (error) throw new Error('Fotoğraf yüklenemedi; internet bağlantısı kopmuş olabilir.')
       const value = { path, preview: URL.createObjectURL(blob) }
       if (slot === 'question') setQuestionPhoto(value)
       else setSolutionPhoto(value)
@@ -104,7 +106,7 @@ export function MistakeForm({
 
   function submit(another: boolean) {
     if (!reason) {
-      toast.error('Hatanın nedenini seçin.')
+      toast.error('Hatanın nedeni seçilmedi.')
       return
     }
     const isOther = scopeId === OTHER
@@ -186,7 +188,7 @@ export function MistakeForm({
         <Field label="Konu" htmlFor="mf-topic">
           {subject && subject.topics.length > 0 ? (
             <NativeSelect id="mf-topic" value={topicId} onChange={e => setTopicId(e.target.value)}>
-              <option value="">Konu seçin (isteğe bağlı)</option>
+              <option value="">Konu (isteğe bağlı)</option>
               {subject.topics.map(t => (
                 <option key={t.id} value={t.id}>
                   {t.name}
@@ -219,7 +221,7 @@ export function MistakeForm({
                 setBookTestId('')
               }}
             >
-              <option value="">Kitap seçin (isteğe bağlı)</option>
+              <option value="">Kitap (isteğe bağlı)</option>
               {options.books.map(b => (
                 <option key={b.id} value={b.id}>
                   {b.title}
@@ -230,7 +232,7 @@ export function MistakeForm({
           )}
           {book && book.tests.length > 0 && (
             <NativeSelect className="mt-2" aria-label="Test" value={bookTestId} onChange={e => setBookTestId(e.target.value)}>
-              <option value="">Test seçin (isteğe bağlı)</option>
+              <option value="">Test (isteğe bağlı)</option>
               {book.tests.map(t => (
                 <option key={t.id} value={t.id}>
                   {t.title}
@@ -273,10 +275,10 @@ export function MistakeForm({
         />
       </div>
       <p className="-mt-2 text-xs text-muted-foreground">
-        Yalnız soruyu çekin; yüz, isim ya da kişisel bilgi görünmesin. Fotoğraf sıkıştırılarak saklanır.
+        Fotoğrafta yalnız soru olsun; yüz, isim ya da kişisel bilgi görünmesin. Fotoğraf sıkıştırılarak saklanır.
       </p>
 
-      <Field label="Neden yanlış yaptın?">
+      <Field label={role === 'student' ? 'Neden yanlış yaptın?' : 'Neden yanlış yaptı?'}>
         <div className="flex flex-wrap gap-2">
           {MISTAKE_REASONS.map(r => (
             <Chip key={r} active={reason === r} onClick={() => setReason(r)}>
@@ -287,7 +289,7 @@ export function MistakeForm({
       </Field>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Senin cevabın">
+        <Field label={role === 'student' ? 'Senin cevabın' : 'Öğrencinin cevabı'}>
           <div className="flex flex-wrap gap-1.5">
             {ANSWERS.map(a => (
               <Chip key={a} active={studentAnswer === a} onClick={() => setStudentAnswer(studentAnswer === a ? '' : a)}>
@@ -312,7 +314,7 @@ export function MistakeForm({
           id="mf-note"
           rows={3}
           maxLength={1000}
-          placeholder="Doğru yol neydi? Bir dahakine neye dikkat edeceksin?"
+          placeholder={`Doğru yol neydi? Bir dahakine neye dikkat ${role === 'student' ? 'edeceksin' : 'etmeli'}?`}
           value={solutionNote}
           onChange={e => setSolutionNote(e.target.value)}
         />
