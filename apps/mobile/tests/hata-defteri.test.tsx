@@ -25,7 +25,7 @@ jest.mock('@/student/mistake-queries', () => ({
 jest.mock('@/student/outbox-banner', () => ({ OutboxBanner: () => null }))
 jest.mock('@iz/shared/mistakes/today', () => ({ todayStats: () => ({ due: 1, reviewsToday: 0, inReview: 2, learned: 0 }) }))
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }))
-import MistakeNotebook from '@/app/(student)/hata-defteri'
+import MistakeNotebook from '@/app/(student)/(student-tabs)/hata-defteri'
 
 const base = { isPending: false, isError: false, isRefetching: false, fetchStatus: 'idle', refetch: jest.fn() }
 

@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { RefreshControl, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { FlashList } from '@shopify/flash-list'
-import { SafeAreaView } from 'react-native-safe-area-context'
 
 import type { AdminAccountRow } from '@iz/shared/admin/types'
 import { formatDateTr } from '@iz/shared/format'
 import { useAdminUsers } from '@/admin/queries'
 import { radius, space, useTheme } from '@/theme/tokens'
+import { PullToRefresh } from '@/ui/pull-to-refresh'
+import { ScreenRoot } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
 import { queryFallback } from '@/ui/query-fallback'
@@ -43,14 +44,15 @@ export default function AdminUsers() {
   }
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
+    <ScreenRoot>
       <FlashList
+        contentInsetAdjustmentBehavior="automatic"
         data={fb ? [] : (q.data ?? [])}
         keyExtractor={u => u.profile_id}
         renderItem={row}
         contentContainerStyle={styles.content}
         ItemSeparatorComponent={() => <View style={{ height: space[3] }} />}
-        refreshControl={<RefreshControl refreshing={q.isRefetching} tintColor={c.primary} onRefresh={() => void q.refetch()} />}
+        refreshControl={<PullToRefresh onRefresh={() => q.refetch()} />}
         ListHeaderComponent={
           <View style={styles.header}>
             <Text variant="heading" accessibilityRole="header">
@@ -62,12 +64,11 @@ export default function AdminUsers() {
         }
         ListEmptyComponent={!fb && q.data ? <Text tone="muted">Eşleşen kullanıcı yok.</Text> : null}
       />
-    </SafeAreaView>
+    </ScreenRoot>
   )
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
   content: { padding: space[5] },
   header: { gap: space[3], marginBottom: space[3] },
   card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[1] },

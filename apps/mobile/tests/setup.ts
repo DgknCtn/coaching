@@ -14,10 +14,8 @@ jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }))
 jest.mock('expo-symbols', () => ({ SymbolView: () => null }))
 // Ağ durumu: paketin kendi sahtesi (yerel modül yok).
 jest.mock('@react-native-community/netinfo', () => require('@react-native-community/netinfo/jest/netinfo-mock.js'))
-jest.mock('react-native-safe-area-context', () => {
-  const { View } = jest.requireActual('react-native')
-  return { SafeAreaView: View, SafeAreaProvider: View }
-})
+// Güvenli alan: paketin kendi sahtesi (gezinme çekirdeği de bağlamını kullanır).
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default)
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 )

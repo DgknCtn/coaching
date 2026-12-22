@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Pressable, StyleSheet, View } from 'react-native'
+import { Alert, StyleSheet, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 
 import { batchStateLabel, counterLabel } from '@iz/shared/homework-status'
@@ -51,17 +51,11 @@ export default function StudentDetail() {
       },
     ])
 
-  const back = (
-    <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
-      <Text tone="primary">‹ Öğrenciler</Text>
-    </Pressable>
-  )
   const fb = queryFallback(q, { what: 'Öğrenci bilgileri' })
-  if (fb) return <Screen>{back}{fb}</Screen>
+  if (fb) return <Screen>{fb}</Screen>
   if (!d?.student) {
     return (
       <Screen>
-        {back}
         <EmptyState icon={{ ios: 'person.crop.circle.badge.questionmark', android: 'person_off' }} title="Öğrenci bulunamadı" description="Öğrenci arşivlenmiş ya da başka bir çalışma alanında olabilir." />
       </Screen>
     )
@@ -71,7 +65,6 @@ export default function StudentDetail() {
 
   return (
     <Screen>
-      {back}
       <Text variant="heading" accessibilityRole="header">
         {d.student.full_name}
       </Text>

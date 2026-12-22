@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
-import { router } from 'expo-router'
+import { StyleSheet, View } from 'react-native'
 
 import { FLOW_STATUS_LABEL, durationWeeks, flowItemKey, type FlowStatus } from '@iz/shared/curriculum-flow'
 import { useCurriculum } from '@/student/plan-queries'
@@ -31,12 +30,6 @@ export default function Curriculum() {
 
   return (
     <Screen>
-      <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
-        <Text tone="primary">‹ Kitaplarım</Text>
-      </Pressable>
-      <Text variant="heading" accessibilityRole="header">
-        Akademik Akışım
-      </Text>
       <Text tone="muted">Öğretmeninin senin için kurduğu konu planı. Şu an neredesin, sırada ne var?</Text>
       {fb ? (
         fb

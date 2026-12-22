@@ -3,7 +3,6 @@ import { useLocalSearchParams } from 'expo-router'
 
 import { BookLine } from '@/teacher/book-list'
 import { useAssignBook, useWorkspaceBooks } from '@/teacher/plan-queries'
-import { BackLink } from '@/ui/back-link'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -21,10 +20,6 @@ export default function AssignBook() {
 
   return (
     <Screen>
-      <BackLink label="Öğrenci" />
-      <Text variant="heading" accessibilityRole="header">
-        Kitap ata
-      </Text>
       <TextField label="Kitap ya da yayın ara" value={search} onChangeText={setSearch} autoCorrect={false} />
       {queryFallback(books, { what: 'Kitaplar' })}
       {books.data?.length === 0 ? <Text tone="muted">Kitap bulunamadı. Yeni kitabı web&apos;deki Kitaplar ekranından ekleyin.</Text> : null}

@@ -15,7 +15,7 @@ export default function AdminSecurity() {
   const d = q.data
   const s = d?.summary
   return (
-    <AdminScreen title="Güvenlik" refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
+    <AdminScreen onRefresh={() => q.refetch()}>
       {fb ??
         (!d ? null : (
           <>

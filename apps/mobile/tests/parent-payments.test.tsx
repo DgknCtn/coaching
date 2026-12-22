@@ -11,7 +11,7 @@ jest.mock('@/parent/queries', () => ({
   useParentStudent: () => ({ isPending: false, data: mockData }),
   usePaymentNotice: () => ({ mutate: mockNotice, isPending: false }),
 }))
-import ParentPayments from '@/app/(parent)/odemeler'
+import ParentPayments from '@/app/(parent)/(parent-tabs)/odemeler'
 
 const base = {
   monthCounts: { planned: 4, done: 2 },

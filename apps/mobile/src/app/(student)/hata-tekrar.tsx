@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { useEffect, useMemo, useState } from 'react'
+import { StyleSheet, View } from 'react-native'
 import { router } from 'expo-router'
 import { Image } from 'expo-image'
 import { useQueryClient } from '@tanstack/react-query'
@@ -36,10 +36,9 @@ export default function Review() {
   const [score, setScore] = useState({ knew: 0, missed: 0 })
   const m = queue[i]
 
-  function finish() {
-    void qc.invalidateQueries({ queryKey: ['student'] })
-    router.back()
-  }
+  // Oturum nasıl kapanırsa kapansın (geri düğmesi, kenardan kaydırma, "Deftere
+  // dön") defter ve Haftam yenilenir.
+  useEffect(() => () => void qc.invalidateQueries({ queryKey: ['student'] }), [qc])
 
   function answer(result: 'knew' | 'missed') {
     if (!m) return
@@ -67,16 +66,13 @@ export default function Review() {
           title={done > 0 ? 'Bugünkü tekrar bitti' : 'Bugün tekrar edilecek hata yok'}
           description={done > 0 ? `${score.knew} bildin, ${score.missed} tekrar karşına çıkacak.` : 'Yeni bir hata eklediğinde ilk tekrarı aynı gün.'}
         />
-        <Button label="Deftere dön" onPress={finish} />
+        <Button label="Deftere dön" onPress={() => router.back()} />
       </Screen>
     )
   }
 
   return (
     <Screen>
-      <Pressable accessibilityRole="button" onPress={finish} hitSlop={12}>
-        <Text tone="primary">‹ Bitir</Text>
-      </Pressable>
       <Text variant="small" tone="muted" accessibilityLiveRegion="polite">
         {i + 1} / {queue.length}
       </Text>

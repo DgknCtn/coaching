@@ -16,7 +16,7 @@ export default function AdminPartners() {
   const unpaid = rows.reduce((s, r) => s + Number(r.unpaid_kurus ?? 0), 0)
   const payable = rows.reduce((s, r) => s + Number(r.payable_kurus ?? 0), 0)
   return (
-    <AdminScreen title="Partnerler" refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
+    <AdminScreen onRefresh={() => q.refetch()}>
       {fb ?? (
         <>
           <StatRow>

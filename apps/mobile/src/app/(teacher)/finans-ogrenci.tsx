@@ -8,7 +8,6 @@ import { formatDateTr } from '@iz/shared/format'
 import { todayDateString } from '@iz/shared/homework-status'
 import { formatTl, useAddPayment, useDeleteNotice, useStudentFinance } from '@/teacher/finance-queries'
 import { radius, space, useTheme } from '@/theme/tokens'
-import { BackLink } from '@/ui/back-link'
 import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
 import { Screen } from '@/ui/screen'
@@ -45,7 +44,6 @@ export default function StudentFinance() {
 
   return (
     <Screen>
-      <BackLink label="Finans" />
       {queryFallback(q, { what: 'Finans bilgileri' }) ?? (!d ? (
         <Text tone="muted">Öğrenci bulunamadı.</Text>
       ) : (

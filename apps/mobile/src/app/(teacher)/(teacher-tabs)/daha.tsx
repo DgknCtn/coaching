@@ -1,6 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { router, type Href } from 'expo-router'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 
 import { useAuth } from '@/auth/session'
@@ -9,6 +8,7 @@ import { confirmBiometric } from '@/features/biometric-lock'
 import { useTeacher } from '@/teacher/use-teacher'
 import { WebOnlyHeader, WebOnlyLink } from '@/features/web-only'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
+import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { Text } from '@/ui/text'
 
 // DAHA — öğretmenin ikincil ekranları. Satışla ilgili hiçbir şey (abonelik,
@@ -31,8 +31,8 @@ export default function More() {
   const { state } = useAuth()
   const isAdmin = state.status === 'signedIn' && !!state.isAdmin
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={styles.content}>
+    <ScreenRoot>
+      <ScreenScroll contentContainerStyle={styles.content}>
         <Text variant="heading" accessibilityRole="header">
           Daha
         </Text>
@@ -87,13 +87,12 @@ export default function More() {
           path="/teacher/curriculum"
           icon={{ ios: 'list.bullet.indent', android: 'format_list_bulleted' }}
         />
-      </ScrollView>
-    </SafeAreaView>
+      </ScreenScroll>
+    </ScreenRoot>
   )
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
   content: { padding: space[5], gap: space[3] },
   item: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[3], borderWidth: 1, borderRadius: radius.xl, padding: space[4] },
   flex: { flex: 1, gap: 2 },

@@ -1,6 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { router, type Href } from 'expo-router'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { SymbolView, type SymbolViewProps } from 'expo-symbols'
 
 import { useAuth } from '@/auth/session'
@@ -8,6 +7,7 @@ import { adminMode } from '@/lib/admin-mode'
 import { WebOnlyHeader, WebOnlyLink } from '@/features/web-only'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { Text } from '@/ui/text'
 
 // DAHA — yönetimin ikincil ekranları. Ağır editörler (blog, kütüphane,
@@ -24,8 +24,8 @@ export default function AdminMore() {
   const { state, signOut } = useAuth()
   const hasPanel = state.status === 'signedIn' && state.access.kind === 'ok'
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={styles.content}>
+    <ScreenRoot>
+      <ScreenScroll contentContainerStyle={styles.content}>
         <Text variant="heading" accessibilityRole="header">
           Daha
         </Text>
@@ -56,13 +56,12 @@ export default function AdminMore() {
         />
         {hasPanel ? <Button label="Öğretmen paneline dön" variant="secondary" onPress={() => adminMode.exit()} /> : null}
         <Button label="Çıkış yap" variant="ghost" onPress={() => void signOut()} />
-      </ScrollView>
-    </SafeAreaView>
+      </ScreenScroll>
+    </ScreenRoot>
   )
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
   content: { padding: space[5], gap: space[3] },
   item: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[3], borderWidth: 1, borderRadius: radius.xl, padding: space[4] },
   flex: { flex: 1, gap: 2 },

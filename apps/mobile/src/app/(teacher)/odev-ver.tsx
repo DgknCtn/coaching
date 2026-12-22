@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { router, useLocalSearchParams } from 'expo-router'
+import { Stack, router, useLocalSearchParams } from 'expo-router'
 
 import { localDateString } from '@iz/shared/homework-status'
 import { formatDateTr } from '@iz/shared/format'
@@ -43,19 +43,14 @@ export default function AssignHomework() {
   const defaultDate = d?.defaultDueAt ? localDateString(new Date(d.defaultDueAt)) : null
   const due = dueDate ?? defaultDate
   const days = useMemo(() => nextDays(15), [])
+  const dirty = selected.size > 0 || !!(dueDate || title || note)
 
-  const back = (
-    <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
-      <Text tone="primary">‹ Öğrenci</Text>
-    </Pressable>
-  )
   const fb = queryFallback(q, { what: 'Ödev bilgileri' })
-  if (fb) return <Screen>{back}{fb}</Screen>
-  if (!d) return <Screen>{back}<Text tone="muted">Bilgiler yüklenemedi.</Text></Screen>
+  if (fb) return <Screen>{fb}</Screen>
+  if (!d) return <Screen><Text tone="muted">Bilgiler yüklenemedi.</Text></Screen>
   if (!d.term) {
     return (
       <Screen>
-        {back}
         <EmptyState icon={{ ios: 'calendar.badge.exclamationmark', android: 'event_busy' }} title="Aktif dönem yok" description="Ödev verebilmek için önce bir dönem açın (Daha › Dönemler)." />
       </Screen>
     )
@@ -63,7 +58,6 @@ export default function AssignHomework() {
   if (d.books.length === 0) {
     return (
       <Screen>
-        {back}
         <EmptyState icon={{ ios: 'books.vertical', android: 'menu_book' }} title="Öğrenciye atanmış kitap yok" description="Önce öğrenciye bir kitap atayın." />
       </Screen>
     )
@@ -97,10 +91,7 @@ export default function AssignHomework() {
 
   return (
     <Screen>
-      {back}
-      <Text variant="heading" accessibilityRole="header">
-        Ödev ver
-      </Text>
+      <Stack.Screen options={{ gestureEnabled: !dirty }} />
       <Chips
         label="Kitap"
         options={d.books.map(b => ({ value: b.bookId, label: b.title }))}

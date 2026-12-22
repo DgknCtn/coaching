@@ -5,7 +5,6 @@ import { svc, supabase, useSettings, useSettingsOp } from '@/teacher/settings-qu
 import { useTeacher } from '@/teacher/use-teacher'
 import { CalendarCard } from '@/teacher/calendar-card'
 import { radius, space, useTheme } from '@/theme/tokens'
-import { BackLink } from '@/ui/back-link'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -47,10 +46,6 @@ export default function Settings() {
 
   return (
     <Screen>
-      <BackLink label="Daha" />
-      <Text variant="heading" accessibilityRole="header">
-        Ayarlar
-      </Text>
       {queryFallback(q, { what: 'Ayarlar' })}
       {!q.data ? (
         <Text tone="muted">Yükleniyor…</Text>

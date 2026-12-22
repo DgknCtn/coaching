@@ -1,11 +1,12 @@
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { router } from 'expo-router'
-import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { useBookProgress } from '@/student/books-queries'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { EmptyState } from '@/ui/empty-state'
+import { PullToRefresh } from '@/ui/pull-to-refresh'
+import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { Text } from '@/ui/text'
 
 // KİTAPLARIM — web /student "Kitap ilerlemem" bölümüyle aynı veri. Müfredat ve
@@ -15,10 +16,10 @@ export default function MyBooks() {
   const q = useBookProgress()
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
-      <ScrollView
+    <ScreenRoot>
+      <ScreenScroll
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={q.isRefetching} tintColor={c.primary} onRefresh={() => void q.refetch()} />}
+        refreshControl={<PullToRefresh onRefresh={() => q.refetch()} />}
       >
         <Text variant="heading" accessibilityRole="header">
           Kitaplarım
@@ -70,14 +71,13 @@ export default function MyBooks() {
             )
           })
         )}
-      </ScrollView>
-    </SafeAreaView>
+      </ScreenScroll>
+    </ScreenRoot>
   )
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  content: { padding: space[5], gap: space[4], flexGrow: 1 },
+  content: { padding: space[5], gap: space[4] },
   block: { gap: space[3] },
   row: { flexDirection: 'row', gap: space[3] },
   flex: { flex: 1 },

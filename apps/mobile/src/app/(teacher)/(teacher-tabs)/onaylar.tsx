@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { StyleSheet, View } from 'react-native'
 
 import { COUNTER_LABEL } from '@iz/shared/homework-status'
 import { GroupCard } from '@/teacher/approval-card'
@@ -9,6 +8,8 @@ import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
 import { EmptyState } from '@/ui/empty-state'
+import { PullToRefresh } from '@/ui/pull-to-refresh'
+import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { Text } from '@/ui/text'
 
 // ONAYLAR — web /teacher/tasks ile aynı kuyruk ve gruplama
@@ -30,10 +31,10 @@ export default function Approvals() {
   const daysAgo = (iso: string) => Math.max(0, Math.floor((now - new Date(iso).getTime()) / 86_400_000))
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
-      <ScrollView
+    <ScreenRoot>
+      <ScreenScroll
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={q.isRefetching} tintColor={c.primary} onRefresh={() => void q.refetch()} />}
+        refreshControl={<PullToRefresh onRefresh={() => q.refetch()} />}
       >
         <Text variant="heading" accessibilityRole="header">
           Onaylar
@@ -77,14 +78,13 @@ export default function Approvals() {
         ) : (
           list.data!.map(g => <GroupCard key={g.key} group={g} mode={tab === 'overdue' ? 'overdue' : 'approval'} />)
         )}
-      </ScrollView>
-    </SafeAreaView>
+      </ScreenScroll>
+    </ScreenRoot>
   )
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  content: { padding: space[5], gap: space[4], flexGrow: 1 },
+  content: { padding: space[5], gap: space[4] },
   block: { gap: space[2] },
   card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[2] },
   head: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[2] },

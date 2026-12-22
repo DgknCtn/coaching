@@ -24,7 +24,7 @@ export default function AdminRevenue() {
   const months = (r?.monthly ?? []).slice(-6).reverse()
 
   return (
-    <AdminScreen title="Gelir" refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
+    <AdminScreen onRefresh={() => q.refetch()}>
       {fb ??
         (!r ? null : (
           <>

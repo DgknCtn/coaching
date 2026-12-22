@@ -1,11 +1,11 @@
 import { useEffect } from 'react'
 import { AppState, Pressable, StyleSheet, View } from 'react-native'
-import { router } from 'expo-router'
 import * as Notifications from 'expo-notifications'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { formatDateTimeTr } from '@iz/shared/format'
 import { useAuth } from '@/auth/session'
+import { openRoute } from '@/lib/open-route'
 import { routeFromNotification } from '@/lib/push'
 import { supabase } from '@/lib/supabase'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
@@ -82,13 +82,15 @@ export function InboxSection() {
   const q = useInbox()
   const mark = useMarkRead()
   const t = useTone()
+  const { state } = useAuth()
+  const area = state.status === 'signedIn' && state.access.kind === 'ok' ? state.access.area : null
   const items = q.data ?? []
   const unread = unreadCount(items)
 
   const open = (i: InboxItem) => {
     if (!i.read_at) mark.mutate([i.id])
     const route = routeFromNotification({ route: i.route })
-    if (route) router.push(route as never)
+    if (route && area) openRoute(route, area)
   }
 
   return (

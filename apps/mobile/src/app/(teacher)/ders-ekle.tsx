@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { router } from 'expo-router'
+import { Stack, router } from 'expo-router'
 
 import { useBookableServices, useCreateAdhoc } from '@/teacher/session-queries'
 import { WhenPicker } from '@/teacher/when-picker'
 import { wallToIso } from '@/teacher/when'
-import { BackLink } from '@/ui/back-link'
 import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
 import { EmptyState } from '@/ui/empty-state'
@@ -37,6 +36,8 @@ export default function AddSession() {
   const durationNum = duration.trim() ? Number(duration) : null
   const durationBad = durationNum !== null && (!Number.isInteger(durationNum) || durationNum < 5 || durationNum > 600)
 
+  const dirty = !!(serviceId || day || time || duration || note)
+
   const submit = () => {
     if (!svc || !iso) return
     create.mutate(
@@ -52,10 +53,7 @@ export default function AddSession() {
 
   return (
     <Screen>
-      <BackLink label="Görüşmeler" />
-      <Text variant="heading" accessibilityRole="header">
-        Ders ekle
-      </Text>
+      <Stack.Screen options={{ gestureEnabled: !dirty }} />
       {fb ? (
         fb
       ) : list.length === 0 ? (

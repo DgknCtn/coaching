@@ -1,6 +1,5 @@
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { router } from 'expo-router'
-import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { STATUS_LABEL } from '@iz/shared/student-status'
 import { formatDateTr } from '@iz/shared/format'
@@ -9,6 +8,8 @@ import { useMarkNoteSeen, useTeacherToday } from '@/teacher/today-queries'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { EmptyState } from '@/ui/empty-state'
+import { PullToRefresh } from '@/ui/pull-to-refresh'
+import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { NotificationPrompt } from '@/features/notification-prompt'
 import { SetupChecklist, WelcomeCard } from '@/features/first-run'
@@ -37,10 +38,10 @@ export default function Today() {
   )
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
-      <ScrollView
+    <ScreenRoot>
+      <ScreenScroll
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={q.isRefetching} tintColor={c.primary} onRefresh={() => void q.refetch()} />}
+        refreshControl={<PullToRefresh onRefresh={() => q.refetch()} />}
       >
         <Text variant="heading" accessibilityRole="header">
           {first ? `Merhaba ${first}` : 'Bugün'}
@@ -145,14 +146,13 @@ export default function Today() {
               : null}
           </View>
         )}
-      </ScrollView>
-    </SafeAreaView>
+      </ScreenScroll>
+    </ScreenRoot>
   )
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  content: { padding: space[5], gap: space[3], flexGrow: 1 },
+  content: { padding: space[5], gap: space[3] },
   block: { gap: space[3] },
   card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[2] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },

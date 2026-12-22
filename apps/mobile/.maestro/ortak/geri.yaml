@@ -1,0 +1,20 @@
+appId: ${APP_ID}
+name: ortak — ayrıntıdan geri (tek başına çalıştırılmaz)
+# Ayrıntı ekranında sekme çubuğu yoktur; sekmelere işletim sisteminin kendi
+# geri hareketiyle dönülür. iOS'ta "back" komutu karşılıksızdır, soldan
+# kaydırılır.
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - swipe:
+          start: 1%,50%
+          end: 85%,50%
+          duration: 300
+- waitForAnimationToEnd

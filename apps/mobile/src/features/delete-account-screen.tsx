@@ -6,7 +6,6 @@ import { formatDateTr } from '@iz/shared/format'
 import { useAuth } from '@/auth/session'
 import { supabase } from '@/lib/supabase'
 import { radius, space, useTheme } from '@/theme/tokens'
-import { BackLink } from '@/ui/back-link'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -82,10 +81,6 @@ export function DeleteAccountScreen() {
 
   return (
     <Screen>
-      <BackLink />
-      <Text variant="heading" accessibilityRole="header">
-        Hesabımı sil
-      </Text>
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
         <Text style={{ fontWeight: '600' }}>Ne silinir</Text>
         <Text variant="small">{WHAT[area ?? 'teacher']}</Text>

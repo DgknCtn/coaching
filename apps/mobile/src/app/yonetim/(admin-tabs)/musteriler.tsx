@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { Pressable, RefreshControl, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { router } from 'expo-router'
 import { FlashList } from '@shopify/flash-list'
-import { SafeAreaView } from 'react-native-safe-area-context'
 
 import type { WorkspaceRow } from '@iz/shared/admin/types'
 import { formatDateTr } from '@iz/shared/format'
@@ -10,6 +9,8 @@ import { useAdminWorkspaces } from '@/admin/queries'
 import { PLAN_LABEL, STATUS_LABEL, label } from '@/admin/labels'
 import { radius, space, useTheme } from '@/theme/tokens'
 import { Chips } from '@/ui/chips'
+import { PullToRefresh } from '@/ui/pull-to-refresh'
+import { ScreenRoot } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
 import { queryFallback } from '@/ui/query-fallback'
@@ -56,14 +57,15 @@ export default function AdminCustomers() {
   }
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
+    <ScreenRoot>
       <FlashList
+        contentInsetAdjustmentBehavior="automatic"
         data={fb ? [] : (q.data ?? [])}
         keyExtractor={w => w.workspace_id}
         renderItem={row}
         contentContainerStyle={styles.content}
         ItemSeparatorComponent={() => <View style={{ height: space[3] }} />}
-        refreshControl={<RefreshControl refreshing={q.isRefetching} tintColor={c.primary} onRefresh={() => void q.refetch()} />}
+        refreshControl={<PullToRefresh onRefresh={() => q.refetch()} />}
         ListHeaderComponent={
           <View style={styles.header}>
             <Text variant="heading" accessibilityRole="header">
@@ -86,12 +88,11 @@ export default function AdminCustomers() {
         }
         ListEmptyComponent={!fb && q.data ? <Text tone="muted">Eşleşen çalışma alanı yok.</Text> : null}
       />
-    </SafeAreaView>
+    </ScreenRoot>
   )
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
   content: { padding: space[5] },
   header: { gap: space[3], marginBottom: space[3] },
   card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[1] },

@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { router, useLocalSearchParams } from 'expo-router'
+import { Stack, router, useLocalSearchParams } from 'expo-router'
 
 import { EXAM_TYPE_OPTIONS, LESSON_TYPE_OPTIONS, SERVICE_DRAFT_OPTIONS } from '@iz/shared/validation'
 import { useCreateStudent, useStudentForEdit, useUpdateStudent } from '@/teacher/student-queries'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
-import { BackLink } from '@/ui/back-link'
 import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
 import { EmptyState } from '@/ui/empty-state'
@@ -42,15 +41,16 @@ const EMPTY: Form = { fullName: '', email: '', phone: '', guardianPhone: '', gra
 export default function StudentEdit() {
   const { id } = useLocalSearchParams<{ id?: string }>()
   const existing = useStudentForEdit(id)
+  const title = <Stack.Screen options={{ title: 'Öğrenciyi düzenle' }} />
 
   if (!id) return <StudentForm initial={EMPTY} />
   const fb = queryFallback(existing, { what: 'Öğrenci bilgileri' })
-  if (fb) return <Screen><BackLink label="Öğrenci" />{fb}</Screen>
+  if (fb) return <Screen>{title}{fb}</Screen>
   const s = existing.data
   if (!s) {
     return (
       <Screen>
-        <BackLink label="Öğrenciler" />
+        {title}
         <EmptyState icon={{ ios: 'person.crop.circle.badge.questionmark', android: 'person_off' }} title="Öğrenci bulunamadı" description="Öğrenci başka bir çalışma alanında olabilir." />
       </Screen>
     )
@@ -88,6 +88,7 @@ function StudentForm({ id, initial }: { id?: string; initial: Form }) {
   const toggleService = (v: string) => setServices(p => (p.includes(v) ? p.filter(x => x !== v) : [...p, v]))
 
   const pending = create.isPending || update.isPending
+  const dirty = services.length > 0 || (Object.keys(f) as (keyof Form)[]).some(k => f[k] !== initial[k])
   const submit = () => {
     if (isEdit) {
       // Not alanı düzenlemede gösterilmez → gönderilmez (eski not ezilmez).
@@ -103,10 +104,7 @@ function StudentForm({ id, initial }: { id?: string; initial: Form }) {
 
   return (
     <Screen>
-      <BackLink label={isEdit ? 'Öğrenci' : 'Öğrenciler'} />
-      <Text variant="heading" accessibilityRole="header">
-        {isEdit ? 'Öğrenciyi düzenle' : 'Öğrenci ekle'}
-      </Text>
+      <Stack.Screen options={{ title: isEdit ? 'Öğrenciyi düzenle' : 'Öğrenci ekle', gestureEnabled: !dirty }} />
       <TextField label="Ad Soyad" value={f.fullName} onChangeText={set('fullName')} maxLength={120} autoComplete="name" textContentType="name" />
       <TextField
         label="Veli telefonu (önerilir)"

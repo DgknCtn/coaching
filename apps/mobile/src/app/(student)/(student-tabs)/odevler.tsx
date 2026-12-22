@@ -1,5 +1,4 @@
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { StyleSheet, View } from 'react-native'
 
 import { organizeStudentHomework } from '@iz/shared/loaders/student-homework'
 import { BatchCard, PastDebt } from '@/student/homework-list'
@@ -7,20 +6,20 @@ import { CheckInCard } from '@/student/check-in-card'
 import { useOpenCheckIn, useStudentHomework } from '@/student/homework-queries'
 import { OutboxBanner } from '@/student/outbox-banner'
 import { useStudent } from '@/student/use-student'
-import { space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { EmptyState } from '@/ui/empty-state'
+import { PullToRefresh } from '@/ui/pull-to-refresh'
+import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { Text } from '@/ui/text'
 
 // ÖDEVLERİM — web /student ile aynı veri ve bölümleme
 // (@iz/shared/loaders/student-homework): güncel hafta üstte, geçmiş borç
 // kapalı blokta.
 export default function Homework() {
-  const { c } = useTheme()
   const student = useStudent()
   const homework = useStudentHomework()
   const checkIn = useOpenCheckIn()
-  const refreshing = homework.isRefetching || checkIn.isRefetching
 
   const body = (() => {
     if (student.isError || homework.isError) {
@@ -62,19 +61,10 @@ export default function Homework() {
   })()
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
-      <ScrollView
+    <ScreenRoot>
+      <ScreenScroll
         contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor={c.primary}
-            onRefresh={() => {
-              void homework.refetch()
-              void checkIn.refetch()
-            }}
-          />
-        }
+        refreshControl={<PullToRefresh onRefresh={() => Promise.all([homework.refetch(), checkIn.refetch()])} />}
       >
         <Text variant="heading" accessibilityRole="header">
           Ödevlerim
@@ -83,13 +73,12 @@ export default function Homework() {
         <OutboxBanner />
         {checkIn.data ? <CheckInCard checkInId={checkIn.data.id} /> : null}
         {body}
-      </ScrollView>
-    </SafeAreaView>
+      </ScreenScroll>
+    </ScreenRoot>
   )
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  content: { padding: space[5], gap: space[4], flexGrow: 1 },
+  content: { padding: space[5], gap: space[4] },
   block: { gap: space[4] },
 })

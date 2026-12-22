@@ -29,10 +29,6 @@ export default function ForgotPassword() {
 
   return (
     <Screen>
-      <Button label="‹ Girişe dön" variant="ghost" onPress={() => router.back()} />
-      <Text variant="heading" accessibilityRole="header">
-        Şifremi unuttum
-      </Text>
       {sent ? (
         <>
           <Banner

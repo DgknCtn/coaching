@@ -80,7 +80,7 @@ const mockPanel = {
 }
 jest.mock('@/admin/queries', () => ({ useAdminPanel: () => mockPanel }))
 jest.mock('@/features/web-only', () => ({ openWebPanel: jest.fn() }))
-import AdminPanel from '@/app/yonetim/panel'
+import AdminPanel from '@/app/yonetim/(admin-tabs)/panel'
 
 describe('yönetici paneli ekranı', () => {
   it('dikkat listesi ve özet sayılar', async () => {

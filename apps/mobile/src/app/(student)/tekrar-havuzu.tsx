@@ -32,12 +32,6 @@ export default function ReviewPool() {
 
   return (
     <Screen>
-      <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
-        <Text tone="primary">‹ Kitaplarım</Text>
-      </Pressable>
-      <Text variant="heading" accessibilityRole="header">
-        Tekrar
-      </Text>
       <Text tone="muted">Daha önce çalıştığın ama bir süredir dönmediğin konular. Unutmamak için.</Text>
       {fb ? (
         fb

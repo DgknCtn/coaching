@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
-import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { adminActionLabel } from '@iz/shared/admin/action-schemas'
 import { extendByDays, extendByMonths } from '@iz/shared/admin/action-preview'
@@ -9,8 +8,9 @@ import { formatDateTr, formatKurusShort } from '@iz/shared/format'
 import { useAdminWorkspace, useWorkspaceOp, type WorkspaceOp } from '@/admin/queries'
 import { ORDER_LABEL, PLAN_LABEL, ROLE_LABEL, STATUS_LABEL, label } from '@/admin/labels'
 import { radius, space, useTheme } from '@/theme/tokens'
-import { BackLink } from '@/ui/back-link'
 import { Button } from '@/ui/button'
+import { PullToRefresh } from '@/ui/pull-to-refresh'
+import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { StatCard, StatRow } from '@/ui/stat-card'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
@@ -59,13 +59,12 @@ export default function AdminWorkspace() {
   )
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
-      <ScrollView
+    <ScreenRoot>
+      <ScreenScroll
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={q.isRefetching} tintColor={c.primary} onRefresh={() => void q.refetch()} />}
+        refreshControl={<PullToRefresh onRefresh={() => q.refetch()} />}
       >
-        <BackLink label="Müşteriler" />
         {fb ??
           (!d || !w ? null : (
             <>
@@ -201,13 +200,12 @@ export default function AdminWorkspace() {
               )}
             </>
           ))}
-      </ScrollView>
-    </SafeAreaView>
+      </ScreenScroll>
+    </ScreenRoot>
   )
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
   content: { padding: space[5], gap: space[3] },
   section: { fontWeight: '600', marginTop: space[2] },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },

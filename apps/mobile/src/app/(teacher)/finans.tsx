@@ -1,16 +1,16 @@
 import { useState } from 'react'
-import { Pressable, RefreshControl, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { FlashList } from '@shopify/flash-list'
 import { router } from 'expo-router'
-import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { monthLabel, PERIOD_STATE_LABEL, shiftMonth } from '@iz/shared/finance-ledger'
 import { todayDateString } from '@iz/shared/homework-status'
 import { formatTl, useFinanceOverview } from '@/teacher/finance-queries'
 import { useTeacher } from '@/teacher/use-teacher'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
-import { BackLink } from '@/ui/back-link'
 import { EmptyState } from '@/ui/empty-state'
+import { PullToRefresh } from '@/ui/pull-to-refresh'
+import { Screen, ScreenRoot } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { queryFallback } from '@/ui/query-fallback'
 
@@ -25,12 +25,9 @@ export default function Finance() {
 
   if (t && t.role !== 'owner') {
     return (
-      <SafeAreaView style={[styles.root, { backgroundColor: c.background }]}>
-        <View style={styles.content}>
-          <BackLink label="Daha" />
-          <EmptyState icon={{ ios: 'lock', android: 'lock' }} title="Bu ekran çalışma alanı sahibine özel" description="Öğrenci ücretleri ve ödeme kayıtları yalnız çalışma alanının sahibi tarafından görülebilir." />
-        </View>
-      </SafeAreaView>
+      <Screen>
+        <EmptyState icon={{ ios: 'lock', android: 'lock' }} title="Bu ekran çalışma alanı sahibine özel" description="Öğrenci ücretleri ve ödeme kayıtları yalnız çalışma alanının sahibi tarafından görülebilir." />
+      </Screen>
     )
   }
 
@@ -41,10 +38,6 @@ export default function Finance() {
   const fb = queryFallback(q, { what: 'Finans kayıtları' })
   const header = (
     <View style={styles.header}>
-      <BackLink label="Daha" />
-      <Text variant="heading" accessibilityRole="header">
-        Finans
-      </Text>
       <View style={styles.row}>
         <Pressable accessibilityRole="button" accessibilityLabel="Önceki ay" onPress={() => setMonth(m => shiftMonth(m, -1))} style={styles.nav} hitSlop={8}>
           <Text tone="primary" variant="lead">‹</Text>
@@ -64,8 +57,9 @@ export default function Finance() {
   )
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
+    <ScreenRoot>
       <FlashList
+        contentInsetAdjustmentBehavior="automatic"
         data={fb ? [] : rows}
         keyExtractor={r => r.id}
         ListHeaderComponent={header}
@@ -78,7 +72,7 @@ export default function Finance() {
         }
         ItemSeparatorComponent={Gap}
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={q.isRefetching} tintColor={c.primary} onRefresh={() => void q.refetch()} />}
+        refreshControl={<PullToRefresh onRefresh={() => q.refetch()} />}
         renderItem={({ item: r }) => (
           <Pressable
             accessibilityRole="link"
@@ -97,14 +91,13 @@ export default function Finance() {
           </Pressable>
         )}
       />
-    </SafeAreaView>
+    </ScreenRoot>
   )
 }
 
 const Gap = () => <View style={{ height: space[3] }} />
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
   content: { padding: space[5] },
   header: { gap: space[3], paddingBottom: space[3] },
   card: { borderWidth: 1, borderRadius: radius.lg, padding: space[3], gap: space[1] },

@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Pressable, RefreshControl, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { FlashList } from '@shopify/flash-list'
 import { router, useLocalSearchParams, useNavigation } from 'expo-router'
-import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { formatDateTr } from '@iz/shared/format'
 import { STATUS_LABEL, type StudentStatus } from '@iz/shared/student-status'
@@ -13,6 +12,8 @@ import { MIN_TOUCH, radius, space, useTheme, type Palette } from '@/theme/tokens
 import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
 import { EmptyState } from '@/ui/empty-state'
+import { PullToRefresh } from '@/ui/pull-to-refresh'
+import { ScreenRoot } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
 import { queryFallback } from '@/ui/query-fallback'
@@ -27,7 +28,6 @@ const TONE: Record<StudentStatus, keyof Palette> = {
 }
 
 export default function Students() {
-  const { c } = useTheme()
   // ?hedef=odev → satıra dokunmak doğrudan Ödev ver'i açar (Bugün → Ödev ver → öğrenci: 3 dokunuş).
   const { hedef } = useLocalSearchParams<{ hedef?: string }>()
   const pickForHomework = hedef === 'odev'
@@ -39,7 +39,9 @@ export default function Students() {
   const navigation = useNavigation()
   useEffect(() => {
     if (!pickForHomework) return
-    return navigation.addListener('tabPress' as never, () => router.setParams({ hedef: undefined }))
+    // `router.setParams` odaktaki ekrana yazar; dokunuş ise henüz başka
+    // sekmedeyken gelir.
+    return navigation.addListener('tabPress' as never, () => navigation.setParams({ hedef: undefined } as never))
   }, [navigation, pickForHomework])
   const q = useTeacherStudents()
   const restore = useRestoreStudent()
@@ -111,9 +113,10 @@ export default function Students() {
   }
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
+    <ScreenRoot>
       {view === 'archived' ? (
         <FlashList
+          contentInsetAdjustmentBehavior="automatic"
           data={fb ? [] : f.archived}
           keyExtractor={a => a.id}
           ListHeaderComponent={header}
@@ -121,13 +124,14 @@ export default function Students() {
           ItemSeparatorComponent={Gap}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
-          refreshControl={<RefreshControl refreshing={q.isRefetching} tintColor={c.primary} onRefresh={() => void q.refetch()} />}
+          refreshControl={<PullToRefresh onRefresh={() => q.refetch()} />}
           renderItem={({ item: a }) => (
             <ArchivedRow a={a} busy={restore.isPending && restore.variables === a.id} onRestore={() => restore.mutate(a.id)} />
           )}
         />
       ) : (
         <FlashList
+          contentInsetAdjustmentBehavior="automatic"
           data={fb ? [] : rows}
           keyExtractor={r => r.student_id}
           ListHeaderComponent={header}
@@ -135,11 +139,11 @@ export default function Students() {
           ItemSeparatorComponent={Gap}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
-          refreshControl={<RefreshControl refreshing={q.isRefetching} tintColor={c.primary} onRefresh={() => void q.refetch()} />}
+          refreshControl={<PullToRefresh onRefresh={() => q.refetch()} />}
           renderItem={({ item: r }) => <StudentRow r={r} onPress={() => open(r.student_id)} />}
         />
       )}
-    </SafeAreaView>
+    </ScreenRoot>
   )
 }
 
@@ -190,7 +194,6 @@ function ArchivedRow({ a, busy, onRestore }: { a: { id: string; fullName: string
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
   content: { padding: space[5] },
   header: { gap: space[3], paddingBottom: space[3] },
   card: { minHeight: MIN_TOUCH, borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[1] },

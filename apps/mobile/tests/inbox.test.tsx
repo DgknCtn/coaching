@@ -26,9 +26,9 @@ jest.mock('@/lib/supabase', () => ({
     }),
   },
 }))
-jest.mock('@/auth/session', () => ({ useAuth: () => ({ state: { status: 'signedIn', profile: { id: 'p1' } } }) }))
-const mockPush = jest.fn()
-jest.mock('expo-router', () => ({ router: { push: (r: string) => mockPush(r) } }))
+jest.mock('@/auth/session', () => ({ useAuth: () => ({ state: { status: 'signedIn', profile: { id: 'p1' }, access: { kind: 'ok', area: 'student' } } }) }))
+const mockOpen = jest.fn()
+jest.mock('@/lib/open-route', () => ({ openRoute: (r: string, panel: string) => mockOpen(r, panel) }))
 import { InboxSection, useBadgeSync } from '@/features/inbox'
 
 function Badge() {
@@ -48,7 +48,7 @@ test('okunmamış sayısı, dokununca okundu + ekran, tümünü okundu yap', asy
   expect(await screen.findByText('Gelen bildirimler (1)', {}, { timeout: 5000 })).toBeTruthy()
   await fireEvent.press(screen.getByRole('button', { name: /^Okunmadı\. Dersin yaklaşıyor/ }))
   await waitFor(() => expect(mockUpdates[0]).toEqual({ ids: [2] }), { timeout: 5000 })
-  expect(mockPush).toHaveBeenCalledWith('/haftam')
+  expect(mockOpen).toHaveBeenCalledWith('/haftam', 'student')
   await fireEvent.press(screen.getByRole('button', { name: 'Tümünü okundu yap' }))
   await waitFor(() => expect(mockUpdates[1]).toEqual({}), { timeout: 5000 })
 })
@@ -57,7 +57,7 @@ test('okunmuş bildirime dokunmak yeniden işaretlemez', async () => {
   await wrap(<InboxSection />)
   await fireEvent.press(await screen.findByRole('button', { name: /^Ödevin onaylandı/ }))
   expect(mockUpdates).toHaveLength(0)
-  expect(mockPush).toHaveBeenCalledWith('/odevler')
+  expect(mockOpen).toHaveBeenCalledWith('/odevler', 'student')
 })
 
 test('simge rozeti okunmamış sayısı', async () => {

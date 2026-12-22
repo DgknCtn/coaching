@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, Pressable, StyleSheet, View } from 'react-native'
 import { router } from 'expo-router'
-import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { isoWeekKey, shiftWeek, weekLabel } from '@iz/shared/iso-week'
 import { localDateString } from '@iz/shared/homework-status'
@@ -13,6 +12,8 @@ import { WhenPicker } from '@/teacher/when-picker'
 import { MIN_TOUCH, radius, space, useTheme, type Palette } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { EmptyState } from '@/ui/empty-state'
+import { PullToRefresh } from '@/ui/pull-to-refresh'
+import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
 import { ActionItem, ActionRow } from '@/ui/action-row'
@@ -170,7 +171,6 @@ function SessionRow({ s }: { s: WeekSession }) {
 }
 
 export default function Calendar() {
-  const { c } = useTheme()
   const [week, setWeek] = useState(isoWeekKey(new Date()))
   const q = useWeekSessions(week)
   const byDay = new Map<string, WeekSession[]>()
@@ -180,10 +180,10 @@ export default function Calendar() {
   }
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
-      <ScrollView
+    <ScreenRoot>
+      <ScreenScroll
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={q.isRefetching} tintColor={c.primary} onRefresh={() => void q.refetch()} />}
+        refreshControl={<PullToRefresh onRefresh={() => q.refetch()} />}
       >
         <Text variant="heading" accessibilityRole="header">
           Görüşmeler
@@ -219,14 +219,13 @@ export default function Calendar() {
             </View>
           ))
         )}
-      </ScrollView>
-    </SafeAreaView>
+      </ScreenScroll>
+    </ScreenRoot>
   )
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  content: { padding: space[5], gap: space[3], flexGrow: 1 },
+  content: { padding: space[5], gap: space[3] },
   block: { gap: space[2] },
   card: { borderWidth: 1, borderRadius: radius.lg, padding: space[3], gap: space[2] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },

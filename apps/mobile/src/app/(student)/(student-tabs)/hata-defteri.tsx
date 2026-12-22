@@ -1,8 +1,7 @@
-import { Alert, RefreshControl, StyleSheet, View } from 'react-native'
+import { Alert, StyleSheet, View } from 'react-native'
 import { FlashList } from '@shopify/flash-list'
 import { router } from 'expo-router'
 import { Image } from 'expo-image'
-import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { formatIsoDayDate } from '@iz/shared/service-structure'
 import { todayDateString } from '@iz/shared/homework-status'
@@ -12,6 +11,8 @@ import { useArchiveMistake, useDeleteMistake, useMistakes } from '@/student/mist
 import { radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { EmptyState } from '@/ui/empty-state'
+import { PullToRefresh } from '@/ui/pull-to-refresh'
+import { ScreenRoot } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { OutboxBanner } from '@/student/outbox-banner'
 import { queryFallback } from '@/ui/query-fallback'
@@ -19,7 +20,6 @@ import { queryFallback } from '@/ui/query-fallback'
 // HATA DEFTERİM — web /student/hata-defteri ile aynı veri
 // (@iz/shared/mistakes/load) ve aynı tekrar takvimi (srs, 161).
 export default function MistakeNotebook() {
-  const { c } = useTheme()
   const q = useMistakes()
   const archive = useArchiveMistake()
   const remove = useDeleteMistake()
@@ -80,18 +80,19 @@ export default function MistakeNotebook() {
   )
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
+    <ScreenRoot>
       <FlashList
+        contentInsetAdjustmentBehavior="automatic"
         data={data ? visible : []}
         keyExtractor={m => m.id}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
         ItemSeparatorComponent={Gap}
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={q.isRefetching} tintColor={c.primary} onRefresh={() => void q.refetch()} />}
+        refreshControl={<PullToRefresh onRefresh={() => q.refetch()} />}
         renderItem={({ item: m }) => <MistakeCard m={m} onRemove={() => confirmDelete(m.id)} />}
       />
-    </SafeAreaView>
+    </ScreenRoot>
   )
 }
 
@@ -127,7 +128,6 @@ function MistakeCard({ m, onRemove }: { m: Mistake; onRemove: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
   content: { padding: space[5] },
   header: { gap: space[3], paddingBottom: space[4] },
   actions: { flexDirection: 'row', gap: space[3] },

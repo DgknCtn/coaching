@@ -5,7 +5,6 @@ import { useLocalSearchParams } from 'expo-router'
 import { formatDateTimeTr } from '@iz/shared/format'
 import { useAdminTicketMessages, useAdminTicketOp } from '@/admin/queries'
 import { radius, space, useTheme } from '@/theme/tokens'
-import { BackLink } from '@/ui/back-link'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -24,7 +23,6 @@ export default function AdminTicket() {
 
   return (
     <Screen>
-      <BackLink label="Talepler" />
       <Text variant="heading" accessibilityRole="header">
         {subject ?? 'Talep'}
       </Text>

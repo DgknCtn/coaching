@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
 import { PACE_BAND_LABEL } from '@iz/shared/weekly-flow'
 import { DayNote, OwnTaskInput, PersonalItems, TaskRow, WEEKDAY, WEEKDAY_LONG, WorkCard } from '@/student/haftam-parts'
@@ -9,6 +8,8 @@ import { OutboxBanner } from '@/student/outbox-banner'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { EmptyState } from '@/ui/empty-state'
+import { PullToRefresh } from '@/ui/pull-to-refresh'
+import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { NotificationPrompt } from '@/features/notification-prompt'
 import { StudentTips, WelcomeCard } from '@/features/first-run'
@@ -141,11 +142,11 @@ export default function Haftam() {
   })()
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
-      <ScrollView
+    <ScreenRoot>
+      <ScreenScroll
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={q.isRefetching} tintColor={c.primary} onRefresh={() => void q.refetch()} />}
+        refreshControl={<PullToRefresh onRefresh={() => q.refetch()} />}
       >
         <Text variant="heading" accessibilityRole="header">
           Haftam
@@ -155,14 +156,13 @@ export default function Haftam() {
         <StudentTips />
         <NotificationPrompt />
         {content}
-      </ScrollView>
-    </SafeAreaView>
+      </ScreenScroll>
+    </ScreenRoot>
   )
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  content: { padding: space[5], gap: space[4], flexGrow: 1 },
+  content: { padding: space[5], gap: space[4] },
   block: { gap: space[3] },
   summary: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[1] },
   strip: { gap: space[2] },

@@ -1,12 +1,13 @@
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { router, type Href } from 'expo-router'
-import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { adminAttention, type AttentionTarget } from '@iz/shared/admin/attention'
 import { formatKurusShort } from '@iz/shared/format'
 import { useAdminPanel } from '@/admin/queries'
 import { openWebPanel } from '@/features/web-only'
 import { radius, space, useTheme } from '@/theme/tokens'
+import { PullToRefresh } from '@/ui/pull-to-refresh'
+import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { StatCard, StatRow } from '@/ui/stat-card'
 import { Text } from '@/ui/text'
 import { queryFallback } from '@/ui/query-fallback'
@@ -38,10 +39,10 @@ export default function AdminPanel() {
   const failedCron = s?.cron.filter(j => j.ok === false).length ?? 0
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
-      <ScrollView
+    <ScreenRoot>
+      <ScreenScroll
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={q.isRefetching} tintColor={c.primary} onRefresh={() => void q.refetch()} />}
+        refreshControl={<PullToRefresh onRefresh={() => q.refetch()} />}
       >
         <Text variant="heading" accessibilityRole="header">
           Yönetim
@@ -106,13 +107,12 @@ export default function AdminPanel() {
             </StatRow>
           </>
         )}
-      </ScrollView>
-    </SafeAreaView>
+      </ScreenScroll>
+    </ScreenRoot>
   )
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
   content: { padding: space[5], gap: space[3] },
   card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[2] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 44 },

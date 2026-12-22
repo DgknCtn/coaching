@@ -6,7 +6,6 @@ import * as WebBrowser from 'expo-web-browser'
 import { SITE_URL } from '@/lib/env'
 import { useAcceptAiConsent, useAiConsent, useAiSummary } from '@/teacher/ai-queries'
 import { radius, space, useTheme } from '@/theme/tokens'
-import { BackLink } from '@/ui/back-link'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -41,10 +40,6 @@ export default function AiSummary() {
 
   return (
     <Screen>
-      <BackLink label="Öğrenci" />
-      <Text variant="heading" accessibilityRole="header">
-        Yapay zekâ özeti
-      </Text>
       <Text variant="small" tone="muted">
         Son haftanın ödev, teslim, onay, durum bildirimi ve kitap ilerlemesi sayılarından taslak üretir. Taslağı kontrol edip düzenledikten sonra kullanın.
       </Text>

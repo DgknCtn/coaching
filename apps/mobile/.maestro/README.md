@@ -14,5 +14,8 @@ maestro test .maestro/ \
   -e PARENT_USERNAME=… -e PARENT_PIN=…
 ```
 
+Ayrıntı ekranında sekme çubuğu yoktur; geri dönmek için `ortak/geri.yaml`
+kullanılır (iki platformda da çalışır).
+
 `clearState: true` her akışta uygulama verisini siler (tanıtım yeniden
 görünür). iOS Keychain'deki oturum `clearKeychain: true` ile silinir.

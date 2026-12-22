@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { router } from 'expo-router'
-import { SafeAreaView } from 'react-native-safe-area-context'
 
 import type { AdminTicketRow } from '@iz/shared/admin/types'
 import { formatRelativeTr } from '@iz/shared/format'
 import { useAdminTickets } from '@/admin/queries'
 import { radius, space, useTheme } from '@/theme/tokens'
+import { PullToRefresh } from '@/ui/pull-to-refresh'
+import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { StatCard, StatRow } from '@/ui/stat-card'
 import { Text } from '@/ui/text'
 import { queryFallback } from '@/ui/query-fallback'
@@ -52,10 +53,10 @@ export default function AdminTickets() {
   }
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
-      <ScrollView
+    <ScreenRoot>
+      <ScreenScroll
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={q.isRefetching} tintColor={c.primary} onRefresh={() => void q.refetch()} />}
+        refreshControl={<PullToRefresh onRefresh={() => q.refetch()} />}
       >
         <Text variant="heading" accessibilityRole="header">
           Destek talepleri
@@ -80,13 +81,12 @@ export default function AdminTickets() {
           </>
         )}
         <View style={{ height: space[4] }} />
-      </ScrollView>
-    </SafeAreaView>
+      </ScreenScroll>
+    </ScreenRoot>
   )
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
   content: { padding: space[5], gap: space[3] },
   section: { fontWeight: '600', marginTop: space[2] },
   card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[1] },

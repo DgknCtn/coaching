@@ -8,8 +8,11 @@ tags: [p3, teacher, writes-data]
 
 # Bugün → Ödev ver öğrenci seçimine açılır (3 dokunuş kuralı, §20 P3).
 # Hoş geldin ve kurulum kartları açıkken düğme ekranın altında kalır.
+# Ortalanır: iOS 26 cam sekme çubuğunun altındaki düğme de "görünür" sayılır,
+# dokunuş çubuğa gider.
 - scrollUntilVisible:
     element: "Ödev ver"
+    centerElement: true
 - tapOn: "Ödev ver"
 - assertVisible: "Ödev için öğrenci seçin"
 # Seçme modundan çık (iOS'ta "back" karşılıksız; Vazgeç iki platformda da var).
@@ -36,10 +39,11 @@ tags: [p3, teacher, writes-data]
 - extendedWaitUntil:
     notVisible: "Öğrenci eklendi."
     timeout: 8000
-# Ekleme sonrası giriş ve davet ekranına geçilir; geçiş bitmeden sekmeye dokunulursa boşa gider.
+# Ekleme sonrası giriş bilgilerine geçilir (ayrıntı ekranı); listeye geri dönülür.
 - extendedWaitUntil:
     visible: "Giriş bilgileri"
     timeout: 10000
+- runFlow: ortak/geri.yaml
 
 # Listeden aç, düzenle.
 # iOS sürücüsü ekran geçişi/bildirim balonu sırasında ilk dokunuşu yutabiliyor;
@@ -53,6 +57,11 @@ tags: [p3, teacher, writes-data]
       - waitForAnimationToEnd
 - tapOn: "Ara"
 - inputText: "Maestro Deneme"
+# Liste ekranın altında başlar: klavye açıkken kartın yerine tuşa dokunulur.
+- pressKey: Enter
+- scrollUntilVisible:
+    element: "Maestro Deneme, .*"
+    centerElement: true
 - tapOn: "Maestro Deneme, .*"
 - tapOn: "Düzenle"
 - tapOn: "Sınıf"
@@ -103,6 +112,9 @@ tags: [p3, teacher, writes-data]
     timeout: 8000
 # Temizlik: tekrar arşivle (sonraki çalıştırmada aktif listede kopya kalmasın).
 - tapOn: "Aktif \\(\\d+\\)"
+- scrollUntilVisible:
+    element: "Maestro Deneme, .*"
+    centerElement: true
 - tapOn: "Maestro Deneme, .*"
 - tapOn: "Arşivle"
 - tapOn:
