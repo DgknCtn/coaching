@@ -31,6 +31,7 @@ import { formatSelectedUnits } from '@/lib/book-map'
 import { formatRelativeTime } from '@/lib/student-attention'
 import { formatSessionLong } from '@/lib/service-structure'
 import { flowShortLabel, type FlowRef, type OpenWork } from '@/lib/open-homework'
+import { summarizeWork, type WorkSummary } from '@iz/shared/work-summary'
 import {
   planDisplayTitle,
   planResultLine,
@@ -57,9 +58,9 @@ import {
 // tekil işlem ve çoklu seçim/toplu işlem bulunmalı."* Seçim durumu
 // istemcide yaşamak zorunda.
 //
-// SATIR GÖVDESİ DEĞİŞMEDİ: `HomeworkBatchRow` ve `buildHomeworkDetail`
-// aynen kullanılıyor. Eklenen yalnız seçim kutusu, işlem düğmesi ve
-// arşiv bloğu — ödevin nasıl göründüğü aynı kaldı.
+// SATIR GÖVDESİ ORTAK: `HomeworkBatchRow` ve `buildHomeworkDetail` veli
+// ekranında da kullanılıyor. Burada eklenen yalnız seçim kutusu, işlem
+// düğmesi, plan sonucu ve arşiv bloğu.
 //
 // ============================================================
 // "SİL" DEĞİL "AKTİF YÜKTEN ÇIKAR"
@@ -91,16 +92,9 @@ export interface PublishedBatch {
   /** Son teslim anı (132); eski kayıtlarda null olabilir. */
   dueAt: string | null
   description: string | null
-  completed: number
-  total: number
-  isOverdue: boolean
   detail: HomeworkDetailBook[]
   /** 'archived' ise ödev aktif yükten çıkarılmış. */
   status: string
-  /** Aktif ödevden kalem bazlı çıkarılan çalışma sayısı. */
-  releasedCount: number
-  /** Başka haftaya devredilen çalışma sayısı (İz V2 R03). */
-  carriedCount: number
   /** Partinin bağlı olduğu hafta (077); akıştan önceki ödevlerde null. */
   weeklyFlowId: string | null
   items: PublishedItem[]
@@ -226,20 +220,23 @@ export function PublishedHomeworkList({
   } | null>(null)
   const [isPending, startTransition] = useTransition()
   // KİTAP GİRİŞİ 4 · "tamamlandı işaretle" sonrası kart sayfa yenilenene
-  // dek 0/25 kalıyordu. Sunucu yanıtı (revalidate + refresh) gelene kadar
-  // kart İYİMSER sayıyla güncellenir; yeni `batches` gelince sıfırlanır
-  // ve gerçek sayı geçerli olur. Kapalı planda uygulanmaz: orada kapanış
-  // sonucu gösterilir, sonraki tamamlamalar onu değiştirmez (Mini 06).
-  const [doneBoost, setDoneBoost] = useState<Record<string, number>>({})
-  const [boostBase, setBoostBase] = useState(batches)
-  if (boostBase !== batches) {
-    setBoostBase(batches)
-    setDoneBoost({})
+  // dek eski hâlinde kalıyordu. Yeni `batches` gelene kadar panelde
+  // onaylanan ya da tamamlanan işler İYİMSER sayılır; gelince gerçek
+  // durum geçerli olur.
+  const [justDone, setJustDone] = useState<ReadonlySet<string>>(new Set())
+  const [doneBase, setDoneBase] = useState(batches)
+  if (doneBase !== batches) {
+    setDoneBase(batches)
+    setJustDone(new Set())
   }
-  const shownCompleted = (batch: PublishedBatch) =>
-    batch.plan?.status === 'closed'
-      ? batch.completed
-      : Math.min(batch.total, batch.completed + (doneBoost[batch.id] ?? 0))
+  const summaryOf = (batch: PublishedBatch) =>
+    summarizeWork(
+      batch.items.map(i => ({
+        status: justDone.has(i.id) ? 'completed' : i.status,
+        dueDate: batch.dueDate,
+        trackingMode: i.trackingMode,
+      }))
+    )
   const activeFlow = openWork?.activeFlow ?? null
   const openItems = openWork?.items ?? []
   const submittedCount = openItems.filter(i => i.status === 'pending_approval').length
@@ -336,71 +333,41 @@ export function PublishedHomeworkList({
               aria-label={`${batch.title ?? 'Ödev'} seç`}
               className="mt-5 size-4 shrink-0 accent-primary"
             />
-            <div className="min-w-0 flex-1">
-              <HomeworkBatchRow
-                title={batch.title}
-                dueDate={batch.dueDate}
-                completed={shownCompleted(batch)}
-                total={batch.total}
-                isOverdue={batch.isOverdue}
-                detail={batch.detail}
-                note={batch.description}
-              />
-              {/* Mini 06: plan sonucu — verilen iptalleri düşmez; kapalı
-                  planda kapanış sonucu (sonraki tamamlamalar değiştirmez). */}
-              {batch.result && (
-                <p className="flex flex-wrap items-center gap-1.5 px-4 pb-2 text-[11px] tabular-nums text-muted-foreground">
-                  {planResultLine(batch.result)}
-                  {batch.plan?.status === 'closed' && (
-                    <Badge variant="neutral">
-                      Kapandı{batch.plan.closedAt ? ` · ${formatDueDateTime(null, batch.plan.closedAt)}` : ''}
-                    </Badge>
-                  )}
-                  {batch.plan?.status === 'open' && batch.plan.dueAt && new Date(batch.plan.dueAt) < new Date() && (
-                    <Badge variant="warning">Teslim geçti · açık</Badge>
-                  )}
-                </p>
-              )}
-            </div>
-            {/* TEKİL İŞLEM (M1.0-01 §4.1): "Aktif Yükten Çıkar" tek ana
-                aksiyon olmaktan çıktı; "İşlemler" sağ paneli açar ve
-                panelde onayla / tamamlandı işaretle / aktif yükten çıkar
-                bulunur. Satırın kendisi detay aç/kapa taşıdığı için panel
-                ayrı düğmeden açılır. */}
-            <div className="mt-3 flex shrink-0 flex-col items-end gap-1">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={isPending}
-                onClick={() => setPanelBatch(batch)}
-                aria-haspopup="dialog"
-              >
-                İşlemler
-                <ChevronDown />
-              </Button>
-              {batch.plan && (
+            {/* Telefonda ad ilk satırda tek başına, düğmeler altta (G1). */}
+            <div className="min-w-0 flex-1 sm:flex sm:items-start sm:gap-3">
+              <div className="min-w-0 sm:flex-1">
+                <PublishedRow batch={batch} summary={summaryOf(batch)} />
+              </div>
+              {/* TEKİL İŞLEM (M1.0-01 §4.1): "Aktif Yükten Çıkar" tek ana
+                  aksiyon olmaktan çıktı; "İşlemler" sağ paneli açar ve
+                  panelde onayla / tamamlandı işaretle / aktif yükten çıkar
+                  bulunur. Satırın kendisi detay aç/kapa taşıdığı için panel
+                  ayrı düğmeden açılır. */}
+              <div className="flex flex-wrap items-center gap-2 pb-3 pl-10 sm:mt-3 sm:shrink-0 sm:flex-col sm:items-end sm:gap-1 sm:pb-0 sm:pl-0">
                 <Button
                   size="sm"
-                  variant="ghost"
-                  onClick={() =>
-                    setPlanDialog({ plan: batch.plan!, result: batch.result ?? null, message: batch.message ?? null })
-                  }
+                  variant="outline"
+                  disabled={isPending}
+                  onClick={() => setPanelBatch(batch)}
                   aria-haspopup="dialog"
                 >
-                  <CalendarCog />
-                  Plan
+                  İşlemler
+                  <ChevronDown />
                 </Button>
-              )}
-              {batch.releasedCount > 0 && (
-                <span className="text-[11px] text-muted-foreground">
-                  {batch.releasedCount} çalışma aktif yükten çıkarıldı
-                </span>
-              )}
-              {batch.carriedCount > 0 && (
-                <span className="text-[11px] text-muted-foreground">
-                  {batch.carriedCount} çalışma devredildi
-                </span>
-              )}
+                {batch.plan && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      setPlanDialog({ plan: batch.plan!, result: batch.result ?? null, message: batch.message ?? null })
+                    }
+                    aria-haspopup="dialog"
+                  >
+                    <CalendarCog />
+                    Plan
+                  </Button>
+                )}
+              </div>
             </div>
           </li>
         ))}
@@ -447,10 +414,7 @@ export function PublishedHomeworkList({
           activeFlow={activeFlow}
           carryRequestedIds={new Set(openItems.filter(i => i.carryRequested).map(i => i.id))}
           onClose={() => setPanelBatch(null)}
-          onCompleted={n => {
-            const id = panelBatch.id
-            setDoneBoost(prev => ({ ...prev, [id]: (prev[id] ?? 0) + n }))
-          }}
+          onCompleted={ids => setJustDone(prev => new Set([...prev, ...ids]))}
           onDone={() => {
             setPanelBatch(null)
             router.refresh()
@@ -468,6 +432,44 @@ export function PublishedHomeworkList({
         />
       )}
     </div>
+  )
+}
+
+/**
+ * Ödevin satırı: üç rolün ortak cümlesi ve gerekiyorsa plan sonucu.
+ *
+ * MİNİ 06: planın VERİLEN toplamı devir ve çıkarmayla azalmaz, kapanış
+ * sonucu sonradan değişmez. Cümle bugünkü işi anlatır; ikisi ayrışınca
+ * plan sonucu ayrıca yazılır, ayrışmadıkça aynı sayılar tekrar edilmez.
+ */
+function PublishedRow({ batch, summary }: { batch: PublishedBatch; summary: WorkSummary }) {
+  const { plan, result } = batch
+  const closed = plan?.status === 'closed'
+  const planLine =
+    result && (closed || result.carried > 0 || result.released > 0)
+      ? `Plan sonucu: ${planResultLine(closed ? result : { ...result, pendingApproval: 0 })}`
+      : null
+  const stillOpen = plan?.status === 'open' && !!plan.dueAt && new Date(plan.dueAt) < new Date() && summary.overdue === 0
+
+  return (
+    <HomeworkBatchRow
+      title={batch.title}
+      dueDate={batch.dueDate}
+      summary={summary}
+      detail={batch.detail}
+      note={batch.description}
+      footer={
+        (planLine || stillOpen) && (
+          <>
+            {planLine}
+            {closed && (
+              <Badge variant="neutral">Kapandı{plan.closedAt ? ` · ${formatDueDateTime(null, plan.closedAt)}` : ''}</Badge>
+            )}
+            {stillOpen && <Badge variant="warning">Teslim geçti · açık</Badge>}
+          </>
+        )
+      }
+    />
   )
 }
 
@@ -497,8 +499,8 @@ function BatchActionPanel({
   activeFlow: FlowRef | null
   carryRequestedIds: Set<string>
   onClose: () => void
-  /** Elle tamamlanan çalışma sayısı — kart iyimser güncellensin. */
-  onCompleted?: (count: number) => void
+  /** Onaylanan ya da elle tamamlanan çalışmalar; kart iyimser güncellensin. */
+  onCompleted: (ids: string[]) => void
   onDone: () => void
 }) {
   const inCurrentWeek = !!activeFlow && batch.weeklyFlowId === activeFlow.id
@@ -551,6 +553,7 @@ function BatchActionPanel({
           run: async (ids, _reason, date) => {
             const res = await approveItemsAction(studentId, ids, date)
             if (res.error) return { error: res.error }
+            onCompleted(ids)
             return { message: `${res.count ?? ids.length} çalışma onaylandı.` }
           },
         },
@@ -563,7 +566,7 @@ function BatchActionPanel({
           run: async ids => {
             const res = await completeItemsManuallyAction(studentId, ids)
             if (res.error) return { error: res.error }
-            onCompleted?.(res.count ?? ids.length)
+            onCompleted(ids)
             return {
               message: `${res.count ?? ids.length} çalışma öğretmen tarafından tamamlandı olarak işaretlendi.`,
             }
@@ -737,19 +740,19 @@ function ReleasedBlock({
                   <HomeworkBatchRow
                     title={batch.title}
                     dueDate={batch.dueDate}
-                    completed={batch.completed}
-                    total={batch.total}
                     // ARŞİVLENMİŞ ÖDEV "GECİKMİŞ" DEĞİLDİR: aktif
-                    // borçtan çıkarmanın amacı tam olarak buydu. Eski
-                    // tarih hâlâ görünüyor (tarihçe), ama kırmızı uyarı
-                    // olarak değil.
-                    isOverdue={false}
+                    // borçtan çıkarmanın amacı tam olarak buydu. Özet
+                    // cümlesi verilmiyor; tarih ve plan sonucu tarihçe
+                    // olarak duruyor.
                     detail={batch.detail}
                     note={batch.description}
+                    footer={
+                      <>
+                        {batch.result && `Plan sonucu: ${planResultLine(batch.result)}`}
+                        <Badge variant="neutral">Aktif yükten çıkarıldı</Badge>
+                      </>
+                    }
                   />
-                  <div className="px-4 pb-3">
-                    <Badge variant="neutral">Aktif yükten çıkarıldı</Badge>
-                  </div>
                 </div>
                 {activeFlowId && (
                   <Button

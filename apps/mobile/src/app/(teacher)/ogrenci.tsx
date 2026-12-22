@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Alert, StyleSheet, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 
-import { batchStateLabel, counterLabel } from '@iz/shared/homework-status'
+import { counterLabel } from '@iz/shared/homework-status'
 import { formatDateTr } from '@iz/shared/format'
 import { organizeStudentHomework } from '@iz/shared/loaders/student-homework'
 import { openWebPanel } from '@/features/web-only'
@@ -10,6 +10,7 @@ import { GroupCard } from '@/teacher/approval-card'
 import { useAddNote, useArchiveStudent, useDeleteNote, usePinNote, useRestoreStudent, useStudentDetail } from '@/teacher/student-queries'
 import { toast } from '@/ui/toast'
 import { radius, space, useTheme } from '@/theme/tokens'
+import { BatchRow } from '@/ui/batch-row'
 import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
 import { EmptyState } from '@/ui/empty-state'
@@ -143,11 +144,7 @@ export default function StudentDetail() {
           : sections.flatMap(s =>
               s.items.map(b => (
                 <View key={b.id} style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
-                  <Text style={{ fontWeight: '600' }}>{b.title}</Text>
-                  <Text variant="small" tone="muted">
-                    {batchStateLabel(s.state, 'teacher')}
-                    {b.due_date ? ` · teslim ${formatDateTr(b.due_date)}` : ''} · {(b.homework_items ?? []).filter(i => i.status !== 'cancelled').length} çalışma
-                  </Text>
+                  <BatchRow batch={b} />
                 </View>
               ))
             )

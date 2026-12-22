@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countWithSuffix, overdueSentence, summarizeWork, workSentence, type WorkItem } from '../src/work-summary'
+import { countWithSuffix, overdueSentence, summarizeBatch, summarizeWork, workSentence, type WorkItem } from '../src/work-summary'
 
 // ORTAK İŞ ÖZETİ (web-ux-plan §2.0): aynı ödeve bakan öğretmen, öğrenci ve
 // veli aynı cümleyi okur. Örnek, planın kendi örneğidir.
@@ -79,6 +79,26 @@ describe('workSentence', () => {
 
   it('iş yoksa cümle de yok', () => {
     expect(sentence([])).toBeNull()
+  })
+})
+
+describe('summarizeBatch', () => {
+  it('sorgu satırından: teslim günü ödevde, birim kitapta (nesne ya da dizi)', () => {
+    const s = summarizeBatch(
+      {
+        due_date: '2026-12-19',
+        homework_items: [
+          { status: 'pending_approval', books: { tracking_mode: 'page' } },
+          { status: 'pending', books: [{ tracking_mode: 'page' }] },
+          { status: 'cancelled', books: null },
+        ],
+      },
+      NOW
+    )
+    expect(workSentence(s)).toBe("2 sayfanın 1'i gönderildi, onay bekliyor. 1 sayfa gecikti.")
+  })
+  it('kalemi okunamayan ödevde iş yok', () => {
+    expect(summarizeBatch({ due_date: null, homework_items: null }, NOW).total).toBe(0)
   })
 })
 

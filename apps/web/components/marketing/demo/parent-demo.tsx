@@ -1,8 +1,8 @@
 import { Badge } from '@/components/ui/badge'
 import { BookCard } from '@/components/shared/book-card'
 import { MetricRow } from '@/components/shared/metric-row'
-import { demoDate } from '@/lib/demo-data'
-import { counterLabel, isOverdue } from '@/lib/homework-status'
+import { demoDueDate, demoWork } from '@/lib/demo-data'
+import { counterLabel } from '@/lib/homework-status'
 import { Section } from '@/components/shared/section'
 import { StudentStatusBadge } from '@/components/shared/student-status-badge'
 import { HomeworkBatchRow } from '@/components/shared/homework-batch-row'
@@ -50,21 +50,21 @@ const mockHomework = [
   {
     id: '1',
     name: 'TYT Matematik – Türevler',
-    dueDate: demoDate(-2),
+    dueDate: demoDueDate(-2),
     done: 4,
     total: 4,
   },
   {
     id: '2',
     name: 'TYT Türkçe – Paragraf',
-    dueDate: demoDate(-1),
+    dueDate: demoDueDate(-1),
     done: 2,
     total: 5,
   },
   {
     id: '3',
     name: 'AYT Fizik – Elektrik',
-    dueDate: demoDate(3),
+    dueDate: demoDueDate(3),
     done: 0,
     total: 3,
   },
@@ -83,11 +83,11 @@ export function ParentDemo() {
   // doğrudan zedeler.
   const rows = mockHomework.map((hw) => ({
     ...hw,
-    overdue: isOverdue(hw.dueDate) && hw.done < hw.total,
+    summary: demoWork(hw.done, hw.total, hw.dueDate),
   }))
 
   const completed = rows.filter((hw) => hw.done >= hw.total).length
-  const overdue = rows.filter((hw) => hw.overdue).length
+  const overdue = rows.filter((hw) => hw.summary.overdue > 0).length
 
   return (
     <div className="space-y-8">
@@ -126,9 +126,7 @@ export function ParentDemo() {
               <HomeworkBatchRow
                 title={hw.name}
                 dueDate={hw.dueDate}
-                completed={hw.done}
-                total={hw.total}
-                isOverdue={hw.overdue}
+                summary={hw.summary}
               />
             </li>
           ))}

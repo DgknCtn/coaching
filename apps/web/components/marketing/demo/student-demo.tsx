@@ -1,6 +1,5 @@
 import { BookCard } from '@/components/shared/book-card'
-import { demoDate } from '@/lib/demo-data'
-import { isOverdue } from '@/lib/homework-status'
+import { demoDueDate, demoWork } from '@/lib/demo-data'
 import { Section } from '@/components/shared/section'
 import { AlertBanner } from '@/components/shared/alert-banner'
 import { HomeworkBatchRow } from '@/components/shared/homework-batch-row'
@@ -9,7 +8,7 @@ const mockOverdueHomework = [
   {
     id: '1',
     batchName: 'TYT Matematik – Denklemler',
-    dueDate: demoDate(-6),
+    dueDate: demoDueDate(-6),
     testsTotal: 5,
     testsDone: 2,
     bookTitle: 'TYT Soru Bankası',
@@ -17,7 +16,7 @@ const mockOverdueHomework = [
   {
     id: '2',
     batchName: 'AYT Fizik – Kuvvet',
-    dueDate: demoDate(-4),
+    dueDate: demoDueDate(-4),
     testsTotal: 3,
     testsDone: 0,
     bookTitle: 'AYT Fizik 72 Deneme',
@@ -28,7 +27,7 @@ const mockUpcomingHomework = [
   {
     id: '3',
     batchName: 'TYT Türkçe – Anlam Bilgisi',
-    dueDate: demoDate(3),
+    dueDate: demoDueDate(3),
     testsTotal: 4,
     testsDone: 1,
     bookTitle: 'TYT Türkçe Soru Kitabı',
@@ -36,7 +35,7 @@ const mockUpcomingHomework = [
   {
     id: '4',
     batchName: 'AYT Matematik – Türev',
-    dueDate: demoDate(5),
+    dueDate: demoDueDate(5),
     testsTotal: 6,
     testsDone: 6,
     bookTitle: 'AYT Mat 72 Soru',
@@ -92,12 +91,7 @@ export function StudentDemo() {
               <HomeworkBatchRow
                 title={hw.batchName}
                 dueDate={hw.dueDate}
-                completed={hw.testsDone}
-                total={hw.testsTotal}
-                // Sabit `true` yerine türetiliyor: demo verisinin tarihi
-                // değiştiğinde rozet sessizce yanlış kalmasın. Veli
-                // demosunda tam bu olmuştu.
-                isOverdue={isOverdue(hw.dueDate) && hw.testsDone < hw.testsTotal}
+                summary={demoWork(hw.testsDone, hw.testsTotal, hw.dueDate)}
               />
             </li>
           ))}
@@ -111,9 +105,7 @@ export function StudentDemo() {
               <HomeworkBatchRow
                 title={hw.batchName}
                 dueDate={hw.dueDate}
-                completed={hw.testsDone}
-                total={hw.testsTotal}
-                isOverdue={false}
+                summary={demoWork(hw.testsDone, hw.testsTotal, hw.dueDate)}
               />
             </li>
           ))}

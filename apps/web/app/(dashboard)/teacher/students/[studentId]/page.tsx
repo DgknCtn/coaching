@@ -4,7 +4,7 @@ import { studentLoginConfigured } from '@/lib/student-login'
 import { InterventionSection } from './intervention-section'
 import { singleResult } from '@/lib/data-result'
 import Link from 'next/link'
-import { compareHomeworkItems, isOverdue } from '@/lib/homework-status'
+import { compareHomeworkItems } from '@/lib/homework-status'
 import { buildHomeworkDetail, type HomeworkDetailItem } from '@/lib/homework-detail'
 import {
   AcademicNotesPanel,
@@ -1156,10 +1156,6 @@ export default async function StudentDetailPage({
                       batch.status === 'archived'
                         ? allItems
                         : allItems.filter((i) => i.status !== 'cancelled')
-                    // İz V2 R03: devredilen kalem de 'cancelled' — ama aktif
-                    // yükten çıkarılmadı, başka haftaya taşındı. Ayrı sayılır.
-                    const carriedCount = allItems.filter((i) => i.carried_to_item_id).length
-                    const releasedCount = allItems.length - items.length - carriedCount
                     // MİNİ 06: VERİLEN toplam iptal edilenleri DÜŞMEZ. Testte
                     // devirden sonra ilk plan 2/6 → 2/4 görünüyordu. Kapanmış
                     // planda kapanış sonucu gösterilir; sonraki tamamlamalar
@@ -1171,8 +1167,6 @@ export default async function StudentDetailPage({
                         : planResult(
                             allItems.map((i) => ({ status: i.status, carriedToItemId: i.carried_to_item_id }))
                           )
-                    const total = result.given
-                    const completed = result.done
                     // R6-06: detay assignment_items'tan türetilir; ödev
                     // kaydında ayrı bir kopya metin tutulmaz.
                     //
@@ -1202,10 +1196,6 @@ export default async function StudentDetailPage({
                           orderIndex: one(i.book_tests)?.order_index ?? null,
                         }))
                     )
-                    // R6-02: teslim gününün tamamı kullanılabilir. Gecikme
-                    // kararı lib/homework-status.ts'ten gelir.
-                    const batchOverdue =
-                      isOverdue(batch.due_date) && items.some((i) => i.status === 'pending')
                     return {
                       id: batch.id,
                       title: plan ? planDisplayTitle(plan) : batch.title,
@@ -1215,13 +1205,8 @@ export default async function StudentDetailPage({
                       dueDate: batch.due_date,
                       dueAt: (batch.due_at as string | null) ?? null,
                       description: batch.description,
-                      completed,
-                      total,
-                      isOverdue: batchOverdue,
                       detail,
                       status: batch.status,
-                      releasedCount,
-                      carriedCount,
                       weeklyFlowId: (batch.weekly_flow_id as string | null) ?? null,
                       // Sağ panel kalemleri — sıra detaydakiyle aynı.
                       items: [...items]

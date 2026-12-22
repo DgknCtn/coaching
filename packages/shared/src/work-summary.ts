@@ -55,6 +55,24 @@ export function summarizeWork(items: readonly WorkItem[], today?: Date): WorkSum
   }
 }
 
+/** Ödevin sorgu satırı; Supabase tekil ilişkiyi dizi de döndürebilir. */
+export interface WorkBatch {
+  due_date: string | null
+  homework_items?: { status: string; books?: { tracking_mode: string | null } | { tracking_mode: string | null }[] | null }[] | null
+}
+
+/** Bir ödevin özeti: teslim günü ödevde, takip birimi kitapta durur. */
+export function summarizeBatch(batch: WorkBatch, today?: Date): WorkSummary {
+  return summarizeWork(
+    (batch.homework_items ?? []).map(i => ({
+      status: i.status,
+      dueDate: batch.due_date,
+      trackingMode: (Array.isArray(i.books) ? i.books[0] : i.books)?.tracking_mode,
+    })),
+    today
+  )
+}
+
 // "çalışma": birimi karışık ya da bilinmeyen iş.
 const UNIT_FORMS: Record<string, { of: string; its: string; to: string }> = {
   test: { of: 'testin', its: 'testi', to: 'teste' },
