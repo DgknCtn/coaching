@@ -75,7 +75,7 @@ export function BookPageMap({
         </p>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className="text-xs text-muted-foreground">
