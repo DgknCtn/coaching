@@ -33,7 +33,7 @@ test('olaydan kullanıcı ve ek alanlar atılır, mesaj ve istisna temizlenir', 
     exception: { values: [{ value: `öğrenci ${ID} bulunamadı` }] },
     breadcrumbs: [{ category: 'ui.input', message: 'x' }, { category: 'navigation', data: { from: `/o/${ID}`, to: '/b?x=1' } }],
   })
-  expect(out.user).toBeUndefined()
+  expect(out.user).toEqual({ geo: {} })
   expect(out.extra).toBeUndefined()
   expect(out.message).toBe('[e-posta] için hata')
   expect(out.request).toEqual({ url: 'https://api.test/x' })
