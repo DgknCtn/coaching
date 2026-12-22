@@ -74,7 +74,7 @@ export function MistakeList({
         ))}
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-[1fr_12rem_12rem]">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_12rem_12rem]">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input aria-label="Hatalarda ara" placeholder="Konu, kaynak ya da notta ara" value={q} onChange={e => setQ(e.target.value)} className="pl-8" />
@@ -184,7 +184,7 @@ function MistakeCard({ m, today, role, actions }: { m: MistakeView; today: strin
       {open && (
         <div className="space-y-3 border-t p-3 text-sm">
           {(m.questionPhotoUrl || m.solutionPhotoUrl) && (
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {m.questionPhotoUrl && <Photo url={m.questionPhotoUrl} label="Soru" />}
               {m.solutionPhotoUrl && <Photo url={m.solutionPhotoUrl} label="Çözüm" />}
             </div>

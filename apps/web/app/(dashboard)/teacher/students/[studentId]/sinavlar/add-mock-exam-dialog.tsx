@@ -90,7 +90,7 @@ export function AddMockExamDialog({
           <DialogTitle>Deneme ekle</DialogTitle>
         </DialogHeader>
         <div className="space-y-5">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="mock-type">Tür</Label>
               <NativeSelect id="mock-type" value={type} onChange={e => changeType(e.target.value as MockExamType)}>

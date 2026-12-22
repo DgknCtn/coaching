@@ -123,7 +123,7 @@ export function ThisWeekCard({
         </Link>
       </div>
 
-      <div className="mt-3 grid gap-4 md:grid-cols-3">
+      <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-3">
         {/* 1 — TESLİM. Ölçüt öğrencinin gönderimi; öğretmen onayı
             ilerlemeyi geriye düşürmez (kabul #8). */}
         <div className="flex items-center gap-4">

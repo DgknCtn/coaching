@@ -77,7 +77,7 @@ export function AddCoursesDialog({
                   {candidates.length === 0 ? (
                     <p className="px-1 py-2 text-xs text-muted-foreground">Eklenecek katalog dersi yok.</p>
                   ) : (
-                    <ul className="grid gap-1 sm:grid-cols-2">
+                    <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
                       {candidates.map((s) => (
                         <li key={s.id}>
                           <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-sm hover:bg-muted">

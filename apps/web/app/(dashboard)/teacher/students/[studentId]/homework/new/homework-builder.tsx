@@ -904,7 +904,7 @@ export function HomeworkBuilder({
       {/* R7-03: sepet artık 2xl'de değil lg'de sabitlenir. Amaç, öğretmenin
           Kitap Haritasından kopmadan çok kitaplı bir ödev sepeti
           hazırlayabilmesi. */}
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-4">
           {activeMetrics && (
             <MetricTiles

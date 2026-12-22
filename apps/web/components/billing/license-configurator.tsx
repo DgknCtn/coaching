@@ -114,7 +114,7 @@ export function LicenseConfigurator({
 
   return (
     <div className="rounded-lg border bg-card p-6">
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="student-count" className="flex items-center gap-1.5">
             <Users className="size-3.5 text-muted-foreground" />

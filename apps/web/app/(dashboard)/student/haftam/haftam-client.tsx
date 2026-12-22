@@ -173,7 +173,7 @@ export function HaftamClient({ view }: { view: HaftamView }) {
         courses={view.courses}
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
         {view.days.map(day => (
           <DayColumn
             key={day.date}

@@ -418,7 +418,7 @@ export function SessionsClient({
                 : []),
             ]}
           />
-          <dl className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-3">
+          <dl className="mt-4 grid grid-cols-1 gap-3 border-t border-border pt-4 sm:grid-cols-3">
             <SeasonStat label="Birebir ders" count={season.birebirDersCount} minutes={season.birebirDersMinutes} unit="oturum" />
             <SeasonStat label="Grup dersi" count={season.grupDersCount} minutes={season.grupDersMinutes} unit="oturum" />
             <SeasonStat label="Koçluk" count={season.koclukCount} minutes={season.koclukMinutes} unit="görüşme" />

@@ -65,13 +65,13 @@ export default async function BookDetailPage({
 
   return (
     <div className="p-6 max-w-3xl mx-auto">
-      <div className="flex items-center gap-2 mb-6">
+      <div className="mb-6 flex flex-wrap items-center gap-2">
         <Link href="/teacher/books">
           <Button variant="ghost" size="icon-sm">
             <ArrowLeft className="size-4" />
           </Button>
         </Link>
-        <div className="flex-1">
+        <div className="min-w-48 flex-1">
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-semibold">{book.title}</h1>
             {/* R6-16: level_exam gerçek seviye/sınav değeridir. exam_type,
@@ -84,7 +84,7 @@ export default async function BookDetailPage({
           </div>
           <p className="text-sm text-muted-foreground">{book.subject}{book.publisher ? ` · ${book.publisher}` : ''}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* 069: iyi kurulmuş bir kaynağı ortak kütüphaneye taşımanın yolu. */}
           <LibrarySubmitButton
             bookId={bookId}

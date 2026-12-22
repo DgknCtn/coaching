@@ -551,7 +551,7 @@ export default async function TeacherDashboard() {
           kendi işini yaparken bu veriler kendiliğinden oluşuyor.
           Öğretmen için ayrı bir rapor doldurma adımı YOK (§20).
           ============================================================ */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Section
           title="Öğrenci Güncellemeleri"
           description={

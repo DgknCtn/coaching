@@ -109,7 +109,7 @@ export function BulkMapper({
           const dirty = !sameSet(sel, saved)
           const shown = [...new Set([...sel, ...row.suggestions.map(s => s.id)])]
           return (
-            <li key={row.id} className={cn('grid gap-3 px-4 py-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]', dirty && 'bg-primary/5')}>
+            <li key={row.id} className={cn('grid grid-cols-1 gap-3 px-4 py-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]', dirty && 'bg-primary/5')}>
               <div className="min-w-0">
                 {row.parentTitle && <p className="truncate text-[11px] text-muted-foreground">{row.parentTitle}</p>}
                 <p className="text-sm font-medium">{row.title}</p>

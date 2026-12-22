@@ -291,7 +291,7 @@ export default async function StudentBookDetailPage({
         title="Hedefler"
         description="Kaynak Hedefi nihai kapsam ve tarihtir; güncel tempo her zaman ondan hesaplanır. Ara Hedef kısa menzillidir ve Kaynak Hedefini değiştirmez."
       >
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <TargetCard studentId={studentId} book={book} kind="resource" />
           <TargetCard studentId={studentId} book={book} kind="interim" />
         </div>

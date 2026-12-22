@@ -163,7 +163,7 @@ export function ResultDialog({
           <p className="text-sm text-muted-foreground">
             {exam.scopeName} · {exam.name} · {formatDateTr(exam.examDate)}
           </p>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="exam-score">Puan (100 üzerinden)</Label>
               <Input id="exam-score" inputMode="decimal" value={score} onChange={e => setScore(e.target.value)} placeholder="ör. 56" />
@@ -225,7 +225,7 @@ export function ResultDialog({
                   const first = questions.find(q => q.questionNo === g.questionNos[0])!
                   const auto = g.questionNos.every(n => autoPicked.has(n)) && !!first.topicId
                   return (
-                    <li key={`${g.key}-${g.range}`} className="grid gap-2 px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_220px] sm:items-start">
+                    <li key={`${g.key}-${g.range}`} className="grid grid-cols-1 gap-2 px-3 py-2.5 sm:grid-cols-[minmax(0,1fr)_220px] sm:items-start">
                       <div className="min-w-0">
                         <p className="text-xs tabular-nums text-muted-foreground">
                           {g.questionNos.length > 1 ? `${g.range}. sorular` : `${g.range}. soru`} · {g.got ?? '?'} / {g.max} puan

@@ -136,14 +136,14 @@ export function TopicMultiSelect({
       {(selectedTopics.length > 0 || suggestions.length > 0 || !open) && (
         <div className="flex flex-wrap items-center gap-1">
           {selectedTopics.map(topic => (
-            <Badge key={topic.id} variant="info" className="gap-1">
+            <Badge key={topic.id} variant="info" className="max-w-full gap-1">
               <span className="truncate">{topic.name}</span>
               <button
                 type="button"
                 onClick={() => toggle(topic.id)}
                 disabled={disabled}
                 aria-label={`${topic.name} eşlemesini kaldır`}
-                className="rounded-sm hover:bg-background/40"
+                className="shrink-0 rounded-sm hover:bg-background/40"
               >
                 <X className="size-3" />
               </button>
@@ -156,9 +156,9 @@ export function TopicMultiSelect({
               disabled={disabled}
               onClick={() => toggle(topic.id)}
               title={`Öneri: ${topic.scopeName}`}
-              className="inline-flex h-6 items-center gap-1 rounded-md border border-dashed border-primary/50 px-2 text-xs text-primary hover:bg-primary/5 disabled:opacity-50"
+              className="inline-flex h-6 max-w-full items-center gap-1 rounded-md border border-dashed border-primary/50 px-2 text-xs text-primary hover:bg-primary/5 disabled:opacity-50"
             >
-              <Sparkles className="size-3" />
+              <Sparkles className="size-3 shrink-0" />
               <span className="max-w-64 truncate">{topic.name}</span>
             </button>
           ))}

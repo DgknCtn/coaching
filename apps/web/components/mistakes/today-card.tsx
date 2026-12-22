@@ -17,7 +17,7 @@ const weekday = (d: string, i: number) =>
 
 export function TodayCard({ stats, targets }: { stats: Stats; targets: StudyTargets }) {
   return (
-    <section aria-label="Bugünün çalışması" className="grid gap-3 md:grid-cols-2">
+    <section aria-label="Bugünün çalışması" className="grid grid-cols-1 gap-3 md:grid-cols-2">
       <div className="space-y-3 rounded-lg border bg-card p-4">
         <div className="flex items-start justify-between gap-3">
           <div>

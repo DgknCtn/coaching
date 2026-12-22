@@ -259,7 +259,7 @@ export function StudentFinanceClient({
             Eskiden tek "Toplam açık bakiye" kutusu seçilen ayın ay sonu
             bakiyesini gösteriyordu: Kasım'da kapanan Ekim borcu, Ekim'e
             dönüldüğünde hâlâ "3.500 TL Kısmi" görünüyordu. */}
-        <dl className="mt-4 grid gap-3 border-t border-border pt-4 text-sm sm:grid-cols-3 lg:grid-cols-6">
+        <dl className="mt-4 grid grid-cols-1 gap-3 border-t border-border pt-4 text-sm sm:grid-cols-3 lg:grid-cols-6">
           <div>
             <dt className="text-xs text-muted-foreground">Ders birimi</dt>
             <dd className="font-medium tabular-nums">{units > 0 ? formatUnits(units) : '—'}</dd>
@@ -453,7 +453,7 @@ function PaymentForm({
 
   return (
     <div className="mb-4 space-y-3 rounded-lg border border-border bg-muted/40 p-3">
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
         <div className="space-y-1.5">
           <Label htmlFor="payAmount">Tutar (TL)</Label>
           <Input id="payAmount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="44000" />
@@ -477,7 +477,7 @@ function PaymentForm({
           <Input id="payAccount" value={account} onChange={(e) => setAccount(e.target.value)} placeholder="İsteğe bağlı" />
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <SegmentedField
           label="Uygula"
           value={apply}
@@ -548,7 +548,7 @@ function AccrualForm({
 
   return (
     <div className="mb-4 space-y-3 rounded-lg border border-border bg-muted/40 p-3">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <SegmentedField
           label="Tür"
           value={kind}

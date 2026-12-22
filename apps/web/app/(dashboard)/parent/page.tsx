@@ -484,7 +484,7 @@ export default async function ParentPage({
 
             {books.length > 0 && (
               <Section title="Kitap ilerlemesi">
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {books.map((p) => (
                     <BookCard
                       key={p.student_book_assignment_id}

@@ -821,7 +821,7 @@ export default async function StudentDetailPage({
 
           Dar ekranda tek sütuna iner — kartların ikisi de kendi içinde
           zaten iki sütunlu. */}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <AcademicFlowCard studentId={studentId} scopes={flowScopes} />
         <ResourcePlanCard studentId={studentId} resources={resourceSummary} />
       </div>
@@ -873,7 +873,7 @@ export default async function StudentDetailPage({
           sinyal yoksa ilgili blok HİÇ GÖSTERİLMEZ — sistem görev uydurmaz
           (R6-07 kabul #49 ile aynı ilke). */}
       {(academicTrail.length > 0 || weeklyFocus.length > 0) && (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           {academicTrail.length > 0 && (
             <section className="rounded-xl border bg-card p-4">
               <div className="mb-3 flex items-start gap-2.5">
