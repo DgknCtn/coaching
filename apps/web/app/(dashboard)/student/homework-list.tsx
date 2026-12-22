@@ -1,80 +1,31 @@
 'use client'
 
 import Link from 'next/link'
-import { useState, useTransition } from 'react'
+import { useId, useState, useTransition } from 'react'
 import { toast } from 'sonner'
-import { formatUnitCount } from '@/lib/unit-labels'
-import { buildHomeworkDetail } from '@/lib/homework-detail'
-import { CheckCircle2, RotateCcw, Loader2, Undo2, ChevronDown, ChevronRight } from 'lucide-react'
-import {
-  submitHomeworkItemAction,
-  revertCompletedAction,
-  submitHomeworkBatchAction,
-} from './actions'
-import { Button } from '@/components/ui/button'
+import { Check, CheckCircle2, ChevronDown, ChevronRight, Circle, Loader2, RotateCcw, Undo2 } from 'lucide-react'
+import { revertWorkItemsAction, submitWorkItemsAction } from './haftam/actions'
+import { WorkProgress } from '@/components/shared/work-progress'
 import { Badge } from '@/components/ui/badge'
-import { cn } from '@/lib/utils'
-import {
-  compareHomeworkItems,
-  deriveTestState,
-  testStateLabel,
-  TEST_STATE_VARIANT,
-  type HomeworkTestState,
-  todayDateString,
-} from '@/lib/homework-status'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import { batchStateLabel, BATCH_STATE_VARIANT, deriveBatchState, testStateLabel, todayDateString } from '@/lib/homework-status'
+import { formatUnitCount } from '@/lib/unit-labels'
+import { describeItem, describeItems, pendingUpTo, workCards, type WorkCard } from '@iz/shared/work-cards'
+import { upToLabel } from '@iz/shared/work-summary'
+import type { StudentBatch, StudentHomeworkItem } from '@iz/shared/loaders/student-homework'
 
-interface HomeworkItem {
-  id: string
-  status: string
-  completed_at: string | null
-  teacher_note: string | null
-  rejected_at: string | null
-  submitted_at: string | null
-  book_id: string | null
-  books: { title: string; subject: string; tracking_mode?: string | null } | null
-  /** order_index bölüm sırasıdır — ödev içi sıralamanın birincil anahtarı (R7-06.07). */
-  book_sections: { id: string; title: string; order_index?: number | null } | null
-  /** order_index test/sayfa numarasıdır; sayfa kitabında page_start ile aynı
-   *  fiziksel sayfayı gösterir (022). Aralık özeti bundan türetilir. */
-  book_tests: { id?: string; title: string; order_index?: number | null; page_start?: number | null } | null
-}
+// ÖĞRENCİNİN ÖDEV KARTI (web-ux-plan O2, O3).
+//
+// 24 sayfa 24 satır değil tek kart: hangi sayfalar, ne kadarı bitti, tek
+// dokunuşta "Hepsini bitirdim" ya da "Şu sayfaya kadar [12] Bitirdim".
+// Tek tek işaretlemek "Tek tek göster" altında duruyor. Kartın hesabı mobil
+// ile ortak: @iz/shared/work-cards.
 
-/**
- * Kalemi `compareHomeworkItems`'ın anlayacağı biçime indirir (R7-06.07).
- *
- * Sayfa takipli kitapta birim tek bir fiziksel sayfadır (022) ve gerçek
- * sayfa numarası `page_start`'tadır — `order_index` ile aynı değer. Bu
- * eşdeğerlik `summarizeGroup` içinde de kuruluyor; sıralama da aynı
- * kaynağı okumak zorunda, yoksa özet metni ile satır sırası ayrışırdı.
- */
-function orderableOf(item: HomeworkItem) {
-  return {
-    sectionOrderIndex: item.book_sections?.order_index ?? null,
-    unitOrderIndex: item.book_tests?.order_index ?? item.book_tests?.page_start ?? null,
-  }
-}
+type Card = WorkCard<StudentHomeworkItem>
 
-interface HomeworkBatch {
-  id: string
-  title: string | null
-  /** Ödev notu (R6-05). homework_batches.description alanı. */
-  description: string | null
-  due_date: string
-  status: string
-  homework_items: HomeworkItem[]
-}
-
-type ItemStatus = Parameters<typeof deriveTestState>[0]['itemStatus']
-
-function stateOf(item: HomeworkItem, dueDate: string): HomeworkTestState {
-  return deriveTestState({
-    itemStatus: item.status as ItemStatus,
-    dueDate,
-    rejectedAt: item.rejected_at,
-  })
-}
-
-export function HomeworkList({ batches }: { batches: HomeworkBatch[] }) {
+export function HomeworkList({ batches }: { batches: StudentBatch[] }) {
   return (
     <div className="space-y-3">
       {batches.map(batch => (
@@ -84,125 +35,39 @@ export function HomeworkList({ batches }: { batches: HomeworkBatch[] }) {
   )
 }
 
-function BatchCard({ batch }: { batch: HomeworkBatch }) {
-  const [isPending, startTransition] = useTransition()
-  // SIRA DETERMİNİSTİK (R7-06.07). Sorgu kalemler için `order by`
-  // vermiyordu, yani sıra Postgres'in döndürdüğü sıraydı: öğrenci
-  // 1,3,4,5,6,7 kapsamını 4,6,1,7,5,3 olarak gördü. Karar
-  // lib/homework-status.ts'te — aynı sıra öğretmen ekranlarında ve
-  // kopyalanan ödev metninde de korunmak zorunda.
-  const items = [...(batch.homework_items ?? [])]
-    .filter(i => i.status !== 'cancelled')
-    .sort((a, b) => compareHomeworkItems(orderableOf(a), orderableOf(b)))
-  const states = items.map(i => stateOf(i, batch.due_date))
+const longDate = (date: string) =>
+  new Date(date).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })
 
-  // Grup rozeti tek aktif durumdan türetilir. Öğrenci gecikmiş bir çalışmayı
-  // onaya gönderdiğinde grup artık "Süresi Geçen" değil "Onay Bekliyor"
-  // gösterir (R2 Ek Revizyon §2).
-  const batchState: HomeworkTestState | null = states.includes('overdue')
-    ? 'overdue'
-    : states.includes('returned')
-      ? 'returned'
-      : states.includes('pending_approval')
-        ? 'pending_approval'
-        : null
-
-  const pendingCount = items.filter(i => i.status === 'pending').length
-
-  // Kitap grupları: 100 testlik haftada öğrenci grup bazında gönderir,
-  // gerekirse grubu açıp tek tek düzeltir (R3 v2 §3).
-  const bookGroups = new Map<
-    string,
-    {
-      bookId: string | null
-      title: string
-      trackingMode: string
-      items: HomeworkItem[]
-    }
-  >()
-  for (const item of items) {
-    const key = item.book_id ?? item.books?.title ?? '—'
-    const group = bookGroups.get(key) ?? {
-      bookId: item.book_id,
-      title: item.books?.title ?? 'Kitap',
-      trackingMode: item.books?.tracking_mode ?? 'test',
-      items: [],
-    }
-    group.items.push(item)
-    bookGroups.set(key, group)
-  }
-  const groups = [...bookGroups.values()]
-
-  // R5.1: çalışmanın gerçekten yapıldığı gün. Varsayılan bugün; öğrenci
-  // geriye dönük bir gün seçebilir ("dün çalıştım, bugün işaretliyorum").
-  // Bu tarih onay anında test_completions.studied_on'a taşınır ve Koruma
-  // Havuzu'nun "son temas" hesabının kaynağı olur — onay tarihi değil.
+function BatchCard({ batch }: { batch: StudentBatch }) {
+  const cards = workCards(batch)
+  const state = deriveBatchState({ dueDate: batch.due_date, items: batch.homework_items ?? [] })
+  // R5.1: çalışmanın gerçekten yapıldığı gün ("dün çalıştım, bugün
+  // işaretliyorum"). Onayda test_completions.studied_on'a taşınır.
   const [studiedOn, setStudiedOn] = useState(todayDateString())
-
-  // SONUÇ OKUNUYOR (068 · rapor bulgusu 6).
-  //
-  // Bu üç çağrı da başarısızlıkta { error } dönüyordu ama dönüş hiç
-  // atanmıyordu: öğrenci düğmeye basıyor, bekleme bitiyor, hiçbir şey
-  // değişmiyor ve NEDEN olmadığı hiçbir yerde yazmıyordu. Üstelik
-  // revalidatePath da çalışmadığı için ekran eski hâlinde kalıyor,
-  // öğrenci gönderdiğini sanıyordu.
-  //
-  // Aynı projedeki doğru kalıp: student/check-in-card.tsx.
-  function submitAll(bookId?: string) {
-    startTransition(async () => {
-      const res = await submitHomeworkBatchAction(batch.id, bookId, studiedOn)
-      if (res?.error) {
-        toast.error(res.error)
-        return
-      }
-      toast.success('Çalışman öğretmenin onayına gönderildi.')
-    })
-  }
 
   return (
     <div className="overflow-hidden rounded-lg border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-sm font-medium">
-            {batch.title ??
-              new Date(batch.due_date).toLocaleDateString('tr-TR', {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-              })}
-          </span>
-          {batchState && (
-            <Badge variant={TEST_STATE_VARIANT[batchState]}>
-              {testStateLabel(batchState, 'student')}
-            </Badge>
-          )}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-3">
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
+            {batch.title || (batch.due_date ? longDate(batch.due_date) : 'Ödev')}
+            {/* "Yapılacak" kartın kendisinden belli; rozet yalnız farklı durumda. */}
+            {state !== 'assigned' && <Badge variant={BATCH_STATE_VARIANT[state]}>{batchStateLabel(state, 'student')}</Badge>}
+          </p>
+          {batch.due_date && <p className="mt-1 text-xs text-muted-foreground">Teslim: {longDate(batch.due_date)}</p>}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground">
-            Teslim: {new Date(batch.due_date).toLocaleDateString('tr-TR')}
-          </span>
-          {pendingCount > 0 && (
-            <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              {/* Etiket dar ekranda gizleniyor; erişilebilir ad input'un
-                  kendisinde durmalı, aksi hâlde alan mobilde adsız kalır. */}
-              <span className="hidden sm:inline">Çalıştığım gün</span>
-              <input
-                type="date"
-                aria-label="Çalıştığım gün"
-                value={studiedOn}
-                max={todayDateString()}
-                onChange={e => setStudiedOn(e.target.value)}
-                className="h-7 rounded-md border border-input bg-card px-2 text-xs outline-none focus-visible:border-ring"
-              />
-            </label>
-          )}
-          {pendingCount > 1 && (
-            <Button size="xs" className="touch-target" disabled={isPending} onClick={() => submitAll()}>
-              {isPending ? <Loader2 className="animate-spin" /> : <CheckCircle2 />}
-              Tümünü gönder ({pendingCount})
-            </Button>
-          )}
-        </div>
+        {cards.some(c => c.pending.length > 0) && (
+          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+            Çalıştığım gün
+            <input
+              type="date"
+              value={studiedOn}
+              max={todayDateString()}
+              onChange={e => setStudiedOn(e.target.value)}
+              className="h-9 rounded-md border border-input bg-card px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8 md:text-xs"
+            />
+          </label>
+        )}
       </div>
 
       {/* Ödev notu (R6-05). Boşsa hiçbir başlık/kutu gösterilmez. */}
@@ -214,257 +79,241 @@ function BatchCard({ batch }: { batch: HomeworkBatch }) {
       )}
 
       <div className="divide-y">
-        {groups.map(group => (
-          <BookGroup
-            key={group.bookId ?? group.title}
-            group={group}
-            dueDate={batch.due_date}
-            multipleBooks={groups.length > 1}
-            onSubmitGroup={() => submitAll(group.bookId ?? undefined)}
-            groupPending={isPending}
-            studiedOn={studiedOn}
-          />
+        {cards.map(card => (
+          <WorkBlock key={card.key} card={card} studiedOn={studiedOn} />
         ))}
       </div>
     </div>
   )
 }
 
-function BookGroup({
-  group,
-  dueDate,
-  multipleBooks,
-  onSubmitGroup,
-  groupPending,
-  studiedOn,
-}: {
-  group: {
-    bookId: string | null
-    title: string
-    trackingMode: string
-    items: HomeworkItem[]
-  }
-  dueDate: string
-  multipleBooks: boolean
-  onSubmitGroup: () => void
-  groupPending: boolean
-  studiedOn: string
-}) {
-  // Tek kitaplı ödevde ekstra bir katman göstermenin anlamı yok.
-  const [expanded, setExpanded] = useState(!multipleBooks)
-  const pendingCount = group.items.filter(i => i.status === 'pending').length
-
-  // R6-06: "0/71 neydi?" sorusu öğrencide de tek bakışta yanıtlanmalı.
-  // Özet lib/homework-detail.ts'ten gelir — öğretmen ve veli ekranlarıyla
-  // AYNI formatter: 71 sayfa 71 satıra değil "sf. 6-26, 61-81"e iner.
-  // İkinci bir gruplama mantığı kurulmaz.
-  const summary = summarizeGroup(group)
-
-  if (!multipleBooks) {
-    return (
-      <div>
-        {summary && (
-          <p className="border-b bg-muted/20 px-4 py-2 text-xs text-muted-foreground">
-            {summary}
-          </p>
-        )}
-        <div className="divide-y">
-          {group.items.map(item => (
-            <HomeworkItemRow key={item.id} item={item} dueDate={dueDate} studiedOn={studiedOn} />
-          ))}
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <div>
-      <div className="flex items-center gap-2 bg-muted/30 px-4 py-2">
-        <button
-          type="button"
-          onClick={() => setExpanded(v => !v)}
-          className="touch-target flex min-w-0 flex-1 items-center gap-2 text-left"
-        >
-          {expanded ? (
-            <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
-          ) : (
-            <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" />
-          )}
-          <span className="truncate text-xs font-medium">{group.title}</span>
-          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-            {formatUnitCount(group.items.length, group.trackingMode)}
-          </span>
-        </button>
-        {pendingCount > 0 && (
-          <Button size="xs" variant="outline" className="touch-target" disabled={groupPending} onClick={onSubmitGroup}>
-            {groupPending ? <Loader2 className="animate-spin" /> : <CheckCircle2 />}
-            Tümünü gönder
-          </Button>
-        )}
-      </div>
-      {/* Kapalıyken de görünür: kabul #40, kart kompakt kalır ama içeriğin
-          ne olduğu okunur. Aç/kapa hiçbir ödev durumunu değiştirmez (#44). */}
-      {summary && (
-        <p className="border-b px-4 pb-2 text-xs text-muted-foreground">{summary}</p>
-      )}
-
-      {expanded && (
-        <div className="divide-y">
-          {group.items.map(item => (
-            <HomeworkItemRow key={item.id} item={item} dueDate={dueDate} studiedOn={studiedOn} />
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-/**
- * Kitap grubunun bölüm > aralık özeti (R6-06).
- *
- * Kalemleri lib/homework-detail.ts'in beklediği biçime çevirir ve tek satır
- * üretir: "Polinomlar → 3-5. Test · Üslü Sayılar → sf. 6-26, 61-81".
- * Aralık sıkıştırması ve birim etiketi orada, tek yerde tanımlı.
- */
-function summarizeGroup(group: {
-  title: string
-  trackingMode: string
-  items: HomeworkItem[]
-}): string | null {
-  const [detail] = buildHomeworkDetail(
-    group.items.map(item => ({
-      bookId: item.book_id,
-      bookTitle: group.title,
-      trackingMode: group.trackingMode,
-      sectionId: item.book_sections?.id ?? null,
-      sectionTitle: item.book_sections?.title ?? null,
-      // Sayfa kitabında birim tek bir fiziksel sayfadır (022): gerçek sayfa
-      // numarası page_start'tadır, order_index ile aynıdır.
-      orderIndex: item.book_tests?.order_index ?? item.book_tests?.page_start ?? null,
-    }))
-  )
-
-  if (!detail) return null
-
-  const parts = detail.sections
-    .filter(section => section.units)
-    .map(section => `${section.title} → ${section.units}`)
-
-  return parts.length > 0 ? parts.join(' · ') : null
-}
-
-function HomeworkItemRow({
-  item,
-  dueDate,
-  studiedOn,
-}: {
-  item: HomeworkItem
-  dueDate: string
-  /** Grup başlığında seçilen "çalıştığım gün" (R5.1). */
-  studiedOn: string
-}) {
+function WorkBlock({ card, studiedOn }: { card: Card; studiedOn: string }) {
   const [isPending, startTransition] = useTransition()
-  const state = stateOf(item, dueDate)
-  const isReturned = state === 'returned'
+  const [open, setOpen] = useState(false)
+  const [upTo, setUpTo] = useState('')
+  const upToId = useId()
 
-  // ONAY SONRASI ÖĞRENCİ AKSİYONU KAPANIR (R7-06.04).
-  //
-  // Önceden tek bir `isDone` vardı ve `completed` ile `pending_approval`
-  // aynı kovaya giriyordu; ikisine de "Geri Al" basılıyordu. Oysa bunlar
-  // farklı iki hâl:
-  //
-  //   pending_approval — öğrenci gönderdi, öğretmen bakmadı. Yanlış
-  //                      gönderimi geri çekmek ÖĞRENCİNİN hakkı.
-  //   completed        — öğretmen onayladı. Çalışma nihai; geri almak
-  //                      akademik bir karar ve yalnız öğretmene ait.
-  //
-  // Testte görülen: Reddet → Yeniden Gönder → Onayla zincirinin sonunda
-  // özet "Tamamladığın 1 / Onay bekleyen 0" derken satırda hâlâ Geri Al
-  // duruyordu. Kural 097'de RPC'ye de yazıldı — burada yalnız düğmeyi
-  // gizlemek, kilidi kapı resmine takmak olurdu.
-  const isApproved = state === 'completed'
-  const canWithdraw = state === 'pending_approval'
+  const count = (n: number) => formatUnitCount(n, card.trackingMode)
+  const selection = upTo === '' ? [] : pendingUpTo(card, card.upTo === 'number' ? Number(upTo) : upTo)
+  const started = card.summary.approved + card.summary.submitted > 0
 
-  function toggle() {
+  // GEÇİŞTEN BAĞIMSIZ: teslim sonrası sayfa yenilenince bu kart yeniden
+  // oluşabilir; bildirimdeki "Geri al" o zaman da çalışmalı (Haftam kartıyla
+  // aynı neden).
+  async function runUndo(ids: string[]) {
+    const res = await revertWorkItemsAction(ids)
+    if (res.error) toast.error(res.error)
+    else toast.success('Geri alındı.')
+  }
+
+  function finish(items: StudentHomeworkItem[]) {
+    const ids = items.map(i => i.id)
     startTransition(async () => {
-      const res = canWithdraw
-        ? await revertCompletedAction(item.id)
-        : await submitHomeworkItemAction(item.id, studiedOn)
-
-      if (res?.error) {
+      const res = await submitWorkItemsAction(ids, studiedOn)
+      if (res.error) {
         toast.error(res.error)
         return
       }
-      toast.success(canWithdraw ? 'İşaret geri alındı.' : 'Onaya gönderildi.')
+      setUpTo('')
+      toast.success(`${count(res.count ?? ids.length)} öğretmenine gönderildi.`, {
+        action: { label: 'Geri al', onClick: () => void runUndo(ids) },
+      })
     })
   }
 
+  const finishAll = card.pending.length > 1 ? 'Hepsini bitirdim' : 'Bitirdim'
+
   return (
-    <div className="flex items-start gap-3 px-4 py-3">
-      <div className="min-w-0 flex-1">
-        <p
-          className={cn(
-            'text-sm',
-            (isApproved || canWithdraw) && 'text-muted-foreground line-through'
-          )}
-        >
-          {item.book_tests?.title ?? ''}
+    <div className="space-y-3 p-4">
+      <div>
+        <p className="font-medium">{card.what}</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          {card.bookTitle}
+          {card.remaining && ` · Kalan: ${card.remaining}`}
         </p>
-        <p className="mt-1 truncate text-xs text-muted-foreground">
-          {item.books?.title ?? ''} · {item.book_sections?.title ?? ''}
-        </p>
+      </div>
 
-        {(state === 'pending_approval' || isReturned) && (
-          <Badge variant={TEST_STATE_VARIANT[state]} className="mt-2">
-            {testStateLabel(state, 'student')}
-          </Badge>
-        )}
+      <WorkProgress summary={card.summary} label={card.what} />
 
-        {/* HATA DEFTERİ (161) — yalnız bağlantı: teslim ve onay akışı
-            değişmez. Form kitap ve test seçili açılır. */}
-        {(isApproved || canWithdraw) && item.book_id && (
-          <Link
-            href={`/student/hata-defteri/yeni?kitap=${item.book_id}${item.book_tests?.id ? `&test=${item.book_tests.id}` : ''}`}
-            className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
+      {/* Öğretmenin geri gönderdiği iş: "ret" değil "tekrar bak". */}
+      {card.returned.map(r => (
+        <div key={`${r.what}:${r.note}`} className="flex gap-2 rounded-md border border-warning-border bg-warning-subtle px-3 py-2 text-sm text-warning-foreground">
+          <Undo2 className="mt-0.5 size-4 shrink-0" />
+          <div>
+            <p className="font-medium">Tekrar bak: {r.what}</p>
+            {r.note && <p className="mt-0.5">{r.note}</p>}
+          </div>
+        </div>
+      ))}
+
+      {card.pending.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+          <Button
+            className="max-sm:h-11 max-sm:w-full"
+            disabled={isPending}
+            onClick={() => finish(card.pending)}
+            aria-label={`${finishAll}: ${describeItems(card.pending, card.trackingMode)}`}
           >
-            Bu testteki yanlışları deftere ekle
+            {isPending ? <Loader2 className="animate-spin" /> : <Check />}
+            {finishAll}
+          </Button>
+
+          {card.upTo && (
+            <form
+              className="flex items-center gap-2 max-sm:w-full"
+              onSubmit={e => {
+                e.preventDefault()
+                if (selection.length > 0) finish(selection)
+              }}
+            >
+              <label htmlFor={upToId} className="shrink-0 text-sm text-muted-foreground">
+                {upToLabel(card.trackingMode)}
+              </label>
+              {card.upTo === 'number' ? (
+                <Input
+                  id={upToId}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={upTo}
+                  onChange={e => setUpTo(e.target.value.replace(/\D/g, ''))}
+                  aria-describedby={`${upToId}-sonuc`}
+                  className="w-20 max-sm:h-11 max-sm:flex-1"
+                />
+              ) : (
+                <div className="min-w-0 max-sm:flex-1">
+                  <NativeSelect
+                    id={upToId}
+                    value={upTo}
+                    onChange={e => setUpTo(e.target.value)}
+                    aria-describedby={`${upToId}-sonuc`}
+                    className="max-sm:h-11 sm:max-w-56"
+                  >
+                    <option value="">Seç</option>
+                    {card.pending.map(i => (
+                      <option key={i.id} value={i.id}>
+                        {describeItem(i, card.trackingMode)}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </div>
+              )}
+              <Button type="submit" variant="outline" className="max-sm:h-11" disabled={isPending || selection.length === 0}>
+                Bitirdim
+              </Button>
+            </form>
+          )}
+          {/* Yazılan sayının neyi göndereceği, göndermeden önce görünür. */}
+          {card.upTo && (
+            <p id={`${upToId}-sonuc`} aria-live="polite" className="w-full text-xs text-muted-foreground empty:hidden">
+              {upTo === ''
+                ? null
+                : selection.length > 0
+                  ? `Gönderilecek: ${describeItems(selection, card.trackingMode)} · ${count(selection.length)}`
+                  : 'Buraya kadar kalan çalışma yok.'}
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        {card.items.length > 1 && (
+          <Button variant="ghost" size="sm" className="-ml-2.5 touch-target text-muted-foreground" aria-expanded={open} onClick={() => setOpen(v => !v)}>
+            {open ? <ChevronDown /> : <ChevronRight />}
+            {open ? 'Gizle' : 'Tek tek göster'}
+          </Button>
+        )}
+        {card.submitted.length > 0 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="touch-target text-muted-foreground first:-ml-2.5"
+            disabled={isPending}
+            onClick={() => startTransition(() => runUndo(card.submitted.map(i => i.id)))}
+          >
+            <RotateCcw />
+            Geri al ({count(card.submitted.length)})
+          </Button>
+        )}
+        {/* HATA DEFTERİ (161): kitap seçili açılır; satır başına değil, kart başına bir kez. */}
+        {started && card.bookId && (
+          <Link
+            href={`/student/hata-defteri/yeni?kitap=${card.bookId}`}
+            className="touch-target px-2.5 py-1 font-medium text-primary first:pl-0 hover:underline"
+          >
+            Yanlışlarını deftere ekle
           </Link>
         )}
-
-        {/* Öğretmenin red gerekçesi (R2 Ek Revizyon §3). Yeniden gönderimde
-            submit_homework_item_for_approval bu notu temizler. */}
-        {isReturned && item.teacher_note && (
-          <div className="mt-2 flex gap-2 rounded-md border border-warning-border bg-warning-subtle px-3 py-2">
-            <Undo2 className="mt-0.5 size-3.5 shrink-0 text-warning-foreground" />
-            <p className="text-xs text-warning-foreground">{item.teacher_note}</p>
-          </div>
-        )}
       </div>
-      {/* ONAYLANMIŞ ÇALIŞMADA DÜĞME YOK, ROZET VAR (R7-06.04).
-          Belge: *"Öğrenci satırında onay sonrası yeşil 'Tamamlandı'
-          etiketi gösterilmeli."* Devre dışı bir düğme bırakmak, hâlâ
-          bir şey yapılabileceğini ima ederdi. */}
-      {isApproved ? (
-        <Badge variant={TEST_STATE_VARIANT.completed} className="shrink-0">
-          {testStateLabel('completed', 'student')}
-        </Badge>
-      ) : (
-        <Button
-          size="sm"
-          variant={canWithdraw ? 'outline' : 'default'}
-          disabled={isPending}
-          onClick={toggle}
-          className="shrink-0 touch-target"
-        >
-          {isPending ? (
-            <Loader2 className="animate-spin" />
-          ) : canWithdraw ? (
-            <><RotateCcw /> Geri Al</>
-          ) : (
-            <><CheckCircle2 /> {isReturned ? 'Yeniden Gönder' : 'Onaya Gönder'}</>
-          )}
-        </Button>
+
+      {open && (
+        <ul className="divide-y rounded-md border">
+          {card.items.map(item => (
+            <ItemRow
+              key={item.id}
+              item={item}
+              mode={card.trackingMode}
+              busy={isPending}
+              onFinish={() => finish([item])}
+              onUndo={() => startTransition(() => runUndo([item.id]))}
+            />
+          ))}
+        </ul>
       )}
     </div>
+  )
+}
+
+// Onaylanan çalışmada düğme yok (R7-06.04): geri almak öğretmenin kararı.
+// Kural RPC'de de yazılı (097).
+function ItemRow({
+  item,
+  mode,
+  busy,
+  onFinish,
+  onUndo,
+}: {
+  item: StudentHomeworkItem
+  mode: string
+  busy: boolean
+  onFinish: () => void
+  onUndo: () => void
+}) {
+  const name = item.book_tests?.title || describeItem(item, mode)
+  const approved = item.status === 'completed'
+  const submitted = item.status === 'pending_approval'
+
+  return (
+    <li className="flex min-h-11 items-center gap-3 px-3 py-1.5 text-sm">
+      {approved ? (
+        <CheckCircle2 className="size-4 shrink-0 text-success" />
+      ) : submitted ? (
+        <Check className="size-4 shrink-0 text-success" />
+      ) : (
+        <Circle className="size-4 shrink-0 text-muted-foreground" />
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="truncate">{name}</p>
+        <p className="truncate text-xs text-muted-foreground">{item.book_sections?.title}</p>
+      </div>
+      {approved || submitted ? (
+        <span className="shrink-0 text-xs text-muted-foreground">
+          {testStateLabel(approved ? 'completed' : 'pending_approval', 'student')}
+        </span>
+      ) : (
+        item.rejected_at && <Badge variant="warning">Tekrar bak</Badge>
+      )}
+      {!approved && (
+        <Button
+          size="sm"
+          variant={submitted ? 'ghost' : 'outline'}
+          className="touch-target shrink-0"
+          disabled={busy}
+          onClick={submitted ? onUndo : onFinish}
+          aria-label={`${submitted ? 'Geri al' : 'Bitirdim'}: ${name}`}
+        >
+          {submitted ? 'Geri al' : 'Bitirdim'}
+        </Button>
+      )}
+    </li>
   )
 }

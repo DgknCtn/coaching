@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
+import { homeworkOutsideWeek } from '@iz/shared/loaders/student-homework'
 import { PACE_BAND_LABEL } from '@iz/shared/weekly-flow'
 import { DayNote, OwnTaskInput, PersonalItems, TaskRow, WEEKDAY, WEEKDAY_LONG, WorkCard } from '@/student/haftam-parts'
 import { useHaftam } from '@/student/haftam-queries'
+import { BatchCard } from '@/student/homework-list'
+import { useStudentHomework } from '@/student/homework-queries'
 import { OutboxBanner } from '@/student/outbox-banner'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
@@ -22,10 +25,14 @@ export default function Haftam() {
   const { c } = useTheme()
   const q = useHaftam()
   const view = q.data
+  const homework = useStudentHomework()
+  const outside = homework.data ? homeworkOutsideWeek(homework.data.batches, homework.data.activeFlowId) : []
   const [selected, setSelected] = useState<string | null>(null)
 
+  const refresh = () => Promise.all([q.refetch(), homework.refetch()])
+
   const content = (() => {
-    if (q.isError) {
+    if (q.isError || (!view && homework.isError)) {
       return (
         <View style={styles.block}>
           <EmptyState
@@ -33,12 +40,13 @@ export default function Haftam() {
             title="Haftan yüklenemedi"
             description="İnternet bağlantını kontrol edip tekrar dene."
           />
-          <Button label="Tekrar dene" onPress={() => void q.refetch()} />
+          <Button label="Tekrar dene" onPress={() => void refresh()} />
         </View>
       )
     }
-    if (q.isPending) return <Text tone="muted">Haftan yükleniyor…</Text>
+    if (q.isPending || (!view && homework.isPending)) return <Text tone="muted">Haftan yükleniyor…</Text>
     if (!view) {
+      if (outside.length > 0) return null
       return (
         <EmptyState
           icon={{ ios: 'calendar.badge.clock', android: 'event_upcoming' }}
@@ -146,7 +154,7 @@ export default function Haftam() {
       <ScreenScroll
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<PullToRefresh onRefresh={() => q.refetch()} />}
+        refreshControl={<PullToRefresh onRefresh={refresh} />}
       >
         <Text variant="heading" accessibilityRole="header">
           Haftam
@@ -156,6 +164,17 @@ export default function Haftam() {
         <StudentTips />
         <NotificationPrompt />
         {content}
+        {/* Hafta açılmadan verilen ödev de burada (web-ux-plan O1). */}
+        {outside.length > 0 ? (
+          <View style={styles.block}>
+            <Text variant="title" accessibilityRole="header">
+              Haftaya bağlı olmayan ödevler
+            </Text>
+            {outside.map(b => (
+              <BatchCard key={b.id} batch={b} />
+            ))}
+          </View>
+        ) : null}
       </ScreenScroll>
     </ScreenRoot>
   )

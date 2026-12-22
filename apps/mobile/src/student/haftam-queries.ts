@@ -73,7 +73,7 @@ export function useCompleteCard() {
       void Haptics.selectionAsync()
       if (queued) toast.success('Bağlantı yok; internet gelince gönderilecek.')
       else {
-        toast.success(v.ids.length === 1 ? 'Çalışma tamamlandı.' : `${v.ids.length} çalışma tamamlandı.`)
+        toast.success(`${v.ids.length} çalışma öğretmenine gönderildi.`)
         void qc.invalidateQueries({ queryKey: ['student'] })
       }
     },

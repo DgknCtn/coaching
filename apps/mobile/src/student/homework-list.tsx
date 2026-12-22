@@ -1,114 +1,44 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 
-import {
-  batchStateLabel,
-  deriveTestState,
-  sortHomeworkItems,
-  testStateLabel,
-  type HomeworkBatchState,
-} from '@iz/shared/homework-status'
+import { batchStateLabel, deriveBatchState, testStateLabel } from '@iz/shared/homework-status'
 import { formatDateTr } from '@iz/shared/format'
 import type { StudentBatch, StudentHomeworkItem } from '@iz/shared/loaders/student-homework'
-import { MIN_TOUCH, radius, space, useTheme, type Palette } from '@/theme/tokens'
+import { formatUnitCount } from '@iz/shared/unit-labels'
+import { describeItem, describeItems, pendingUpTo, workCards, type WorkCard } from '@iz/shared/work-cards'
+import { upToLabel } from '@iz/shared/work-summary'
+import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
+import { Badge } from '@/ui/badge'
 import { Button } from '@/ui/button'
+import { Icon } from '@/ui/icon'
+import { Select } from '@/ui/select'
 import { Text } from '@/ui/text'
-import { useRevertItem, useSubmitBatch, useSubmitItem } from './homework-queries'
+import { TextField } from '@/ui/text-field'
+import { WorkProgress } from '@/ui/work-progress'
+import { useCompleteCard, useUndoCard } from './haftam-queries'
 import { usePendingWorkIds } from './outbox-sync'
 import { useStudent } from './use-student'
 
-// Web'in öğrenci ödev listesiyle (apps/web/app/(dashboard)/student/
-// homework-list.tsx) AYNI kurallar: kalem durumu deriveTestState; onaylanan
-// kalemde düğme yok, rozet var (R7-06.04); onay bekleyende "Geri al";
-// iade edilende öğretmenin notu ve "Yeniden gönder".
+// ÖĞRENCİNİN ÖDEV KARTI (web-ux-plan O2, O3): ödev ve kitap başına tek kart.
+// Kartın hesabı web ile ortak (@iz/shared/work-cards); teslim ve geri alma
+// Haftam'dakiyle aynı işlem, çevrimdışı da çalışır.
 
-const STATE_TONE: Record<string, keyof Palette> = {
+const STATE_TONE = {
   overdue: 'destructive',
   returned: 'warning',
-  assigned: 'warning',
-  pending_approval: 'primary',
+  assigned: 'neutral',
+  pending_approval: 'info',
   completed: 'success',
-}
+} as const
 
-function Chip({ label, tone }: { label: string; tone: keyof Palette }) {
+export function BatchCard({ batch }: { batch: StudentBatch }) {
   const { c } = useTheme()
-  return (
-    <View style={[styles.chip, { borderColor: c[tone] }]}>
-      <Text variant="caption" style={{ color: c[tone], fontWeight: '600' }}>
-        {label}
-      </Text>
-    </View>
-  )
-}
-
-function ItemRow({ item, dueDate, queued }: { item: StudentHomeworkItem; dueDate: string | null; queued: boolean }) {
-  const { c } = useTheme()
-  const submit = useSubmitItem()
-  const revert = useRevertItem()
-  const state = deriveTestState({
-    itemStatus: item.status as 'pending' | 'pending_approval' | 'completed' | 'cancelled',
-    dueDate,
-    rejectedAt: item.rejected_at,
-  })
-  const isApproved = state === 'completed'
-  const canWithdraw = state === 'pending_approval'
-  const isReturned = state === 'returned'
-  const busy = submit.isPending || revert.isPending
-  const title = item.book_tests?.title ?? item.book_sections?.title ?? 'Çalışma'
-  // Çevrimdışı kuyrukta: teslim edilmiş görünür, gönderilene kadar dokunulmaz.
-  const waiting = queued && state !== 'completed' && state !== 'pending_approval'
-
-  return (
-    <View style={[styles.item, { borderColor: c.border }]}>
-      <View style={styles.flex}>
-        <Text style={(isApproved || canWithdraw || waiting) && { color: c.mutedForeground, textDecorationLine: 'line-through' }}>
-          {title}
-        </Text>
-        <Text variant="caption" tone="muted" numberOfLines={1}>
-          {[item.books?.title, item.book_sections?.title].filter(Boolean).join(' · ')}
-        </Text>
-        {canWithdraw || isReturned ? (
-          <Chip label={testStateLabel(state, 'student')} tone={STATE_TONE[state] ?? 'mutedForeground'} />
-        ) : null}
-        {isReturned && item.teacher_note ? (
-          <View style={[styles.note, { backgroundColor: c.muted }]}>
-            <Text variant="small">{item.teacher_note}</Text>
-          </View>
-        ) : null}
-      </View>
-      {isApproved ? (
-        <Chip label={testStateLabel('completed', 'student')} tone="success" />
-      ) : waiting ? (
-        <Chip label="İnternet gelince gönderilecek" tone="mutedForeground" />
-      ) : (
-        <View style={styles.action}>
-          <Button
-            label={canWithdraw ? 'Geri al' : isReturned ? 'Yeniden gönder' : 'Onaya gönder'}
-            variant={canWithdraw ? 'secondary' : 'primary'}
-            loading={busy}
-            onPress={() => (canWithdraw ? revert.mutate(item.id) : submit.mutate({ id: item.id, label: title }))}
-          />
-        </View>
-      )}
-    </View>
-  )
-}
-
-export function BatchCard({ batch, state }: { batch: StudentBatch; state: HomeworkBatchState }) {
-  const { c } = useTheme()
-  const submitAll = useSubmitBatch()
-  const pendingIds = usePendingWorkIds(useStudent().data?.studentId)
-  const items = sortHomeworkItems(
-    (batch.homework_items ?? [])
-      .filter(i => i.status !== 'cancelled')
-      .map(i => ({ ...i, sectionOrderIndex: i.book_sections?.order_index, unitOrderIndex: i.book_tests?.order_index ?? i.book_tests?.page_start }))
-  )
-  const pendingItems = items.filter(i => i.status === 'pending' && !pendingIds.has(i.id))
-  const pendingCount = pendingItems.length
+  const state = deriveBatchState({ dueDate: batch.due_date, items: batch.homework_items ?? [] })
+  const queued = usePendingWorkIds(useStudent().data?.studentId)
 
   return (
     <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
-      <View style={styles.cardHead}>
+      <View style={styles.head}>
         <View style={styles.flex}>
           <Text variant="lead" style={{ fontWeight: '600' }}>
             {batch.title}
@@ -119,20 +49,193 @@ export function BatchCard({ batch, state }: { batch: StudentBatch; state: Homewo
             </Text>
           ) : null}
         </View>
-        <Chip label={batchStateLabel(state, 'student')} tone={STATE_TONE[state] ?? 'mutedForeground'} />
+        <Badge label={batchStateLabel(state, 'student')} tone={STATE_TONE[state]} />
       </View>
       {batch.description ? <Text variant="small" tone="muted">{batch.description}</Text> : null}
-      {items.map(i => (
-        <ItemRow key={i.id} item={i} dueDate={batch.due_date} queued={pendingIds.has(i.id)} />
+      {workCards(batch, { queued }).map(card => (
+        <WorkBlock key={card.key} card={card} />
       ))}
-      {pendingCount > 1 ? (
+    </View>
+  )
+}
+
+function WorkBlock({ card }: { card: WorkCard<StudentHomeworkItem> }) {
+  const { c } = useTheme()
+  const complete = useCompleteCard()
+  const undo = useUndoCard()
+  const [open, setOpen] = useState(false)
+  const [upTo, setUpTo] = useState('')
+
+  const mode = card.trackingMode
+  const busy = complete.isPending || undo.isPending
+  const count = (n: number) => formatUnitCount(n, mode)
+  const selection = upTo === '' ? [] : pendingUpTo(card, card.upTo === 'number' ? Number(upTo) : upTo)
+
+  const finish = (items: StudentHomeworkItem[]) => {
+    complete.mutate({ ids: items.map(i => i.id), label: describeItems(items, mode) })
+    setUpTo('')
+  }
+
+  return (
+    <View style={[styles.block, { borderColor: c.border }]}>
+      <View style={styles.names}>
+        <Text style={{ fontWeight: '600' }}>{card.what}</Text>
+        <Text variant="small" tone="muted">
+          {[card.bookTitle, card.remaining && `Kalan: ${card.remaining}`].filter(Boolean).join(' · ')}
+        </Text>
+      </View>
+
+      <WorkProgress summary={card.summary} label={card.what} />
+      {card.queued.length > 0 ? (
+        <Text variant="small" style={{ fontWeight: '600' }}>{`${count(card.queued.length)} internet gelince gönderilecek`}</Text>
+      ) : null}
+
+      {/* Öğretmenin geri gönderdiği iş: "ret" değil "tekrar bak". */}
+      {card.returned.map(r => (
+        <View key={`${r.what}:${r.note}`} style={[styles.note, { backgroundColor: c.warningSubtle }]}>
+          <Text variant="small" style={{ color: c.warningForeground, fontWeight: '600' }}>{`Tekrar bak: ${r.what}`}</Text>
+          {r.note ? <Text variant="small" style={{ color: c.warningForeground }}>{r.note}</Text> : null}
+        </View>
+      ))}
+
+      {card.pending.length > 0 ? (
         <Button
-          label={`Kalan ${pendingCount} çalışmayı onaya gönder`}
-          variant="secondary"
-          loading={submitAll.isPending}
-          onPress={() => submitAll.mutate({ id: batch.id, itemIds: pendingItems.map(i => i.id), label: batch.title })}
+          label={card.pending.length > 1 ? 'Hepsini bitirdim' : 'Bitirdim'}
+          loading={complete.isPending}
+          disabled={busy}
+          onPress={() => finish(card.pending)}
         />
       ) : null}
+
+      {card.upTo ? (
+        <View style={styles.names}>
+          <View style={styles.upTo}>
+            <View style={styles.flex}>
+              {card.upTo === 'number' ? (
+                <TextField
+                  label={upToLabel(mode)}
+                  value={upTo}
+                  onChangeText={t => setUpTo(t.replace(/\D/g, ''))}
+                  keyboardType="number-pad"
+                  maxLength={5}
+                />
+              ) : (
+                <Select
+                  label={upToLabel(mode)}
+                  placeholder="Seç"
+                  value={upTo || null}
+                  onChange={setUpTo}
+                  options={card.pending.map(i => ({ value: i.id, label: describeItem(i, mode) }))}
+                />
+              )}
+            </View>
+            <Button label="Bitirdim" variant="secondary" disabled={busy || selection.length === 0} onPress={() => finish(selection)} />
+          </View>
+          {/* Yazılan sayının neyi göndereceği, göndermeden önce görünür. */}
+          {upTo ? (
+            <Text variant="caption" tone="muted" accessibilityLiveRegion="polite">
+              {selection.length > 0
+                ? `Gönderilecek: ${describeItems(selection, mode)} · ${count(selection.length)}`
+                : 'Buraya kadar kalan çalışma yok.'}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+
+      <View style={styles.links}>
+        {card.items.length > 1 ? (
+          <LinkButton label={open ? 'Gizle' : 'Tek tek göster'} expanded={open} onPress={() => setOpen(o => !o)} />
+        ) : null}
+        {card.submitted.length > 0 ? (
+          <LinkButton label={`Geri al (${count(card.submitted.length)})`} disabled={busy} onPress={() => undo.mutate(card.submitted.map(i => i.id))} />
+        ) : null}
+      </View>
+
+      {open
+        ? card.items.map(i => (
+            <ItemRow
+              key={i.id}
+              item={i}
+              mode={mode}
+              busy={busy}
+              queued={card.queued.includes(i)}
+              onFinish={() => finish([i])}
+              onUndo={() => undo.mutate([i.id])}
+            />
+          ))
+        : null}
+    </View>
+  )
+}
+
+function LinkButton({
+  label,
+  of,
+  disabled,
+  expanded,
+  onPress,
+}: {
+  label: string
+  /** Satır düğmesinde hangi çalışma: ekran okuyucu için. */
+  of?: string
+  disabled?: boolean
+  expanded?: boolean
+  onPress: () => void
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={of ? `${label}: ${of}` : label}
+      accessibilityState={{ disabled: !!disabled, expanded }}
+      disabled={disabled}
+      onPress={onPress}
+      style={styles.link}
+    >
+      <Text variant="small" tone="muted" style={{ fontWeight: '600' }}>
+        {label}
+      </Text>
+    </Pressable>
+  )
+}
+
+// Onaylanan çalışmada düğme yok (R7-06.04): geri almak öğretmenin kararı.
+function ItemRow({
+  item,
+  mode,
+  busy,
+  queued,
+  onFinish,
+  onUndo,
+}: {
+  item: StudentHomeworkItem
+  mode: string
+  busy: boolean
+  queued: boolean
+  onFinish: () => void
+  onUndo: () => void
+}) {
+  const { c } = useTheme()
+  const name = item.book_tests?.title || describeItem(item, mode)
+  const approved = item.status === 'completed'
+  const submitted = item.status === 'pending_approval'
+  const state = approved || submitted ? testStateLabel(approved ? 'completed' : 'pending_approval', 'student') : queued ? 'Gönderilecek' : item.rejected_at ? 'Tekrar bak' : null
+
+  return (
+    <View style={[styles.item, { borderColor: c.border }]}>
+      <Icon
+        name={approved || submitted || queued ? { ios: 'checkmark.circle.fill', android: 'check_circle' } : { ios: 'circle', android: 'radio_button_unchecked' }}
+        size={18}
+        color={approved || submitted ? 'success' : 'mutedForeground'}
+      />
+      <View style={styles.flex}>
+        <Text variant="small">{name}</Text>
+        <Text variant="caption" tone="muted" numberOfLines={1}>
+          {[item.book_sections?.title, state].filter(Boolean).join(' · ')}
+        </Text>
+      </View>
+      {approved || queued ? null : (
+        <LinkButton label={submitted ? 'Geri al' : 'Bitirdim'} of={name} disabled={busy} onPress={submitted ? onUndo : onFinish} />
+      )}
     </View>
   )
 }
@@ -141,7 +244,7 @@ export function PastDebt({ children, count }: { children: React.ReactNode; count
   const [open, setOpen] = useState(false)
   const { c } = useTheme()
   return (
-    <View style={styles.block}>
+    <View style={styles.list}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -159,13 +262,16 @@ export function PastDebt({ children, count }: { children: React.ReactNode; count
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, gap: space[1] },
-  block: { gap: space[3] },
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[3] },
-  cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
-  item: { flexDirection: 'row', alignItems: 'center', gap: space[3], borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space[3] },
-  action: { minWidth: 120 },
-  chip: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 999, paddingHorizontal: space[2], paddingVertical: 2, marginTop: space[1] },
-  note: { borderRadius: radius.md, padding: space[2], marginTop: space[1] },
+  flex: { flex: 1 },
+  list: { gap: space[3] },
+  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[4] },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
+  block: { gap: space[3], borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space[4] },
+  names: { gap: space[1] },
+  note: { borderRadius: radius.md, padding: space[3], gap: space[1] },
+  upTo: { flexDirection: 'row', alignItems: 'flex-end', gap: space[2] },
+  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[5] },
+  link: { minHeight: MIN_TOUCH, justifyContent: 'center' },
+  item: { flexDirection: 'row', alignItems: 'center', gap: space[3], borderTopWidth: StyleSheet.hairlineWidth },
   pastHead: { minHeight: MIN_TOUCH, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[3], borderTopWidth: 1, paddingTop: space[3] },
 })

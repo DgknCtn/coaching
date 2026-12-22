@@ -81,7 +81,7 @@ export const SLIDES: Record<OnboardingRole, Slide[]> = {
     {
       icon: { ios: 'checklist', android: 'checklist' },
       title: 'Bitirdiğini işaretle',
-      body: 'Bitirdiğin sayfayı onaya gönder; öğretmenin onaylayınca haber verilir.',
+      body: '"Bitirdim"e dokun, öğretmenine gitsin; onaylayınca haber verilir.',
       points: ['Geri gönderilen ödevde öğretmeninin notu', 'Yanlışlıkla gönderdiysen geri alabilirsin'],
     },
     {

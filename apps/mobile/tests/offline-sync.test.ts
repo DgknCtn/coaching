@@ -75,7 +75,7 @@ jest.mock('expo-crypto', () => ({
 jest.mock('@/ui/toast', () => ({ toast: { success: jest.fn(), error: jest.fn() } }))
 
 import { discardLocal } from '@/student/photo'
-import { enqueueAndFlush, haftamOp, itemOp, mistakeOp, outbox, runOp, UI_WAIT_MS, workOp } from '@/student/outbox-sync'
+import { enqueueAndFlush, haftamOp, mistakeOp, outbox, runOp, UI_WAIT_MS, workOp } from '@/student/outbox-sync'
 
 const WS = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const STU = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
@@ -132,13 +132,21 @@ test('uçak modu → bağlantı gelince Bitirdim ve fotoğraflı hata TEK KEZ se
 test('işaretleme günü işlemle saklanır: gece işaretlenip sabah gönderilen çalışma O GÜNE yazılır (162 kural 2)', () => {
   jest.useFakeTimers().setSystemTime(new Date('2026-12-16T22:30:00Z')) // İstanbul 17 Aralık 01:30
   const w = workOp(STU, [ITEM], 'x')
-  const i = itemOp(STU, ITEM, 'x')
   jest.setSystemTime(new Date('2026-12-17T20:59:00Z')) // İstanbul 17 Aralık 23:59
   const late = workOp(STU, [ITEM], 'x')
   jest.useRealTimers()
   expect(w.kind === 'submitWork' && w.studiedOn).toBe('2026-12-17')
-  expect(i.kind === 'submitItem' && i.studiedOn).toBe('2026-12-17')
   expect(late.kind === 'submitWork' && late.studiedOn).toBe('2026-12-17')
+})
+
+// Tek kart gelmeden önce kuyruğa yazılmış teslimler (submitItem, submitBatch)
+// uygulama güncellenince de gönderilir.
+test('eski sürümün kuyrukta kalan teslimi kaybolmaz', async () => {
+  setNet(true)
+  mockServer.online = true
+  const old = { id: 'o1', owner: STU, createdAt: '2026-12-17T10:00:00Z', studiedOn: '2026-12-17', label: 'x' }
+  await expect(runOp({ ...old, kind: 'submitItem', itemId: ITEM })).resolves.toEqual({ kind: 'ok' })
+  await expect(runOp({ ...old, kind: 'submitBatch', batchId: ITEM, itemIds: [ITEM] })).resolves.toEqual({ kind: 'ok' })
 })
 
 test('Haftam işlemleri doğru servise gider; kişisel madde cihaz kimliğiyle (tekrar kopya açmaz)', async () => {
@@ -179,10 +187,10 @@ test('askıda kalan gönderimde arayüz kısa sürede "kuyrukta" yanıtı alır'
   try {
     mockServer.online = true
     mockServer.hang = true
-    const p = enqueueAndFlush(itemOp(STU, ITEM, 'sf. 4'))
+    const p = enqueueAndFlush(workOp(STU, [ITEM], 'sayfa 4'))
     await jest.advanceTimersByTimeAsync(UI_WAIT_MS + 1)
     await expect(p).resolves.toBe(true)
-    expect(outbox.pending(STU).some(o => o.kind === 'submitItem')).toBe(true)
+    expect(outbox.pending(STU).some(o => o.kind === 'submitWork')).toBe(true)
   } finally {
     mockServer.hang = false
     jest.useRealTimers()

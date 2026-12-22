@@ -56,13 +56,13 @@ export function summarizeWork(items: readonly WorkItem[], today?: Date): WorkSum
 }
 
 // "çalışma": birimi karışık ya da bilinmeyen iş.
-const UNIT_FORMS: Record<string, { of: string; its: string }> = {
-  test: { of: 'testin', its: 'testi' },
-  sayfa: { of: 'sayfanın', its: 'sayfası' },
-  bölüm: { of: 'bölümün', its: 'bölümü' },
-  adım: { of: 'adımın', its: 'adımı' },
-  deneme: { of: 'denemenin', its: 'denemesi' },
-  çalışma: { of: 'çalışmanın', its: 'çalışması' },
+const UNIT_FORMS: Record<string, { of: string; its: string; to: string }> = {
+  test: { of: 'testin', its: 'testi', to: 'teste' },
+  sayfa: { of: 'sayfanın', its: 'sayfası', to: 'sayfaya' },
+  bölüm: { of: 'bölümün', its: 'bölümü', to: 'bölüme' },
+  adım: { of: 'adımın', its: 'adımı', to: 'adıma' },
+  deneme: { of: 'denemenin', its: 'denemesi', to: 'denemeye' },
+  çalışma: { of: 'çalışmanın', its: 'çalışması', to: 'çalışmaya' },
 }
 
 const unitName = (unit: UnitMode) => (unit ? unitLabel(unit) : 'çalışma')
@@ -109,3 +109,6 @@ export function workSentence(s: WorkSummary): string | null {
 export function overdueSentence(o: { name: string; count: number; unit: UnitMode; days: number }): string {
   return `${o.name} ödevinin ${o.count.toLocaleString('tr-TR')} ${UNIT_FORMS[unitName(o.unit)].its} ${o.days} gündür gecikiyor.`
 }
+
+/** "Şu sayfaya kadar" */
+export const upToLabel = (unit: UnitMode) => `Şu ${UNIT_FORMS[unitName(unit)].to} kadar`

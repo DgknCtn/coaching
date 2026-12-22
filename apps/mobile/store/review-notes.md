@@ -30,7 +30,7 @@ What to try:
 1. Teacher: "Bugün" (today), "Öğrenciler" (students) → open a student →
    "Ödev ver" (assign homework from a book), "Onaylar" (approve submitted
    work), "Giriş bilgileri" (issue a student/parent login).
-2. Student: "Ödevler" → "Onaya gönder" (submit work), "Hatalar" →
+2. Student: "Ödevler" → "Hepsini bitirdim" (submit work), "Hatalar" →
    "Hata ekle" (add a mistake with a photo from the library).
 3. Parent: weekly summary, book progress, lesson payments (view only; the
    parent can report a payment made to the teacher outside the app).

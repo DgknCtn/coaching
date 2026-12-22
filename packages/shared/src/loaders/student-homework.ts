@@ -135,3 +135,15 @@ export function organizeStudentHomework<T extends { due_date: string | null; hom
         : undefined
   return { split, current, past, overdueThisWeek, pastOverdueCount, pastOpenCount, openCount, subtitle }
 }
+
+/**
+ * Haftam'ın altında duran işler (web-ux-plan O1): açık haftaya bağlı olmayan,
+ * bitmemiş her ödev. Hafta açılmamışsa hepsi.
+ */
+export const homeworkOutsideWeek = <T extends { due_date: string | null; homework_items?: unknown; weekly_flow_id?: string | null; status?: string | null }>(
+  batches: readonly T[],
+  activeFlowId: string | null
+): T[] =>
+  organizeStudentHomework(batches, activeFlowId)
+    .past.sections.filter(s => s.state !== 'completed')
+    .flatMap(s => s.items)

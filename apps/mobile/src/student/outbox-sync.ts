@@ -72,6 +72,8 @@ export async function runOp(op: OutboxOp): Promise<RunResult> {
     const r = await haftam.submitWorkItems(supabase, op.ids, op.studiedOn)
     return r.error ? classify(r.error) : { kind: 'ok' }
   }
+  // submitItem ve submitBatch artık yazılmıyor (ödev kartı da submitWork
+  // kullanır); eski sürümde kuyruğa girmiş olanlar burada gönderilir.
   if (op.kind === 'submitItem') {
     const r = await homework.submitHomeworkItem(supabase, op.itemId, op.studiedOn)
     // Beklerken öğretmen "tamamlandı" işaretlediyse iş zaten bitmiş: başarı.
@@ -157,14 +159,6 @@ export function haftamOp(ctx: { studentId: string; workspaceId: string }, action
 
 export function workOp(owner: string, ids: string[], label: string): OutboxOp {
   return { kind: 'submitWork', ...base(owner), ids, label }
-}
-
-export function itemOp(owner: string, itemId: string, label: string): OutboxOp {
-  return { kind: 'submitItem', ...base(owner), itemId, label }
-}
-
-export function batchOp(owner: string, batchId: string, itemIds: string[], label: string): OutboxOp {
-  return { kind: 'submitBatch', ...base(owner), batchId, itemIds, label }
 }
 
 export function mistakeOp(ctx: { studentId: string; workspaceId: string }, input: MistakeInput, photos: Uploaded[]): OutboxOp {

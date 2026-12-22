@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronRight, History } from 'lucide-react'
 import { batchStateLabel, type HomeworkBatchState } from '@/lib/homework-status'
+import type { StudentBatch } from '@iz/shared/loaders/student-homework'
 import { HomeworkList } from './homework-list'
 
 // GEÇMİŞ BORÇ BLOĞU — R7-06.02.
@@ -32,8 +33,7 @@ import { HomeworkList } from './homework-list'
 
 export interface PastDebtSection {
   state: HomeworkBatchState
-  // Ödev verisi zaten düz JSON; sunucudan istemciye geçmesinde sorun yok.
-  items: unknown[]
+  items: StudentBatch[]
 }
 
 export function PastDebtBlock({
@@ -92,8 +92,7 @@ export function PastDebtBlock({
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 {batchStateLabel(section.state, 'student')}
               </p>
-              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-              <HomeworkList batches={section.items as any} />
+              <HomeworkList batches={section.items} />
             </div>
           ))}
         </div>

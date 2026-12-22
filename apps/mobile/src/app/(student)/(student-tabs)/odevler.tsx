@@ -50,10 +50,10 @@ export default function Homework() {
     return (
       <View style={styles.block}>
         {o.subtitle ? <Text tone="muted">{o.subtitle}</Text> : null}
-        {o.current.sections.map(s => s.items.map(b => <BatchCard key={b.id} batch={b} state={s.state} />))}
+        {o.current.sections.map(s => s.items.map(b => <BatchCard key={b.id} batch={b} />))}
         {o.past.sections.length > 0 ? (
           <PastDebt count={o.pastOpenCount}>
-            {o.past.sections.map(s => s.items.map(b => <BatchCard key={b.id} batch={b} state={s.state} />))}
+            {o.past.sections.map(s => s.items.map(b => <BatchCard key={b.id} batch={b} />))}
           </PastDebt>
         ) : null}
       </View>
@@ -64,12 +64,13 @@ export default function Homework() {
     <ScreenRoot>
       <ScreenScroll
         contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
         refreshControl={<PullToRefresh onRefresh={() => Promise.all([homework.refetch(), checkIn.refetch()])} />}
       >
         <Text variant="heading" accessibilityRole="header">
           Ödevlerim
         </Text>
-        {/* "Onaya gönder" çevrimdışı kuyruğa girer; bant burada da görünsün. */}
+        {/* "Bitirdim" çevrimdışı kuyruğa girer; bant burada da görünsün. */}
         <OutboxBanner />
         {checkIn.data ? <CheckInCard checkInId={checkIn.data.id} /> : null}
         {body}
