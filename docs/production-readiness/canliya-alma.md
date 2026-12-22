@@ -41,7 +41,7 @@ Yayın hatası kullanıcı tarafından giderildi. Canonical, og:url, sitemap ve 
 - İzleme:
   - ✅🤖 Web Analytics kodu eklendi; adreslerdeki kimlikler maskeli. ⏳🧑 Vercel panelinde açılması gerekiyor.
   - ⏳🧑 UptimeRobot: `/api/health` ve `/login`.
-  - ⏳🧑 Sentry: DSN verilirse 🤖 bağlanır.
+  - ✅🤖 Sentry web'e bağlandı (22.12.2026; proje `iz-web`, AB). ⏳🧑 Vercel'e `NEXT_PUBLIC_SENTRY_DSN` ve `SENTRY_AUTH_TOKEN` eklenip yeniden dağıtılacak.
 - ⏳🤝 Geri yükleme tatbikatı pilottan **önce** yapılacak; ücretsiz ikinci bir Supabase projesi gerekiyor.
 
 ## Faz 2 — Ürün ve UX

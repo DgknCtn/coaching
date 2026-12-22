@@ -24,6 +24,14 @@ describe('gizlilik metni · yedekler', () => {
   })
 })
 
+// Kayda gerçekte ne girdiği tests/sentry-server.test.ts'te sınanıyor.
+describe('gizlilik metni · hata kayıtları', () => {
+  it('hangi hizmete, nereye ve ne kadar süreyle gittiğini söylüyor', () => {
+    expect(page).toMatch(/Hata kayıtları: .*Kayda kimliğiniz, IP adresiniz ve yazdıklarınız eklenmez/)
+    expect(page).toMatch(/Sentry hizmetinin Avrupa Birliği&apos;ndeki sunucularında en fazla 90 gün tutulur/)
+  })
+})
+
 describe('gizlilik metni · fotoğraflar', () => {
   it('öğrenci ve çalışma alanı silmesinde fotoğrafın silindiğini söylüyor (166)', () => {
     expect(page).toMatch(/Kayıt, öğrenci ya da çalışma alanı silindiğinde fotoğraflar da depolama alanından silinir/)

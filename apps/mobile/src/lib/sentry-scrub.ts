@@ -1,3 +1,5 @@
+import { scrubText, scrubUrl } from '@iz/shared/scrub'
+
 // SENTRY'YE GİDEN KAYDIN TEMİZLİĞİ (docs/mobile-plan.md §4.3, §7 · K-12).
 //
 // Hata kaydı teknik olmalı: kim olduğu, ne yazdığı, hangi öğrenciye
@@ -7,29 +9,9 @@
 // parça kısmı (?…, #…) atılır; yoldaki kimlikler [id] olur.
 //
 // Saf fonksiyonlar: Sentry paketine bağlı değil, jest'te doğrudan sınanır
-// (tests/sentry-scrub.test.ts).
+// (tests/sentry-scrub.test.ts). Metin maskeleri web ile ortak (@iz/shared/scrub).
 
-const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi
-const JWT = /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g
-const BEARER = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi
-const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi
-const SECRET_FIELD = /\b(pin|password|şifre|sifre|token|secret|anon_key|apikey|api_key)\b(\s*[:=]\s*)("?)[^\s",&]+/gi
-
-/** Serbest metindeki kişisel veri ve sırları maskeler. */
-export function scrubText(text: string): string {
-  return text
-    .replace(JWT, '[token]')
-    .replace(BEARER, 'Bearer [token]')
-    .replace(EMAIL, '[e-posta]')
-    .replace(SECRET_FIELD, '$1$2$3[gizli]')
-    .replace(UUID, '[id]')
-}
-
-/** Adresin sorgu ve parçasını atar, yoldaki kimlikleri maskeler. */
-export function scrubUrl(url: string): string {
-  const cut = url.split(/[?#]/)[0]
-  return scrubText(cut)
-}
+export { scrubText, scrubUrl }
 
 type Crumb = {
   category?: string
@@ -71,7 +53,9 @@ type Evt = {
 /** Olay temizliği: kullanıcı, istek gövdesi ve ek alanlar atılır, metinler maskelenir. */
 export function scrubEvent<T extends Evt>(event: T): T {
   const out: T = { ...event }
-  delete out.user
+  // Boş konum bilerek: alan hiç yazılmazsa Sentry, saklamadığı IP'den şehir
+  // türetip kayda ekliyor (22.12.2026'da test olayıyla görüldü).
+  out.user = { geo: {} }
   delete out.extra
   if (typeof out.message === 'string') out.message = scrubText(out.message)
   if (out.request) out.request = (out.request.url ? { url: scrubUrl(out.request.url) } : {}) as T['request']
