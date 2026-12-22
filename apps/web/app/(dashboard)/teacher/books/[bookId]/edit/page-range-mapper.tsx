@@ -128,7 +128,7 @@ export function PageRangeMapper({
       <div className="space-y-2">
         <p className="text-sm font-medium">2. Çıktı kapsamı · hangi aralık hangi öğrenme çıktısına hizmet ediyor</p>
         {theme.outcomes.map(o => (
-          <div key={o.id} className="grid gap-1.5 sm:grid-cols-[minmax(0,1fr)_200px] sm:items-center">
+          <div key={o.id} className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,1fr)_200px] sm:items-center">
             <Label htmlFor={`pr-${o.id}`} className="text-sm font-normal">
               <span className="font-mono text-xs text-primary">{o.code}</span> {o.text ?? <span className="text-muted-foreground">Metin bekleniyor</span>}
             </Label>

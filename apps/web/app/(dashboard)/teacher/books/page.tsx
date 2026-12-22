@@ -122,8 +122,10 @@ export default async function BooksPage({ searchParams }: PageProps) {
       <PageHeader
         title="Kitap Havuzu"
         subtitle="Tüm dönemlerde kullanılabilen kalıcı kaynak kütüphanesi"
+        // Dört-beş düğme tablette başlığı sıfıra kadar eziyordu.
+        className="sm:flex-col xl:flex-row"
         action={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {/* Bu bir DOSYA İNDİRME uçtur (route handler), sayfa değil.
                 next/link istemci tarafı gezinme yapar ve indirmeyi bozar;
                 kural burada yanlış pozitif veriyor. */}

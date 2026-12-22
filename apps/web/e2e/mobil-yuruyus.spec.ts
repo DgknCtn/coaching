@@ -10,6 +10,7 @@ import {
   issueStudentPin,
   issueParentPin,
 } from './helpers/live'
+import { horizontalOverflow } from './helpers/overflow'
 
 // ROL YÜRÜYÜŞLERİ — TELEFON GENİŞLİĞİNDE (375 px) (canlıya alma Faz 2.2,
 // PRD B09/B10).
@@ -27,7 +28,9 @@ import {
 
 const WCAG_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 
-test.use({ viewport: { width: 375, height: 812 }, hasTouch: true })
+const WIDTH = 375
+
+test.use({ viewport: { width: WIDTH, height: 812 }, hasTouch: true })
 test.describe.configure({ mode: 'serial' })
 test.skip(!canRunLive, SKIP_REASON)
 
@@ -43,13 +46,8 @@ async function audit(page: Page, role: string, path: string) {
 
   expect.soft(new URL(page.url()).pathname, `${path}: rota korunmadı`).toBe(path.split('?')[0])
 
-  const overflow = await page.evaluate(() => ({
-    scroll: document.documentElement.scrollWidth,
-    view: window.innerWidth,
-  }))
-  expect.soft(overflow.scroll, `${path}: yatay taşma (${overflow.scroll}px > ${overflow.view}px)`).toBeLessThanOrEqual(
-    overflow.view + 1
-  )
+  const overflow = await horizontalOverflow(page, WIDTH)
+  expect.soft(overflow, `${path}: yatay taşma (+${overflow}px)`).toBeLessThanOrEqual(0)
 
   const results = await new AxeBuilder({ page }).withTags(WCAG_AA).analyze()
   const summary = results.violations
@@ -87,7 +85,7 @@ test('koç sayfaları telefonda', async ({ page }) => {
 
 test('öğrenci sayfaları telefonda', async ({ browser }) => {
   test.setTimeout(180_000)
-  const page = await (await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true })).newPage()
+  const page = await (await browser.newContext({ viewport: { width: WIDTH, height: 812 }, hasTouch: true })).newPage()
   await login(page, student.username, student.pin)
   await expect(page).toHaveURL(/\/student/)
   for (const path of ['/student', '/student/haftam', '/student/books', '/student/curriculum', '/student/review']) {
@@ -97,7 +95,7 @@ test('öğrenci sayfaları telefonda', async ({ browser }) => {
 
 test('veli sayfaları telefonda', async ({ browser }) => {
   test.setTimeout(120_000)
-  const page = await (await browser.newContext({ viewport: { width: 375, height: 812 }, hasTouch: true })).newPage()
+  const page = await (await browser.newContext({ viewport: { width: WIDTH, height: 812 }, hasTouch: true })).newPage()
   await login(page, parent.username, parent.pin)
   await expect(page).toHaveURL(/\/parent/)
   await audit(page, 'veli', '/parent')

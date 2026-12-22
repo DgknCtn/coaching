@@ -62,7 +62,7 @@ export function ComparisonSection() {
           title="Neden mesajlaşma uygulaması ve tablo değil?"
           description="Ödev takibi, veli bilgilendirme ve ders kaydı için bugün kullandığınız araçlarla yan yana."
         />
-        <div className="mt-12 overflow-x-auto rounded-xl border bg-card">
+        <div className="mt-12 relative overflow-x-auto rounded-xl border bg-card">
           <table className="w-full min-w-[560px] text-sm">
             <caption className="sr-only">
               {BRAND.name}, WhatsApp + Excel + defter ve genel ödev uygulamalarının özellik karşılaştırması

@@ -465,7 +465,7 @@ function PriceHistoryList({
         const rows = priceHistory(finance.prices, type)
         if (rows.length === 0) return null
         return (
-          <div key={type} className="grid gap-1 sm:grid-cols-[8rem_1fr]">
+          <div key={type} className="grid grid-cols-1 gap-1 sm:grid-cols-[8rem_1fr]">
             <dt className="text-muted-foreground">{PRICE_TYPE_LABEL[type]}</dt>
             <dd className="flex flex-wrap gap-x-3 gap-y-1">
               {rows.map((row) => (
@@ -595,7 +595,7 @@ function FinanceModelForm({
 
   return (
     <div className="mt-3 space-y-3 rounded-md border border-border bg-muted/40 p-3">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <SegmentedField
           label="Model"
           value={model}
@@ -614,7 +614,7 @@ function FinanceModelForm({
           options={timingOptions}
         />
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="space-y-1.5">
           <Label htmlFor="fmMain">{model === 'aylik_sabit' ? 'Aylık tutar (TL)' : 'Ders birim fiyatı (TL)'}</Label>
           <Input id="fmMain" inputMode="decimal" value={main} onChange={(e) => setMain(e.target.value)} placeholder={model === 'aylik_sabit' ? '12500' : '4000'} />
@@ -872,7 +872,7 @@ function RhythmFields({
         options={allowFlexible ? CADENCE_OPTIONS : CADENCE_OPTIONS.filter((o) => o.value !== 'esnek')}
       />
       {cadence !== 'esnek' && (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <DaySelect id={`${idPrefix}Day`} label="Varsayılan gün" value={weekday} onChange={setWeekday} />
           <div className="space-y-1.5">
             <Label htmlFor={`${idPrefix}Time`}>Varsayılan saat</Label>
@@ -894,7 +894,7 @@ function RhythmFields({
           Esnek ritimde takvim üretilmez; her oturum Ders &amp; Görüşmeler&apos;den tarihiyle eklenir.
         </p>
       )}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor={`${idPrefix}Duration`}>Süre (dk)</Label>
           <Input
@@ -998,7 +998,7 @@ function ServiceForm({
 
   return (
     <div className="space-y-4 rounded-lg border border-border bg-muted/40 p-3">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <SegmentedField
           label="Hizmet"
           value={kind}
@@ -1098,7 +1098,7 @@ function ServiceForm({
         disabled={disabled}
       />
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="serviceStart">Başlangıç tarihi</Label>
           <Input id="serviceStart" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
@@ -1203,7 +1203,7 @@ function ServiceEditForm({
         disabled={disabled}
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="space-y-1.5">
           <Label htmlFor={`eff-${service.id}`}>Şu tarihten itibaren</Label>
           <Input

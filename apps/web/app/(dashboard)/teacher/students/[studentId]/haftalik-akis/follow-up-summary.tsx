@@ -36,7 +36,7 @@ export function FollowUpSummary({
   return (
     <section className="rounded-xl border bg-card p-4" aria-label="Haftalık takip özeti">
       <h2 className="text-sm font-semibold">Haftalık Takip Özeti</h2>
-      <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+      <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
         {stats.map((x) => (
           <div key={x.label} className="flex items-baseline justify-between gap-3 border-b pb-1.5 text-sm">
             <dt className="text-muted-foreground">{x.label}</dt>
@@ -48,7 +48,7 @@ export function FollowUpSummary({
       {s.byCourse.length > 0 && (
         <details className="mt-3 text-sm">
           <summary className="cursor-pointer text-xs text-muted-foreground">Ders bazlı kırılım</summary>
-          <ul className="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3">
             {s.byCourse.map((c) => (
               <li key={c.scopeName} className="flex justify-between gap-2 text-xs">
                 <span>{c.scopeName}</span>
@@ -62,7 +62,7 @@ export function FollowUpSummary({
       )}
 
       {(own.length > 0 || open.length > 0) && (
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
           {open.length > 0 && (
             <div>
               <h3 className="mb-1 text-xs font-medium text-muted-foreground">Açık görevler</h3>

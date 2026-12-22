@@ -39,11 +39,11 @@ export function LibrarySubmitButton({
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {/* Reddedilmiş öneri sessizce kaybolmaz: koç gerekçeyi görüp
           düzelttikten sonra tekrar önerebilir. */}
       {libraryStatus === 'rejected' && (
-        <Badge variant="warning" title={reviewNote ?? undefined}>
+        <Badge variant="warning" className="h-auto shrink whitespace-normal">
           {reviewNote ? `Reddedildi: ${reviewNote}` : 'Öneri reddedildi'}
         </Badge>
       )}

@@ -90,7 +90,7 @@ export function QuestionLogger({
             ))}
           </div>
         )}
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="space-y-1.5">
             <Label htmlFor="ql-subject">Ders</Label>
             <NativeSelect id="ql-subject" value={scopeId} onChange={e => setScopeId(e.target.value)}>

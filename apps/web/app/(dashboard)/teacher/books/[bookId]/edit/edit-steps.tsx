@@ -20,7 +20,7 @@ export function parseEditStep(v: string | undefined): EditStep {
 
 export function EditSteps({ bookId, active, status }: { bookId: string; active: EditStep; status: Partial<Record<EditStep, string>> }) {
   return (
-    <nav aria-label="Düzenleme adımları" className="grid gap-2 sm:grid-cols-3">
+    <nav aria-label="Düzenleme adımları" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
       {EDIT_STEPS.map((s, i) => {
         const isActive = s.key === active
         return (

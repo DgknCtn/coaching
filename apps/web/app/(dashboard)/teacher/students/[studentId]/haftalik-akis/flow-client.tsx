@@ -430,7 +430,7 @@ export function FlowClient({
         </Card>
       ) : (
         <>
-          <div className="grid gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-4">
             {/* 1 — Genel Durum */}
             <Card>
               <CardContent className="space-y-2 pt-5">
@@ -614,7 +614,7 @@ export function FlowClient({
                "Günlük Görünüm" sekmesi KALDI: oradaki görünüm daha
                geniş ve haftanın penceresi dışına taşan teslimleri de
                anlatıyor. */
-            <div className="grid gap-3 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               <BatchPanel batches={batches} flow={flow} studentId={studentId} />
               <DailyPanel daily={flow.daily} compact />
             </div>

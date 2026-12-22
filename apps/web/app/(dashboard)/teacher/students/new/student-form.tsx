@@ -179,7 +179,7 @@ export function StudentForm({ defaultValues, mode = 'create', studentId }: Props
               <legend className="text-sm font-medium">
                 Hizmetler <span className="text-muted-foreground">(isteğe bağlı)</span>
               </legend>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {SERVICE_DRAFT_OPTIONS.map((o) => (
                   <label
                     key={o.value}
@@ -245,7 +245,7 @@ export function StudentForm({ defaultValues, mode = 'create', studentId }: Props
             <legend className="px-1 text-sm font-medium">
               Veli ve okul <span className="text-muted-foreground">(isteğe bağlı · yalnız siz görürsünüz)</span>
             </legend>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="guardianName">Veli adı</Label>
                 <Input id="guardianName" placeholder="Ayşe Yılmaz" {...register('guardianName')} />

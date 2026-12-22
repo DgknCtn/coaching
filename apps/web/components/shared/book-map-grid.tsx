@@ -213,7 +213,7 @@ export function BookMapGrid({
         <BookMapLegend audience={audience} book={book} />
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-max border-separate border-spacing-0 text-sm">
           <thead>
             <tr>

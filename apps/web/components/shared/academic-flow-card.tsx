@@ -70,7 +70,7 @@ export function AcademicFlowCard({
       ) : (
         // İKİ SÜTUN (§2: "2 sütunlu minimalist düzen kullanılır; 4 + 3
         // kart doğal yerleşimdir"). Dar ekranda tek sütuna iner.
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+        <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {scopes.map(s => (
             <ScopeRow key={s.scopeId} studentId={studentId} scope={s} />
           ))}

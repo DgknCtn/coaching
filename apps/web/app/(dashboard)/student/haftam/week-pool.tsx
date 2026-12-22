@@ -100,7 +100,7 @@ export function WeekPool({
       {total === 0 ? (
         <p className="mt-3 text-xs text-muted-foreground">Havuz boş — haftanın tüm çalışmaları günlere yerleşti.</p>
       ) : (
-        <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {open.map((t) => (
             <TaskCard key={t.id} task={t} days={days} today={today} currentFlowId={currentFlowId} />
           ))}

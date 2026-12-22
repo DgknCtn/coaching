@@ -107,7 +107,7 @@ export function ExpensePanel({
     >
       {open && (
         <div className="mb-4 space-y-3 rounded-lg border border-border bg-muted/40 p-3">
-          <div className="grid gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             <div className="space-y-1.5">
               <Label htmlFor="expCat">Tür</Label>
               <NativeSelect

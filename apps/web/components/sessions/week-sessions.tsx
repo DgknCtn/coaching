@@ -354,7 +354,7 @@ export function WeekSessions({
           />
         </div>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-xs text-muted-foreground">
@@ -875,7 +875,7 @@ function SessionDetailBody({
             <h3 className="text-sm font-medium">
               {row.status === 'yapildi' ? 'Gerçekleşmeyi düzelt' : 'Yapıldı olarak kaydet'}
             </h3>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="space-y-1">
                 <Label htmlFor="doneAt" className="text-xs">
                   Gerçek tarih ve başlangıç
@@ -1205,7 +1205,7 @@ export function AddSessionDialog({
               ))}
             </NativeSelect>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="addWhen">Tarih ve saat</Label>
               <Input id="addWhen" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />

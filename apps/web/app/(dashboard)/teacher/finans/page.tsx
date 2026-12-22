@@ -294,7 +294,7 @@ export default async function FinancePage({
               />
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border text-xs text-muted-foreground">
@@ -363,7 +363,7 @@ export default async function FinancePage({
         />
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Section title="Son hareketler" variant="card" contentClassName="p-4">
           {recent.length === 0 ? (
             <p className="text-sm text-muted-foreground">Henüz tahsilat ya da gider yok.</p>

@@ -296,7 +296,7 @@ export default async function BookEditPage({
             <p className="mt-1 text-sm text-muted-foreground">
               İkisi de isteğe bağlı ve birbirinden bağımsız. Kitabın bölüm adları değişmez; ödev yine kitaptaki adıyla verilir.
             </p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <LinkCard
                 href="#resmi"
                 icon={<GraduationCap className="size-4" aria-hidden />}

@@ -59,13 +59,13 @@ function Row({ bookId, section, topics, topicsFiltered }: { bookId: string; sect
   }
 
   return (
-    <li className="grid gap-2 p-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:items-start">
+    <li className="grid grid-cols-1 gap-2 p-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] sm:items-start">
       <div className="min-w-0 pt-1">
         <p className="truncate text-sm font-medium">{section.title}</p>
         {section.pages && <p className="text-xs text-muted-foreground">sf. {section.pages}</p>}
       </div>
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-col items-start gap-2 lg:flex-row">
+        <div className="w-full min-w-0 lg:flex-1">
           <TopicMultiSelect topics={topics} selectedIds={ids} onChange={setIds} filtered={topicsFiltered} suggestFor={section.title} />
         </div>
         {dirty && (

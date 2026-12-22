@@ -38,7 +38,7 @@ interface Props {
  */
 export function R5SummaryCards({ studentId, resources, pool }: Props) {
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <ResourcePlanCard studentId={studentId} resources={resources} />
       <ProtectionPoolCard studentId={studentId} pool={pool} />
     </div>

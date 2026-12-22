@@ -102,7 +102,7 @@ export function AuthShell({
             </p>
           )}
 
-          <div className="mt-10 grid max-w-2xl gap-3 sm:grid-cols-3">
+          <div className="mt-10 grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-3">
             {PANELS.map((panel) => (
               <div key={panel.title} className="rounded-xl border border-sidebar-border bg-sidebar-accent/40 p-4">
                 <div className="flex size-9 items-center justify-center rounded-lg bg-sidebar-primary/15 text-sidebar-primary">

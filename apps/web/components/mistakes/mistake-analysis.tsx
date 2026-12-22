@@ -71,7 +71,7 @@ export function MistakeAnalysis({ data, today, audience }: { data: MistakeData; 
         <p className="text-xs text-muted-foreground">Koyu kısım “bildim” yanıtları.</p>
       </section>
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <TopList title="Derslere göre" rows={s.bySubject} />
         <TopList title="En çok hata yapılan konular" rows={s.byTopic} />
         <TopList title="Kaynaklara göre" rows={s.bySource} />
