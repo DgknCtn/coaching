@@ -80,7 +80,6 @@ const mockDetail = {
   isPending: false, isError: false, isRefetching: false, fetchStatus: 'idle', refetch: jest.fn(),
 }
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({ id: WS }), router: { back: jest.fn(), push: jest.fn() } }))
-jest.mock('@/ui/back-link', () => ({ BackLink: () => null }))
 import AdminWorkspace from '@/app/yonetim/calisma-alani'
 import * as queries from '@/admin/queries'
 

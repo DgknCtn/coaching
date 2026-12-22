@@ -7,6 +7,7 @@ import { prefs } from '@/lib/prefs'
 import { space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { Text } from '@/ui/text'
+import { WindowOverlay } from '@/ui/window-overlay'
 
 // BİYOMETRİK KİLİT (isteğe bağlı, docs/mobile-plan.md §3.3).
 //
@@ -81,25 +82,27 @@ export function BiometricLock({ children }: { children: ReactNode }) {
     <View style={styles.root}>
       {children}
       {locked && signedIn ? (
-        <View style={[StyleSheet.absoluteFill, styles.overlay, { backgroundColor: c.background }]} accessibilityViewIsModal>
-          <Text variant="heading">İZ kilitli</Text>
-          <Text tone="muted" style={styles.center}>
-            Devam etmek için kimliğinizi doğrulayın.
-          </Text>
-          {failed < MAX_ATTEMPTS ? (
-            <Button label="Kilidi aç" onPress={() => void unlock()} />
-          ) : (
-            <Button
-              label="Çıkış yap ve yeniden giriş yap"
-              variant="secondary"
-              onPress={() => {
-                setLocked(false)
-                setFailed(0)
-                void signOut()
-              }}
-            />
-          )}
-        </View>
+        <WindowOverlay modal>
+          <View style={[StyleSheet.absoluteFill, styles.overlay, { backgroundColor: c.background }]} accessibilityViewIsModal>
+            <Text variant="heading">İZ kilitli</Text>
+            <Text tone="muted" style={styles.center}>
+              Devam etmek için kimliğinizi doğrulayın.
+            </Text>
+            {failed < MAX_ATTEMPTS ? (
+              <Button label="Kilidi aç" onPress={() => void unlock()} />
+            ) : (
+              <Button
+                label="Çıkış yap ve yeniden giriş yap"
+                variant="secondary"
+                onPress={() => {
+                  setLocked(false)
+                  setFailed(0)
+                  void signOut()
+                }}
+              />
+            )}
+          </View>
+        </WindowOverlay>
       ) : null}
     </View>
   )

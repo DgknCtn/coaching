@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { StyleSheet, View } from 'react-native'
+import { useQueryClient } from '@tanstack/react-query'
 
-import { space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
 import { EmptyState } from '@/ui/empty-state'
+import { PullToRefresh } from '@/ui/pull-to-refresh'
+import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { ChildPicker } from './child-picker'
 import { useLinkedStudents, useSelectedChild, type LinkedStudent } from './queries'
@@ -12,32 +14,19 @@ import { useLinkedStudents, useSelectedChild, type LinkedStudent } from './queri
 // "bağlı öğrenci yok" durumu.
 export function ParentScreen({
   title,
-  onRefresh,
-  refreshing = false,
   children,
 }: {
   title: string
-  onRefresh?: () => void
-  refreshing?: boolean
   children: (child: LinkedStudent) => ReactNode
 }) {
-  const { c } = useTheme()
+  const qc = useQueryClient()
   const links = useLinkedStudents()
   const child = useSelectedChild(links.data)
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: c.background }]} edges={['top', 'left', 'right']}>
-      <ScrollView
+    <ScreenRoot>
+      <ScreenScroll
         contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing || links.isRefetching}
-            tintColor={c.primary}
-            onRefresh={() => {
-              void links.refetch()
-              onRefresh?.()
-            }}
-          />
-        }
+        refreshControl={<PullToRefresh onRefresh={() => qc.invalidateQueries({ queryKey: ['parent'] })} />}
       >
         <Text variant="heading" accessibilityRole="header">
           {title}
@@ -58,13 +47,12 @@ export function ParentScreen({
             {children(child)}
           </View>
         )}
-      </ScrollView>
-    </SafeAreaView>
+      </ScreenScroll>
+    </ScreenRoot>
   )
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1 },
-  content: { padding: space[5], gap: space[4], flexGrow: 1 },
+  content: { padding: space[5], gap: space[4] },
   block: { gap: space[3] },
 })

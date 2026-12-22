@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { Stack, router } from 'expo-router'
+import { useEffect, useMemo } from 'react'
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router'
 import * as Notifications from 'expo-notifications'
 import { StatusBar } from 'expo-status-bar'
 import * as SplashScreen from 'expo-splash-screen'
@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from '@/auth/session'
 import { BiometricLock } from '@/features/biometric-lock'
 import { VersionGate } from '@/features/version-gate'
 import { useOnboarded } from '@/lib/onboarding'
+import { openRoute } from '@/lib/open-route'
 import { routeFromAction, routeFromNotification } from '@/lib/push'
 import { QueryProvider } from '@/lib/query'
 import { useBadgeSync } from '@/features/inbox'
@@ -16,6 +17,7 @@ import { useTheme } from '@/theme/tokens'
 import { ToastHost } from '@/ui/toast'
 import { adminPanelOpen, useAdminMode } from '@/lib/admin-mode'
 import { ErrorScreen } from '@/features/error-screen'
+import { useHeaderOptions } from '@/features/role-stack'
 import { Sentry, initSentry, sentryEnabled } from '@/lib/sentry'
 
 // Hata izleme açılışta, ilk ekrandan önce (DSN yoksa hiçbir şey yapmaz).
@@ -48,8 +50,15 @@ function RootNavigator() {
     if (!area || !last) return
     // Eylem düğmesi (P6e) kendi ekranına, düz dokunuş bildirimin yoluna gider.
     const route = routeFromAction(last.actionIdentifier) ?? routeFromNotification(last.notification.request.content.data)
-    if (route) router.push(route as never)
+    if (route) openRoute(route, area)
   }, [area, last])
+  // Gezinmenin kendi zemini de temadan: verilmezse koyu temada geçiş
+  // anında beyaz parlıyor.
+  const navTheme = useMemo(() => {
+    const base = scheme === 'dark' ? DarkTheme : DefaultTheme
+    return { ...base, colors: { ...base.colors, primary: c.primary, background: c.background, card: c.card, text: c.foreground, border: c.border } }
+  }, [scheme, c])
+  const header = useHeaderOptions()
   if (!ready) return null
 
   const signedIn = state.status === 'signedIn'
@@ -61,7 +70,7 @@ function RootNavigator() {
   const adminOpen = adminPanelOpen(isAdmin, area, adminModeOn)
 
   return (
-    <>
+    <ThemeProvider value={navTheme}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.background } }}>
         <Stack.Protected guard={!signedIn && !mfa && !onboarded}>
@@ -69,7 +78,7 @@ function RootNavigator() {
         </Stack.Protected>
         <Stack.Protected guard={!signedIn && !mfa && !!onboarded}>
           <Stack.Screen name="giris" />
-          <Stack.Screen name="sifremi-unuttum" />
+          <Stack.Screen name="sifremi-unuttum" options={{ ...header, headerShown: true, title: 'Şifremi unuttum' }} />
         </Stack.Protected>
         <Stack.Protected guard={mfa}>
           <Stack.Screen name="iki-asamali" />
@@ -98,7 +107,7 @@ function RootNavigator() {
           <Stack.Screen name="dev-ui" options={{ presentation: 'modal' }} />
         </Stack.Protected>
       </Stack>
-    </>
+    </ThemeProvider>
   )
 }
 

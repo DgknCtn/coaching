@@ -16,7 +16,7 @@ export default function AdminSystem() {
   const s = q.data?.system
   const pending = (q.data?.deletions ?? []).filter(d => d.status === 'pending')
   return (
-    <AdminScreen title="Sistem" refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
+    <AdminScreen onRefresh={() => q.refetch()}>
       {fb ??
         (!s ? null : (
           <>

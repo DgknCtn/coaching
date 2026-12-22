@@ -28,7 +28,7 @@ jest.mock('@/teacher/session-queries', () => ({
   useDeleteAdhoc: () => ({ mutate: mockDelete, isPending: false }),
 }))
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }))
-import Calendar from '@/app/(teacher)/takvim'
+import Calendar from '@/app/(teacher)/(teacher-tabs)/takvim'
 
 beforeEach(() => {
   jest.clearAllMocks()

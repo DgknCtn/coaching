@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { Pressable, Share, StyleSheet, Switch, View } from 'react-native'
-import { router, useLocalSearchParams } from 'expo-router'
+import { useCallback, useState } from 'react'
+import { Share, StyleSheet, Switch, View } from 'react-native'
+import { useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { usePreventScreenCapture } from 'expo-screen-capture'
 
 import { formatDateTr } from '@iz/shared/format'
@@ -50,6 +50,9 @@ export default function StudentAccess() {
   const [consent, setConsent] = useState(false)
   const [issued, setIssued] = useState<Issued | null>(null)
   const [parentName, setParentName] = useState('')
+  // Üstüne başka ekran açılırsa (ör. bildirime dokununca) ekran yığında kalır;
+  // PIN kalmaz.
+  useFocusEffect(useCallback(() => () => setIssued(null), []))
   const d = q.data
   const name = detail.data?.student?.full_name ?? 'Öğrenci'
 
@@ -94,12 +97,6 @@ export default function StudentAccess() {
 
   return (
     <Screen>
-      <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
-        <Text tone="primary">‹ Öğrenci</Text>
-      </Pressable>
-      <Text variant="heading" accessibilityRole="header">
-        Giriş bilgileri
-      </Text>
       <Text tone="muted">Öğrenciye ve veliye kullanıcı adı + 6 haneli PIN verin. PIN&apos;ini unutan size giriş ekranından istek gönderir.</Text>
       {issued ? <IssuedBox issued={issued} /> : null}
       {queryFallback(q, { what: 'Giriş bilgileri' }) ?? (!d ? (

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Keyboard, Pressable, StyleSheet, View, type ScrollViewInstance } from 'react-native'
 import * as Haptics from 'expo-haptics'
 import { usePreventScreenCapture } from 'expo-screen-capture'
 import { router } from 'expo-router'
@@ -37,6 +37,14 @@ export default function Login() {
   const [mode, setMode] = useState<'member' | 'teacher'>(role === 'teacher' ? 'teacher' : 'member')
   const member = mode === 'member'
   const looksLikeUsername = identifier.trim().length > 0 && !identifier.includes('@')
+  // Klavye açılınca alanlar en üste gelir: "Giriş yap" klavyenin altında
+  // kalıyordu.
+  const scroll = useRef<ScrollViewInstance>(null)
+  const fieldsY = useRef(0)
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidShow', () => scroll.current?.scrollTo({ y: fieldsY.current - space[3] }))
+    return () => sub.remove()
+  }, [])
 
   function switchMode(m: 'member' | 'teacher') {
     setMode(m)
@@ -69,7 +77,7 @@ export default function Login() {
   }
 
   return (
-    <Screen>
+    <Screen scrollRef={scroll}>
       <View style={styles.header}>
         <Text variant="display" tone="primary">
           İZ
@@ -94,20 +102,22 @@ export default function Login() {
           : 'İZ hesabınızın e-posta ve şifresiyle girin.'}
       </Text>
 
-      <TextField
-        label={member ? 'Kullanıcı adı' : 'E-posta'}
-        // Maestro: kutuya kimlikle dokunulur (iki modda aynı kimlik).
-        testID="giris-kimlik"
-        value={identifier}
-        onChangeText={setIdentifier}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType={member ? 'default' : 'email-address'}
-        textContentType="username"
-        autoComplete="username"
-        placeholder={member ? 'ör. ayse.y4821' : 'ornek@mail.com'}
-        returnKeyType="next"
-      />
+      <View onLayout={e => { fieldsY.current = e.nativeEvent.layout.y }}>
+        <TextField
+          label={member ? 'Kullanıcı adı' : 'E-posta'}
+          // Maestro: kutuya kimlikle dokunulur (iki modda aynı kimlik).
+          testID="giris-kimlik"
+          value={identifier}
+          onChangeText={setIdentifier}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType={member ? 'default' : 'email-address'}
+          textContentType="username"
+          autoComplete="username"
+          placeholder={member ? 'ör. ayse.y4821' : 'ornek@mail.com'}
+          returnKeyType="next"
+        />
+      </View>
 
       {pinReset === 'closed' ? (
         <>

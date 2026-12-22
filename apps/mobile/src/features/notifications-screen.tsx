@@ -6,7 +6,6 @@ import { useAuth } from '@/auth/session'
 import { PUSH_EVENTS, pushPermission, requestPushPermission, type PushPermission } from '@/lib/push'
 import { supabase } from '@/lib/supabase'
 import { radius, space, useTheme } from '@/theme/tokens'
-import { BackLink } from '@/ui/back-link'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -64,10 +63,6 @@ export function NotificationsScreen() {
 
   return (
     <Screen>
-      <BackLink />
-      <Text variant="heading" accessibilityRole="header">
-        Bildirimler
-      </Text>
       <InboxSection />
       <Text variant="title" accessibilityRole="header">
         Tercihler

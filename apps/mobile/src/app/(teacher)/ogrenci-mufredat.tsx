@@ -5,7 +5,6 @@ import { useLocalSearchParams } from 'expo-router'
 import { FLOW_STATUS_LABEL, flowItemKey, type FlowStatus } from '@iz/shared/curriculum-flow'
 import { useAssignTemplate, useCurriculumTemplates, useSetPassed, useTeacherCurriculum } from '@/teacher/plan-queries'
 import { radius, space, useTheme, type Palette } from '@/theme/tokens'
-import { BackLink } from '@/ui/back-link'
 import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
 import { Screen } from '@/ui/screen'
@@ -37,10 +36,6 @@ export default function StudentCurriculum() {
 
   return (
     <Screen>
-      <BackLink label="Öğrenci" />
-      <Text variant="heading" accessibilityRole="header">
-        Akademik akış
-      </Text>
       {queryFallback(q, { what: 'Akademik akış' }) ?? (d && d.items.length > 0 ? (
         <View style={styles.block}>
           {d.scopes.length > 1 ? <Chips label="Ders" options={d.scopes.map(s => ({ value: s.id, label: s.name }))} value={d.activeScopeId} onChange={setScope} /> : null}

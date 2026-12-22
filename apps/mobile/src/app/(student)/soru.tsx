@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { router } from 'expo-router'
 
 import { todayDateString } from '@iz/shared/homework-status'
 import { examTagsFor, formatNet, net, penaltyDivisor, type ExamTag } from '@iz/shared/mistakes/net'
@@ -100,12 +99,6 @@ export default function QuestionLog() {
 
   return (
     <Screen>
-      <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
-        <Text tone="primary">‹ Geri</Text>
-      </Pressable>
-      <Text variant="heading" accessibilityRole="header">
-        Soru Takibim
-      </Text>
       <Text tone="muted">Çözdüğün soruları gir; net ve doğruluk kendiliğinden hesaplanır.</Text>
 
       {stats ? (

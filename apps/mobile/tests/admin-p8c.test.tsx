@@ -14,8 +14,8 @@ jest.mock('@/ui/toast', () => ({
 }))
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useLocalSearchParams: () => ({}) }))
 import * as queries from '@/admin/queries'
-import AdminTickets from '@/app/yonetim/talepler'
-import AdminUsers from '@/app/yonetim/kullanicilar'
+import AdminTickets from '@/app/yonetim/(admin-tabs)/talepler'
+import AdminUsers from '@/app/yonetim/(admin-tabs)/kullanicilar'
 
 const T = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 let client: QueryClient

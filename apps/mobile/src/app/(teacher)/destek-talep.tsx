@@ -5,7 +5,6 @@ import { useLocalSearchParams } from 'expo-router'
 import { formatDateTimeTr } from '@iz/shared/format'
 import { svc, supabase, useSettingsOp, useTicket } from '@/teacher/settings-queries'
 import { radius, space, useTheme } from '@/theme/tokens'
-import { BackLink } from '@/ui/back-link'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -23,7 +22,6 @@ export default function Ticket() {
 
   return (
     <Screen>
-      <BackLink label="Destek" />
       <Text variant="heading" accessibilityRole="header">
         {q.data?.ticket?.subject ?? 'Talep'}
       </Text>

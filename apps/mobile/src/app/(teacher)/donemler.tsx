@@ -4,7 +4,6 @@ import { StyleSheet, View } from 'react-native'
 import { formatDateTr } from '@iz/shared/format'
 import { svc, supabase, useSettingsOp, useTerms } from '@/teacher/settings-queries'
 import { radius, space, useTheme } from '@/theme/tokens'
-import { BackLink } from '@/ui/back-link'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -25,10 +24,6 @@ export default function Terms() {
 
   return (
     <Screen>
-      <BackLink label="Daha" />
-      <Text variant="heading" accessibilityRole="header">
-        Dönemler
-      </Text>
       {queryFallback(q, { what: 'Dönemler' })}
       {(q.data ?? []).map(t => (
         <View key={t.id} style={[styles.card, { backgroundColor: c.card, borderColor: t.status === 'active' ? c.primary : c.border }]}>

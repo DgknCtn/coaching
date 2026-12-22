@@ -30,18 +30,20 @@ jest.mock('@/teacher/student-queries', () => ({
 let mockParams: Record<string, string> = {}
 const mockPush = jest.fn()
 const mockSetParams = jest.fn()
+const mockOwnParams = jest.fn()
 const mockListeners: Record<string, () => void> = {}
 jest.mock('expo-router', () => ({
   router: { push: (r: unknown) => mockPush(r), setParams: (p: unknown) => mockSetParams(p) },
   useLocalSearchParams: () => mockParams,
   useNavigation: () => ({
+    setParams: (p: unknown) => mockOwnParams(p),
     addListener: (e: string, fn: () => void) => {
       mockListeners[e] = fn
       return () => delete mockListeners[e]
     },
   }),
 }))
-import Students from '@/app/(teacher)/ogrenciler'
+import Students from '@/app/(teacher)/(teacher-tabs)/ogrenciler'
 
 beforeEach(() => {
   mockParams = {}
@@ -77,9 +79,8 @@ test('ödev seçme modundan Vazgeç ile ve sekmeye dokununca çıkılır', async
   await render(<Students />)
   await fireEvent.press(screen.getByRole('button', { name: 'Vazgeç' }))
   expect(mockSetParams).toHaveBeenCalledWith({ hedef: undefined })
-  mockSetParams.mockClear()
   mockListeners.tabPress?.()
-  expect(mockSetParams).toHaveBeenCalledWith({ hedef: undefined })
+  expect(mockOwnParams).toHaveBeenCalledWith({ hedef: undefined })
 })
 
 test('öğrenci seçilince seçme modu kapanır (geri dönünce normal liste)', async () => {

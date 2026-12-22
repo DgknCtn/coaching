@@ -5,7 +5,6 @@ import { router } from 'expo-router'
 import { formatDateTr } from '@iz/shared/format'
 import { svc, supabase, useSettingsOp, useTickets } from '@/teacher/settings-queries'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
-import { BackLink } from '@/ui/back-link'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -22,10 +21,6 @@ export default function Support() {
 
   return (
     <Screen>
-      <BackLink label="Daha" />
-      <Text variant="heading" accessibilityRole="header">
-        Destek
-      </Text>
       {queryFallback(q, { what: 'Destek talepleri' })}
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
         <Text style={{ fontWeight: '600' }}>Yeni talep</Text>

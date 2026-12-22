@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native'
-import { router } from 'expo-router'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { Stack, router } from 'expo-router'
 import { Image } from 'expo-image'
 
 import { ANSWERS, MISTAKE_REASONS, REASON_LABEL, type MistakeReason } from '@iz/shared/mistakes/reasons'
@@ -63,6 +63,10 @@ export default function NewMistake() {
   const tag = examTag ?? tags[0] ?? 'GENEL'
   const subject = options?.subjects.find(s => s.id === scopeId)
   const book = options?.books.find(b => b.id === bookId)
+  const dirty = !!(
+    photos.question || photos.solution || uploading || scopeId || subjectText || topicText || bookId ||
+    sourceText || pageRef || reason || studentAnswer || correctAnswer || solutionNote
+  )
 
   async function addPhoto(slot: 'question' | 'solution', source: 'camera' | 'library') {
     if (!student) return
@@ -158,15 +162,7 @@ export default function NewMistake() {
 
   return (
     <Screen>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={12}>
-          <Text tone="primary">‹ Geri</Text>
-        </Pressable>
-        <Text variant="heading" accessibilityRole="header">
-          Hata ekle
-        </Text>
-      </View>
-
+      <Stack.Screen options={{ gestureEnabled: !dirty }} />
       {photoSlot('question', 'Soru fotoğrafı')}
       <Text variant="caption" tone="muted">
         Fotoğrafta yalnız soru olsun; yüz, isim ya da başka kişisel bilgi çekme.
@@ -252,7 +248,6 @@ export default function NewMistake() {
 }
 
 const styles = StyleSheet.create({
-  header: { gap: space[2] },
   block: { gap: space[2] },
   row: { flexDirection: 'row', gap: space[3] },
   flex: { flex: 1 },

@@ -42,6 +42,8 @@
   - Mobil, kullanıcının JWT'siyle cihazda çağırır.
 - **Sır gerektiren 9 işlem grubu** yeni `/api/mobile/*` uçlarına gider (§3.4). Mobil pakete hiçbir sır girmez; bunu CI testi zorlar.
 
+> **22.12.2026 (K-U1):** "Uygulamada satış ve kayıt yok" kararı geçersiz; ikisi de açılıyor. Güncel karar: `docs/mobil-ux-plan.md` §9 ve §14.
+
 **En büyük risk: Apple 3.1.1 / 3.1.3 [K-01].** Talimat "uygulamada hiç satış yok, ödeme yalnız webde" idi. Doğrulanan kural metnine göre:
 - **3.1.3(c)** web'den satın alınmış erişime yalnız "kuruluşlara, çalışanları ya da öğrencileri için" satılan uygulamalarda izin veriyor. Kuralda verilen örnek "classroom management tools".
 - Aynı maddede **"Consumer, single user, or family sales must use in-app purchase."** yazıyor.
@@ -72,7 +74,7 @@ Sır ya da sunucu gerektiren dosyalar `grep` ile etiketlendi: `createServiceClie
 | `/forgot-password`: `requestPasswordResetAction` | Şifremi unuttum | Auth | **A** `/api/mobile/auth/password-reset` | E-postadaki bağlantı uygulamaya döner (§3.6). |
 | `/update-password`: `updatePasswordAction` | Yeni şifre | Auth | **D** `auth.updateUser` + **A** kayıt | Web'deki giriş kaydı korunur. |
 | `logoutAction` | Çıkış | Auth | **A** `/api/mobile/auth/logout` sonra yerel `signOut` | Push token silme ve giriş kaydı da bu uçta. |
-| `/register`, `/kurulum/ogretmen`: `registerAction`, `setupTeacherWorkspaceAction` | **Yok (v1)** | — | — | §4.1 [K-02]. Uygulamada kayıt yok, nötr yönlendirme de yok. |
+| `/register`, `/kurulum/ogretmen`: `registerAction`, `setupTeacherWorkspaceAction` | **Yok (v1)** | — | — | §4.1 [K-02]. Uygulamada kayıt yok, nötr yönlendirme de yok. **22.12.2026: K-U1 ile değişti, kayıt U5'te açılıyor.** |
 | `/kurulum/odeme`, `/ayarlar/abonelik`: `purchaseLicenseAction`, iyzico | **Yok** | — | — | 3.1.1. Fiyat, plan ve süre sayacı gösterilmez. |
 | `/partner` | **Yok** | — | — | Hakediş, 3.1.1 açısından riskli. |
 | `/invite/[token]`, `/hosgeldin`: `acceptInviteAction`, `acceptInvitationByIdAction` | Davet kabul | `accept_*` RPC + hız sınırı | **A** `/api/mobile/invite/accept` | Universal Link ile açılır; uygulama yoksa web'e düşer. |
@@ -273,9 +275,9 @@ Yeni anon GRANT önerilmez. 164 gereği yeni fonksiyonlar kapalı doğar; her GR
 | Kural | Risk | Çözümümüz | Kanıt / konum |
 |---|---|---|---|
 | **3.1.1 / 3.1.1(a)** IAP; TR mağazasında dış satın alma bağlantısı ve CTA yasak | **Yüksek** | Uygulamada ve meta veride fiyat, plan, "yükselt", "web'den satın al", süre sayacı, partner ve hakediş yok. `/iade`, `/mesafeli-satis` bağlantısı yok. Sınırsız ifadeler testle taranır. | `tests/mobile-store-copy.test.ts`: `fiyat\|₺\|TL\|satın\|abonelik\|yükselt\|plan\|lisans al\|deneme süresi` yasak liste (ders ücreti ekranları hariç tutulan bağlamlar). |
-| **3.1.3(b)(c)** web'den alınan erişim | **Yüksek** [K-01] | **Öneri A:** v1 "yalnız mevcut hesaba giriş" ile gönderilir: kayıt yok, satış yok, nötr erişim ekranı. App Review notunda İZ'in öğretmen ve kurumların öğrencileri için kullandığı bir sınıf/koçluk yönetim aracı olduğu (3.1.3(c) örneği "classroom management tools"), hesapların öğretmen tarafından oluşturulduğu ve uygulamada hiçbir dijital içerik satılmadığı yazılır. **Ret olursa B:** lisans için IAP (aylık/yıllık abonelik, StoreKit 2 + Play Billing), Apple payı %15 (Small Business Program). **C:** yalnız kurum satışı. Ayrıntı §9. | Ret gerekçesi alınırsa B'ye geçiş F8'de ~M efor. |
+| **3.1.3(b)(c)** web'den alınan erişim | **Yüksek** [K-01] | **Öneri A:** v1 "yalnız mevcut hesaba giriş" ile gönderilir: kayıt yok, satış yok, nötr erişim ekranı. App Review notunda İZ'in öğretmen ve kurumların öğrencileri için kullandığı bir sınıf/koçluk yönetim aracı olduğu (3.1.3(c) örneği "classroom management tools"), hesapların öğretmen tarafından oluşturulduğu ve uygulamada hiçbir dijital içerik satılmadığı yazılır. **Ret olursa B:** lisans için IAP (aylık/yıllık abonelik, StoreKit 2 + Play Billing), Apple payı %15 (Small Business Program). **C:** yalnız kurum satışı. Ayrıntı §9. | Ret gerekçesi alınırsa B'ye geçiş F8'de ~M efor. **22.12.2026: B seçildi (K-U1).** |
 | Lisans/deneme bitince ekran | Orta | Sahip öğretmen: *"Bu çalışma alanına erişim şu an kapalı. Verileriniz silinmedi ve korunuyor."* Öğretmen üyesi, öğrenci, veli: *"Çalışma alanına erişim şu an kapalı. Ayrıntı için öğretmeninizle görüşün."* Düğme yalnız "Çıkış yap". Bağlantı, CTA ve "web" sözcüğü yok. | `components/access-closed.tsx` |
-| Kayıt (deneme başlatma) mobilde mi | [K-02] | **Öneri: v1'de yok.** Uygulamada kayıt varsa deneme bir dijital erişim sunumu olur, ve 3.1.1'e göre ücretsiz deneme "Price Tier 0 non-consumable IAP" olarak sunulmalı, bitişte ödeme de IAP olmalı. Kayıtsız girişte bu soru doğmaz. Giriş ekranında yalnız *"Hesabınızı öğretmeniniz ya da kurumunuz oluşturur."* yazar (bağlantısız). | |
+| Kayıt (deneme başlatma) mobilde mi | [K-02] | **Öneri: v1'de yok.** Uygulamada kayıt varsa deneme bir dijital erişim sunumu olur, ve 3.1.1'e göre ücretsiz deneme "Price Tier 0 non-consumable IAP" olarak sunulmalı, bitişte ödeme de IAP olmalı. Kayıtsız girişte bu soru doğmaz. Giriş ekranında yalnız *"Hesabınızı öğretmeniniz ya da kurumunuz oluşturur."* yazar (bağlantısız). | **22.12.2026: K-U1 ile değişti; kayıt U5'te açılıyor.** |
 | **4.2** minimum işlevsellik | Orta | Yerel ekranlar, WebView yok (yalnız hukuki sayfalar sistem tarayıcısında). Yerel değer: push ve bildirim eylemleri, kamera, paylaşım sayfası, çevrimdışı okuma, biyometrik kilit, dosya dışa aktarma. | `tests/mobile-no-webview.test.ts`: `react-native-webview` bağımlılığı yasak. |
 | **4.8** giriş servisleri | Düşük | Sosyal giriş yok, yalnız kendi hesap sistemi (muafiyet). Eklenirse Apple ile Giriş zorunlu. | |
 | **5.1.1(v)** uygulama içi hesap silme | Yüksek | **Sahip öğretmen:** Ayarlar > Hesap ve veri > "Çalışma alanını ve hesabımı sil". 30 günlük talep, iptal edilebilir, web ile aynı RPC. **Sahip olmayan öğretmen:** kendi üyeliği ve hesabı için talep (M-170 genişletilir) [K-05]. **Öğrenci ve veli:** Profil > "Hesabımı sil" (M-170). Öğretmene talep düşer; 30 gün içinde yürütülür. Ekranda kim, ne zaman, ne silinir açıkça yazılır. Bu akış web'e de eklenir (eşlik). | |
@@ -293,7 +295,7 @@ Yeni anon GRANT önerilmez. 164 gereği yeni fonksiyonlar kapalı doğar; her GR
 
 | Politika | Risk | Çözüm |
 |---|---|---|
-| Ödemeler | Orta | Apple ile aynı; uygulamada satış ve bağlantı yok ("consumption-only"). K-01 B seçilirse Play Billing. |
+| Ödemeler | Orta | Apple ile aynı; uygulamada satış ve bağlantı yok ("consumption-only"). K-01 B seçilirse Play Billing. **22.12.2026: B seçildi (K-U1).** |
 | Hedef kitle ve içerik | **Yüksek** [K-07] | **Kod bulgusu:** `GRADE_LEVELS` 9–12, Mezun, Diğer; ama LGS (8. sınıf, ~13–14 yaş) öğrencileri "Diğer" ile var ve 12 yaşında öğrenci olabilir. **Öneri:** hedef yaş grupları **13–15, 16–17, 18+** (13 altı işaretlenmez → Families programına girilmez). Mağaza listesi öğretmen ve koç odaklı. Uygulama çocuklara yönelik reklam ve içerik sunmuyor. Risk: Google LGS kitlesini 13 altı sayarsa Families gereklilikleri (SDK'lar Families onaylı, reklam yok) zaten büyük ölçüde sağlanıyor; Sentry'nin durumu kontrol edilir. Kurallar gereği 13 altı kullanıcı varsa beyan dürüst yapılmalı; 12 yaşında öğrenci kabul edilip edilmeyeceği ürün kararı. |
 | Data Safety | Orta | Taslak §4.3. |
 | Hesap silme | Yüksek | Uygulama içi (yukarıda) + **web URL'si**: yeni `https://www.matematiginmuhendisi.com/hesap-silme` (oturumsuz açılır; rol bazında adımlar, giriş yapıp talep, giriş yapamayan için e-posta adresi düz metin). Play Console "Delete account URL" alanına girilir. |
@@ -603,7 +605,7 @@ Her faz sonunda çalışan ve test edilebilir bir çıktı olur.
 | **F5** Öğretmen genişletilmiş | Kitaplar (yapı editörü, eşleme, kütüphane), müfredat şablonları, dersler ve akademik görevler, koruma, hedefler, zaman tüneli, finans v2, dönemler, destek, ayarlar ve güvenlik, Google Takvim (bilet akışı), AI özet (onay, M-172), dışa aktarma | Admin hariç tam eşlik | L |
 | **F6** Bildirimler | M-167/168/169, Edge Function, pg_cron, olay tetikleyicileri, tercihler ekranı, bildirim eylemleri, Android kanalları | Katalogdaki tüm olaylar staging'de uçtan uca | M |
 | **F7** Mağaza hazırlığı | M-170/171, hesap silme (3 rol, web dahil) · `/hesap-silme`, `/destek-mobil` · gizlilik metni mobil ve AI bölümleri · Privacy Manifest · App Privacy / Data Safety · demo çalışma alanı · ikon, splash, ekran görüntüleri, listeleme · AASA / assetlinks · Maestro takımı | Ön kontrol listesi tamamen işaretli | M |
-| **F8** Yayın | Harici beta, Play kapalı test (14 gün), inceleme, aşamalı yayın · K-01 B gerekirse IAP | Mağazalarda | S (+ ≥14 gün takvim) |
+| **F8** Yayın | Harici beta, Play kapalı test (14 gün), inceleme, aşamalı yayın · K-01 B gerekirse IAP · **22.12.2026: IAP U6'da; ilk gönderim U1–U6 bitince (K-U6)** | Mağazalarda | S (+ ≥14 gün takvim) |
 
 Kaba toplam: tek geliştiriciyle F0–F7 ~10–14 hafta, F8'de inceleme ve kapalı test süresi ayrıca.
 
@@ -613,6 +615,7 @@ Kaba toplam: tek geliştiriciyle F0–F7 ~10–14 hafta, F8'de inceleme ve kapal
 
 **Verilen kararlar (30.11.2026)**
 - **K-01 → A** kabul edildi: v1 yalnız mevcut hesaba giriş, uygulamada kayıt ve satış yok. Ek: web'deki ödeme ve satış kurgusu da Apple kurallarıyla uyumlu olacak şekilde değiştirilebilir. Kapsamı ayrıca konuşulacak.
+  - **22.12.2026 (K-U1): geçersiz.** Uygulamada kayıt ve satın alma açılıyor (iOS'ta IAP, Android'de Play Billing). Ayrıntı: `docs/mobil-ux-plan.md` §9, §14.
 - **AI bildirimi** (Risk 2): web için hemen düzeltilecek (ayrı PR).
 - **K-03 → React 19** yükseltmesi yapılacak (ayrı PR). İkisi bitince F0 başlar.
 
@@ -622,7 +625,7 @@ Kaba toplam: tek geliştiriciyle F0–F7 ~10–14 hafta, F8'de inceleme ve kapal
   - B: baştan IAP.
   - C: yalnız kurum satışı.
   - Ret olursa B'ye geçmeye hazır mıyız, ve Apple'ın %15–30 payı kabul edilebilir mi?
-- **K-02: Uygulamada kayıt.** Öneri: v1'de yok.
+- **K-02: Uygulamada kayıt.** Öneri: v1'de yok. **22.12.2026: açılıyor (K-U1).**
 - **K-03: Web'in React 19'a yükseltilmesi** (monorepo ön koşulu). Onay.
 - **K-04:** Öğrenci ve veli oturumunun hareketsizlik süresi (öneri 30 gün).
 - **K-05: Silme kapsamı.**
@@ -631,7 +634,7 @@ Kaba toplam: tek geliştiriciyle F0–F7 ~10–14 hafta, F8'de inceleme ve kapal
   - Sahip olmayan öğretmenin kendi hesabını silmesi nasıl olur?
 - **K-06:** iPad `supportsTablet` (öneri: v1'de false).
 - **K-07:** 13 yaş altı öğrenci kabul edilecek mi? Play hedef yaş beyanı buna bağlı.
-- **K-08:** NativeWind ve illüstrasyon tarzı (kim çizecek?).
+- **K-08:** NativeWind ve illüstrasyon tarzı (kim çizecek?). **22.12.2026: maskot pozlarını Doğukan çizdirecek (K-U2).**
 - **K-09:** Widget ve hızlı eylemler v1'de mi, v1.1'de mi? Öneri: v1.1 (WidgetKit için yerel modül).
 - **K-10:** Ürün analitiği v1'de olmasın mı? Öneri: olmasın.
 - **K-11:** İngilizce listeleme.

@@ -14,7 +14,6 @@ jest.mock('@/ui/toast', () => ({
   },
 }))
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }))
-jest.mock('@/ui/back-link', () => ({ BackLink: () => null }))
 import * as queries from '@/admin/queries'
 import AdminRevenue from '@/app/yonetim/gelir'
 import AdminPartners from '@/app/yonetim/partnerler'

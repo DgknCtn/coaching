@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { radius, space, useTheme } from '@/theme/tokens'
 import { Text } from './text'
+import { WindowOverlay } from './window-overlay'
 
 // Kısa bildirim (web'deki sonner'ın karşılığı). Ekran okuyucuya duyurulur.
 // `toast.undo`: yıkıcı işlemden sonra 5 sn "Geri al" (mobile-app-plan §1.5).
@@ -36,32 +37,34 @@ export function ToastHost() {
   }, [current])
   if (!current) return null
   return (
-    <View pointerEvents={current.undo ? 'box-none' : 'none'} style={[styles.wrap, { top: insets.top + space[2] }]}>
-      <View
-        accessibilityLiveRegion="polite"
-        accessibilityRole="alert"
-        style={[styles.toast, { backgroundColor: current.kind === 'error' ? c.destructive : c.foreground }]}
-      >
-        <Text variant="small" style={{ color: c.background, fontWeight: '600', flexShrink: 1 }}>
-          {current.message}
-        </Text>
-        {current.undo ? (
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={12}
-            onPress={() => {
-              const undo = current.undo
-              setCurrent(null)
-              undo?.()
-            }}
-          >
-            <Text variant="small" style={{ color: c.background, fontWeight: '700', textDecorationLine: 'underline' }}>
-              Geri al
-            </Text>
-          </Pressable>
-        ) : null}
+    <WindowOverlay>
+      <View pointerEvents={current.undo ? 'box-none' : 'none'} style={[styles.wrap, { top: insets.top + space[2] }]}>
+        <View
+          accessibilityLiveRegion="polite"
+          accessibilityRole="alert"
+          style={[styles.toast, { backgroundColor: current.kind === 'error' ? c.destructive : c.foreground }]}
+        >
+          <Text variant="small" style={{ color: c.background, fontWeight: '600', flexShrink: 1 }}>
+            {current.message}
+          </Text>
+          {current.undo ? (
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={12}
+              onPress={() => {
+                const undo = current.undo
+                setCurrent(null)
+                undo?.()
+              }}
+            >
+              <Text variant="small" style={{ color: c.background, fontWeight: '700', textDecorationLine: 'underline' }}>
+                Geri al
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
-    </View>
+    </WindowOverlay>
   )
 }
 

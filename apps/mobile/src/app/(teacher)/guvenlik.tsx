@@ -7,7 +7,6 @@ import { formatRelativeTr } from '@iz/shared/format'
 import { supabase } from '@/lib/supabase'
 import { useTeacher } from '@/teacher/use-teacher'
 import { radius, space, useTheme } from '@/theme/tokens'
-import { BackLink } from '@/ui/back-link'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { queryFallback } from '@/ui/query-fallback'
@@ -33,10 +32,6 @@ export default function Security() {
 
   return (
     <Screen>
-      <BackLink label="Daha" />
-      <Text variant="heading" accessibilityRole="header">
-        Hesap hareketleri
-      </Text>
       <Text variant="small" tone="muted">
         Çalışma alanınızdaki giriş, çıkış ve şifre olayları.
       </Text>

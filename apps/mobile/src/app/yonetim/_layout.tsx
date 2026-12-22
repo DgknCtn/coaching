@@ -3,7 +3,7 @@ import { usePreventScreenCapture } from 'expo-screen-capture'
 
 import { adminMode } from '@/lib/admin-mode'
 import { biometricAvailable } from '@/features/biometric-lock'
-import { RoleTabs, type TabDef } from '@/features/role-tabs'
+import { RoleStack } from '@/features/role-stack'
 import { Button } from '@/ui/button'
 import { EmptyState } from '@/ui/empty-state'
 import { Screen } from '@/ui/screen'
@@ -12,21 +12,7 @@ import { Screen } from '@/ui/screen'
 // Güvenlik: veriyi her RPC kendisi korur (yönetici + iki aşamalı doğrulama);
 // burada ek olarak ekran görüntüsü kapalı, biyometrik kilit zorunlu
 // (features/biometric-lock), oturum 12 saat hareketsizlikte kapanır.
-export const unstable_settings = { anchor: 'panel' }
-
-const TABS: TabDef[] = [
-  { name: 'panel', title: 'Panel', icon: { ios: 'gauge.with.dots.needle.33percent', android: 'monitoring' } },
-  { name: 'musteriler', title: 'Müşteriler', icon: { ios: 'building.2', android: 'domain' } },
-  { name: 'talepler', title: 'Talepler', icon: { ios: 'bubble.left.and.bubble.right', android: 'forum' } },
-  { name: 'kullanicilar', title: 'Kullanıcılar', icon: { ios: 'person.3', android: 'group' } },
-  { name: 'talep', title: 'Talep', icon: { ios: 'bubble.left', android: 'chat' }, hidden: true },
-  { name: 'gelir', title: 'Gelir', icon: { ios: 'banknote', android: 'payments' }, hidden: true },
-  { name: 'guvenlik', title: 'Güvenlik', icon: { ios: 'lock.shield', android: 'shield' }, hidden: true },
-  { name: 'sistem', title: 'Sistem', icon: { ios: 'server.rack', android: 'dns' }, hidden: true },
-  { name: 'partnerler', title: 'Partnerler', icon: { ios: 'person.2', android: 'handshake' }, hidden: true },
-  { name: 'calisma-alani', title: 'Çalışma alanı', icon: { ios: 'building.2', android: 'domain' }, hidden: true },
-  { name: 'daha', title: 'Daha', icon: { ios: 'ellipsis.circle', android: 'more_horiz' } },
-]
+export const unstable_settings = { anchor: '(admin-tabs)' }
 
 export default function AdminLayout() {
   usePreventScreenCapture('yonetim')
@@ -51,5 +37,5 @@ export default function AdminLayout() {
       </Screen>
     )
   }
-  return <RoleTabs tabs={TABS} />
+  return <RoleStack panel="admin" />
 }

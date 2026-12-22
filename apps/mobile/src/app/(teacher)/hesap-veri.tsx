@@ -5,7 +5,6 @@ import { formatDateTr } from '@iz/shared/format'
 import { svc, supabase, useSettings, useSettingsOp } from '@/teacher/settings-queries'
 import { useTeacher } from '@/teacher/use-teacher'
 import { radius, space, useTheme } from '@/theme/tokens'
-import { BackLink } from '@/ui/back-link'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -28,10 +27,6 @@ export default function AccountData() {
 
   return (
     <Screen>
-      <BackLink label="Daha" />
-      <Text variant="heading" accessibilityRole="header">
-        Hesap ve veri
-      </Text>
       {queryFallback(q, { what: 'Hesap bilgileri' })}
       <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
         <Text style={{ fontWeight: '600' }}>Nasıl işliyor</Text>
