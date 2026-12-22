@@ -30,5 +30,15 @@ export const REASON_ADVICE: Record<MistakeReason, string> = {
   sure_yetmedi: 'En sık nedenin süre: süreli deneme çöz ve takıldığın soruyu sona bırakmayı dene.',
 }
 
+/** Aynı önerinin öğretmene yazılmış hâli. */
+export const REASON_ADVICE_TEACHER: Record<MistakeReason, string> = {
+  bilgi_eksik: 'Öğrencinin en sık nedeni bilgi eksikliği: bu konuların konu anlatımına geri dönmesi gerekiyor.',
+  kavram_yanilgisi: 'Öğrencinin en sık nedeni kavram yanılgısı: tanımları ve temel kuralları birlikte gözden geçirin.',
+  islem_hatasi: 'Öğrencinin en sık nedeni işlem hatası: işlemleri adım adım yazmasını, sonucu kontrol etmeye zaman ayırmasını isteyin.',
+  dikkatsizlik: 'Öğrencinin en sık nedeni dikkatsizlik: soru kökünün altını çizmesini, işaretlemeden önce bir kez daha okumasını isteyin.',
+  yanlis_okuma: 'Öğrencinin en sık nedeni soruyu yanlış okuma: “değildir, en az, kesinlikle” gibi ifadeleri işaretlemesini isteyin.',
+  sure_yetmedi: 'Öğrencinin en sık nedeni süre: süreli deneme çözmesini, takıldığı soruyu sona bırakmasını isteyin.',
+}
+
 export const ANSWERS = ['A', 'B', 'C', 'D', 'E', 'bos'] as const
 export type Answer = (typeof ANSWERS)[number]

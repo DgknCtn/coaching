@@ -36,7 +36,7 @@ export function NotificationToggle({ enabled }: { enabled: boolean }) {
       <span>
         <span className="font-medium">Deneme ve lisans hatırlatmaları</span>
         <span className="mt-0.5 block text-muted-foreground">
-          Süren bitmeden önce e-posta ile haber verilir. Ödeme makbuzları ve şifre sıfırlama
+          Süreniz bitmeden önce e-posta ile haber verilir. Ödeme makbuzları ve şifre sıfırlama
           e-postaları bu ayardan etkilenmez.
         </span>
       </span>

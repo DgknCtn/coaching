@@ -43,7 +43,7 @@ export default async function LibraryPage({ searchParams }: PageProps) {
   const header = (
     <PageHeader
       title="Kaynak Kütüphanesi"
-      subtitle="Hazır kurulmuş kaynakları seçip kendi havuzuna ekle"
+      subtitle="Hazır kurulmuş kaynakları seçip kendi havuzunuza ekleyin"
       action={
         <Button size="sm" variant="outline" render={<Link href="/teacher/books" />}>
           <ArrowLeft />

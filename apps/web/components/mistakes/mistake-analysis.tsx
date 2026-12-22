@@ -1,6 +1,7 @@
 import { mistakeSummary, questionDays, reviewSeries } from '@/lib/mistakes/analytics'
 import type { MistakeData } from '@/lib/mistakes/load'
 import { formatNet } from '@/lib/mistakes/net'
+import { REASON_ADVICE_TEACHER } from '@/lib/mistakes/reasons'
 import { istanbulDay } from '@/lib/mistakes/today'
 import { formatPercent } from '@/lib/format'
 
@@ -49,7 +50,7 @@ export function MistakeAnalysis({ data, today, audience }: { data: MistakeData; 
           </ul>
           {s.advice && (
             <p className="rounded-md bg-muted/50 p-2 text-sm">
-              {audience === 'teacher' ? s.advice.replace('En sık nedenin', 'Öğrencinin en sık nedeni') : s.advice}
+              {audience === 'teacher' ? REASON_ADVICE_TEACHER[s.reasons[0].reason] : s.advice}
             </p>
           )}
         </section>

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { MISTAKE_REASONS, REASON_ADVICE_TEACHER } from '@iz/shared/mistakes/reasons'
 import { REPO_ROOT } from './helpers/repo'
 
 // HİTAP (docs/web-ux-plan.md, H5): öğretmen ve veliye "siz", öğrenciye "sen",
@@ -36,6 +37,9 @@ const word = (pattern: string) => new RegExp(`(?<!\\p{L})(?:${pattern})(?!\\p{L}
 const SEN = word(
   [
     '\\p{L}*(?:bilirsin|acaksın|eceksin|[ıiuü]yorsan|[ıiuü]yorsun|[iı]ysen)',
+    '\\p{L}+(?:rs[ae]n|s[ae]n(?= d[ae]\\s))', // yenilersen, yenilesen de
+    '(?!\\p{L}*(?:öğretmen|eğitmen|zaman|uzman|eleman))\\p{L}+m[ae]n[ıi]', // almanı, etmeni
+    'süren(?= (?:bit|dol))|şifren|öğrencin',
     'm[ıiuü]s[ıiuü]n',
     'sen|seni|sana|senin',
     '(?:iste|dene|gir|seç|başla|kontrol et|davet et)(?=[.;])',
@@ -68,5 +72,10 @@ describe('hitap', () => {
   })
   it('öğrenci ekranlarında "siz" yok', () => {
     expect(hits(INFORMAL, SIZ)).toEqual([])
+  })
+  it('Analiz önerisi öğretmene öğrencisini anlatır', () => {
+    for (const reason of MISTAKE_REASONS) {
+      expect(REASON_ADVICE_TEACHER[reason]).toMatch(/^Öğrencinin en sık nedeni .+: .+(?:isteyin|geçirin|gerekiyor)\.$/)
+    }
   })
 })
