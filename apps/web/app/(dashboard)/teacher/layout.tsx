@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { AppSidebar } from '@/components/shared/app-sidebar'
+import { PageSlot } from '@/components/shared/page-slot'
 import { TopBar } from '@/components/shared/top-bar'
 import { KeyboardShortcuts } from '@/components/shared/keyboard-shortcuts'
 import { licenseBadgeProps } from '@/lib/plans'
@@ -104,7 +105,7 @@ export default async function TeacherLayout({ children }: { children: React.Reac
           licenseFallbackLabel={licenseFallbackLabel}
           licenseHref="/teacher/ayarlar"
         />
-        <div className="flex-1">{children}</div>
+        <div className="flex-1"><PageSlot>{children}</PageSlot></div>
       </main>
       <KeyboardShortcuts students={students} />
     </div>
