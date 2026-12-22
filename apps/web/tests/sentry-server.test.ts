@@ -136,7 +136,11 @@ describe('sunucu hata kaydı', () => {
 
   it('aynı anda gelen isteklerin kayıtları karışmaz', async () => {
     await call('/yavas', '/hizli')
-    expect(events().map(e => e.request?.url).toSorted()).toEqual([`${app}/hizli`, `${app}/yavas`])
+    // İki istek aynı modülü aynı anda import() ediyor; call() içindeki bekleme o
+    // zaman ilkinde dönebiliyor. Bu yüzden iki kaydın kendisi beklenir.
+    await vi.waitFor(() =>
+      expect(events().map(e => e.request?.url).toSorted()).toEqual([`${app}/hizli`, `${app}/yavas`])
+    )
     // SDK giden isteği ortak bağlantıyı açanın kaydına yazıyor: hiç yazılmasın.
     expect(events().every(e => !e.breadcrumbs?.length)).toBe(true)
   })
