@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalShell title="Gizlilik ve KVKK Aydınlatma Metni" updatedAt="22 Aralık 2026">
+    <LegalShell title="Gizlilik ve KVKK Aydınlatma Metni" updatedAt="23 Aralık 2026">
       <p>
         Bu metin, {BRAND.name} platformunda kişisel verilerin nasıl işlendiğini açıklar.
         Platform; öğretmenlerin, öğrencilerin ve velilerin akademik takip verilerini
@@ -126,6 +126,18 @@ export default function PrivacyPage() {
         sözleşmenin ifası ve meşru menfaat hukuki sebeplerine dayanarak işlenir.
         Pazarlama amaçlı profilleme yapılmaz; verileriniz reklam için kullanılmaz ve
         üçüncü taraflara satılmaz.
+      </p>
+
+      <LegalHeading>Koç tanıtım sayfaları ve ön görüşme isteği</LegalHeading>
+      <p>
+        Öğretmen dilerse adını, çalışma alanlarını ve kendi yazdığı tanıtımı içeren
+        herkese açık bir sayfa yayınlar. Bu sayfadaki formu dolduran kişinin adı,
+        telefonu, veli ya da öğrenci olduğu, yazdıysa sınıf bilgisi ve notu{' '}
+        <strong className="text-foreground">yalnız o öğretmene</strong> iletilir ve
+        yalnız ön görüşme için aranmak üzere kullanılır. Formu 18 yaşından büyükler
+        doldurabilir. İstekler öğretmen silmezse{' '}
+        <strong className="text-foreground">180 gün</strong> sonra kendiliğinden silinir;
+        daha önce silinmesini öğretmenden ya da bizden isteyebilirsiniz.
       </p>
 
       <LegalHeading>Kimler görebilir</LegalHeading>

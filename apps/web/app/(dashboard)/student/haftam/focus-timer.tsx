@@ -1,101 +1,34 @@
-'use client'
+import type { FocusReport } from '@iz/shared/focus'
+import { formatFocusMinutes } from '@iz/shared/focus'
+import { FocusStart } from './focus-start'
 
-import { useEffect, useState, useTransition } from 'react'
-import { Loader2, Play, Square, Timer } from 'lucide-react'
-import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { FOCUS_TARGET_MINUTES, focusMinutes, formatFocusMinutes } from '@iz/shared/focus'
-import { recordFocusAction } from './actions'
+// ÇALIŞMA SÜREM: son 7 günün toplamı ve nereye gittiği. İşe bağlı sayaç
+// kartların yanındadır; buradaki, ödevi olmayan çalışma içindir.
 
-// ODAK ZAMANLAYICISI (§5.1-5, 183). Başlangıç tarayıcıda tutulur: sayfa
-// yenilenince ya da sekme kapanıp açılınca sayaç kaldığı yerden sürer.
-// Depolama erişilemezse zamanlayıcı yine çalışır, yalnız yenilemede
-// sıfırlanır.
-
-const KEY = 'iz-odak-baslangic'
-
-function readStart(): number | null {
-  try {
-    const v = Number(localStorage.getItem(KEY))
-    return Number.isFinite(v) && v > 0 ? v : null
-  } catch {
-    return null
-  }
-}
-function writeStart(v: number | null) {
-  try {
-    if (v === null) localStorage.removeItem(KEY)
-    else localStorage.setItem(KEY, String(v))
-  } catch {}
-}
-
-export function FocusTimer({ weekMinutes }: { weekMinutes: number }) {
-  const [start, setStart] = useState<number | null>(null)
-  const [now, setNow] = useState(() => Date.now())
-  const [pending, startTransition] = useTransition()
-
-  useEffect(() => setStart(readStart()), [])
-  useEffect(() => {
-    if (start === null) return
-    const id = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(id)
-  }, [start])
-
-  const elapsed = start === null ? 0 : Math.max(0, now - start)
-  const mm = String(Math.floor(elapsed / 60_000)).padStart(2, '0')
-  const ss = String(Math.floor((elapsed % 60_000) / 1000)).padStart(2, '0')
-  const reachedTarget = elapsed >= FOCUS_TARGET_MINUTES * 60_000
-
-  function begin() {
-    const t = Date.now()
-    writeStart(t)
-    setStart(t)
-    setNow(t)
-  }
-
-  function finish() {
-    if (start === null) return
-    const minutes = focusMinutes(start, Date.now())
-    const startedAt = new Date(start).toISOString()
-    writeStart(null)
-    setStart(null)
-    if (minutes < 1) {
-      toast.message('1 dakikadan kısa oturum kaydedilmedi.')
-      return
-    }
-    startTransition(async () => {
-      const res = await recordFocusAction(startedAt, minutes)
-      if (res.error) toast.error(res.error)
-      else toast.success(`${formatFocusMinutes(minutes)} odak kaydedildi.`)
-    })
-  }
-
+export function FocusTimer({ report }: { report: FocusReport }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-card px-4 py-3">
-      <Timer className="size-4 text-muted-foreground" aria-hidden />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium">Odak zamanlayıcısı</p>
-        <p className="text-xs text-muted-foreground">
-          Son 7 gün: {formatFocusMinutes(weekMinutes)}
-          {start === null ? ` · ${FOCUS_TARGET_MINUTES} dakikalık oturumlarla çalış` : reachedTarget ? ' · hedefe ulaştın, mola verebilirsin' : ''}
-        </p>
+    <section aria-labelledby="calisma-surem" className="rounded-[20px] border bg-card px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div>
+          <h2 id="calisma-surem" className="text-sm font-semibold">
+            Çalışma sürem
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {report.sessions === 0 ? 'Son 7 günde kayıt yok. Ödevinin yanındaki "Süre tut" ile başla.' : `Son 7 gün: ${formatFocusMinutes(report.minutes)}, ${report.activeDays} gün`}
+          </p>
+        </div>
+        <FocusStart work={null} label="Serbest çalış" variant="outline" className="h-11 sm:h-9" />
       </div>
-      {start !== null && (
-        <span className="font-mono text-lg tabular-nums" aria-live="off">
-          {mm}:{ss}
-        </span>
+      {report.works.length > 0 && (
+        <ul className="mt-3 divide-y border-t text-sm">
+          {report.works.slice(0, 5).map(w => (
+            <li key={w.title} className="flex justify-between gap-4 py-2">
+              <span className="min-w-0 truncate">{w.title}</span>
+              <span className="shrink-0 tabular-nums text-muted-foreground">{formatFocusMinutes(w.minutes)}</span>
+            </li>
+          ))}
+        </ul>
       )}
-      {start === null ? (
-        <Button size="sm" onClick={begin} disabled={pending}>
-          {pending ? <Loader2 className="animate-spin" /> : <Play />}
-          Başlat
-        </Button>
-      ) : (
-        <Button size="sm" variant="outline" onClick={finish}>
-          <Square />
-          Bitir ve kaydet
-        </Button>
-      )}
-    </div>
+    </section>
   )
 }

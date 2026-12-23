@@ -13,7 +13,8 @@ import { StudentTabs } from './student-tabs'
 import { StudentHeaderBadges } from './student-header-badges'
 import { StudentTagPicker } from './student-tag-picker'
 import { loadStudentTags } from '@/lib/student-tags'
-import { formatFocusMinutes, loadFocusSummary } from '@iz/shared/focus'
+import { formatFocusMinutes } from '@iz/shared/focus'
+import { loadStudentFocus } from '@/lib/student-focus'
 import { loadTeacherProfile } from '@iz/shared/services/teacher-students'
 import { GUARDIAN_RELATION_LABEL } from '@iz/shared/validation'
 
@@ -92,7 +93,7 @@ export default async function StudentWorkbenchLayout({
       .limit(1)
       .maybeSingle(),
     // Odak süresi (183, §5.1-5): öğrencinin beyan ettiği son 7 gün.
-    loadFocusSummary(supabase, studentId, new Date(Date.now() - 7 * 86_400_000)),
+    loadStudentFocus(studentId),
     // Revize 3.2 S4: öğretmene özel profil (198); yoksa null.
     loadTeacherProfile(supabase, studentId),
   ])
@@ -150,9 +151,9 @@ export default async function StudentWorkbenchLayout({
           {focus.available && focus.minutes > 0 && (
             <span
               className="rounded-full border px-2 py-0.5 text-xs tabular-nums text-muted-foreground print:hidden"
-              title="Öğrencinin odak zamanlayıcısıyla kaydettiği süre (son 7 gün, beyan)"
+              title="Öğrencinin çalışma sayacıyla kaydettiği süre (son 7 gün, kendi kaydı)"
             >
-              Odak · {formatFocusMinutes(focus.minutes)}
+              Çalışma · {formatFocusMinutes(focus.minutes)}
             </span>
           )}
           {tagData && (

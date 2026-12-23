@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { parseRunning } from '@iz/shared/focus'
 import { readRepo } from './helpers/repo'
 
 // §5.1-5 odak zamanlayıcısı (183): öğrenci yalnız kendine yazar, kimse
@@ -24,6 +25,31 @@ describe('183 odak oturumları', () => {
   })
   it('öğrenci ve öğretmen ekranlarına bağlı', () => {
     expect(readRepo('apps/web/app/(dashboard)/student/haftam/page.tsx')).toMatch(/<FocusTimer/)
-    expect(readRepo('apps/web/app/(dashboard)/teacher/students/[studentId]/layout.tsx')).toMatch(/loadFocusSummary/)
+    expect(readRepo('apps/web/app/(dashboard)/student/layout.tsx')).toMatch(/<FocusBar studentId=\{student\.id\}/)
+    expect(readRepo('apps/web/app/(dashboard)/teacher/students/[studentId]/page.tsx')).toMatch(/<StudyTimeCard/)
+    // Ödevin üç görünümünden de başlatılabilir.
+    for (const f of ['haftam/day-view.tsx', 'haftam/task-card.tsx', 'homework-list.tsx']) {
+      expect(readRepo(`apps/web/app/(dashboard)/student/${f}`), f).toMatch(/<FocusStart/)
+    }
+  })
+})
+
+describe('202 sayaç bir işe bağlanır', () => {
+  const work = readRepo('supabase/migrations/202_focus_session_work.sql')
+  it('yeni yetki ya da politika açmaz; veli hâlâ göremez', () => {
+    expect(work).not.toMatch(/\bGRANT\b|CREATE POLICY|is_parent_of_student/)
+  })
+  it('ad ve ayrıntı sınırlı, ayrıntı tek başına yazılamaz', () => {
+    expect(work).toMatch(/BETWEEN 1 AND 120/)
+    expect(work).toMatch(/work_title IS NOT NULL AND char_length\(work_detail\) <= 160/)
+  })
+})
+
+describe('süren sayaç', () => {
+  it('bozuk ya da eksik kayıt sayacı başlatmaz', () => {
+    expect(parseRunning(null)).toBeNull()
+    expect(parseRunning('{')).toBeNull()
+    expect(parseRunning('{"id":"a","startedAt":0}')).toBeNull()
+    expect(parseRunning('{"id":"a","startedAt":5,"work":null}')).toMatchObject({ id: 'a', startedAt: 5 })
   })
 })

@@ -12,8 +12,9 @@ vi.mock('server-only', () => ({}))
 // Sınırlar sessizce gevşetilirse bu dosya kırılır — asıl amaç bu.
 
 describe('RATE_LIMITS · sınır tanımları', () => {
-  it('kimlik akışlarının hepsi kapsanır (giriş: hesap + IP kovası)', () => {
+  it('herkese açık akışların hepsi kapsanır (giriş: hesap + IP kovası)', () => {
     expect(Object.keys(RATE_LIMITS).sort()).toEqual([
+      'coachLead',
       'inviteAccept',
       'login',
       'loginIp',

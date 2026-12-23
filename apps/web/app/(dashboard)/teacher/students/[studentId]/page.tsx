@@ -4,6 +4,8 @@ import { studentLoginConfigured } from '@/lib/student-login'
 import { InterventionSection } from './intervention-section'
 import { singleResult } from '@/lib/data-result'
 import Link from 'next/link'
+import { StudyTimeCard } from '@/components/shared/study-time-card'
+import { loadStudentFocus } from '@/lib/student-focus'
 import { APP_TIME_ZONE, compareHomeworkItems, todayDateString } from '@/lib/homework-status'
 import { loadWeekTrails } from '@iz/shared/loaders/week-trails'
 import { buildHomeworkDetail, type HomeworkDetailItem } from '@/lib/homework-detail'
@@ -135,6 +137,7 @@ export default async function StudentDetailPage({
     r5Books,
     studentScopes,
     workspaceScopes,
+    focus,
   ] = await Promise.all([
     // student_book_progress_view SORGUSU BURADAN KALKTI (R7 §4.4):
     // yalnız 'active' atamaları döndürdüğü için envanteri eksik
@@ -293,6 +296,7 @@ export default async function StudentDetailPage({
     // (R7 §7). Kaynağı olmayan alan da görünmek zorunda.
     need.inventory ? loadStudentScopes(supabase, { workspaceId, studentId }) : Promise.resolve([]),
     need.inventory ? loadWorkspaceScopes(supabase, { workspaceId }) : Promise.resolve([]),
+    tab ? Promise.resolve(null) : loadStudentFocus(studentId),
   ])
 
   const academicNotes: AcademicNote[] = ((academicNoteRows ?? []) as unknown as {
@@ -684,6 +688,12 @@ export default async function StudentDetailPage({
                 {attention.text}
                 <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               </Link>
+            </Section>
+          )}
+
+          {focus?.available && (
+            <Section title="Çalışma süresi" variant="card">
+              <StudyTimeCard report={focus} />
             </Section>
           )}
 

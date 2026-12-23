@@ -3,6 +3,7 @@ import { Alert, StyleSheet, View } from 'react-native'
 import { router } from 'expo-router'
 import type { AcademicTask } from '@iz/shared/academic-tasks'
 import type { HaftamCard, HaftamDay } from '@iz/shared/haftam'
+import { focusWork } from '@iz/shared/focus'
 import { space } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
@@ -14,6 +15,7 @@ import { TextField } from '@/ui/text-field'
 import { useLastShown } from '@/ui/use-last-shown'
 import { CheckCircle } from '@/ui/work-card'
 import { useChecklistItem, useDeleteOwnTask, useItemNote, useMoveCard, useMoveTask, useTaskDone, useTaskMinutes } from './haftam-queries'
+import { FocusStart } from './focus'
 import { dayOptions } from './week-days'
 import { ReturnedNote, taskDetail, useWeekWork, workDetail } from './week-work'
 
@@ -77,6 +79,7 @@ function WorkDetail({ card, currentDate, days, today, onClose, onDone }: Common 
       ) : open ? (
         <Button label="Geri al" variant="secondary" onPress={work.undo} />
       ) : null}
+      {!work.done ? <FocusStart work={focusWork(card.bookTitle, [workDetail(card)])} onStart={onClose} /> : null}
       {open ? (
         <DayPicker
           days={days}
@@ -157,6 +160,7 @@ function TaskDetail({ task, days, today, onClose, onDone }: Common & { task: Aca
         </ListGroup>
       ) : null}
       {task.kind === 'sure' ? <Minutes task={task} onDone={onDone} /> : null}
+      {!done ? <FocusStart work={focusWork(task.title, [task.scopeName])} taskId={task.kind === 'sure' ? task.id : undefined} onStart={onClose} /> : null}
       <DayPicker
         days={days}
         today={today}

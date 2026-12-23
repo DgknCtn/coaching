@@ -15,7 +15,7 @@ vi.mock('@iz/shared/loaders/student-progress', () => ({
     return { streak: mocks.streak, acorns: 40, deliveredToday: false, weeks: [] }
   },
 }))
-vi.mock('@iz/shared/focus', () => ({ loadFocusSummary: async () => ({ available: false, minutes: 0 }) }))
+vi.mock('@iz/shared/focus', async original => ({ ...(await original<typeof import('@iz/shared/focus')>()), loadFocusReport: async () => ({ available: false }) }))
 vi.mock('@/app/(dashboard)/student/haftam/haftam-client', () => ({ HaftamClient: () => 'HAFTA PANOSU' }))
 vi.mock('@iz/shared/loaders/student-homework', async original => ({
   ...(await original<object>()),

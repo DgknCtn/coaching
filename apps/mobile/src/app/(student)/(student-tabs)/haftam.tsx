@@ -18,6 +18,7 @@ import { BatchCard } from '@/student/homework-list'
 import { useStudentHomework } from '@/student/homework-queries'
 import { useIntro } from '@/student/intro-card'
 import { useDueMistakes } from '@/student/mistake-queries'
+import { FocusRunning, FocusSummary } from '@/student/focus'
 import { OutboxBanner } from '@/student/outbox-banner'
 import { usePendingWorkIds } from '@/student/outbox-sync'
 import { PlaceSheet } from '@/student/place-sheet'
@@ -89,6 +90,7 @@ export default function Haftam() {
             {progress.data ? <AcornCount value={progress.data.acorns} onPress={() => router.push('/profil')} /> : null}
           </View>
           <OutboxBanner />
+          <FocusRunning />
           {intro === 'welcome' ? (
             <WelcomeCard name={student?.fullName?.split(' ')[0] ?? null} body="Haftalık ödevlerin, kitapların ve Hata Defterin burada. Bitirdikçe işaretle; öğretmenin görür." />
           ) : null}
@@ -132,6 +134,7 @@ export default function Haftam() {
               ))}
             </View>
           ) : null}
+          <FocusSummary />
           {intro === 'tips' ? <StudentTips /> : null}
           {intro === 'push' ? <NotificationPrompt /> : null}
         </ScreenScroll>

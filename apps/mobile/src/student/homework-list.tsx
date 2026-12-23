@@ -11,6 +11,7 @@ import { upToLabel } from '@iz/shared/work-summary'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { useLargeText } from '@/ui/action-row'
 import { Badge } from '@/ui/badge'
+import { focusWork } from '@iz/shared/focus'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { Arrow, Icon } from '@/ui/icon'
@@ -18,6 +19,7 @@ import { Select } from '@/ui/select'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
 import { WorkProgress } from '@/ui/work-progress'
+import { FocusStart } from './focus'
 import { useCompleteCard, useUndoCard } from './haftam-queries'
 import { usePendingWorkIds } from './outbox-sync'
 import { useStudent } from './use-student'
@@ -111,6 +113,7 @@ function WorkBlock({ card }: { card: WorkCard<StudentHomeworkItem> }) {
         />
       ) : null}
 
+      {card.pending.length > 0 ? <FocusStart work={focusWork(card.bookTitle, [card.what])} /> : null}
       {card.upTo ? (
         <View style={styles.names}>
           <View style={styles.upTo}>

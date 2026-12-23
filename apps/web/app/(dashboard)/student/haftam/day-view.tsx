@@ -13,7 +13,9 @@ import { NativeSelect } from '@/components/ui/native-select'
 import type { HaftamCard, HaftamDay } from '@/lib/haftam'
 import { todayDateString } from '@/lib/homework-status'
 import { cn } from '@/lib/utils'
+import { focusWork } from '@iz/shared/focus'
 import { DayNote } from './day-note'
+import { FocusStart } from './focus-start'
 import { PersonalItems } from './personal-items'
 import { TaskCard } from './task-card'
 import { useWork } from './use-work'
@@ -119,9 +121,11 @@ function DayWork({ card, now, days, today, onDone }: { card: HaftamCard; now?: b
             )}
           </div>
         ) : (
+          <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+          <FocusStart work={focusWork(card.bookTitle, [card.sectionTitle, card.unitLabel])} className="h-11 text-muted-foreground" />
           <Button
             variant={now ? 'default' : 'outline'}
-            className={cn('h-11', now && 'max-sm:w-full')}
+            className={cn('h-11', now && 'max-sm:flex-1')}
             disabled={work.isPending}
             onClick={() => work.finish()}
             aria-label={`Bitirdim: ${card.bookTitle}, ${detail}`}
@@ -129,6 +133,7 @@ function DayWork({ card, now, days, today, onDone }: { card: HaftamCard; now?: b
             {work.isPending ? <Loader2 className="animate-spin" /> : <Check />}
             Bitirdim
           </Button>
+          </div>
         )}
       </div>
 

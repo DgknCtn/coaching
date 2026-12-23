@@ -47,6 +47,8 @@ export function isPublicPath(pathname: string): boolean {
     // yaşandı (aşağıdaki not).
     pathname === '/blog' ||
     pathname.startsWith('/blog/') ||
+    // Koçun tanıtım sayfası (203): yalnız /koc/<adres>.
+    /^\/koc\/[a-z0-9-]+$/.test(pathname) ||
     pathname === '/opengraph-image' ||
     pathname === '/robots.txt' ||
     pathname === '/sitemap.xml' ||

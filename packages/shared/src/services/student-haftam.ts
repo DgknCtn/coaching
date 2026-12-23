@@ -464,6 +464,14 @@ export async function setTaskMinutes(db: SupabaseClient, taskId: string, minutes
   return { success: true }
 }
 
+/** Çalışma sayacı süre görevinden başlatıldıysa dakika toplama eklenir (geri alınca düşer). */
+export async function addTaskMinutes(db: SupabaseClient, taskId: string, delta: number): Promise<HaftamResult> {
+  const { data, error } = await db.from('academic_tasks').select('done_minutes').eq('id', taskId).maybeSingle()
+  if (error) return { error: dbErrorToTr(error.message) }
+  if (!data) return { success: true }
+  return setTaskMinutes(db, taskId, Math.max(0, Number(data.done_minutes ?? 0) + delta))
+}
+
 /**
  * Öğrencinin kendi çalışması: "[+ Çalışma ekle…]" (§8). Tarihsiz ve açık
  * doğar; tek uygun ders varsa istemci otomatik eşler, yoksa ders sorar.

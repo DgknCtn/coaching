@@ -12,7 +12,9 @@ import { cn } from '@/lib/utils'
 import { taskProgressLabel, type AcademicTask } from '@/lib/academic-tasks'
 import type { HaftamDay } from '@/lib/haftam'
 import { WEEKDAY_SHORT_LABEL, type Weekday } from '@/lib/service-structure'
+import { focusWork } from '@iz/shared/focus'
 import { shortDate } from './day-column'
+import { FocusStart } from './focus-start'
 import {
   deleteOwnTaskAction,
   setTaskDoneAction,
@@ -133,6 +135,10 @@ export function TaskCard({
             </li>
           ))}
         </ul>
+      )}
+
+      {roomy && !done && (
+        <FocusStart work={focusWork(task.title, [task.scopeName])} taskId={task.kind === 'sure' ? task.id : undefined} className="-ml-2 h-9 text-muted-foreground" />
       )}
 
       {task.kind === 'sure' && (

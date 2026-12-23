@@ -1,3 +1,5 @@
+import { loadFocusReport } from '@iz/shared/focus'
+import { todayDateString } from '@iz/shared/homework-status'
 import { loadTeacherStudents } from '@iz/shared/loaders/teacher-students'
 import { supabase } from '@/lib/supabase'
 import { useTeacher } from './use-teacher'
@@ -28,7 +30,7 @@ export function useStudentDetail(studentId: string | undefined) {
     enabled: !!t && !!studentId,
     queryFn: async () => {
       const ws = t!.workspaceId
-      const [studentRes, weeklyRes, notesRes, approvals, homework, booksRes, week] = await Promise.all([
+      const [studentRes, weeklyRes, notesRes, approvals, homework, booksRes, week, focus] = await Promise.all([
         supabase.from('students').select('id, full_name, exam_type, grade_level, status, phone, guardian_phone').eq('id', studentId!).eq('workspace_id', ws).maybeSingle(),
         supabase.from('student_weekly_homework_summary_view').select('*').eq('student_id', studentId!).eq('workspace_id', ws).maybeSingle(),
         supabase
@@ -48,6 +50,7 @@ export function useStudentDetail(studentId: string | undefined) {
           .order('book_title'),
         // Haftanın izi öğrencinin gördüğüyle aynı; okunamazsa sayfa yine açılır.
         loadHaftamView(supabase, { studentId: studentId!, workspaceId: ws }).catch(() => null),
+        loadFocusReport(supabase, studentId!, todayDateString()).catch(() => null),
       ])
       if (studentRes.error) throw studentRes.error
       return {
@@ -58,6 +61,7 @@ export function useStudentDetail(studentId: string | undefined) {
         homework,
         books: (booksRes.data ?? []) as { book_id: string; book_title: string; subject: string | null; completion_percentage: number | null }[],
         week,
+        focus: focus?.available ? focus : null,
       }
     },
     // Öğretmen notları cihaza kalıcı yazılmaz.

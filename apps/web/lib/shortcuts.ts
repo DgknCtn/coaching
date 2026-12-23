@@ -70,6 +70,7 @@ const PALETTE_PAGES: PaletteItem[] = [
   { kind: 'page', label: 'Yeni Öğrenci', href: '/teacher/students/new' },
   { kind: 'page', label: 'Onaylar ve görevler', href: '/teacher/tasks' },
   { kind: 'page', label: 'Soru & Hata Takibi', href: '/teacher/hata-defteri' },
+  { kind: 'page', label: 'Tanıtım sayfam', href: '/teacher/tanitim' },
   { kind: 'page', label: 'Destek', href: '/teacher/destek' },
 ]
 
