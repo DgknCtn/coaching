@@ -132,7 +132,7 @@ export function ThisWeekCard({
 
       <div className={cn('mt-3 grid grid-cols-1 items-center gap-x-10 gap-y-4', trail && 'xl:grid-cols-2')}>
       {trail && <WeekTrail days={trail} today={today} />}
-      <div className={cn('grid grid-cols-1 gap-4', trail ? 'md:grid-cols-3 xl:grid-cols-2' : 'lg:grid-cols-3')}>
+      <div className={cn('grid grid-cols-1 gap-4', trail ? 'lg:grid-cols-3 xl:grid-cols-2' : 'lg:grid-cols-3')}>
         {/* 1 — TESLİM. Ölçüt öğrencinin gönderimi; öğretmen onayı
             ilerlemeyi geriye düşürmez (kabul #8). */}
         <div className="flex items-center gap-4">
