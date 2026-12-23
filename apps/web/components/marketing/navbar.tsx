@@ -11,6 +11,15 @@ import { ThemeToggle } from '@/components/shared/theme-toggle'
 import { cn } from '@/lib/utils'
 import { registerHref } from '@/lib/signup-source'
 
+// "/#" öneki şart: menü başka sayfalarda da var, yalın "#fiyatlar" orada
+// hiçbir yere gitmez. Liste tektir, iki menü aynı diziden çizilir.
+const NAV_LINKS = [
+  ['Nasıl çalışır', '/demo'],
+  ['Özellikler', '/ozellikler'],
+  ['Fiyat', '/#fiyatlar'],
+  ['Blog', '/blog'],
+] as const
+
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -37,45 +46,12 @@ export function Navbar() {
             <span className="text-base font-semibold tracking-tight">{BRAND.name}</span>
           </Link>
 
-          {/* SAYFA-GÖRELİ ANCHOR (068 · rapor bulgusu 10a).
-              Bu üç bağlantı saf hash'ti (#ozellikler) ve navbar /demo
-              sayfasında da render ediliyor — orada bu id'ler yok, yani
-              üç link de hiçbir yere gitmiyor, yalnız adrese hash
-              ekliyordu. "/#" öneki hangi sayfada olunursa olunsun ana
-              sayfanın ilgili bölümüne götürür. */}
           <nav className="hidden items-center lg:flex">
-            <Link href="/ozellikler"
-              className="px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Özellikler
-            </Link>
-            <Link href="/#karsilastir"
-              className="px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Karşılaştır
-            </Link>
-            <Link href="/#fiyatlar"
-              className="px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Fiyatlar
-            </Link>
-            <Link
-              href="/demo"
-              className="px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Demo
-            </Link>
-            {/* BLOG: bu dosyada bağlantılar İKİ KEZ yazılı (masaüstü ve
-                mobil) — tek bir NAV_LINKS dizisi yok. Yeni bir bağlantı
-                eklerken ikisini birden güncellemek gerekiyor; yalnız
-                birini güncellemek mobilde ya da masaüstünde eksik menü
-                demek ve dar ekranda test edilmediği için fark edilmez. */}
-            <Link
-              href="/blog"
-              className="px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Blog
-            </Link>
+            {NAV_LINKS.map(([label, href]) => (
+              <Link key={href} href={href} className="px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+                {label}
+              </Link>
+            ))}
           </nav>
 
           <div className="hidden items-center gap-3 lg:flex">
@@ -105,39 +81,16 @@ export function Navbar() {
         // max-h + scroll: yatay tutulan telefonlarda panel ekranı taşıyordu.
         <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-b bg-background px-6 pb-4 lg:hidden">
           <nav className="flex flex-col gap-1 pt-2">
-            <Link href="/ozellikler"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
-            >
-              Özellikler
-            </Link>
-            <Link href="/#karsilastir"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
-            >
-              Karşılaştır
-            </Link>
-            <Link href="/#fiyatlar"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
-            >
-              Fiyatlar
-            </Link>
-            <Link
-              href="/demo"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
-            >
-              Demo
-            </Link>
-            {/* Masaüstü bloğunun eşi — yukarıdaki nota bakın. */}
-            <Link
-              href="/blog"
-              onClick={() => setMobileOpen(false)}
-              className="rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-muted"
-            >
-              Blog
-            </Link>
+            {NAV_LINKS.map(([label, href]) => (
+              <Link
+                key={href}
+                href={href}
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-11 items-center rounded-xl px-3 text-base font-medium transition-colors hover:bg-muted"
+              >
+                {label}
+              </Link>
+            ))}
           </nav>
           <div className="flex flex-col gap-2 mt-3 pt-3 border-t border-border">
             <ThemeToggle showLabel className="w-full" onToggled={() => setMobileOpen(false)} />

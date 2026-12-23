@@ -8,6 +8,8 @@ import { uuidSchema, firstIssue } from '@/lib/validation'
 import { dbErrorToTr } from '@/lib/auth-errors'
 import { assignBook, type AssignResult } from '@iz/shared/services/teacher-books'
 import { archiveStudent, createStudent, restoreStudent, updateStudent } from '@iz/shared/services/teacher-students'
+import { ensureFirstTerm } from '@iz/shared/services/teacher-settings'
+import { todayDateString } from '@/lib/homework-status'
 import type { StudentProfileInput } from '@iz/shared/validation'
 
 export async function createStudentAction(
@@ -27,17 +29,23 @@ export async function createStudentAction(
 ) {
   // Kural @iz/shared/services/teacher-students'ta; mobil aynısını kullanır.
   const { workspaceId, profile } = await getTeacherContext()
+  const supabase = await createClient()
   const r = await createStudent(
-    await createClient(),
+    supabase,
     { workspaceId, profileId: profile.id },
     { fullName, email, phone, guardianPhone, gradeLevel, examType, lessonType, notes, ...studentProfile },
     serviceDrafts
   )
   if (r.error !== undefined) return { error: r.error }
+  // İlk öğrenciyle dönem de açılır (yalnız hiç dönem yoksa). Açılamazsa
+  // öğrenci yine kayıtlıdır; ödev ekranı yeniden dener.
+  await ensureFirstTerm(supabase, { workspaceId, profileId: profile.id, role: 'teacher' }, todayDateString())
   revalidatePath('/teacher/students')
   // Profil yazılamadıysa öğrenci yine açıldı: uyarıyı ekran gösterir.
   if (r.warning) return { warning: r.warning, studentId: r.studentId }
-  redirect(`/teacher/students/${r.studentId}`)
+  // Alanın ilk öğrencisi: sıradaki iş ödev, kitap da orada seçilir.
+  const { count } = await supabase.from('students').select('id', { count: 'exact', head: true }).eq('workspace_id', workspaceId)
+  redirect(count === 1 ? `/teacher/students/${r.studentId}/homework/new` : `/teacher/students/${r.studentId}`)
 }
 
 export async function updateStudentAction(

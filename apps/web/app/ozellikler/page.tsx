@@ -1,28 +1,22 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { ArrowRight, Sparkles } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
-import { Navbar } from '@/components/marketing/navbar'
-import { Footer } from '@/components/marketing/footer'
-import { StickyCta } from '@/components/marketing/sticky-cta'
-import { SectionHeading } from '@/components/marketing/section-heading'
-import { GuaranteeStrip } from '@/components/marketing/guarantee-strip'
-import { PhonePreview } from '@/components/marketing/phone-preview'
-import { FeaturesSection } from '@/components/marketing/features-section'
-import { PricingSection } from '@/components/marketing/pricing-section'
+import { CommitmentsSection } from '@/components/marketing/commitments-section'
+import { ComparisonSection } from '@/components/marketing/comparison-section'
 import { FaqSection, FAQS } from '@/components/marketing/faq-section'
-import { StudentListMock } from '@/components/marketing/mock/student-list-mock'
-import { FeatureCategoryGrid } from '@/components/marketing/features/category-grid'
-import { FeatureCategoryNav } from '@/components/marketing/features/category-nav'
-import { FeatureDetailSection } from '@/components/marketing/features/detail-section'
-import { FeatureScreenshot } from '@/components/marketing/features/feature-screenshot'
-import { FeatureWorkflow } from '@/components/marketing/features/feature-workflow'
+import { FeaturesSection } from '@/components/marketing/features-section'
+import { CategoryList } from '@/components/marketing/features/category-list'
 import { TrackInView, TrackOnMount, TrackedLink } from '@/components/marketing/features/tracking'
-import { publicCategories, publicFeatures } from '@/lib/features/catalog'
+import { Footer } from '@/components/marketing/footer'
+import { Navbar } from '@/components/marketing/navbar'
+import { PricingSection } from '@/components/marketing/pricing-section'
+import { StickyCta } from '@/components/marketing/sticky-cta'
+import { TestimonialsSection } from '@/components/marketing/testimonials-section'
+import { loadPricingConfig } from '@/lib/billing/pricing-config'
+import { siteUrl } from '@/lib/brand'
+import { categoryOf, publicFeatures } from '@/lib/features/catalog'
 import { TRIAL_CTA_LABEL } from '@/lib/plans'
 import { registerHref } from '@/lib/signup-source'
-import { siteUrl } from '@/lib/brand'
-import { loadPricingConfig } from '@/lib/billing/pricing-config'
 
 // İZ ÖZELLİKLERİ — Feature Showcase PRD (/ozellikler).
 //
@@ -64,8 +58,12 @@ function StructuredData() {
           position: i + 1,
           name: f.title,
           description: f.benefit,
-          url: `${base}/ozellikler#${f.slug}`,
+          url: `${base}/ozellikler/${categoryOf(f).slug}#${f.slug}`,
         })),
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: FAQS.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
       },
     ],
   }
@@ -74,163 +72,43 @@ function StructuredData() {
 
 export default async function FeaturesPage() {
   const pricing = await loadPricingConfig()
-  const categories = publicCategories()
   return (
     <div id="top" className="min-h-screen">
       <StructuredData />
       <TrackOnMount payload={{ event: 'features_page_view', page: 'features' }} />
       <Navbar />
-
       <main>
-        {/* 1 — HERO */}
-        <section className="relative overflow-hidden border-b pt-28 pb-16 sm:pt-32">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 top-0 h-[480px] bg-[radial-gradient(60%_60%_at_50%_0%,var(--primary)_0%,transparent_70%)] opacity-[0.08]"
-          />
-          <div className="relative mx-auto max-w-6xl px-6">
-            <div className="mx-auto max-w-3xl text-center">
-              <p className="mx-auto inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
-                <Sparkles className="size-3.5 text-primary" />
-                Özellikler
-              </p>
-              <h1 className="mt-6 text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-                Öğrenci takibi için ihtiyaç duyduğunuz her şey, tek yerde.
-              </h1>
-              <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-pretty text-muted-foreground sm:text-lg">
-                İZ; özel ders öğretmenlerinin ve eğitim koçlarının öğrencilerini, ödevlerini, kitap ilerlemelerini,
-                görüşmelerini ve eğitim operasyonlarını tek bir sistemde yönetmesini sağlar.
-              </p>
-              <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-                <TrackedLink
-                  href={registerHref('ozellikler')}
-                  payload={{ event: 'feature_trial_click', cta: 'hero', page: 'features' }}
-                  className={buttonVariants({ size: 'lg' })}
-                >
-                  {TRIAL_CTA_LABEL}
-                  <ArrowRight />
-                </TrackedLink>
-                <TrackedLink
-                  href="/demo"
-                  payload={{ event: 'feature_demo_click', cta: 'hero', page: 'features' }}
-                  className={buttonVariants({ variant: 'outline', size: 'lg' })}
-                >
-                  Demoyu Gör
-                </TrackedLink>
-              </div>
-              <GuaranteeStrip className="mt-5" />
-            </div>
-
-            <div className="relative mx-auto mt-14 max-w-5xl lg:pr-72">
-              <FeatureScreenshot caption="Koç paneli: öğrenci durumu, gerekçesi ve ilerlemesi" category="ogrenci-yonetimi">
-                <StudentListMock />
-              </FeatureScreenshot>
-              <PhonePreview className="absolute -bottom-6 right-0 hidden lg:block" />
-            </div>
-          </div>
-        </section>
-
-        {/* 2 — KATEGORİLER */}
-        <section className="px-6 py-16 md:py-20">
-          <div className="mx-auto max-w-6xl">
-            <SectionHeading
-              eyebrow="Kategoriler"
-              title="İhtiyacınıza göre keşfedin"
-              description="Bir kategori seçin; özelliği, faydasını ve uygulamadaki ekranını görün."
-            />
-            <div className="mt-10">
-              <FeatureCategoryGrid />
-            </div>
-          </div>
-        </section>
-
-        <FeatureCategoryNav items={categories.map(c => ({ slug: c.slug, name: c.name }))} />
-
-        {/* 3–12 — KATEGORİ DETAYLARI (katalogdan) */}
-        {categories.map((c, i) => (
-          <FeatureDetailSection key={c.id} category={c} index={i} />
-        ))}
-
-        {/* 13 — TÜM ROLLER */}
-        <div className="border-t">
-          <FeaturesSection />
-        </div>
-
-        {/* 14 — İŞ AKIŞI */}
-        <section aria-labelledby="akis-baslik" className="border-t bg-muted/30 px-6 py-20 md:py-28">
-          <div className="mx-auto max-w-6xl">
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="text-xs font-medium uppercase tracking-wider text-primary">İş akışı</p>
-              <h2 id="akis-baslik" className="mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-                İZ’de süreç baştan sona nasıl işler?
-              </h2>
-            </div>
-            <div className="mt-12">
-              <FeatureWorkflow />
-            </div>
-          </div>
-        </section>
-
-        {/* 15 — DEMO */}
-        <section className="px-6 py-20 md:py-24">
-          <div className="mx-auto max-w-3xl rounded-2xl border bg-card px-6 py-12 text-center">
-            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">İZ’i kullanmadan önce kendiniz görün.</h2>
-            <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
-              Kayıt olmadan örnek verilerle koç, öğrenci ve veli ekranlarını gezin.
+        <section className="bg-canvas-warm px-6 pb-16 pt-28 md:pb-20">
+          <div className="mx-auto max-w-4xl">
+            <h1 className="max-w-2xl text-4xl font-bold tracking-tight text-balance sm:text-5xl">Koçluğun tamamı tek yerde.</h1>
+            <p className="mt-4 max-w-xl text-lg leading-relaxed text-pretty">
+              Öğrenci, ödev, kitap, ders ve ödeme takibi. Birini seçin, uygulamadaki ekranını görün.
             </p>
-            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <TrackedLink
-                href="/demo"
-                payload={{ event: 'feature_demo_click', cta: 'demo-bolumu', page: 'features' }}
-                className={buttonVariants({ size: 'lg', variant: 'outline' })}
-              >
-                Kayıtsız Demoyu Gör
-              </TrackedLink>
-              <TrackedLink
-                href={registerHref('ozellikler')}
-                payload={{ event: 'feature_trial_click', cta: 'demo-bolumu', page: 'features' }}
-                className={buttonVariants({ size: 'lg' })}
-              >
-                {TRIAL_CTA_LABEL}
-              </TrackedLink>
+            <div className="mt-8">
+              <CategoryList />
             </div>
           </div>
         </section>
 
-        {/* 16 — FİYAT (anasayfayla AYNI bileşen) */}
+        <FeaturesSection />
+        <TestimonialsSection />
+        <CommitmentsSection />
+        <ComparisonSection />
         <TrackInView payload={{ event: 'feature_pricing_view', page: 'features' }} />
         <PricingSection pricing={pricing} />
-
-        {/* 17 — SSS: tam liste */}
         <FaqSection items={FAQS} trackPage="features" />
 
-        {/* 18 — FİNAL CTA */}
-        <section className="border-t px-6 py-20 md:py-28">
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-              Öğrenci takibinizi bugün İZ’e taşıyın.
-            </h2>
-            <p className="mt-3 text-muted-foreground">
-              İZ’i kendi öğrencilerinizle deneyin. İlk ödevinizi aynı gün oluşturabilirsiniz.
-            </p>
-            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <TrackedLink
-                href={registerHref('ozellikler')}
-                payload={{ event: 'feature_trial_click', cta: 'final', page: 'features' }}
-                className={buttonVariants({ size: 'lg' })}
-              >
-                {TRIAL_CTA_LABEL}
-                <ArrowRight />
-              </TrackedLink>
-              <Link href="/demo" className={buttonVariants({ size: 'lg', variant: 'outline' })}>
-                Demoyu Gör
-              </Link>
-            </div>
-            <GuaranteeStrip className="mt-6" />
-          </div>
-        </section>
+        <div className="px-6 pb-24 text-center">
+          <TrackedLink
+            href={registerHref('ozellikler')}
+            payload={{ event: 'feature_trial_click', cta: 'kapanis', page: 'features' }}
+            className={buttonVariants({ size: 'lg', className: 'h-12 px-6 text-base' })}
+          >
+            {TRIAL_CTA_LABEL}
+            <ArrowRight />
+          </TrackedLink>
+        </div>
       </main>
-
       <Footer />
       <StickyCta />
     </div>

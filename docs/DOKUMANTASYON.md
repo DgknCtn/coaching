@@ -968,3 +968,16 @@ Akış: `apps/mobile/.maestro/welcome-demo.yaml` (hesap gerektirmez).
 **Öğretmene yazma (migration `201_teacher_parent_contacts.sql`).** Öğretmen Ayarlar'da numarasını yazarsa kendi öğrencilerinin velileri "WhatsApp'tan yaz" düğmesini görür. Veli tabloyu okuyamaz; ad ve numarayı yalnız `parent_teacher_contact(student_id)` verir, bağı olmayana NULL döner. Migration uygulanana kadar ayar kartı, öğretmen adı ve düğme görünmez.
 
 **Terimler.** Ekran adları `packages/shared/src/terms.ts`'te; eski adların geri gelmesini `apps/web/tests/terms.test.ts` engeller.
+
+## Web W2 ve W3: tanıtım, demo, kayıt ve ilk hafta (23.12.2026)
+
+Kaynak: `web-ux-plan.md` §3–§6.
+
+- **Ana sayfa** 13 bölümden 7'ye indi (yaklaşık 530 kelime; 360 pikselde 9 ekran). Sınırı `tests/landing-home.test.ts` tutar. Örnek hafta `@iz/shared/demo-week`'ten gelir; mobil karşılama ve web demosu aynı veriyi gösterir.
+- **Çıkan bölümler**: karşılaştırmanın tamamı, sözler ve bütün sorular `/ozellikler`'de; kurulum anlatımı `/ozellikler/kitap-takibi`'nde. Ürün turu, "tanıdık geliyor mu", onay anlatımı ve "nasıl çalışır" bölümleri silindi; aynı bilgiyi özellik kataloğu verir. FAQPage verisi her sayfada görünen sorularla aynıdır.
+- **`/ozellikler`** kısa listedir; her kategorinin kendi sayfası vardır (`/ozellikler/<slug>`, katalogdan üretilir, site haritasındadır). Eski `/ozellikler#haftam` gibi bağlantılar listedeki satıra iner.
+- **Fiyat** öğrenci başına aylık tutarla başlar; toplam, KDV ve tek çekim hemen altındadır. Varsayılan 5 öğrenci.
+- **Kurucu notu** eski metnin ilk iki cümlesidir. Ad ve fotoğraf için onay beklenir (K-W4).
+- **Demo** üç adımlı görevle açılır: onayla, ödev ver, velinin gördüğünü gör. Serbest gezinti altta.
+- **İlk hafta**: ilk öğrenciyle eğitim dönemi açılır (`ensureFirstTerm`, yalnız hiç dönem yoksa) ve doğrudan ödev ekranına geçilir. Kitap orada seçilir (`first-book.tsx`), teslim günü 7 gün sonrası önerilir, hafta sorulmadan açılır. Yayımdan sonra `/teacher/ilk-hafta/<öğrenci>` girişi göndertir. Kurulum kartı üç adımdır; dönem ve kitap ayrı adım değildir.
+- **Değişmeyen**: kayıttan sonraki plan adımı (`/kurulum/odeme`) yerinde durur.

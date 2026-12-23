@@ -21,6 +21,7 @@ export function isPublicPath(pathname: string): boolean {
     // ÖZELLİK SAYFASI (Feature Showcase PRD): tanıtım sayfası, alıcı adayı
     // okur. Paylaşım görseli de ayrı bir adres (bkz. /opengraph-image notu).
     pathname === '/ozellikler' ||
+    /^\/ozellikler\/[a-z0-9-]+$/.test(pathname) ||
     pathname === '/ozellikler/opengraph-image' ||
     // Arama niyeti sayfaları (§6.3).
     pathname === '/lgs-kocluk-takip' ||

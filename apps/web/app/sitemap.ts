@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { publicCategories } from '@/lib/features/catalog'
 import { absoluteUrl, PUBLIC_ROUTES } from '@/lib/brand'
 import { listPublishedSlugs } from './blog/load'
 
@@ -50,6 +51,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...staticRoutes,
+    ...publicCategories().map(c => ({
+      url: absoluteUrl(`/ozellikler/${c.slug}`),
+      lastModified,
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    })),
     ...posts.map((post) => ({
       url: absoluteUrl(`/blog/${post.slug}`),
       lastModified: new Date(post.updated_at),

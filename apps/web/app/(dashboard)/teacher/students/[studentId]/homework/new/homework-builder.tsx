@@ -121,6 +121,8 @@ interface Props {
    * kapanmamış, kapatıp yeni haftaya yayımlayayım mı?" sorulur.
    */
   staleFlow?: { id: string; dueAt: string } | null
+  /** Alanın ilk ödevi: hafta yayımlarken açılır, "haftaya bağlanmaz" denmez. */
+  firstHomework?: boolean
   /** Faz 2d: ödev şablonları; null = tablo yok (bölüm çizilmez). */
   templates?: TemplateRef[] | null
   /** 26.11.2026 §2: Ödev Ver içinden aktif etme ve havuzdan atama. */
@@ -172,6 +174,7 @@ export function HomeworkBuilder({
   initialDueTime,
   fallbackDue,
   staleFlow = null,
+  firstHomework = false,
   templates = null,
   pendingBooks = [],
   poolBooks = [],
@@ -617,6 +620,8 @@ export function HomeworkBuilder({
   function handleSubmit() {
     if (!canPublish) return
     setServerError(null)
+    // Alanın ilk ödevi: aktarılacak iş yok, soru sorulmadan hafta açılır.
+    if (needsTransition && firstHomework) return confirmTransition()
     if (needsTransition) {
       // "Gelecek haftaya devret" ile işaretlenmiş işler önceden seçili.
       setCarryIds(
@@ -751,6 +756,10 @@ export function HomeworkBuilder({
         batchId: result?.batchId ?? null,
       })
       setTargetPlanId(planId)
+    }
+    if (result?.first && !result.flowWarning) {
+      router.push(`/teacher/ilk-hafta/${studentId}`)
+      return
     }
     // Ödev bir haftaya bağlanamadıysa bu SÖYLENİR. Yayın başarılı
     // olduğu için hata değil uyarı; ama öğretmen haftanın toplamının
@@ -1423,7 +1432,7 @@ export function HomeworkBuilder({
                         )}
                         {/* Bayat hafta varken bu cümle uyarıyla çelişiyordu
                             (kabul testi 27.11.2026). */}
-                        {!activeFlow && !staleFlow && (
+                        {!activeFlow && !staleFlow && !firstHomework && (
                           <p className="text-xs text-muted-foreground">
                             Bu öğrencide açık haftalık akış yok; ödev bir
                             haftaya bağlanmaz.

@@ -1,7 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, AlertCircle } from 'lucide-react'
 import { getTeacherContext } from '@/lib/workspace'
 import { loadBookMap } from '@/lib/book-map'
 import { loadKeepActiveTopicIds } from '@/lib/topic-overrides'
@@ -14,7 +12,8 @@ import {
   type ServiceLike,
 } from '@/lib/service-structure'
 import { localClock } from '@/lib/homework-load'
-import { Button } from '@/components/ui/button'
+import { addDays } from '@iz/shared/curriculum-flow'
+import { FirstBook } from './first-book'
 import { HomeworkBuilder } from './homework-builder'
 import { listResult, singleResult, type QueryResult } from '@/lib/data-result'
 import { loadStudentTasks } from '@/lib/academic-tasks-load'
@@ -52,7 +51,7 @@ export default async function NewHomeworkPage({
 
   const { data: student } = await supabase
     .from('students')
-    .select('id, full_name, status')
+    .select('id, full_name, status, exam_type')
     .eq('id', studentId)
     .eq('workspace_id', workspaceId)
     .single()
@@ -60,22 +59,7 @@ export default async function NewHomeworkPage({
   // Arşivdeki öğrenciye işlem yapılmaz (M1.0-01 §1.1).
   if (!student || student.status === 'archived') notFound()
 
-  if (!activeTerm) {
-    return (
-      <div className="mx-auto max-w-2xl p-6">
-        <div className="mb-4 flex items-center gap-2">
-          <Button variant="ghost" size="icon-sm" render={<Link href={`/teacher/students/${studentId}`} aria-label="Geri" />}>
-            <ArrowLeft className="size-4" />
-          </Button>
-          <h1 className="text-xl font-semibold">Ödev Planlama</h1>
-        </div>
-        <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-destructive">
-          <AlertCircle className="size-5 shrink-0" />
-          <p className="text-sm">Aktif dönem bulunamadı. Önce bir dönem aktif edin.</p>
-        </div>
-      </div>
-    )
-  }
+  if (!activeTerm) return <FirstBook studentId={studentId} name={student.full_name} exam={student.exam_type} />
 
   // Harita ve durumlar tek ortak yükleyiciden gelir — öğrenci-kitap sayfası da
   // aynı kaynağı kullanır, ikinci bir "harita durumu" veri seti yok.
@@ -205,12 +189,21 @@ export default async function NewHomeworkPage({
 
   // Varsayılan son teslim: ileri tarihli taslak > canlı akış > sıradaki
   // ders > ana temas > boş. Geçmiş tarih ASLA varsayılan değildir.
+  // Alanın ilk ödevi: hafta yayımlarken sorulmadan açılır.
+  const { count: batches } = await supabase
+    .from('homework_batches')
+    .select('id', { count: 'exact', head: true })
+    .eq('workspace_id', workspaceId)
+  const firstHomework = batches === 0
+
   const initialDueDate =
     picked.source === 'draft' && !picked.dueAt
       ? (draft?.due_date as string)
       : picked.dueAt
         ? localDateString(new Date(picked.dueAt))
-        : ''
+        : firstHomework
+          ? addDays(localDateString(now), 7) // mobildeki öneriyle aynı
+          : ''
   const initialDueTime = picked.dueAt ? localClock(new Date(picked.dueAt)) : '18:00'
 
   let draftTestIds: string[] = []
@@ -294,22 +287,7 @@ export default async function NewHomeworkPage({
     pendingBooks.length === 0 &&
     poolBooks.length === 0
   ) {
-    return (
-      <div className="mx-auto max-w-2xl p-6">
-        <div className="mb-4 flex items-center gap-2">
-          <Button variant="ghost" size="icon-sm" render={<Link href={`/teacher/students/${studentId}`} aria-label="Geri" />}>
-            <ArrowLeft className="size-4" />
-          </Button>
-          <h1 className="text-xl font-semibold">Ödev Planlama</h1>
-        </div>
-        <div className="py-12 text-center text-muted-foreground">
-          <p>Bu öğrenciye atanmış kitap yok ve bu dönemde atanabilir kitap da yok.</p>
-          <Link href={`/teacher/students/${studentId}?sekme=kitaplar`} className="mt-3 inline-block">
-            <Button variant="outline" size="sm">Kaynaklar&apos;a git</Button>
-          </Link>
-        </div>
-      </div>
-    )
+    return <FirstBook studentId={studentId} name={student.full_name} exam={student.exam_type} />
   }
 
   return (
@@ -332,6 +310,7 @@ export default async function NewHomeworkPage({
         initialDueTime={initialDueTime}
         fallbackDue={fallbackDue}
         staleFlow={staleFlow}
+        firstHomework={firstHomework}
         templates={templates}
         pendingBooks={pendingBooks}
         poolBooks={poolBooks}

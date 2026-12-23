@@ -13,40 +13,39 @@ import { TrackInView, TrackedLink } from './tracking'
 // fayda başlığı, açıklama, kategorideki her özellik (kendi anchor'ı ile),
 // gerçek bileşenli ekran(lar) ve CTA. Sıra tek/çift kategoride yer değiştirir.
 
-export function FeatureDetailSection({ category, index }: { category: FeatureCategory; index: number }) {
+export function FeatureDetailSection({ category }: { category: FeatureCategory }) {
   const Icon = CATEGORY_ICON[category.icon]
   const features = featuresOf(category.id)
-  const reversed = index % 2 === 1
 
   return (
     <section
       id={category.slug}
       aria-labelledby={`${category.slug}-baslik`}
-      className={cn('scroll-mt-32 px-6 py-16 md:py-24', reversed && 'bg-muted/30')}
+      className="px-6 pb-16 pt-6 md:pb-24"
     >
       <TrackInView payload={{ event: 'feature_category_view', category: category.slug, page: 'features' }} />
       <div className="mx-auto grid max-w-6xl items-start gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className={cn(reversed && 'lg:order-2')}>
+        <div>
           <p className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-primary">
             <Icon className="size-3.5" />
             {category.name}
           </p>
-          <h2 id={`${category.slug}-baslik`} className="mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+          <h1 id={`${category.slug}-baslik`} className="mt-3 text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
             {category.headline}
-          </h2>
+          </h1>
           <p className="mt-3 leading-relaxed text-pretty text-muted-foreground">{category.lead}</p>
 
           <div className="mt-8 space-y-6">
             {features.map(f => (
               <div key={f.id} id={f.slug} className="scroll-mt-32">
-                <h3 className="text-base font-semibold">
+                <h2 className="text-base font-semibold">
                   {f.title}
                   {f.status === 'beta' && (
                     <span className="ml-2 rounded-full border border-info-border bg-info-subtle px-2 py-0.5 align-middle text-xs font-medium text-info-foreground">
                       Beta
                     </span>
                   )}
-                </h3>
+                </h2>
                 <p className="mt-1 text-sm text-muted-foreground">{f.benefit}</p>
                 <ul className="mt-3 space-y-2">
                   {f.bullets.map(b => (
@@ -78,7 +77,7 @@ export function FeatureDetailSection({ category, index }: { category: FeatureCat
           </div>
         </div>
 
-        <div className={cn('min-w-0 space-y-8', reversed && 'lg:order-1')}>
+        <div className="min-w-0 space-y-8">
           {category.mocks.map(m => (
             <FeatureScreenshot
               key={m}

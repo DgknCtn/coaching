@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils'
 // Ağır grid kütüphanesi yok: normal table + sticky bölüm sütunu + yatay kaydırma.
 // Hücreler pastel zemin + ikon taşır; yalnız renge güvenilmez.
 
-const STATE_STYLE: Record<HomeworkTestState, string> = {
+export const STATE_STYLE: Record<HomeworkTestState, string> = {
   completed: 'bg-success-subtle text-success-foreground border-success-border',
   pending_approval: 'bg-info-subtle text-info-foreground border-info-border',
   assigned: 'bg-warning-subtle text-warning-foreground border-warning-border',
@@ -31,7 +31,7 @@ const STATE_STYLE: Record<HomeworkTestState, string> = {
   no_test: 'bg-muted/50 text-muted-foreground/40 border-transparent',
 }
 
-const STATE_ICON: Record<HomeworkTestState, typeof Check | null> = {
+export const STATE_ICON: Record<HomeworkTestState, typeof Check | null> = {
   completed: Check,
   pending_approval: Hourglass,
   assigned: Clock3,
