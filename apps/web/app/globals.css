@@ -20,6 +20,7 @@
   --color-canvas-warm: var(--canvas-warm);
   --color-card-warm: var(--card-warm);
   --color-border-warm: var(--border-warm);
+  --color-muted-warm: var(--muted-warm);
   --color-celebrate: var(--celebrate);
   --color-celebrate-foreground: var(--celebrate-foreground);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -129,6 +130,7 @@
   --canvas-warm: #F6EFE8;
   --card-warm: #FFFFFF;
   --border-warm: #EFEAE4;
+  --muted-warm: #F1E9E0;
   --celebrate: #B8430F;
   --celebrate-foreground: #FFFFFF;
 
@@ -201,6 +203,7 @@
   --canvas-warm: #14100D;
   --card-warm: #211A15;
   --border-warm: #332A23;
+  --muted-warm: #2A221C;
   --celebrate: #8A300A;
   --celebrate-foreground: #FFFFFF;
 

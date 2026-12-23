@@ -5,7 +5,9 @@ import { adminAttention, type AttentionTarget } from '@iz/shared/admin/attention
 import { formatKurusShort } from '@iz/shared/format'
 import { useAdminPanel } from '@/admin/queries'
 import { openWebPanel } from '@/features/web-only'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { space, useTheme } from '@/theme/tokens'
+import { Card } from '@/ui/card'
+import { Arrow } from '@/ui/icon'
 import { PullToRefresh } from '@/ui/pull-to-refresh'
 import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { StatCard, StatRow } from '@/ui/stat-card'
@@ -50,7 +52,7 @@ export default function AdminPanel() {
         {fb ?? (
           <>
             {attention.length > 0 ? (
-              <View style={[styles.card, { borderColor: c.border, backgroundColor: c.card }]}>
+              <Card style={styles.card}>
                 <Text style={{ fontWeight: '600' }}>Dikkat gerektirenler</Text>
                 {attention.map(a => (
                   <Pressable
@@ -69,10 +71,10 @@ export default function AdminPanel() {
                     <Text variant="small" style={styles.flex}>
                       {a.text}
                     </Text>
-                    <Text tone="muted">›</Text>
+                    <Arrow to="right" />
                   </Pressable>
                 ))}
-              </View>
+              </Card>
             ) : (
               <Text tone="muted">Dikkat gerektiren bir şey yok.</Text>
             )}
@@ -114,7 +116,7 @@ export default function AdminPanel() {
 
 const styles = StyleSheet.create({
   content: { padding: space[5], gap: space[3] },
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[2] },
+  card: { padding: space[4], gap: space[2] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 44 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   flex: { flex: 1 },

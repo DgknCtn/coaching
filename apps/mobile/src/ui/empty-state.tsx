@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native'
-import { SymbolView, type SymbolViewProps } from 'expo-symbols'
-import { space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
 import { Button } from './button'
+import { Icon, type IconName } from './icon'
 import { Text } from './text'
 
 export function EmptyState({
@@ -10,17 +10,16 @@ export function EmptyState({
   description,
   action,
 }: {
-  icon: SymbolViewProps['name']
+  icon: IconName
   title: string
   description: string
   /** Boş durumdan çıkış eylemi (§4.5): "Öğrenci ekle" gibi. */
   action?: { label: string; onPress: () => void }
 }) {
-  const { c } = useTheme()
   return (
     <View style={styles.wrap}>
       <View style={styles.inner} accessible accessibilityLabel={`${title}. ${description}`}>
-        <SymbolView name={icon} size={40} tintColor={c.mutedForeground} />
+        <Icon name={icon} size={40} color="mutedForeground" />
         <Text variant="title" style={styles.center}>
           {title}
         </Text>

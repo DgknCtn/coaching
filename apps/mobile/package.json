@@ -79,6 +79,7 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
+    "resolver": "<rootDir>/tests/resolver.js",
     "moduleNameMapper": {
       "^@/(.*)$": "<rootDir>/src/$1",
       "^@iz/shared/(.*)$": "<rootDir>/../../packages/shared/src/$1"

@@ -4,8 +4,9 @@ import { StyleSheet, View } from 'react-native'
 import { COUNTER_LABEL } from '@iz/shared/homework-status'
 import { GroupCard } from '@/teacher/approval-card'
 import { useApprovals, usePendingCheckIns } from '@/teacher/approval-queries'
-import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
+import { MIN_TOUCH, space } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { Chips } from '@/ui/chips'
 import { EmptyState } from '@/ui/empty-state'
 import { PullToRefresh } from '@/ui/pull-to-refresh'
@@ -22,7 +23,6 @@ import { Text } from '@/ui/text'
 type Tab = 'approval' | 'overdue' | 'checkin'
 
 export default function Approvals() {
-  const { c } = useTheme()
   const [tab, setTab] = useState<Tab>('approval')
   const list = useApprovals(tab === 'overdue' ? 'overdue' : 'approval')
   const checkins = usePendingCheckIns()
@@ -61,12 +61,12 @@ export default function Approvals() {
             <EmptyState icon={{ ios: 'checkmark.seal', android: 'verified' }} title="Bekleyen durum bildirimi yok" description="Öğrencilerin durum bildirimlerini zamanında gönderiyor." />
           ) : (
             checkins.data!.map(r => (
-              <View key={r.student_id} style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+              <Card key={r.student_id} style={styles.card}>
                 <Text style={{ fontWeight: '600' }}>{r.student_full_name ?? '—'}</Text>
                 <Text variant="small" tone="muted">
                   {r.pending_check_in_since ? `${daysAgo(r.pending_check_in_since)} gündür bekleniyor` : ''}
                 </Text>
-              </View>
+              </Card>
             ))
           )
         ) : (list.data ?? []).length === 0 ? (
@@ -86,7 +86,7 @@ export default function Approvals() {
 const styles = StyleSheet.create({
   content: { padding: space[5], gap: space[4] },
   block: { gap: space[2] },
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[2] },
+  card: { padding: space[4], gap: space[2] },
   head: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[2] },
   item: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space[2], gap: space[2] },
   row: { flexDirection: 'row', gap: space[2] },

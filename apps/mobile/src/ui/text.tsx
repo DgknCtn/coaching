@@ -16,7 +16,7 @@ export function Text({
     muted: c.mutedForeground,
     primary: c.primary,
     destructive: c.destructive,
-    success: c.success,
+    success: c.successForeground,
     warning: c.warningForeground,
     info: c.infoForeground,
   }[tone]

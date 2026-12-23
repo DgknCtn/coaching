@@ -15,6 +15,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
             key={o.value}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
+            hitSlop={{ top: 3, bottom: 3 }}
             onPress={() => {
               if (on) return
               void Haptics.selectionAsync()
@@ -22,7 +23,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
             }}
             style={[styles.item, on && { backgroundColor: c.card }]}
           >
-            <Text variant="small" numberOfLines={1} style={{ fontWeight: on ? '700' : '500', color: on ? c.foreground : c.mutedForeground }}>
+            <Text variant="small" numberOfLines={2} style={{ textAlign: 'center', fontWeight: on ? '700' : '500', color: on ? c.foreground : c.mutedForeground }}>
               {o.label}
             </Text>
           </Pressable>
@@ -34,5 +35,5 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', padding: 3, borderRadius: radius.lg, gap: 3 },
-  item: { flex: 1, minHeight: MIN_TOUCH - 8, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, paddingHorizontal: space[2] },
+  item: { flex: 1, minHeight: MIN_TOUCH - 6, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, paddingHorizontal: space[2] },
 })

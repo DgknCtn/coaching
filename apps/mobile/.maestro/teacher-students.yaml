@@ -81,9 +81,10 @@ tags: [p3, teacher, writes-data]
 
 # Arşivle → onay → listeden çıkar; arşiv görünümünden geri al, tekrar arşivle (temizlik).
 - tapOn: "Arşivle"
-- tapOn:
-    text: "Arşivle"
-    index: 1
+- runFlow:
+    file: ortak/onayla.yaml
+    env:
+      DUGME: "Arşivle|ARŞİVLE"
 - extendedWaitUntil:
     visible: "Öğrenci arşivlendi."
     timeout: 10000
@@ -117,9 +118,10 @@ tags: [p3, teacher, writes-data]
     centerElement: true
 - tapOn: "Maestro Deneme, .*"
 - tapOn: "Arşivle"
-- tapOn:
-    text: "Arşivle"
-    index: 1
+- runFlow:
+    file: ortak/onayla.yaml
+    env:
+      DUGME: "Arşivle|ARŞİVLE"
 - extendedWaitUntil:
     visible: "Öğrenci arşivlendi."
     timeout: 10000

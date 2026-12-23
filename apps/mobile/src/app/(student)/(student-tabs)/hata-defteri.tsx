@@ -9,7 +9,9 @@ import { REASON_LABEL } from '@iz/shared/mistakes/reasons'
 import { todayStats } from '@iz/shared/mistakes/today'
 import { useArchiveMistake, useDeleteMistake, useMistakes } from '@/student/mistake-queries'
 import { radius, space, useTheme } from '@/theme/tokens'
+import { ActionItem, ActionRow } from '@/ui/action-row'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { EmptyState } from '@/ui/empty-state'
 import { PullToRefresh } from '@/ui/pull-to-refresh'
 import { ScreenRoot } from '@/ui/screen'
@@ -49,14 +51,14 @@ export default function MistakeNotebook() {
       <Text tone="muted">Yanlış yaptığın soruları kaydet; unutmaman için doğru günlerde yeniden karşına çıkaralım.</Text>
       {data ? (
         <>
-          <View style={styles.actions}>
-            <View style={styles.flex}>
+          <ActionRow>
+            <ActionItem>
               <Button label={`Tekrara başla${stats?.due ? ` (${stats.due})` : ''}`} variant={stats?.due ? 'primary' : 'secondary'} onPress={() => router.push('/hata-tekrar')} />
-            </View>
-            <View style={styles.flex}>
+            </ActionItem>
+            <ActionItem>
               <Button label="Hata ekle" variant="secondary" onPress={() => router.push('/hata-yeni')} />
-            </View>
-          </View>
+            </ActionItem>
+          </ActionRow>
           <Button label="Çözdüğüm soruları gir" variant="ghost" onPress={() => router.push('/soru')} />
           {stats ? (
             <Text variant="small" tone="muted">
@@ -103,7 +105,7 @@ type Mistake = NonNullable<ReturnType<typeof useMistakes>['data']>['mistakes'][n
 function MistakeCard({ m, onRemove }: { m: Mistake; onRemove: () => void }) {
   const { c } = useTheme()
   return (
-    <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+    <Card style={styles.card}>
       {m.questionPhotoUrl ? (
         <Image source={{ uri: m.questionPhotoUrl }} style={styles.photo} contentFit="cover" accessibilityLabel="Soru fotoğrafı" recyclingKey={m.id} />
       ) : null}
@@ -123,16 +125,15 @@ function MistakeCard({ m, onRemove }: { m: Mistake; onRemove: () => void }) {
         </View>
       ) : null}
       <Button label="Kaldır" variant="ghost" onPress={onRemove} />
-    </View>
+    </Card>
   )
 }
 
 const styles = StyleSheet.create({
   content: { padding: space[5] },
   header: { gap: space[3], paddingBottom: space[4] },
-  actions: { flexDirection: 'row', gap: space[3] },
   flex: { flex: 1 },
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[1] },
+  card: { padding: space[4], gap: space[1] },
   photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.lg, marginBottom: space[2] },
   note: { borderRadius: radius.md, padding: space[2], marginTop: space[1] },
 })

@@ -19,11 +19,11 @@ test('öğretmen tanıtımı: ileri, geri, maddeler ve son ekranda girişe geçi
   await render(<Intro />)
   expect(screen.getByText(slides[0].title)).toBeTruthy()
   expect(screen.getByText(slides[0].points![0])).toBeTruthy()
-  expect(screen.queryByRole('button', { name: '‹ Geri' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Geri' })).toBeNull()
 
   await fireEvent.press(screen.getByRole('button', { name: 'Devam' }))
   expect(screen.getByText(slides[1].title)).toBeTruthy()
-  await fireEvent.press(screen.getByRole('button', { name: '‹ Geri' }))
+  await fireEvent.press(screen.getByRole('button', { name: 'Geri' }))
   expect(screen.getByText(slides[0].title)).toBeTruthy()
 
   for (let n = 1; n < slides.length; n++) await fireEvent.press(screen.getByRole('button', { name: 'Devam' }))

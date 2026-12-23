@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { useQuery } from '@tanstack/react-query'
 
 import { authEventLabel } from '@iz/shared/auth-events'
@@ -6,7 +6,8 @@ import { eventTone, locationLabel, shortUserAgent } from '@iz/shared/auth-event-
 import { formatRelativeTr } from '@iz/shared/format'
 import { supabase } from '@/lib/supabase'
 import { useTeacher } from '@/teacher/use-teacher'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { space, useTheme } from '@/theme/tokens'
+import { Card } from '@/ui/card'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { queryFallback } from '@/ui/query-fallback'
@@ -40,7 +41,7 @@ export default function Security() {
       {(q.data ?? []).map(r => {
         const tone = eventTone(r.event_type)
         return (
-          <View key={r.id} style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+          <Card key={r.id} style={styles.card}>
             <Text style={{ fontWeight: '600', color: tone === 'destructive' ? c.destructive : c.foreground }}>
               {authEventLabel(r.event_type)}
             </Text>
@@ -48,11 +49,11 @@ export default function Security() {
             <Text variant="caption" tone="muted">
               {formatRelativeTr(r.created_at)} · {shortUserAgent(r.user_agent)} · {locationLabel(r)}
             </Text>
-          </View>
+          </Card>
         )
       })}
     </Screen>
   )
 }
 
-const styles = StyleSheet.create({ card: { borderWidth: 1, borderRadius: radius.lg, padding: space[3], gap: 2 } })
+const styles = StyleSheet.create({ card: { padding: space[3], gap: 2 } })

@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { SymbolView } from 'expo-symbols'
 
 import { SLIDES } from '@/features/onboarding-copy'
 import { onboarding, useOnboardingRole } from '@/lib/onboarding'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
+import { Icon } from '@/ui/icon'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 
@@ -29,7 +30,7 @@ export default function Intro() {
           {i > 0 ? (
             <Pressable accessibilityRole="button" onPress={() => setI(i - 1)} hitSlop={12} style={styles.topBtn}>
               <Text tone="primary" style={{ fontWeight: '600' }}>
-                ‹ Geri
+                Geri
               </Text>
             </Pressable>
           ) : (
@@ -44,23 +45,23 @@ export default function Intro() {
         {/* Büyük yazıda içerik sığmazsa kaydırılır; düğmeler hep görünür. */}
         <ScrollView key={i} contentContainerStyle={styles.body} accessibilityLiveRegion="polite">
           <View style={[styles.art, { backgroundColor: c.muted }]}>
-            <SymbolView name={slide.icon} size={64} tintColor={c.primary} />
+            <Icon name={slide.icon} size={64} color="primary" />
           </View>
           <Text variant="heading" style={styles.center} accessibilityRole="header">
             {slide.title}
           </Text>
-          <Text variant="lead" tone="muted" style={styles.center}>
+          <Text variant="title" tone="muted" style={styles.center}>
             {slide.body}
           </Text>
           {slide.points?.length ? (
-            <View style={[styles.points, { backgroundColor: c.card, borderColor: c.border }]}>
+            <Card style={styles.points}>
               {slide.points.map(p => (
                 <View key={p} style={styles.point}>
-                  <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={16} tintColor={c.primary} />
+                  <Icon name={{ ios: 'checkmark', android: 'check' }} size={16} color="primary" />
                   <Text style={styles.flex}>{p}</Text>
                 </View>
               ))}
-            </View>
+            </Card>
           ) : null}
         </ScrollView>
         <View style={styles.dots} accessibilityLabel={`${i + 1}. ekran, toplam ${slides.length}`}>
@@ -81,7 +82,7 @@ const styles = StyleSheet.create({
   body: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space[4], paddingVertical: space[2] },
   art: { width: 132, height: 132, borderRadius: radius.xl * 2, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },
-  points: { alignSelf: 'stretch', gap: space[3], padding: space[4], borderWidth: 1, borderRadius: radius.xl },
+  points: { alignSelf: 'stretch', gap: space[3], padding: space[4],  },
   point: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   flex: { flex: 1 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: space[2] },

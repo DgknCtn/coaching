@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { router } from 'expo-router'
 import { usePushPermission } from './notifications-screen'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
+import { ActionItem, ActionRow } from '@/ui/action-row'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { Text } from '@/ui/text'
 import { useTone } from '@/i18n/tone'
 
@@ -13,7 +15,6 @@ import { useTone } from '@/i18n/tone'
 const DISMISSED = 'push.promptDismissed.v1'
 
 export function NotificationPrompt({ message }: { message?: string }) {
-  const { c } = useTheme()
   const t = useTone()
   const [perm] = usePushPermission()
   const [dismissed, setDismissed] = useState<boolean | null>(null)
@@ -26,31 +27,32 @@ export function NotificationPrompt({ message }: { message?: string }) {
     void AsyncStorage.setItem(DISMISSED, '1')
   }
   return (
-    <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+    <Card style={styles.card}>
       <Text style={{ fontWeight: '600' }}>{t('Önemli anları kaçırmayın', 'Önemli anları kaçırma')}</Text>
       <Text variant="small" tone="muted">
         {message ?? t('Ödev ve onaylarla ilgili bildirim almak ister misiniz?', 'Ödevlerinle ilgili bildirim almak ister misin?')}
       </Text>
-      <View style={styles.row}>
-        <View style={styles.flex}>
+      <ActionRow>
+        <ActionItem>
           <Button label="Şimdi değil" variant="ghost" onPress={close} />
-        </View>
-        <View style={styles.flex}>
+        </ActionItem>
+        <ActionItem>
           <Button
-            label="Bildirimleri ayarla"
+            label="Ayarla"
+            accessibilityLabel="Bildirimleri ayarla"
             onPress={() => {
               close()
               router.push('/bildirimler' as never)
             }}
           />
-        </View>
-      </View>
-    </View>
+        </ActionItem>
+      </ActionRow>
+    </Card>
   )
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[2] },
+  card: { padding: space[4], gap: space[2] },
   row: { flexDirection: 'row', gap: space[2] },
   flex: { flex: 1 },
 })

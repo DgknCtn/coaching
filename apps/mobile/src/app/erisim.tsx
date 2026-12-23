@@ -1,9 +1,9 @@
 import { StyleSheet, View } from 'react-native'
-import { SymbolView } from 'expo-symbols'
 
 import { useAuth } from '@/auth/session'
-import { space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Icon } from '@/ui/icon'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 
@@ -15,7 +15,6 @@ import { Text } from '@/ui/text'
 
 export default function AccessScreen() {
   const { state, signOut, refresh } = useAuth()
-  const { c } = useTheme()
   const access = state.status === 'signedIn' ? state.access : { kind: 'none' as const }
 
   let title: string
@@ -36,11 +35,11 @@ export default function AccessScreen() {
   return (
     <Screen center>
       <View style={styles.block}>
-        <SymbolView name={{ ios: 'lock', android: 'lock' }} size={40} tintColor={c.mutedForeground} />
+        <Icon name={{ ios: 'lock', android: 'lock' }} size={40} color="mutedForeground" />
         <Text variant="heading" accessibilityRole="header">
           {title}
         </Text>
-        {access.kind === 'closed' && access.workspaceName ? <Text variant="lead">{access.workspaceName}</Text> : null}
+        {access.kind === 'closed' && access.workspaceName ? <Text variant="title">{access.workspaceName}</Text> : null}
         <Text tone="muted">{body}</Text>
         {access.kind === 'error' ? <Button label="Tekrar dene" onPress={() => void refresh()} /> : null}
         <Button label="Çıkış yap" variant="secondary" onPress={() => void signOut()} />

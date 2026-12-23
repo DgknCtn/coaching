@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 
 import { formatDateTr } from '@iz/shared/format'
 import { svc, supabase, useSettings, useSettingsOp } from '@/teacher/settings-queries'
 import { useTeacher } from '@/teacher/use-teacher'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
@@ -28,7 +29,7 @@ export default function AccountData() {
   return (
     <Screen>
       {queryFallback(q, { what: 'Hesap bilgileri' })}
-      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+      <Card style={styles.card}>
         <Text style={{ fontWeight: '600' }}>Nasıl işliyor</Text>
         <Text variant="small">1. Talebinizi açarsınız. Bu anda hiçbir veri silinmez.</Text>
         <Text variant="small">2. 30 günlük bekleme penceresi başlar. Talebi istediğiniz an iptal edebilirsiniz.</Text>
@@ -36,23 +37,23 @@ export default function AccountData() {
         <Text variant="caption" tone="muted">
           Denetim kayıtları, hukuki yükümlülükler nedeniyle kişisel veri içermeyecek şekilde anonimleştirilerek saklanabilir.
         </Text>
-      </View>
+      </Card>
 
       {t?.role !== 'owner' ? (
         <Text tone="muted">Çalışma alanının silinmesini yalnız sahibi talep edebilir.</Text>
       ) : !d ? (
         <Text tone="muted">Yükleniyor…</Text>
       ) : d.pendingDeletion ? (
-        <View style={[styles.card, { borderColor: c.destructive, backgroundColor: c.card }]}>
+        <Card outline="destructive" style={styles.card}>
           <Text style={{ fontWeight: '600', color: c.destructive }}>Silme talebi açık</Text>
           <Text variant="small">
             {formatDateTr(d.pendingDeletion.execute_after)} tarihinden önce silme yapılmaz. Bu tarihe kadar talebi iptal edebilirsiniz; ettiğinizde hiçbir veri kaybolmaz.
             {d.pendingDeletion.requested_by_name ? ` Talebi ${d.pendingDeletion.requested_by_name} açtı.` : ''}
           </Text>
           <Button label="Talebi iptal et" variant="secondary" loading={cancel.isPending} onPress={() => cancel.mutate(d.pendingDeletion!.id)} />
-        </View>
+        </Card>
       ) : (
-        <View style={[styles.card, { borderColor: c.border, backgroundColor: c.card }]}>
+        <Card style={styles.card}>
           <Text style={{ fontWeight: '600' }}>Çalışma alanını ve hesabı sil</Text>
           <Text variant="small" tone="muted">
             Öğrenciler, ödevler, kitap atamaları, destek yazışmaları ve finans kayıtları dahil bütün verinin silinmesi için talep açar.
@@ -66,10 +67,10 @@ export default function AccountData() {
             loading={request.isPending}
             onPress={() => request.mutate(reason)}
           />
-        </View>
+        </Card>
       )}
     </Screen>
   )
 }
 
-const styles = StyleSheet.create({ card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[2] } })
+const styles = StyleSheet.create({ card: { padding: space[4], gap: space[2] } })

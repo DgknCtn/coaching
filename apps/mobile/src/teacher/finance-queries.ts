@@ -10,11 +10,6 @@ import { useTeacher } from './use-teacher'
 // FİNANS — yalnız sahip (066). Web ile aynı defter ve aynı cari hesap
 // hesabı. Hassas veri: önbelleğe yazılmaz (meta.persist=false).
 
-/** 125000 → "1.250,00 TL" */
-export function formatTl(kurus: number): string {
-  return `${(kurus / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`
-}
-
 export function useFinanceOverview(month: string) {
   const t = useTeacher()
   return useQuery({

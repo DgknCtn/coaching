@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { router } from 'expo-router'
 
 import type { AdminTicketRow } from '@iz/shared/admin/types'
 import { formatRelativeTr } from '@iz/shared/format'
 import { useAdminTickets } from '@/admin/queries'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
+import { Card } from '@/ui/card'
 import { PullToRefresh } from '@/ui/pull-to-refresh'
 import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { StatCard, StatRow } from '@/ui/stat-card'
@@ -19,7 +20,6 @@ const replyTime = (h: number | null) =>
   h === null ? '—' : h < 1 ? `${Math.max(1, Math.round(h * 60))} dk` : h < 24 ? `${h.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} sa` : `${(h / 24).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} gün`
 
 export default function AdminTickets() {
-  const { c } = useTheme()
   const q = useAdminTickets()
   const fb = queryFallback(q, { what: 'Talepler' })
   const rows = q.data?.rows ?? []
@@ -31,11 +31,12 @@ export default function AdminTickets() {
   const item = (t: AdminTicketRow) => {
     const wait = t.status !== 'closed' ? waitingDays(t.last_message_at, now) : 0
     return (
-      <Pressable
+      <Card
         key={t.ticket_id}
         accessibilityRole="link"
         onPress={() => router.push({ pathname: '/yonetim/talep', params: { id: t.ticket_id, subject: t.subject, closed: t.status === 'closed' ? '1' : '0' } })}
-        style={({ pressed }) => [styles.card, { backgroundColor: c.card, borderColor: wait >= 2 ? c.destructive : c.border, opacity: pressed ? 0.85 : 1 }]}
+        outline={wait >= 2 ? 'destructive' : undefined}
+        style={styles.card}
       >
         <Text style={{ fontWeight: '600' }} numberOfLines={2}>
           {t.subject}
@@ -48,7 +49,7 @@ export default function AdminTickets() {
           Son mesaj {formatRelativeTr(t.last_message_at)}
           {wait >= 2 ? ` · ${wait} gündür yanıtsız` : ''}
         </Text>
-      </Pressable>
+      </Card>
     )
   }
 
@@ -89,5 +90,5 @@ export default function AdminTickets() {
 const styles = StyleSheet.create({
   content: { padding: space[5], gap: space[3] },
   section: { fontWeight: '600', marginTop: space[2] },
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[1] },
+  card: { padding: space[4], gap: space[1] },
 })

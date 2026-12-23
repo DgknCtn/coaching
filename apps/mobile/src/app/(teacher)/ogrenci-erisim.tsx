@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Share, StyleSheet, Switch, View } from 'react-native'
+import { Share, StyleSheet, View } from 'react-native'
 import { useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { usePreventScreenCapture } from 'expo-screen-capture'
 
@@ -9,7 +9,9 @@ import { useAccessOp, useStudentAccess, type Issued, type MemberLoginRow } from 
 import { useStudentDetail } from '@/teacher/student-queries'
 import { radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { Screen } from '@/ui/screen'
+import { Switch } from '@/ui/switch'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
 import { toast } from '@/ui/toast'
@@ -42,7 +44,6 @@ function IssuedBox({ issued }: { issued: Issued }) {
 
 export default function StudentAccess() {
   usePreventScreenCapture('ogrenci-erisim')
-  const { c } = useTheme()
   const { id } = useLocalSearchParams<{ id: string }>()
   const detail = useStudentDetail(id)
   const q = useStudentAccess(id)
@@ -66,7 +67,7 @@ export default function StudentAccess() {
   }
 
   const row = (r: MemberLoginRow) => (
-    <View key={r.profile_id} style={[styles.card, { borderColor: c.border, backgroundColor: c.card }]}>
+    <Card key={r.profile_id} style={styles.card}>
       <Text style={{ fontWeight: '600' }}>{r.full_name}</Text>
       <Text variant="small" tone="muted">
         {r.has_code ? `Kullanıcı adı: ${r.username}` : 'E-posta ile giriş (eski hesap; PIN’e çevirin)'}
@@ -92,7 +93,7 @@ export default function StudentAccess() {
           </ActionItem>
         )}
       </ActionRow>
-    </View>
+    </Card>
   )
 
   return (
@@ -105,7 +106,7 @@ export default function StudentAccess() {
         <View style={styles.block}>
           {!d.consentGiven ? (
             <View style={styles.consent}>
-              <Switch value={consent} onValueChange={setConsent} accessibilityLabel="Veli onayı" trackColor={{ true: c.primary }} />
+              <Switch value={consent} onValueChange={setConsent} accessibilityLabel="Veli onayı" />
               <Text variant="small" style={styles.flex}>
                 <Text variant="small" style={{ fontWeight: '600' }}>Veli onayı: </Text>
                 Velinin, öğrencinin çalışma verilerinin İZ&apos;de işlenmesine onay verdiğini teyit ediyorum. (Bir kez istenir; kayıt altına alınır.)
@@ -133,7 +134,7 @@ export default function StudentAccess() {
           ) : null}
 
           {d.invites.length > 0 ? (
-          <View style={[styles.card, { borderColor: c.border, backgroundColor: c.card }]}>
+          <Card style={styles.card}>
             <Text style={{ fontWeight: '600' }}>Eski davet bağlantıları</Text>
             <Text variant="small" tone="muted">Giriş artık kullanıcı adı + PIN ile. Süresi dolmamış eski bağlantıyı iptal edebilirsiniz.</Text>
             {d.invites.map(inv => (
@@ -145,7 +146,7 @@ export default function StudentAccess() {
                 <Button label="İptal" variant="ghost" onPress={() => run({ op: 'revokeInvite', studentId: id, invitationId: inv.id }, name, 'Davet iptal edildi.')} />
               </View>
             ))}
-          </View>
+          </Card>
           ) : null}
         </View>
       ))}
@@ -157,7 +158,7 @@ const styles = StyleSheet.create({
   block: { gap: space[3] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   flex: { flex: 1 },
-  card: { borderWidth: 1, borderRadius: radius.lg, padding: space[3], gap: space[2] },
+  card: { padding: space[3], gap: space[2] },
   issued: { borderWidth: 2, borderRadius: radius.xl, padding: space[4], gap: space[2] },
   consent: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
 })

@@ -1,12 +1,15 @@
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { router, type Href } from 'expo-router'
-import { SymbolView, type SymbolViewProps } from 'expo-symbols'
+import type { SymbolViewProps } from 'expo-symbols'
 
 import { useAuth } from '@/auth/session'
 import { adminMode } from '@/lib/admin-mode'
 import { WebOnlyHeader, WebOnlyLink } from '@/features/web-only'
-import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Icon } from '@/ui/icon'
+import { ListGroup } from '@/ui/list-group'
+import { ListRow } from '@/ui/list-row'
 import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { Text } from '@/ui/text'
 
@@ -20,7 +23,6 @@ const ITEMS: { href: Href; title: string; body: string; icon: SymbolViewProps['n
 ]
 
 export default function AdminMore() {
-  const { c } = useTheme()
   const { state, signOut } = useAuth()
   const hasPanel = state.status === 'signedIn' && state.access.kind === 'ok'
   return (
@@ -29,31 +31,20 @@ export default function AdminMore() {
         <Text variant="heading" accessibilityRole="header">
           Daha
         </Text>
-        {ITEMS.map(i => (
-          <Pressable
-            key={i.title}
-            accessibilityRole="link"
-            accessibilityLabel={`${i.title}. ${i.body}`}
-            onPress={() => router.push(i.href)}
-            style={({ pressed }) => [styles.item, { backgroundColor: c.card, borderColor: c.border, opacity: pressed ? 0.85 : 1 }]}
-          >
-            <SymbolView name={i.icon} size={24} tintColor={c.primary} />
-            <View style={styles.flex}>
-              <Text style={{ fontWeight: '600' }}>{i.title}</Text>
-              <Text variant="small" tone="muted">
-                {i.body}
-              </Text>
-            </View>
-            <Text tone="muted">›</Text>
-          </Pressable>
-        ))}
+        <ListGroup>
+          {ITEMS.map(i => (
+            <ListRow key={i.title} role="link" title={i.title} subtitle={i.body} leading={<Icon name={i.icon} size={24} color="primary" />} onPress={() => router.push(i.href)} />
+          ))}
+        </ListGroup>
         <WebOnlyHeader />
-        <WebOnlyLink
-          title="Web yönetim paneli"
-          body="Blog, kütüphane, müfredat, partner düzenleme ve ayrıntılı raporlar"
-          path="/admin"
-          icon={{ ios: 'safari', android: 'open_in_browser' }}
-        />
+        <ListGroup>
+          <WebOnlyLink
+            title="Web yönetim paneli"
+            body="Blog, kütüphane, müfredat, partner düzenleme ve ayrıntılı raporlar"
+            path="/admin"
+            icon={{ ios: 'safari', android: 'open_in_browser' }}
+          />
+        </ListGroup>
         {hasPanel ? <Button label="Öğretmen paneline dön" variant="secondary" onPress={() => adminMode.exit()} /> : null}
         <Button label="Çıkış yap" variant="ghost" onPress={() => void signOut()} />
       </ScreenScroll>
@@ -63,6 +54,4 @@ export default function AdminMore() {
 
 const styles = StyleSheet.create({
   content: { padding: space[5], gap: space[3] },
-  item: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[3], borderWidth: 1, borderRadius: radius.xl, padding: space[4] },
-  flex: { flex: 1, gap: 2 },
 })

@@ -1,11 +1,14 @@
-import { Pressable, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { router } from 'expo-router'
 
 import { parentTempoSentence } from '@iz/shared/plan-pace'
 import { ParentScreen } from '@/parent/parent-screen'
-import { Metric, metricRow, ParentSection } from '@/parent/section'
+import { ParentSection } from '@/parent/section'
 import { useParentStudent } from '@/parent/queries'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { space, useTheme } from '@/theme/tokens'
+import { Arrow } from '@/ui/icon'
+import { ListGroup } from '@/ui/list-group'
+import { Metrics } from '@/ui/metrics'
 import { Text } from '@/ui/text'
 import { queryFallback } from '@/ui/query-fallback'
 
@@ -38,13 +41,15 @@ function Books({ studentId }: { studentId: string }) {
   return (
     <View style={{ gap: space[3] }}>
       <ParentSection title="Dönem geneli">
-        <View style={metricRow}>
-          <Metric label="Genel ilerleme" value={`%${total > 0 ? Math.round((done / total) * 100) : 0}`} />
-          <Metric label="Tamamlanan çalışma" value={`${done}/${total}`} />
-          <Metric label="Aktif kitap" value={books.length} />
-        </View>
+        <Metrics
+          items={[
+            { label: 'Genel ilerleme', value: `%${total > 0 ? Math.round((done / total) * 100) : 0}` },
+            { label: 'Tamamlanan çalışma', value: `${done}/${total}` },
+            { label: 'Aktif kitap', value: books.length },
+          ]}
+        />
       </ParentSection>
-      <ParentSection title="Plan ve tempo" description="Her kaynakta hedefe göre nerede olunduğu.">
+      <ListGroup title="Plan ve tempo">
         {books.map(p => {
           const t = parentTempoSentence({
             startDate: p.start_date,
@@ -58,19 +63,22 @@ function Books({ studentId }: { studentId: string }) {
               key={p.student_book_assignment_id}
               accessibilityRole="link"
               onPress={() => router.push({ pathname: '/veli-kitap', params: { student: studentId, id: p.book_id } })}
-              style={{ borderWidth: 1, borderColor: c.border, borderRadius: radius.lg, padding: space[3], gap: 4 }}
+              style={({ pressed }) => [styles.book, pressed && { backgroundColor: c.muted }]}
             >
-              <Text style={{ fontWeight: '600' }}>{p.book_title}</Text>
-              <Text variant="small" tone={t.tone === 'warn' ? 'destructive' : t.tone === 'done' ? 'success' : 'muted'}>
-                {t.sentence}
-              </Text>
-              <Text variant="caption" tone="muted">
-                {Number(p.completed_tests ?? 0)}/{Number(p.total_tests ?? 0)} · %{Number(p.completion_percentage ?? 0)} · haritayı aç ›
-              </Text>
+              <View style={styles.bookText}>
+                <Text style={{ fontWeight: '600' }}>{p.book_title}</Text>
+                <Text variant="small" tone={t.tone === 'warn' ? 'destructive' : t.tone === 'done' ? 'success' : 'muted'}>
+                  {t.sentence}
+                </Text>
+                <Text variant="caption" tone="muted">
+                  {Number(p.completed_tests ?? 0)}/{Number(p.total_tests ?? 0)} · %{Number(p.completion_percentage ?? 0)}
+                </Text>
+              </View>
+              <Arrow to="right" />
             </Pressable>
           )
         })}
-      </ParentSection>
+      </ListGroup>
     </View>
   )
 }
@@ -78,3 +86,8 @@ function Books({ studentId }: { studentId: string }) {
 export default function ParentBooks() {
   return <ParentScreen title="Kitaplar">{child => <Books studentId={child.id} />}</ParentScreen>
 }
+
+const styles = StyleSheet.create({
+  book: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3], paddingHorizontal: space[4] },
+  bookText: { flex: 1, gap: space[1] },
+})

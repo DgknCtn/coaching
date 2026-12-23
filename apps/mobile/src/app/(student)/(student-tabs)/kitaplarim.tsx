@@ -1,9 +1,11 @@
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { router } from 'expo-router'
 
 import { useBookProgress } from '@/student/books-queries'
-import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
+import { MIN_TOUCH, space, useTheme } from '@/theme/tokens'
+import { ActionItem, ActionRow } from '@/ui/action-row'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { EmptyState } from '@/ui/empty-state'
 import { PullToRefresh } from '@/ui/pull-to-refresh'
 import { ScreenRoot, ScreenScroll } from '@/ui/screen'
@@ -24,14 +26,14 @@ export default function MyBooks() {
         <Text variant="heading" accessibilityRole="header">
           Kitaplarım
         </Text>
-        <View style={styles.row}>
-          <View style={styles.flex}>
+        <ActionRow>
+          <ActionItem>
             <Button label="Müfredatım" variant="secondary" onPress={() => router.push('/mufredat')} />
-          </View>
-          <View style={styles.flex}>
+          </ActionItem>
+          <ActionItem>
             <Button label="Tekrar havuzu" variant="secondary" onPress={() => router.push('/tekrar-havuzu')} />
-          </View>
-        </View>
+          </ActionItem>
+        </ActionRow>
 
         {q.isError ? (
           <View style={styles.block}>
@@ -50,12 +52,12 @@ export default function MyBooks() {
           q.data!.map(p => {
             const pct = Number(p.completion_percentage ?? 0)
             return (
-              <Pressable
+              <Card
                 key={p.book_id}
                 accessibilityRole="link"
                 accessibilityLabel={`${p.book_title}, yüzde ${pct} tamamlandı`}
                 onPress={() => router.push({ pathname: '/kitap', params: { id: p.book_id } })}
-                style={({ pressed }) => [styles.card, { backgroundColor: c.card, borderColor: c.border, opacity: pressed ? 0.85 : 1 }]}
+                style={styles.card}
               >
                 <View style={styles.cardHead}>
                   <View style={styles.flex}>
@@ -67,7 +69,7 @@ export default function MyBooks() {
                 <View style={[styles.track, { backgroundColor: c.muted }]}>
                   <View style={[styles.bar, { width: `${Math.min(100, Math.max(0, pct))}%`, backgroundColor: c.primary }]} />
                 </View>
-              </Pressable>
+              </Card>
             )
           })
         )}
@@ -81,7 +83,7 @@ const styles = StyleSheet.create({
   block: { gap: space[3] },
   row: { flexDirection: 'row', gap: space[3] },
   flex: { flex: 1 },
-  card: { minHeight: MIN_TOUCH, borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[3] },
+  card: { minHeight: MIN_TOUCH, padding: space[4], gap: space[3] },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   track: { height: 8, borderRadius: 4, overflow: 'hidden' },
   bar: { height: 8, borderRadius: 4 },

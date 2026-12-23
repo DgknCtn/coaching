@@ -5,7 +5,8 @@ import { router } from 'expo-router'
 import { buildProtectionPool, contactAmountLabel, summarizePool, type PoolPriority } from '@iz/shared/protection-pool'
 import { todayDateString } from '@iz/shared/homework-status'
 import { useProtectionPool } from '@/student/plan-queries'
-import { radius, space, useTheme, type Palette } from '@/theme/tokens'
+import { space, useTheme, type Palette } from '@/theme/tokens'
+import { Card } from '@/ui/card'
 import { Chips } from '@/ui/chips'
 import { EmptyState } from '@/ui/empty-state'
 import { Screen } from '@/ui/screen'
@@ -59,7 +60,7 @@ export default function ReviewPool() {
               const bookId = d.bookIdsByTopic.get(row.topicId)?.[0] ?? null
               const amount = contactAmountLabel(row)
               return (
-                <View key={row.topicId} style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+                <Card key={row.topicId} style={styles.card}>
                   <View style={styles.head}>
                     <Text style={[styles.flex, { fontWeight: '600' }]}>{row.topicName}</Text>
                     <Text variant="caption" style={{ color: c[PRIORITY_TONE[row.priority]], fontWeight: '600' }}>
@@ -76,7 +77,7 @@ export default function ReviewPool() {
                       </Text>
                     </Pressable>
                   ) : null}
-                </View>
+                </Card>
               )
             })
           )}
@@ -88,7 +89,7 @@ export default function ReviewPool() {
 
 const styles = StyleSheet.create({
   block: { gap: space[3] },
-  card: { borderWidth: 1, borderRadius: radius.lg, padding: space[3], gap: space[1] },
+  card: { padding: space[3], gap: space[1] },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
   flex: { flex: 1 },
 })

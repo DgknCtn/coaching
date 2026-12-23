@@ -30,6 +30,7 @@ describe('marka renkleri', () => {
   const TEXT: [keyof (Palette & BrandPalette), (keyof (Palette & BrandPalette))[]][] = [
     ['canvasWarm', ['foreground', 'mutedForeground', 'primary', 'destructive', 'successForeground', 'warningForeground', 'infoForeground']],
     ['cardWarm', ['foreground', 'mutedForeground', 'primary', 'destructive', 'successForeground', 'warningForeground', 'infoForeground']],
+    ['mutedWarm', ['foreground', 'mutedForeground', 'primary']],
     ['brandSurface', ['foreground', 'brandSurfaceForeground', 'successForeground', 'warningForeground', 'destructiveForeground']],
     ['celebrate', ['celebrateForeground']],
   ]
@@ -87,7 +88,13 @@ describe('yazı ölçeği', () => {
   })
   it('plandaki ölçüler (mobil-ux-plan §4.2)', () => {
     const size = (v: keyof typeof type) => `${type[v].fontSize}/${type[v].lineHeight}`
-    expect([size('hero'), size('heading'), size('title'), size('body'), size('small'), size('caption')]).toEqual(['40/42', '28/32', '18/24', '16/24', '14/20', '13/18'])
+    expect([size('hero'), size('heading'), size('title'), size('body'), size('small'), size('caption')]).toEqual(['40/46', '28/32', '18/24', '16/24', '14/20', '13/18'])
     expect(type.tab.fontSize).toBe(11)
+  })
+  // iOS satırın üstüne taşan kısmı keser. Bricolage Grotesque'te "İ"nin noktası
+  // taban çizgisinden 0,878 em yukarıda, satır altı payı 0,27 em.
+  it.each(['hero', 'heading', 'title'] as const)('%s: büyük "İ"nin noktası satıra sığar', v => {
+    const { fontSize, lineHeight } = type[v]
+    expect(lineHeight - 0.27 * fontSize).toBeGreaterThanOrEqual(0.878 * fontSize - 0.5)
   })
 })

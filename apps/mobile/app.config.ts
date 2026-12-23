@@ -32,6 +32,27 @@ const NAME: Record<Variant, string> = {
 const EAS_PROJECT_ID = '8a95079b-5c82-4ce6-97a4-eb47de6f3179'
 const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID || EAS_PROJECT_ID
 
+// Adlar @iz/shared/design-tokens `fonts` ile aynı (tests/theme.test.tsx).
+const GOOGLE = '../../node_modules/@expo-google-fonts'
+const FONTS = [
+  {
+    family: 'Inter',
+    files: [
+      { path: `${GOOGLE}/inter/400Regular/Inter_400Regular.ttf`, weight: 400 },
+      { path: `${GOOGLE}/inter/500Medium/Inter_500Medium.ttf`, weight: 500 },
+      { path: `${GOOGLE}/inter/600SemiBold/Inter_600SemiBold.ttf`, weight: 600 },
+      { path: `${GOOGLE}/inter/700Bold/Inter_700Bold.ttf`, weight: 700 },
+    ],
+  },
+  {
+    family: 'Bricolage Grotesque',
+    files: [
+      { path: `${GOOGLE}/bricolage-grotesque/600SemiBold/BricolageGrotesque_600SemiBold.ttf`, weight: 600 },
+      { path: `${GOOGLE}/bricolage-grotesque/700Bold/BricolageGrotesque_700Bold.ttf`, weight: 700 },
+    ],
+  },
+]
+
 const config: ExpoConfig = {
   name: NAME[variant],
   slug: 'iz',
@@ -118,6 +139,12 @@ const config: ExpoConfig = {
     '@sentry/react-native/expo',
     // SDK 58.0.6'dan beri durum çubuğu ayarı yapılandırma eklentisiyle.
     'expo-status-bar',
+    // Sistem pencerelerinin düğmeleri marka renginde (tests/android-accent.test.ts).
+    ['./plugins/with-android-accent', { light: '#B8430F', dark: '#F0834E' }],
+    // Yazı tipleri derlemeye gömülür (docs/mobil-ux-plan.md §4): açılışta
+    // yükleme beklenmez, ağırlık dosyası ada göre seçilir. Ekran adı tek:
+    // iOS dosyanın kendi aile adını, Android buradaki adı kullanır.
+    ['expo-font', { ios: { fonts: FONTS.flatMap(f => f.files.map(d => d.path)) }, android: { fonts: FONTS.map(f => ({ fontFamily: f.family, fontDefinitions: f.files })) } }],
     // Bildirim izni kullanım anında, ön izin ekranından sonra istenir (§6.5).
     ['expo-notifications', { color: '#B8430F' }],
     // Oturum anahtarı Keychain/Keystore'da; Android yedeğine girmez.

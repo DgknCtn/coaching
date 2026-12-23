@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, TextInput, View } from 'react-native'
-import { MAX_FONT_SCALE, MIN_TOUCH, radius, space, type, useTheme } from '@/theme/tokens'
+import { inputText, MAX_FONT_SCALE, MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Icon } from './icon'
 
 /** Arama kutusu; temizle düğmeli. Sıralama/eşleme çağıranın işi (`localeCompare(…, 'tr')`). */
@@ -19,7 +19,7 @@ export function SearchBar({ value, onChange, placeholder = 'Ara' }: { value: str
         returnKeyType="search"
         clearButtonMode="never"
         maxFontSizeMultiplier={MAX_FONT_SCALE}
-        style={[type.body, styles.input, { color: c.foreground }]}
+        style={[inputText, styles.input, { color: c.foreground }]}
       />
       {value ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Aramayı temizle" hitSlop={12} onPress={() => onChange('')}>
@@ -37,6 +37,6 @@ export function matchesTr(text: string, query: string): boolean {
 }
 
 const styles = StyleSheet.create({
-  wrap: { minHeight: MIN_TOUCH - 4, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], borderRadius: radius.lg },
+  wrap: { minHeight: MIN_TOUCH - 4, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3], borderRadius: radius.xl },
   input: { flex: 1, paddingVertical: space[2] },
 })

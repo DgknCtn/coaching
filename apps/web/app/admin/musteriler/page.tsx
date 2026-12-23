@@ -287,7 +287,7 @@ export default async function AdminCustomers({
       <PageHeader
         title="Müşteriler"
         subtitle="Çalışma alanları, planları, kullanım durumu ve tahsilat"
-        className="mb-0"
+        className="mb-8"
       />
 
       <Card>

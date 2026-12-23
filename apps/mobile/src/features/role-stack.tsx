@@ -4,12 +4,12 @@ import type { NativeStackNavigationOptions } from 'expo-router/native-stack'
 import { getFocusedRouteNameFromRoute, useNavigationState } from 'expo-router/react-navigation'
 
 import { DETAILS, TABS, type Panel } from '@/features/panel-routes'
-import { useTheme } from '@/theme/tokens'
+import { type, useTheme } from '@/theme/tokens'
 import { GLASS_HEADER } from '@/ui/screen'
 
 // ROLÜN YIĞINI (docs/mobil-ux-plan.md §10): altta sekmeler, üstünde ayrıntı
 // ve form ekranları. Başlık, geri düğmesi ve kenardan geri kaydırma yereldir;
-// ekranlar kendi "‹ Geri" satırını yazmaz. Yığından çıkan ekran silinir:
+// ekranlar kendi "Geri" satırını yazmaz. Yığından çıkan ekran silinir:
 // kaydedilen form yeniden açılınca boş gelir.
 
 // iOS'ta alttan açılan ekran. Sistem buna geri düğmesi koymaz, kapatanı biz
@@ -27,7 +27,7 @@ export function useHeaderOptions(): NativeStackNavigationOptions {
   return {
     contentStyle: { backgroundColor: c.background },
     headerTintColor: c.primary,
-    headerTitleStyle: { color: c.foreground },
+    headerTitleStyle: { color: c.foreground, fontFamily: type.title.fontFamily, fontWeight: type.title.fontWeight },
     headerShadowVisible: false,
     // iOS 26+ başlığı cam: zemin rengi verilirse cam kaybolur.
     headerStyle: GLASS_HEADER ? undefined : { backgroundColor: c.background },

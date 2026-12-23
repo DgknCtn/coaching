@@ -1,14 +1,17 @@
 import { useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { FlashList } from '@shopify/flash-list'
 import { router } from 'expo-router'
 
 import { monthLabel, PERIOD_STATE_LABEL, shiftMonth } from '@iz/shared/finance-ledger'
+import { formatMoney } from '@iz/shared/format'
 import { todayDateString } from '@iz/shared/homework-status'
-import { formatTl, useFinanceOverview } from '@/teacher/finance-queries'
+import { useFinanceOverview } from '@/teacher/finance-queries'
 import { useTeacher } from '@/teacher/use-teacher'
-import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
+import { MIN_TOUCH, space, useTheme } from '@/theme/tokens'
+import { Card } from '@/ui/card'
 import { EmptyState } from '@/ui/empty-state'
+import { PeriodNav } from '@/ui/period-nav'
 import { PullToRefresh } from '@/ui/pull-to-refresh'
 import { Screen, ScreenRoot } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -38,20 +41,12 @@ export default function Finance() {
   const fb = queryFallback(q, { what: 'Finans kayıtları' })
   const header = (
     <View style={styles.header}>
-      <View style={styles.row}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Önceki ay" onPress={() => setMonth(m => shiftMonth(m, -1))} style={styles.nav} hitSlop={8}>
-          <Text tone="primary" variant="lead">‹</Text>
-        </Pressable>
-        <Text style={[styles.flex, { textAlign: 'center', fontWeight: '600' }]}>{monthLabel(month)}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Sonraki ay" onPress={() => setMonth(m => shiftMonth(m, 1))} style={styles.nav} hitSlop={8}>
-          <Text tone="primary" variant="lead">›</Text>
-        </Pressable>
-      </View>
+      <PeriodNav unit="ay" label={monthLabel(month)} onShift={by => setMonth(m => shiftMonth(m, by))} />
       {!fb && rows.length > 0 ? (
-        <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+        <Card style={styles.card}>
           <Text variant="caption" tone="muted">Bugünkü toplam açık</Text>
-          <Text variant="title" style={{ fontVariant: ['tabular-nums'] }}>{formatTl(debt)}</Text>
-        </View>
+          <Text variant="title" style={{ fontVariant: ['tabular-nums'] }}>{formatMoney(debt)}</Text>
+        </Card>
       ) : null}
     </View>
   )
@@ -64,20 +59,20 @@ export default function Finance() {
         keyExtractor={r => r.id}
         ListHeaderComponent={header}
         ListEmptyComponent={
-          <View>
+          <Card>
             {fb ?? (
               <EmptyState icon={{ ios: 'banknote', android: 'payments' }} title="Henüz finans kaydı yok" description="Öğrenci ücretlerini web'deki Finans ekranından tanımlayın; tahsilatları buradan da girebilirsiniz." />
             )}
-          </View>
+          </Card>
         }
         ItemSeparatorComponent={Gap}
         contentContainerStyle={styles.content}
         refreshControl={<PullToRefresh onRefresh={() => q.refetch()} />}
         renderItem={({ item: r }) => (
-          <Pressable
+          <Card
             accessibilityRole="link"
             onPress={() => router.push({ pathname: '/finans-ogrenci', params: { id: r.id, ay: month } })}
-            style={[styles.card, styles.item, { backgroundColor: c.card, borderColor: c.border }]}
+            style={[styles.card, styles.item]}
           >
             <View style={styles.flex}>
               <Text style={{ fontWeight: '600' }}>{r.fullName}</Text>
@@ -86,9 +81,9 @@ export default function Finance() {
               </Text>
             </View>
             <Text style={{ fontVariant: ['tabular-nums'], fontWeight: '600', color: r.summary.currentBalanceKurus > 0 ? c.destructive : c.success }}>
-              {r.summary.currentBalanceKurus < 0 ? `+${formatTl(-r.summary.currentBalanceKurus)}` : formatTl(r.summary.currentBalanceKurus)}
+              {r.summary.currentBalanceKurus < 0 ? `+${formatMoney(-r.summary.currentBalanceKurus)}` : formatMoney(r.summary.currentBalanceKurus)}
             </Text>
-          </Pressable>
+          </Card>
         )}
       />
     </ScreenRoot>
@@ -100,9 +95,7 @@ const Gap = () => <View style={{ height: space[3] }} />
 const styles = StyleSheet.create({
   content: { padding: space[5] },
   header: { gap: space[3], paddingBottom: space[3] },
-  card: { borderWidth: 1, borderRadius: radius.lg, padding: space[3], gap: space[1] },
+  card: { padding: space[3], gap: space[1] },
   item: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: MIN_TOUCH },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   flex: { flex: 1 },
-  nav: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
 })

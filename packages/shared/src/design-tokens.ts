@@ -81,6 +81,7 @@ export const brandColors = {
     canvasWarm: '#F6EFE8',
     cardWarm: '#FFFFFF',
     borderWarm: '#EFEAE4',
+    mutedWarm: '#F1E9E0',
     /** Odak kartı ve kutlama. */
     celebrate: '#B8430F',
     celebrateForeground: '#FFFFFF',
@@ -95,6 +96,7 @@ export const brandColors = {
     canvasWarm: '#14100D',
     cardWarm: '#211A15',
     borderWarm: '#332A23',
+    mutedWarm: '#2A221C',
     celebrate: '#8A300A',
     celebrateForeground: '#FFFFFF',
   },
@@ -157,7 +159,7 @@ export const type = {
   body: { fontFamily: fonts.text, fontSize: 16, lineHeight: 24 },
   title: { fontFamily: fonts.heading, fontSize: 18, lineHeight: 24, fontWeight: '600' as const },
   heading: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 32, fontWeight: '700' as const },
-  hero: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 42, fontWeight: '700' as const },
+  hero: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 46, fontWeight: '700' as const },
 } as const
 
 /** Hareket süreleri (ms). "Hareketi azalt" açıkken yalnız opaklık, `fast`. */

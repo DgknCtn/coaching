@@ -7,8 +7,9 @@ import { extendByDays, extendByMonths } from '@iz/shared/admin/action-preview'
 import { formatDateTr, formatKurusShort } from '@iz/shared/format'
 import { useAdminWorkspace, useWorkspaceOp, type WorkspaceOp } from '@/admin/queries'
 import { ORDER_LABEL, PLAN_LABEL, ROLE_LABEL, STATUS_LABEL, label } from '@/admin/labels'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { PullToRefresh } from '@/ui/pull-to-refresh'
 import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { StatCard, StatRow } from '@/ui/stat-card'
@@ -25,7 +26,6 @@ type Op = 'extend' | 'grant' | 'limit' | 'status' | null
 const toInt = (v: string) => (/^\d+$/.test(v.trim()) ? Number(v.trim()) : NaN)
 
 export default function AdminWorkspace() {
-  const { c } = useTheme()
   const { id } = useLocalSearchParams<{ id: string }>()
   const q = useAdminWorkspace(id)
   const op = useWorkspaceOp()
@@ -105,17 +105,17 @@ export default function AdminWorkspace() {
               </View>
 
               {open === 'extend' ? (
-                <View style={[styles.card, { borderColor: c.border, backgroundColor: c.card }]}>
+                <Card style={styles.card}>
                   <Text variant="small" tone="muted">Deneme bitmişse uzatma bugünden sayılır.</Text>
                   <TextField label="Gün (1–30)" value={days} onChangeText={setDays} keyboardType="number-pad" maxLength={2} />
                   {toInt(days) >= 1 && toInt(days) <= 30 ? change('Deneme bitişi', formatDateTr(w.trial_ends_at), formatDateTr(extendByDays(w.trial_ends_at, toInt(days)))) : null}
                   {reasonField}
                   <Button label="Uzat" loading={op.isPending} onPress={() => run({ kind: 'extendTrial', workspaceId: w.id, days, reason })} />
-                </View>
+                </Card>
               ) : null}
 
               {open === 'grant' ? (
-                <View style={[styles.card, { borderColor: c.border, backgroundColor: c.card }]}>
+                <Card style={styles.card}>
                   <Text variant="small" tone="muted">Süre mevcut lisansın üstüne eklenir; öğrenci hakkı büyük olan değer olur. Ödeme ve partner hakedişi oluşmaz.</Text>
                   <TextField label="Öğrenci (1–1000)" value={students} onChangeText={setStudents} keyboardType="number-pad" maxLength={4} />
                   <TextField label="Ay (1–24)" value={months} onChangeText={setMonths} keyboardType="number-pad" maxLength={2} />
@@ -127,21 +127,21 @@ export default function AdminWorkspace() {
                   ) : null}
                   {reasonField}
                   <Button label="Lisans ver" loading={op.isPending} onPress={() => run({ kind: 'grantLicense', workspaceId: w.id, studentCount: students, months, reason })} />
-                </View>
+                </Card>
               ) : null}
 
               {open === 'limit' ? (
-                <View style={[styles.card, { borderColor: c.border, backgroundColor: c.card }]}>
+                <Card style={styles.card}>
                   <Text variant="small" tone="muted">Mevcut {w.active_students} aktif öğrencinin altına düşürülemez.</Text>
                   <TextField label="Yeni limit" value={limit} onChangeText={setLimit} keyboardType="number-pad" maxLength={5} />
                   {Number.isFinite(toInt(limit)) ? change('Öğrenci limiti', String(w.student_limit ?? '—'), String(toInt(limit))) : null}
                   {reasonField}
                   <Button label="Değiştir" loading={op.isPending} onPress={() => run({ kind: 'studentLimit', workspaceId: w.id, limit, reason })} />
-                </View>
+                </Card>
               ) : null}
 
               {open === 'status' ? (
-                <View style={[styles.card, { borderColor: w.status === 'active' ? c.destructive : c.border, backgroundColor: c.card }]}>
+                <Card outline={w.status === 'active' ? 'destructive' : undefined} style={styles.card}>
                   <Text variant="small">
                     {w.status === 'active'
                       ? 'Öğretmen, öğrenci ve veliler için tüm okuma ve yazma hemen kapanır. Veri silinmez; yeniden açılabilir.'
@@ -158,7 +158,7 @@ export default function AdminWorkspace() {
                     disabled={w.status === 'active' && confirm.trim() !== w.name.trim()}
                     onPress={() => run({ kind: 'setStatus', workspaceId: w.id, status: w.status === 'active' ? 'suspended' : 'active', reason })}
                   />
-                </View>
+                </Card>
               ) : null}
 
               {q.data?.activity?.teachers.length ? (
@@ -209,6 +209,6 @@ const styles = StyleSheet.create({
   content: { padding: space[5], gap: space[3] },
   section: { fontWeight: '600', marginTop: space[2] },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[3] },
+  card: { padding: space[4], gap: space[3] },
   log: { gap: 2 },
 })

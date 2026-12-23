@@ -7,6 +7,7 @@ import { formatDateTr } from '@iz/shared/format'
 import { useHomeworkNew, usePublishHomework } from '@/teacher/homework-queries'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { Chips } from '@/ui/chips'
 import { EmptyState } from '@/ui/empty-state'
 import { Screen } from '@/ui/screen'
@@ -106,7 +107,7 @@ export default function AssignHomework() {
         if (open.length === 0) return null
         const all = open.every(t => selected.has(t.id))
         return (
-          <View key={s.id} style={[styles.card, { borderColor: c.border, backgroundColor: c.card }]}>
+          <Card key={s.id} style={styles.card}>
             <View style={styles.head}>
               <Text style={[styles.flex, { fontWeight: '600' }]}>{s.title}</Text>
               <Pressable
@@ -143,7 +144,7 @@ export default function AssignHomework() {
                 )
               })}
             </View>
-          </View>
+          </Card>
         )
       })}
 
@@ -192,10 +193,10 @@ export default function AssignHomework() {
 
 const styles = StyleSheet.create({
   block: { gap: space[2] },
-  card: { borderWidth: 1, borderRadius: radius.lg, padding: space[3], gap: space[2] },
+  card: { padding: space[3], gap: space[2] },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   flex: { flex: 1 },
   tests: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  test: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[2] },
-  day: { minWidth: 56, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: radius.md, padding: space[1] },
+  test: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderRadius: radius.chip, paddingHorizontal: space[2] },
+  day: { minWidth: 56, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: radius.chip, padding: space[1] },
 })

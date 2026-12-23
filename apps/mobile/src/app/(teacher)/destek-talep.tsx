@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 
 import { formatDateTimeTr } from '@iz/shared/format'
 import { svc, supabase, useSettingsOp, useTicket } from '@/teacher/settings-queries'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { Bubble } from '@/ui/bubble'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -12,7 +11,6 @@ import { TextField } from '@/ui/text-field'
 import { queryFallback } from '@/ui/query-fallback'
 
 export default function Ticket() {
-  const { c } = useTheme()
   const { id } = useLocalSearchParams<{ id: string }>()
   const q = useTicket(id)
   const [body, setBody] = useState('')
@@ -27,12 +25,12 @@ export default function Ticket() {
       </Text>
       {queryFallback(q, { what: 'Talep' })}
       {(q.data?.messages ?? []).map(m => (
-        <View key={m.id} style={[styles.msg, { backgroundColor: m.is_staff ? c.muted : c.card, borderColor: c.border, alignSelf: m.is_staff ? 'flex-start' : 'flex-end' }]}>
+        <Bubble key={m.id} side={m.is_staff ? 'left' : 'right'} muted={m.is_staff}>
           <Text variant="caption" tone="muted">
             {m.is_staff ? 'İZ Destek' : (m.author_name ?? 'Siz')} · {formatDateTimeTr(m.created_at)}
           </Text>
           <Text>{m.body}</Text>
-        </View>
+        </Bubble>
       ))}
       {!closed ? (
         <>
@@ -46,5 +44,3 @@ export default function Ticket() {
     </Screen>
   )
 }
-
-const styles = StyleSheet.create({ msg: { maxWidth: '88%', borderWidth: 1, borderRadius: radius.lg, padding: space[3], gap: 2 } })

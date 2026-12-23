@@ -1,8 +1,10 @@
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import * as WebBrowser from 'expo-web-browser'
-import { SymbolView, type SymbolViewProps } from 'expo-symbols'
+import type { SymbolViewProps } from 'expo-symbols'
 import { SITE_URL } from '@/lib/env'
-import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
+import { Icon } from '@/ui/icon'
+import { ListRow } from '@/ui/list-row'
 import { Text } from '@/ui/text'
 import { t } from '@/i18n'
 
@@ -30,26 +32,17 @@ export function WebOnlyLink({
   path: string
   icon: SymbolViewProps['name']
 }) {
-  const { c } = useTheme()
   return (
-    <Pressable
-      accessibilityRole="link"
+    <ListRow
+      role="link"
+      title={title}
+      subtitle={body}
+      leading={<Icon name={icon} size={24} color="primary" />}
+      arrow="out"
       accessibilityLabel={`${title}. ${body}. ${t('webOnly.a11ySuffix')}`}
       accessibilityHint={t('webOnly.a11yHint')}
       onPress={() => void openWebPanel(path)}
-      style={({ pressed }) => [styles.item, { backgroundColor: c.card, borderColor: c.border, opacity: pressed ? 0.85 : 1 }]}
-    >
-      <SymbolView name={icon} size={24} tintColor={c.primary} />
-      <View style={styles.flex}>
-        <Text style={{ fontWeight: '600' }}>{title}</Text>
-        <Text variant="small" tone="muted">
-          {body}
-        </Text>
-      </View>
-      <Text tone="muted" accessibilityElementsHidden importantForAccessibility="no">
-        ↗
-      </Text>
-    </Pressable>
+    />
   )
 }
 
@@ -68,8 +61,6 @@ export function WebOnlyHeader() {
 }
 
 const styles = StyleSheet.create({
-  item: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[3], borderWidth: 1, borderRadius: radius.xl, padding: space[4] },
-  flex: { flex: 1, gap: 2 },
-  header: { gap: 2, marginTop: space[3] },
-  label: { fontWeight: '600', letterSpacing: 0.5 },
+  header: { gap: 2, marginTop: space[3], paddingHorizontal: space[1] },
+  label: { fontWeight: '600' },
 })

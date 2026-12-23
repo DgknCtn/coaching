@@ -4,6 +4,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 jest.mock('@/lib/supabase', () => ({ supabase: {} }))
 jest.mock('@/teacher/calendar-queries', () => ({ useCalendarStatus: () => ({ data: null }) }))
 jest.mock('@/teacher/use-teacher', () => ({ useTeacher: () => null }))
+let mockArea = 'student'
+jest.mock('@/auth/session', () => ({ useAuth: () => ({ state: { status: 'signedIn', access: { kind: 'ok', area: mockArea } } }) }))
 
 import { setupSteps, StudentTips, STUDENT_TIPS, WelcomeCard } from '@/features/first-run'
 
@@ -39,4 +41,11 @@ test('hoş geldin kartı adıyla, kapatılınca kaydedilir', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Başlayalım' }))
   expect(screen.queryByText('Hoş geldin, Ayşe')).toBeNull()
   expect(await AsyncStorage.getItem('pref.welcomeSeen.v1')).toBe('1')
+})
+
+test('hoş geldin kartı veliye ve öğretmene "siz" der', async () => {
+  mockArea = 'teacher'
+  await render(<WelcomeCard name="Deniz" body="Açıklama" />)
+  expect(await screen.findByText('Hoş geldiniz, Deniz')).toBeTruthy()
+  mockArea = 'student'
 })

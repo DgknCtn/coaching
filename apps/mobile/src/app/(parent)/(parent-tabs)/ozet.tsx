@@ -5,10 +5,11 @@ import { formatNet } from '@iz/shared/mistakes/net'
 import { REASON_LABEL } from '@iz/shared/mistakes/reasons'
 import { parentStatusBanner } from '@iz/shared/parent-status'
 import { ParentScreen } from '@/parent/parent-screen'
-import { Metric, metricRow, ParentSection } from '@/parent/section'
+import { ParentSection } from '@/parent/section'
 import { useParentStudent } from '@/parent/queries'
 import { space, useTheme } from '@/theme/tokens'
 import { BatchRow } from '@/ui/batch-row'
+import { Metrics } from '@/ui/metrics'
 import { Text } from '@/ui/text'
 import { WelcomeCard } from '@/features/first-run'
 import { NotificationPrompt } from '@/features/notification-prompt'
@@ -54,13 +55,15 @@ function Overview({ studentId }: { studentId: string }) {
 
       <ParentSection title="Bu hafta" unavailable={!d.weekly.ok}>
         {d.weekly.ok && d.weekly.data ? (
-          <View style={metricRow}>
-            <Metric label={counterLabel('assigned', 'parent')} value={Number(d.weekly.data.assigned_tests ?? 0)} />
-            <Metric label={counterLabel('completed', 'parent')} value={Number(d.weekly.data.completed_tests ?? 0)} />
-            <Metric label={counterLabel('pending', 'parent')} value={Number(d.weekly.data.pending_tests ?? 0)} />
-            <Metric label={counterLabel('pendingApproval', 'parent')} value={Number(d.weekly.data.pending_approval_tests ?? 0)} />
-            <Metric label={counterLabel('overdue', 'parent')} value={Number(d.weekly.data.overdue_tests ?? 0)} />
-          </View>
+          <Metrics
+            items={[
+              { label: counterLabel('assigned', 'parent'), value: Number(d.weekly.data.assigned_tests ?? 0) },
+              { label: counterLabel('completed', 'parent'), value: Number(d.weekly.data.completed_tests ?? 0) },
+              { label: counterLabel('pending', 'parent'), value: Number(d.weekly.data.pending_tests ?? 0) },
+              { label: counterLabel('pendingApproval', 'parent'), value: Number(d.weekly.data.pending_approval_tests ?? 0) },
+              { label: counterLabel('overdue', 'parent'), value: Number(d.weekly.data.overdue_tests ?? 0) },
+            ]}
+          />
         ) : (
           <Text variant="small" tone="muted">Bu hafta için çalışma yok.</Text>
         )}

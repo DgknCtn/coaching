@@ -3,9 +3,10 @@ import { StyleSheet, View } from 'react-native'
 
 import { FLOW_STATUS_LABEL, durationWeeks, flowItemKey, type FlowStatus } from '@iz/shared/curriculum-flow'
 import { useCurriculum } from '@/student/plan-queries'
-import { radius, space, useTheme, type Palette } from '@/theme/tokens'
+import { space, useTheme, type Palette } from '@/theme/tokens'
 import { Chips } from '@/ui/chips'
 import { EmptyState } from '@/ui/empty-state'
+import { ListGroup } from '@/ui/list-group'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { queryFallback } from '@/ui/query-fallback'
@@ -44,25 +45,25 @@ export default function Curriculum() {
             Toplam {d.summary.totalWeeks} hafta
             {d.summary.firstStart && d.summary.lastEnd ? ` · ${fmt(d.summary.firstStart)} – ${fmt(d.summary.lastEnd)}` : ''}
           </Text>
-          <View style={[styles.list, { borderColor: c.border, backgroundColor: c.card }]}>
+          <ListGroup>
             {d.items.map((item, i) => {
               const status = d.statuses.get(flowItemKey(item, i)) ?? 'later'
               return (
-                <View key={item.id ?? i} style={[styles.row, { borderColor: c.border }]}>
+                <View key={item.id ?? i} style={styles.row}>
                   <View style={[styles.dot, { backgroundColor: c[TONE[status]] }]} />
                   <View style={styles.flex}>
                     <Text>{item.name}</Text>
-                    <Text variant="caption" style={{ color: c[TONE[status]], fontWeight: '600' }}>
-                      {FLOW_STATUS_LABEL[status]}
+                    <Text variant="caption" tone="muted">
+                      <Text variant="caption" style={{ color: c[TONE[status]], fontWeight: '600' }}>
+                        {FLOW_STATUS_LABEL[status]}
+                      </Text>
+                      {` · ${fmt(item.startDate)}–${fmt(item.endDate)} · ${durationWeeks(item)} hafta`}
                     </Text>
                   </View>
-                  <Text variant="caption" tone="muted" style={{ fontVariant: ['tabular-nums'] }}>
-                    {fmt(item.startDate)} – {fmt(item.endDate)} · {durationWeeks(item)} hf
-                  </Text>
                 </View>
               )
             })}
-          </View>
+          </ListGroup>
           <Text variant="small" tone="muted">
             Tarihler plandır, söz değildir; öğretmenin gerektiğinde kaydırır. Zamanı gelmemiş bir konuya da çalışabilirsin.
           </Text>
@@ -74,8 +75,7 @@ export default function Curriculum() {
 
 const styles = StyleSheet.create({
   block: { gap: space[3] },
-  list: { borderWidth: 1, borderRadius: radius.lg, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderTopWidth: StyleSheet.hairlineWidth },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3], paddingHorizontal: space[4] },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  flex: { flex: 1 },
+  flex: { flex: 1, gap: 2 },
 })

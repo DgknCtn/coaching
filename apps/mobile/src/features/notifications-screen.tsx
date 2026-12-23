@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
-import { AppState, Linking, StyleSheet, Switch, View } from 'react-native'
+import { AppState, Linking, StyleSheet, View } from 'react-native'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useAuth } from '@/auth/session'
 import { PUSH_EVENTS, pushPermission, requestPushPermission, type PushPermission } from '@/lib/push'
 import { supabase } from '@/lib/supabase'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { Screen } from '@/ui/screen'
+import { Switch } from '@/ui/switch'
 import { Text } from '@/ui/text'
 import { toast } from '@/ui/toast'
 import { InboxSection } from './inbox'
@@ -31,7 +33,6 @@ export function usePushPermission() {
 }
 
 export function NotificationsScreen() {
-  const { c } = useTheme()
   const { state } = useAuth()
   const qc = useQueryClient()
   const [perm, setPerm] = usePushPermission()
@@ -71,7 +72,7 @@ export function NotificationsScreen() {
         <Text tone="muted">Bu hesap türü için henüz bildirim yok.</Text>
       ) : (
         <>
-          <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+          <Card style={styles.card}>
             <Text style={{ fontWeight: '600' }}>{t('Önemli anları kaçırmayın', 'Önemli anları kaçırma')}</Text>
             {events.map(e => (
               <Text key={e.event} variant="small">
@@ -90,8 +91,8 @@ export function NotificationsScreen() {
             ) : perm === 'undetermined' ? (
               <Button label="Bildirimleri aç" onPress={() => void requestPushPermission().then(setPerm)} />
             ) : null}
-          </View>
-          <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+          </Card>
+          <Card style={styles.card}>
             {events.map(e => (
               <View key={e.event} style={styles.row}>
                 <Text style={styles.flex}>{e.label}</Text>
@@ -100,11 +101,10 @@ export function NotificationsScreen() {
                   value={prefs.data?.get(e.event) ?? true}
                   disabled={!prefs.data || toggle.isPending}
                   onValueChange={v => toggle.mutate({ event: e.event, enabled: v })}
-                  trackColor={{ true: c.primary }}
                 />
               </View>
             ))}
-          </View>
+          </Card>
           <QuietHours />
         </>
       )}
@@ -113,7 +113,7 @@ export function NotificationsScreen() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[3] },
+  card: { padding: space[4], gap: space[3] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   flex: { flex: 1 },
 })

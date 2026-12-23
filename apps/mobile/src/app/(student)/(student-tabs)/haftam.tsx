@@ -10,6 +10,7 @@ import { useStudentHomework } from '@/student/homework-queries'
 import { OutboxBanner } from '@/student/outbox-banner'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { EmptyState } from '@/ui/empty-state'
 import { PullToRefresh } from '@/ui/pull-to-refresh'
 import { ScreenRoot, ScreenScroll } from '@/ui/screen'
@@ -61,11 +62,11 @@ export default function Haftam() {
 
     return (
       <View style={styles.block}>
-        <View style={[styles.summary, { backgroundColor: c.card, borderColor: c.border }]}>
+        <Card style={styles.summary}>
           <Text variant="small" tone="muted">
             Resmi son teslim
           </Text>
-          <Text variant="lead" style={{ fontWeight: '600' }}>
+          <Text variant="title">
             {view.dueText}
           </Text>
           <Text>
@@ -79,7 +80,7 @@ export default function Haftam() {
           <Text variant="small" tone="muted">
             {view.distribution.phrase}
           </Text>
-        </View>
+        </Card>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
           {view.days.map(d => {
@@ -183,7 +184,7 @@ export default function Haftam() {
 const styles = StyleSheet.create({
   content: { padding: space[5], gap: space[4] },
   block: { gap: space[3] },
-  summary: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[1] },
+  summary: { padding: space[4], gap: space[1] },
   strip: { gap: space[2] },
-  day: { minHeight: MIN_TOUCH, minWidth: 56, borderWidth: 1, borderRadius: radius.lg, padding: space[2], alignItems: 'center', gap: 2 },
+  day: { minHeight: MIN_TOUCH, minWidth: 56, borderWidth: 1, borderRadius: radius.chip, padding: space[2], alignItems: 'center', gap: 2 },
 })

@@ -7,11 +7,16 @@ process.env.EXPO_PUBLIC_API_URL = 'https://api.test'
 jest.mock('expo-haptics', () => ({
   selectionAsync: jest.fn(),
   notificationAsync: jest.fn(),
+  impactAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
   NotificationFeedbackType: { Success: 'success', Error: 'error' },
 }))
 jest.mock('expo-screen-capture', () => ({ usePreventScreenCapture: jest.fn() }))
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }))
 jest.mock('expo-symbols', () => ({ SymbolView: () => null }))
+// Hareket: paketlerin kendi sahteleri. Animasyon beklenmez, son hâl çizilir.
+jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'))
+jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'))
 // Ağ durumu: paketin kendi sahtesi (yerel modül yok).
 jest.mock('@react-native-community/netinfo', () => require('@react-native-community/netinfo/jest/netinfo-mock.js'))
 // Güvenli alan: paketin kendi sahtesi (gezinme çekirdeği de bağlamını kullanır).

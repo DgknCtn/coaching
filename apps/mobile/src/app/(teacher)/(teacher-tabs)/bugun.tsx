@@ -5,8 +5,10 @@ import { STATUS_LABEL } from '@iz/shared/student-status'
 import { formatDateTr } from '@iz/shared/format'
 import { useAuth } from '@/auth/session'
 import { useMarkNoteSeen, useTeacherToday } from '@/teacher/today-queries'
-import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
+import { MIN_TOUCH, space, useTheme } from '@/theme/tokens'
+import { ActionItem, ActionRow } from '@/ui/action-row'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { EmptyState } from '@/ui/empty-state'
 import { PullToRefresh } from '@/ui/pull-to-refresh'
 import { ScreenRoot, ScreenScroll } from '@/ui/screen'
@@ -29,12 +31,12 @@ export default function Today() {
   const dateLabel = new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())
 
   const card = (children: React.ReactNode, title: string) => (
-    <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+    <Card style={styles.card}>
       <Text style={{ fontWeight: '600' }} accessibilityRole="header">
         {title}
       </Text>
       {children}
-    </View>
+    </Card>
   )
 
   return (
@@ -66,18 +68,19 @@ export default function Today() {
         ) : (
           <View style={styles.block}>
             {/* Hızlı eylemler (§5.1): Ödev ver = 3 dokunuş (bu düğme → öğrenci → form). */}
-            <View style={styles.row}>
-              <View style={styles.flex}>
+            <ActionRow>
+              <ActionItem>
                 <Button label="Ödev ver" onPress={() => router.push('/ogrenciler?hedef=odev')} />
-              </View>
-              <View style={styles.flex}>
+              </ActionItem>
+              <ActionItem>
                 <Button label="Öğrenci ekle" variant="secondary" onPress={() => router.push('/ogrenci-duzenle')} />
-              </View>
-            </View>
-            <Pressable
+              </ActionItem>
+            </ActionRow>
+            <Card
               accessibilityRole="button"
               onPress={() => router.push('/onaylar')}
-              style={[styles.card, styles.row, { backgroundColor: d.approvalCount ? c.muted : c.card, borderColor: d.approvalCount ? c.primary : c.border }]}
+              outline={d.approvalCount ? 'primary' : undefined}
+              style={[styles.card, styles.row]}
             >
               <View style={styles.flex}>
                 <Text style={{ fontWeight: '600' }}>Onay bekleyen</Text>
@@ -88,7 +91,7 @@ export default function Today() {
               <Text variant="title" tone={d.approvalCount ? 'primary' : 'muted'}>
                 {d.approvalCount}
               </Text>
-            </Pressable>
+            </Card>
 
             {card(
               d.sessions === null ? (
@@ -154,7 +157,7 @@ export default function Today() {
 const styles = StyleSheet.create({
   content: { padding: space[5], gap: space[3] },
   block: { gap: space[3] },
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[2] },
+  card: { padding: space[4], gap: space[2] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   flex: { flex: 1 },
   note: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space[2], gap: 2 },

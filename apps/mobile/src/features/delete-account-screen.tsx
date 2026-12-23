@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { formatDateTr } from '@iz/shared/format'
 import { useAuth } from '@/auth/session'
 import { supabase } from '@/lib/supabase'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
@@ -81,24 +82,24 @@ export function DeleteAccountScreen() {
 
   return (
     <Screen>
-      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+      <Card style={styles.card}>
         <Text style={{ fontWeight: '600' }}>Ne silinir</Text>
         <Text variant="small">{WHAT[area ?? 'teacher']}</Text>
         <Text variant="small">{t('Talep açıldıktan 30 gün sonra silme yürütülür. Bu sürede talebi buradan iptal edebilirsiniz; iptal edince hiçbir veri kaybolmaz.', 'Talep açıldıktan 30 gün sonra silme yürütülür. Bu sürede talebi buradan iptal edebilirsin; iptal edince hiçbir veri kaybolmaz.')}</Text>
         <Text variant="caption" tone="muted">
           Denetim kayıtları, hukuki yükümlülükler nedeniyle kişisel veri içermeyecek şekilde anonimleştirilerek saklanabilir.
         </Text>
-      </View>
+      </Card>
       {pending.isPending ? (
         <Text tone="muted">Yükleniyor…</Text>
       ) : pending.data ? (
-        <View style={[styles.card, { backgroundColor: c.card, borderColor: c.destructive }]}>
+        <Card outline="destructive" style={styles.card}>
           <Text style={{ fontWeight: '600', color: c.destructive }}>{t('Silme talebiniz açık', 'Silme talebin açık')}</Text>
           <Text variant="small">{formatDateTr(pending.data.execute_after)} tarihinden önce silme yapılmaz.</Text>
           <Button label="Talebi iptal et" variant="secondary" loading={cancel.isPending} onPress={() => cancel.mutate(pending.data!.id)} />
-        </View>
+        </Card>
       ) : (
-        <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+        <Card style={styles.card}>
           <TextField label={`Onaylamak için ${CONFIRM} yazın`} value={confirm} onChangeText={setConfirm} autoCapitalize="characters" autoCorrect={false} />
           <TextField label="Gerekçe (isteğe bağlı)" value={reason} onChangeText={setReason} maxLength={1000} multiline />
           <Button
@@ -108,10 +109,10 @@ export function DeleteAccountScreen() {
             loading={request.isPending}
             onPress={() => request.mutate()}
           />
-        </View>
+        </Card>
       )}
     </Screen>
   )
 }
 
-const styles = StyleSheet.create({ card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[2] } })
+const styles = StyleSheet.create({ card: { padding: space[4], gap: space[2] } })

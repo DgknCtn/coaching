@@ -1,18 +1,23 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { space } from '@/theme/tokens'
+import { mascotAsset, MASCOT_POSES } from '@iz/shared/mascot'
+import type { TrailDay } from '@iz/shared/week-trail'
+import { space, SurfaceTone } from '@/theme/tokens'
 import { Avatar } from '@/ui/avatar'
 import { Badge, CountBadge } from '@/ui/badge'
 import { Banner } from '@/ui/banner'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
+import { Celebration } from '@/ui/celebration'
 import { BarChart, Sparkline } from '@/ui/chart'
 import { Chips } from '@/ui/chips'
 import { Dialog } from '@/ui/dialog'
 import { EmptyState } from '@/ui/empty-state'
 import { ErrorState } from '@/ui/error-state'
+import { FocusCard } from '@/ui/focus-card'
 import { ListRow } from '@/ui/list-row'
+import { Mascot } from '@/ui/mascot'
 import { PinInput } from '@/ui/pin-input'
 import { ProgressBar, ProgressRing } from '@/ui/progress'
 import { Screen } from '@/ui/screen'
@@ -27,11 +32,20 @@ import { SwipeableRow } from '@/ui/swipeable-row'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
 import { toast } from '@/ui/toast'
+import { WeekTrail } from '@/ui/week-trail'
+import { WorkCard } from '@/ui/work-card'
 
 // BİLEŞEN GALERİSİ (mobile-app-plan §2.2, P1). Yalnız geliştirme
 // derlemesinde: kök yerleşimde `__DEV__` korumalı. Aç: iz://dev-ui
 // Açık/koyu tema ve büyük yazı simülatör ayarlarından denenir.
-// Tek bölüm: iz://dev-ui?s=liste (ekran görüntüsü için).
+// Tek bölüm: iz://dev-ui?s=liste, nötr zemin: &zemin=notr (ekran görüntüsü için).
+
+const TODAY = '2026-12-24'
+const week = (done: number[], total: number[]): TrailDay[] => total.map((t, i) => ({ date: `2026-12-${21 + i}`, total: t, done: done[i] }))
+const WEEKS = {
+  'Gün ortası': week([3, 2, 1, 1, 0, 0, 0], [3, 2, 3, 3, 2, 0, 1]),
+  'Bugün bitti': week([3, 2, 0, 3, 0, 0, 0], [3, 2, 2, 3, 2, 0, 1]),
+}
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   const { s } = useLocalSearchParams<{ s?: string }>()
@@ -47,6 +61,19 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export default function DevUi() {
+  const { zemin } = useLocalSearchParams<{ zemin?: string }>()
+  const [tone, setTone] = useState<'warm' | 'neutral'>(zemin === 'notr' ? 'neutral' : 'warm')
+  return (
+    <SurfaceTone value={tone}>
+      <Gallery tone={tone} onTone={setTone} />
+    </SurfaceTone>
+  )
+}
+
+function Gallery({ tone, onTone }: { tone: 'warm' | 'neutral'; onTone: (tone: 'warm' | 'neutral') => void }) {
+  const [day, setDay] = useState(TODAY)
+  const [done, setDone] = useState(false)
+  const [party, setParty] = useState(false)
   const [tab, setTab] = useState<'genel' | 'odev' | 'kitap'>('genel')
   const [q, setQ] = useState('')
   const [pin, setPin] = useState('')
@@ -57,20 +84,69 @@ export default function DevUi() {
 
   return (
     <Screen>
-      <Button label="‹ Kapat" variant="ghost" onPress={() => router.back()} />
+      <Button label="Kapat" variant="ghost" onPress={() => router.back()} />
       <Text variant="heading" accessibilityRole="header">
         Bileşen galerisi
       </Text>
+      <SegmentedControl
+        label="Zemin"
+        value={tone}
+        onChange={onTone}
+        options={[
+          { value: 'warm', label: 'Öğrenci' },
+          { value: 'neutral', label: 'Öğretmen, veli' },
+        ]}
+      />
 
       <Section title="Tipografi">
-        <Text variant="display">Display 34</Text>
-        <Text variant="heading">Başlık 28 · İıŞşĞğ</Text>
-        <Text variant="title">Title 22</Text>
-        <Text>Gövde 16 — Çalışma alanının öğrencileri</Text>
+        <Text variant="hero">Dev 40 · İıŞşĞğ</Text>
+        <Text variant="heading">Başlık 28 · Çöğüş 1.250</Text>
+        <Text variant="title">Ara başlık 18</Text>
+        <Text>Gövde 16 · Çalışma alanının öğrencileri</Text>
+        <Text style={{ fontWeight: '600' }}>Gövde 16, kalın · 0123456789</Text>
         <Text variant="small" tone="muted">
           Küçük 14 · ikincil
         </Text>
-        <Text variant="caption">Caption 12</Text>
+        <Text variant="caption">Alt yazı 13</Text>
+      </Section>
+
+      <Section title="Haftanın izi">
+        {Object.entries(WEEKS).map(([name, days]) => (
+          <Card key={name}>
+            <Text variant="title">{name}</Text>
+            <WeekTrail days={days} today={TODAY} selected={day} onSelect={setDay} />
+          </Card>
+        ))}
+        <Card style={styles.row}>
+          {Object.values(WEEKS).map((days, i) => (
+            <WeekTrail key={i} days={days} today={TODAY} size="sm" />
+          ))}
+        </Card>
+      </Section>
+
+      <Section title="Maskot">
+        <View style={styles.row}>
+          {MASCOT_POSES.filter(p => mascotAsset(p) === p).map(p => (
+            <Mascot key={p} pose={p} height={96} />
+          ))}
+        </View>
+      </Section>
+
+      <Section title="Odak kartı">
+        <FocusCard value="5" title="çalışma onayını bekliyor" description="Ada, Kerem ve 2 öğrenci daha" action={{ label: 'Onayla', onPress: () => toast.success('Onayla') }} />
+      </Section>
+
+      <Section title="İş kartı">
+        <WorkCard now subject="Matematik" title="Problemler Soru Bankası" detail="Sayfa 42–48" done={done} onToggle={setDone} onOpen={() => {}} />
+        <WorkCard subject="Fizik" title="Basınç Testleri" detail="Test 5 ve 6" done={false} onToggle={() => {}} />
+        <WorkCard subject="Türkçe" title="Paragrafın Ritmi: uzun kitap adı ikinci satıra geçebilir" detail="20 soru" done onToggle={() => {}} />
+      </Section>
+
+      <Section title="Kutlama">
+        <Button label="Kutlamayı aç" variant="secondary" onPress={() => setParty(true)} />
+        <Celebration visible={party} title="Bugünün izi tamam." message="Günün 3 çalışmasının hepsi bitti." onClose={() => setParty(false)}>
+          <WeekTrail days={WEEKS['Bugün bitti']} today={TODAY} tone="onBrand" />
+        </Celebration>
       </Section>
 
       <Section title="Düğmeler">

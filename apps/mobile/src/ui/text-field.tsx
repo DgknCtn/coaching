@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
 import { StyleSheet, TextInput, View } from 'react-native'
-import { MAX_FONT_SCALE, MIN_TOUCH, radius, space, type, useTheme } from '@/theme/tokens'
+import { inputText, MAX_FONT_SCALE, MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Text } from './text'
 
 // React 19: `ref` sıradan bir prop (forwardRef gerekmez).
@@ -32,7 +32,7 @@ export function TextField({
         placeholderTextColor={c.mutedForeground}
         style={[
           styles.input,
-          type.body,
+          inputText,
           { color: c.foreground, backgroundColor: c.card, borderColor: error ? c.destructive : c.border },
           style,
         ]}
@@ -52,7 +52,9 @@ const styles = StyleSheet.create({
   input: {
     minHeight: MIN_TOUCH,
     borderWidth: 1,
-    borderRadius: radius.lg,
+    borderRadius: radius.xl,
+    borderCurve: 'continuous',
     paddingHorizontal: space[3],
+    paddingVertical: space[2],
   },
 })
