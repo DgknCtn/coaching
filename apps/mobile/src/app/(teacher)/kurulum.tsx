@@ -18,7 +18,7 @@ import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
 
-const open = (pathname: '/odev-ver' | '/ogrenci-erisim' | '/kitap-ata', id: string) => router.push({ pathname, params: { id } })
+const open = (pathname: '/odev-ver' | '/ogrenci-erisim' | '/kitap-ata', id: string) => router.push({ pathname, params: pathname === '/odev-ver' ? { id, ilk: '1' } : { id } })
 
 // İLK HAFTA (docs/mobil-ux-plan.md §5.3): öğrenci → kitap → ödev → hazır.
 // Adım kayıtlı değildir, veriden bulunur: yarıda bırakan kaldığı yerden sürer.

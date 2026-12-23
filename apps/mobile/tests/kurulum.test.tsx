@@ -35,14 +35,14 @@ test('sonra kitap: seçince doğrudan ödev ekranı', async () => {
   await fireEvent.press(screen.getByRole('button', { name: /^Problemler/ }))
   expect(mockPick.mock.calls[0][0]).toMatchObject({ studentId: 's1', book: { id: 'k1', library: true } })
   mockPick.mock.calls[0][1].onSuccess()
-  expect(mockPush).toHaveBeenCalledWith({ pathname: '/odev-ver', params: { id: 's1' } })
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/odev-ver', params: { id: 's1', ilk: '1' } })
 })
 
 test('kitap atanmış, ödev verilmemişse ödevden sürer', async () => {
   mockWeek = { student, books: 1, homework: 0 }
   await render(<Setup />)
   await fireEvent.press(screen.getByRole('button', { name: 'İlk ödevi ver' }))
-  expect(mockPush).toHaveBeenCalledWith({ pathname: '/odev-ver', params: { id: 's1' } })
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/odev-ver', params: { id: 's1', ilk: '1' } })
 })
 
 test('ödev verilince ilk hafta hazır; giriş bilgileri gönderilir', async () => {
