@@ -50,7 +50,8 @@ export default function AssignHomework() {
   const [note, setNote] = useState('')
   const [published, setPublished] = useState(false)
   const d = q.data
-  const defaultDate = d?.defaultDueAt ? localDateString(new Date(d.defaultDueAt)) : null
+  // Sonraki ders varsa o gün, yoksa bir hafta sonrası önerilir.
+  const defaultDate = d?.defaultDueAt ? localDateString(new Date(d.defaultDueAt)) : d ? nextDays(8)[7] : null
   const due = dueDate ?? defaultDate
   const dirty = !published && (selected.size > 0 || !!(dueDate || title || note))
 

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native'
+import { localDateString } from '@iz/shared/homework-status'
 
 // ÖDEV VER 3 ADIM (docs/mobil-ux-plan.md §6.1): kitap → sayfa → gün.
 const mockBack = jest.fn()
@@ -81,4 +82,14 @@ test('yayınlanınca kart haftaya uçar, sonra sayfa kapanır', async () => {
   await act(async () => jest.advanceTimersByTime(1500))
   expect(mockBack).toHaveBeenCalledTimes(1)
   jest.useRealTimers()
+})
+
+test('ders planı yoksa teslim günü bir hafta sonrası gelir', async () => {
+  mockData = { ...mockData, defaultDueAt: null, defaultDueSource: null } as typeof mockData
+  await render(<AssignHomework />)
+  await press('Kaldığı yerden devam et')
+  await press('Yayınla (2)')
+  const sent = mockPublish.mock.calls[0][0]
+  expect(sent.dueDate).toBe(localDateString(new Date(Date.now() + 7 * 86_400_000)))
+  expect(sent.dueAt).toBeUndefined()
 })
