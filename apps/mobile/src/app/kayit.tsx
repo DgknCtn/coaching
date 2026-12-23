@@ -53,7 +53,7 @@ export default function SignUp() {
     <Screen>
       <TextField label="Adınız soyadınız" value={fullName} onChangeText={setFullName} autoCapitalize="words" autoComplete="name" textContentType="name" maxLength={120} />
       <TextField label="E-posta" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="username" maxLength={320} />
-      <TextField label="Şifre" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" maxLength={200} error={error} />
+      <TextField label="Şifre" testID="kayit-sifre" placeholder="En az 10 karakter" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" maxLength={200} error={error} />
       <Button label="Hesap aç" loading={busy} disabled={!fullName.trim() || !email.trim() || !password} onPress={() => void submit()} />
       <Text variant="small" tone="muted">
         Hesap açarak koşulları kabul etmiş, gizlilik metnini okumuş olursunuz.

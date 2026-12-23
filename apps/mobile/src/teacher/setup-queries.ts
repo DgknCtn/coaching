@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { copyLibraryBook, listLibraryBooks, suggestBooks, type LibraryBook } from '@iz/shared/services/book-library'
 import { assignBook } from '@iz/shared/services/teacher-books'
+import { todayDateString } from '@iz/shared/homework-status'
+import { ensureFirstTerm } from '@iz/shared/services/teacher-settings'
 import { supabase } from '@/lib/supabase'
 import { toast } from '@/ui/toast'
 import { useTeacher } from './use-teacher'
@@ -60,6 +62,8 @@ export function usePickFirstBook() {
         if (copy.error !== undefined) throw new Error(copy.error)
         bookId = copy.bookId
       }
+      const term = await ensureFirstTerm(supabase, t!, todayDateString())
+      if (term.error) throw new Error(term.error)
       const r = await assignBook(supabase, { workspaceId: t!.workspaceId }, { studentId, bookId, scopeId: null })
       if (r.error) throw new Error(r.error)
     },
