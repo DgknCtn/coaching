@@ -119,7 +119,7 @@ export default async function AdminBlogPage({
             : `${total} yazı${statusFilter || categoryFilter ? ' (filtreli)' : ''}`
         }
         action={
-          <Button size="sm" render={<Link href="/admin/blog/yeni" />}>
+          <Button size="sm" nativeButton={false} render={<Link href="/admin/blog/yeni" />}>
             <Plus />
             Yeni yazı
           </Button>
@@ -164,7 +164,7 @@ export default async function AdminBlogPage({
           <Button
             variant="ghost"
             size="sm"
-            render={<Link href="/admin/blog" />}
+            nativeButton={false} render={<Link href="/admin/blog" />}
           >
             Temizle
           </Button>

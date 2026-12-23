@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { PageHeader } from '@/components/shared/page-header'
+import { KpiCard, KpiGroup } from '@/components/admin/kpi-card'
 import { Section } from '@/components/shared/section'
 import { SectionUnavailable } from '@/components/shared/section-unavailable'
 import { DEVICE_LABEL, SIGNUP_LABEL, ctaRows, mobileDemo } from '@/lib/admin/counter-labels'
@@ -90,19 +91,16 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
         <SectionUnavailable title="Pazarlama özeti yüklenemedi" retryHref={`/admin/pazarlama?gun=${days}`} />
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <KpiGroup columns={4}>
             {[
               { label: 'Özellik sayfası ziyareti', value: String(views) },
               { label: 'Ziyaret → deneme tıklaması', value: pct(trials, views) },
               { label: 'Ziyaret → demo tıklaması', value: pct(demos, views) },
               { label: 'Anasayfa önizleme → özellikler', value: pct(homeCta, previewViews) },
             ].map(m => (
-              <div key={m.label} className="rounded-lg border bg-card p-4">
-                <p className="text-xs text-muted-foreground">{m.label}</p>
-                <p className="mt-1.5 text-2xl font-semibold tabular-nums">{m.value}</p>
-              </div>
+              <KpiCard key={m.label} {...m} />
             ))}
-          </div>
+          </KpiGroup>
           <p className="text-xs text-muted-foreground">
             Özellik sayfası ve önizlemeden gelen kayıt: <strong className="text-foreground">{featureSignups}</strong>. Kayıt
             sayısı kayıt anındaki kaynak etiketinden; tıklama sayıları anonim olaylardan gelir.

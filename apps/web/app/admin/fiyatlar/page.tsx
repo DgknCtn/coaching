@@ -22,7 +22,7 @@ export default async function AdminPricingPage() {
   const config = data ? parsePricingRow(data) : null
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-6 md:p-8">
+    <div className="space-y-6">
       <PageHeader
         title="Fiyatlar"
         subtitle={

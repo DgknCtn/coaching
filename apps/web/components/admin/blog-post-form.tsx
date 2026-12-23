@@ -484,7 +484,7 @@ export function BlogPostForm({ post }: { post: BlogPostFormData | null }) {
           <Button type="submit" disabled={saving}>
             {saving ? 'Kaydediliyor…' : post ? 'Değişiklikleri kaydet' : 'Taslak olarak kaydet'}
           </Button>
-          <Button type="button" variant="ghost" render={<Link href="/admin/blog" />}>
+          <Button type="button" variant="ghost" nativeButton={false} render={<Link href="/admin/blog" />}>
             Vazgeç
           </Button>
           {!post && (

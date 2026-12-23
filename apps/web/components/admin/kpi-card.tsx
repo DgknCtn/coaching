@@ -36,19 +36,22 @@ export function KpiCard({
   const body = (
     <div
       className={cn(
-        'flex h-full flex-col justify-between gap-2 rounded-lg border bg-card p-4 transition-colors',
-        href && 'hover:bg-muted/40',
-        tone === 'warning' && 'border-warning-border',
-        tone === 'destructive' && 'border-destructive-border'
+        'flex h-full flex-col gap-1.5 bg-card p-3 transition-colors sm:p-4',
+        href && 'hover:bg-muted/40'
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm text-muted-foreground">{label}</p>
+        <p className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+          {tone !== 'default' && (
+            <span aria-hidden className={cn('size-2 shrink-0 rounded-full', tone === 'destructive' ? 'bg-destructive' : 'bg-warning')} />
+          )}
+          {label}
+        </p>
         {Icon && <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
       </div>
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-2xl font-semibold tracking-tight">{value}</p>
+          <p className="text-xl font-semibold tracking-tight tabular-nums sm:text-2xl">{value}</p>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">
             {change !== undefined && change !== null && (
               <span
@@ -74,15 +77,40 @@ export function KpiCard({
             {hint && <span className="text-muted-foreground">{hint}</span>}
           </div>
         </div>
-        {trend && <Sparkline values={trend} />}
+        {trend && (
+          <span className="hidden shrink-0 sm:block">
+            <Sparkline values={trend} />
+          </span>
+        )}
       </div>
     </div>
   )
   return href ? (
-    <Link href={href} className="block rounded-lg focus-visible:outline-2 focus-visible:outline-ring">
+    <Link href={href} className="block outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
       {body}
     </Link>
   ) : (
     body
+  )
+}
+
+const COLUMNS = {
+  1: 'grid-cols-1',
+  2: '',
+  3: 'sm:grid-cols-3 max-sm:*:last:odd:col-span-2',
+  4: 'lg:grid-cols-4',
+  5: 'sm:grid-cols-3 lg:grid-cols-5 max-sm:*:last:odd:col-span-2',
+} as const
+
+/**
+ * SAYI ŞERİDİ: yan yana sayılar tek kartın hücreleri. Ayrı ayrı kutular
+ * hepsine aynı ağırlığı verip sayfayı uzatıyordu; telefonda ikişerli durur.
+ */
+export function KpiGroup({ columns = 4, className, children }: { columns?: keyof typeof COLUMNS; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={cn('overflow-hidden rounded-lg border bg-card', className)}>
+      {/* Hücre çizgileri sağda ve altta; -1px dış kenardakileri kartın sınırına gizler. */}
+      <div className={cn('-mr-px -mb-px grid grid-cols-2 *:border-r *:border-b', COLUMNS[columns])}>{children}</div>
+    </div>
   )
 }

@@ -7,8 +7,11 @@ import { EmptyState } from '@/components/shared/empty-state'
 import { createClient } from '@/lib/supabase/server'
 import { ticketCategoryLabel, ticketStatusLabel, ticketStatusVariant } from '@/lib/support'
 import { formatRelativeTr } from '@/lib/format'
-import { AdminTicket } from './admin-ticket'
-import { KpiCard } from '@/components/admin/kpi-card'
+import { TicketThread } from './ticket-thread'
+import { Badge } from '@/components/ui/badge'
+import { cn } from '@/lib/utils'
+import Link from 'next/link'
+import { KpiCard, KpiGroup } from '@/components/admin/kpi-card'
 import { SectionUnavailable } from '@/components/shared/section-unavailable'
 import { ticketWait } from '@iz/shared/admin/inbox'
 
@@ -63,25 +66,38 @@ export default async function AdminTicketsPage({ searchParams }: { searchParams:
   const closed = rows.filter((r) => r.status === 'closed')
   const stale = ours.filter((t) => ticketWait(t, now).days >= 2).length
 
-  const ticket = (t: TicketRow) => {
+  // Geniş ekranda sırası gelen talep kendiliğinden açık; telefonda önce liste.
+  const chosen = rows.find((r) => r.ticket_id === talep) ?? null
+  const selected = chosen ?? ours[0] ?? rows[0] ?? null
+
+  const item = (t: TicketRow) => {
     const wait = ticketWait(t, now)
+    const active = t.ticket_id === selected?.ticket_id
     return (
-      <AdminTicket
-        key={t.ticket_id}
-        ticketId={t.ticket_id}
-        subject={t.subject}
-        workspaceName={t.workspace_name}
-        openedBy={t.opened_by}
-        category={ticketCategoryLabel(t.category)}
-        statusLabel={ticketStatusLabel(t.status)}
-        statusVariant={ticketStatusVariant(t.status)}
-        closed={t.status === 'closed'}
-        messageCount={t.message_count}
-        lastMessageLabel={formatRelativeTr(t.last_message_at)}
-        // Rozet yalnız sıra bizdeyken ve gerçekten gecikince.
-        waitingLabel={wait.ours && wait.days >= 2 ? `${wait.days} gündür yanıtsız` : undefined}
-        defaultOpen={t.ticket_id === talep}
-      />
+      <li key={t.ticket_id}>
+        <Link
+          href={`/admin/talepler?talep=${t.ticket_id}`}
+          aria-current={active ? 'true' : undefined}
+          className={cn(
+            'block border-l-2 px-4 py-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+            active ? 'border-transparent hover:bg-muted/50 lg:border-primary lg:bg-muted/60' : 'border-transparent hover:bg-muted/50'
+          )}
+        >
+          <span className="flex items-start justify-between gap-3">
+            <span className="min-w-0 font-medium break-words">{t.subject}</span>
+            <span className="shrink-0 text-xs leading-5 text-muted-foreground">{formatRelativeTr(t.last_message_at)}</span>
+          </span>
+          <span className="mt-0.5 block text-muted-foreground">
+            {t.workspace_name} · {ticketCategoryLabel(t.category)} · {t.message_count} mesaj
+          </span>
+          {/* Yalnız sıra bizdeyken ve gerçekten gecikince. */}
+          {wait.ours && wait.days >= 2 && (
+            <Badge variant="warning" className="mt-1.5">
+              {wait.days} gündür yanıtsız
+            </Badge>
+          )}
+        </Link>
+      </li>
     )
   }
 
@@ -100,30 +116,50 @@ export default async function AdminTicketsPage({ searchParams }: { searchParams:
       {!ok ? (
         <SectionUnavailable title="Destek talepleri alınamadı" retryHref="/admin/talepler" />
       ) : (
-        <>
-          <Section title={`Yanıt bekleyen (${ours.length})`} variant="card">
-            {ours.length === 0 ? (
-              <EmptyState icon={LifeBuoy} title="Yanıt bekleyen talep yok" description="Yeni bir mesaj geldiğinde burada görünür." />
-            ) : (
-              <div className="divide-y px-4">{ours.map(ticket)}</div>
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+          <div className={cn('space-y-6', chosen && 'hidden lg:block')}>
+            <Section title={`Yanıt bekleyen (${ours.length})`} variant="card">
+              {ours.length === 0 ? (
+                <EmptyState compact icon={LifeBuoy} title="Yanıt bekleyen talep yok" description="Yeni mesaj burada görünür." />
+              ) : (
+                <ul className="divide-y">{ours.map(item)}</ul>
+              )}
+            </Section>
+            {theirs.length > 0 && (
+              <Section title={`Yanıtlanan (${theirs.length})`} description="Sıra müşteride." variant="card">
+                <ul className="divide-y">{theirs.map(item)}</ul>
+              </Section>
             )}
-          </Section>
-          {theirs.length > 0 && (
-            <Section title={`Yanıtlanan (${theirs.length})`} description="Son sözü biz söyledik; müşteri yazarsa yukarı taşınır." variant="card">
-              <div className="divide-y px-4">{theirs.map(ticket)}</div>
-            </Section>
+            {closed.length > 0 && (
+              <details open={chosen?.status === 'closed'}>
+                <summary className="w-fit cursor-pointer rounded-md px-1 py-2 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  Kapatılanlar ({closed.length})
+                </summary>
+                <ul className="mt-2 divide-y overflow-hidden rounded-lg border bg-card">{closed.map(item)}</ul>
+              </details>
+            )}
+          </div>
+          {selected && (
+            <div className={cn('lg:sticky lg:top-20', !chosen && 'hidden lg:block')}>
+              <TicketThread
+                key={selected.ticket_id}
+                ticketId={selected.ticket_id}
+                subject={selected.subject}
+                workspaceName={selected.workspace_name}
+                openedBy={selected.opened_by}
+                category={ticketCategoryLabel(selected.category)}
+                statusLabel={ticketStatusLabel(selected.status)}
+                statusVariant={ticketStatusVariant(selected.status)}
+                closed={selected.status === 'closed'}
+              />
+            </div>
           )}
-          {closed.length > 0 && (
-            <Section title={`Kapatılanlar (${closed.length})`} variant="card">
-              <div className="divide-y px-4">{closed.map(ticket)}</div>
-            </Section>
-          )}
-        </>
+        </div>
       )}
 
       {metrics && metrics.tickets > 0 && (
         <Section title="Son 90 gün" description="İlk yanıt: talebin açılmasından ilk ekip yanıtına kadar geçen süre">
-          <div className="grid gap-3 sm:grid-cols-3">
+          <KpiGroup columns={3}>
             <KpiCard
               label="İlk yanıt (ortanca)"
               value={formatReplyTime(metrics.median_first_reply_hours)}
@@ -138,7 +174,7 @@ export default async function AdminTicketsPage({ searchParams }: { searchParams:
                 .map(([c, n]) => `${ticketCategoryLabel(c)} ${n}`)
                 .join(' · ')}
             />
-          </div>
+          </KpiGroup>
         </Section>
       )}
     </div>

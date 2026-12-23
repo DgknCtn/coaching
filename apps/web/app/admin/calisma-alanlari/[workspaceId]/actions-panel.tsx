@@ -21,6 +21,7 @@ import { CleanupButton } from '@/app/admin/cleanup-button'
 // gizlemek yalnız yanlış düğmeye basılmasını önler.
 
 export interface ActionsPanelProps {
+  part: 'daily' | 'danger'
   workspaceId: string
   workspaceName: string
   plan: string
@@ -93,6 +94,32 @@ export function ActionsPanel(p: ActionsPanelProps) {
   const nMonths = toInt(months)
   const nStudents = toInt(students)
   const nLimit = toInt(limit)
+
+  // Erişimi kesen ve silen işlemler sayfanın sonunda, günlük olanlardan ayrı.
+  if (p.part === 'danger') {
+    return (
+      <div className="flex flex-wrap gap-2">
+        {canToggle && p.status === 'active' && (
+          <ActionDialog
+            triggerLabel="Askıya al"
+            title="Çalışma alanını askıya al"
+            description="Öğretmen, öğrenci ve veliler için tüm okuma ve yazma hemen kapanır. Veri silinmez; yeniden açılabilir."
+            submitLabel="Askıya al"
+            successMessage="Çalışma alanı askıya alındı."
+            destructive
+            confirmPhrase={p.workspaceName}
+            preview={<Change label="Durum" from="Aktif" to="Askıda" />}
+            onSubmit={(reason) =>
+              setWorkspaceStatusAction({ workspaceId: p.workspaceId, status: 'suspended', reason })
+            }
+          />
+        )}
+        {/* 136: ödenmiş siparişi/komisyonu olan ya da kütüphane alanı silinemez;
+            önizleme engeli gösterir. */}
+        <CleanupButton kind="workspace" id={p.workspaceId} redirectTo="/admin/musteriler" />
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -182,38 +209,19 @@ export function ActionsPanel(p: ActionsPanelProps) {
         </ActionDialog>
       )}
 
-      {canToggle &&
-        (p.status === 'active' ? (
-          <ActionDialog
-            triggerLabel="Askıya al"
-            title="Çalışma alanını askıya al"
-            description="Öğretmen, öğrenci ve veliler için tüm okuma ve yazma hemen kapanır. Veri silinmez; yeniden açılabilir."
-            submitLabel="Askıya al"
-            successMessage="Çalışma alanı askıya alındı."
-            destructive
-            confirmPhrase={p.workspaceName}
-            preview={<Change label="Durum" from="Aktif" to="Askıda" />}
-            onSubmit={(reason) =>
-              setWorkspaceStatusAction({ workspaceId: p.workspaceId, status: 'suspended', reason })
-            }
-          />
-        ) : (
-          <ActionDialog
-            triggerLabel="Yeniden aç"
-            title="Çalışma alanını yeniden aç"
-            description="Erişim hemen açılır. Deneme ya da plan süresi dolmuşsa erişim yine süre nedeniyle kapalı kalır."
-            submitLabel="Yeniden aç"
-            successMessage="Çalışma alanı yeniden açıldı."
-            preview={<Change label="Durum" from="Askıda" to="Aktif" />}
-            onSubmit={(reason) =>
-              setWorkspaceStatusAction({ workspaceId: p.workspaceId, status: 'active', reason })
-            }
-          />
-        ))}
-
-      {/* 136: test alanını kalıcı sil. Ödenmiş siparişi/komisyonu olan ya da
-          kütüphane alanı silinemez — önizleme engeli gösterir. */}
-      <CleanupButton kind="workspace" id={p.workspaceId} redirectTo="/admin/musteriler" />
+      {canToggle && p.status !== 'active' && (
+        <ActionDialog
+          triggerLabel="Yeniden aç"
+          title="Çalışma alanını yeniden aç"
+          description="Erişim hemen açılır. Deneme ya da plan süresi dolmuşsa erişim yine süre nedeniyle kapalı kalır."
+          submitLabel="Yeniden aç"
+          successMessage="Çalışma alanı yeniden açıldı."
+          preview={<Change label="Durum" from="Askıda" to="Aktif" />}
+          onSubmit={(reason) =>
+            setWorkspaceStatusAction({ workspaceId: p.workspaceId, status: 'active', reason })
+          }
+        />
+      )}
     </div>
   )
 }

@@ -85,7 +85,7 @@ export default async function AdminSearchPage({ searchParams }: { searchParams: 
     .slice(0, 20)
     .map((t) => ({
       id: t.ticket_id,
-      href: `/admin/talepler?talep=${t.ticket_id}#talep-${t.ticket_id}`,
+      href: `/admin/talepler?talep=${t.ticket_id}`,
       title: t.subject,
       detail: `${t.workspace_name} · ${ticketStatusLabel(t.status)}`,
     }))

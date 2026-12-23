@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/shared/page-header'
 import { Section } from '@/components/shared/section'
 import { SectionUnavailable } from '@/components/shared/section-unavailable'
 import { Badge } from '@/components/ui/badge'
-import { KpiCard } from '@/components/admin/kpi-card'
+import { KpiCard, KpiGroup } from '@/components/admin/kpi-card'
 import { TrendChart } from '@/components/admin/charts/trend-chart'
 import { WindowPicker, parseWindow } from '@/components/admin/window-picker'
 import { createClient } from '@/lib/supabase/server'
@@ -90,7 +90,7 @@ export default async function AdminRevenue({
       ) : (
         <>
           <Section title="Özet">
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <KpiGroup columns={4}>
               <KpiCard
                 label="Bu ay (şu ana kadar)"
                 value={formatKurusShort(Number(thisMonth?.kurus ?? 0))}
@@ -120,7 +120,7 @@ export default async function AdminRevenue({
                 icon={CalendarClock}
                 tone={revenue.expiring.some((e) => (daysLeft(e.ends_at) ?? 99) <= 3) ? 'warning' : 'default'}
               />
-            </div>
+            </KpiGroup>
           </Section>
 
           <Section title="Aylık tahsilat" description="Ödeme tarihine göre, TL. Son sütun içinde bulunulan ay (kısmi).">
@@ -257,7 +257,7 @@ export default async function AdminRevenue({
       )}
 
       <Section title="Partnerler">
-        <div className="max-w-sm">
+        <KpiGroup columns={1} className="max-w-sm">
           <KpiCard
             href="/admin/partnerler"
             label="Ödenmemiş partner komisyonu"
@@ -266,7 +266,7 @@ export default async function AdminRevenue({
             icon={Handshake}
             tone={partnerUnpaid ? 'warning' : 'default'}
           />
-        </div>
+        </KpiGroup>
       </Section>
     </div>
   )
