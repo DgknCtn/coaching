@@ -66,16 +66,32 @@ describe('isTodayDone', () => {
 })
 
 describe('weekLine', () => {
-  const pace = (requiredPerDay: number) => ({ startingPerDay: 1, requiredPerDay, band: 'good' as const })
-  it('ne kadarı bitti ve günde kaç çalışma yeter', () => {
-    expect(weekLine({ delivered: 7, total: 12, remaining: 5, pace: pace(1.4) })).toBe('7/12 çalışma bitti · günde 2 çalışma yeter')
-    expect(weekLine({ delivered: 0, total: 3, remaining: 3, pace: pace(0.6) })).toBe('0/3 çalışma bitti · günde 1 çalışma yeter')
+  const after = ['2026-12-24', '2026-12-25', '2026-12-26'].map(d => day(d))
+  const done = (n: number) => Array.from({ length: n }, (_, i) => card(`b${i}`, { submitted: true, deliveredOn: '2026-12-22' }))
+  const open = (n: number) => Array.from({ length: n }, (_, i) => card(`a${i}`))
+
+  it('ne kadarı bitti ve kalan günlere bölünce günde kaç çalışma yeter', () => {
+    expect(weekLine(view({ days: [day(TODAY), ...after], unplanned: [...done(7), ...open(5)] }))).toBe('7/12 çalışma bitti · günde 2 çalışma yeter')
+    expect(weekLine(view({ days: [day(TODAY), ...after], unplanned: open(3) }))).toBe('0/3 çalışma bitti · günde 1 çalışma yeter')
   })
-  it('tempo bilinmiyorsa ondan söz edilmez', () => {
-    expect(weekLine({ delivered: 1, total: 4, remaining: 3, pace: null })).toBe('1/4 çalışma bitti')
+  it('görevler ve internet bekleyen işler de sayılır (liste ve iz gibi)', () => {
+    const v = view({ days: [day(TODAY, [card('x')], [task('t', '2026-12-23T08:00:00Z')]), ...after], unplanned: open(1), poolTasks: [task('u')] })
+    expect(weekLine(v)).toBe('1/4 çalışma bitti · günde 1 çalışma yeter')
+    expect(weekLine(v, new Set(['x']))).toBe('2/4 çalışma bitti · günde 1 çalışma yeter')
+  })
+  it('bugünün işi bittiyse kalan iş sonraki günlere bölünür', () => {
+    const v = view({ days: [day(TODAY, [card('x', { submitted: true, deliveredOn: TODAY })]), ...after], unplanned: open(4) })
+    expect(weekLine(v)).toBe('1/5 çalışma bitti · günde 2 çalışma yeter')
+  })
+  it('son günde tempo yerine bugün kalan', () => {
+    expect(weekLine(view({ unplanned: [...done(1), ...open(3)] }))).toBe('1/4 çalışma bitti · bugün 3 çalışma kaldı')
+  })
+  it('haftanın günleri geçtiyse tempo yazılmaz', () => {
+    expect(weekLine(view({ days: [day('2026-12-21'), day('2026-12-22')], unplanned: open(2) }))).toBe('0/2 çalışma bitti')
   })
   it('hafta bitince tek söz; iş yoksa sayı da yok', () => {
-    expect(weekLine({ delivered: 12, total: 12, remaining: 0, pace: pace(0) })).toBe('Haftanın 12 çalışması da bitti')
-    expect(weekLine({ delivered: 0, total: 0, remaining: 0, pace: null })).toBe('Öğretmenin bu haftaya henüz çalışma eklemedi')
+    expect(weekLine(view({ unplanned: done(12) }))).toBe('Haftanın 12 çalışması da bitti')
+    expect(weekLine(view({ unplanned: done(1) }))).toBe('Haftanın çalışması bitti')
+    expect(weekLine(view())).toBe('Öğretmenin bu haftaya henüz çalışma eklemedi')
   })
 })

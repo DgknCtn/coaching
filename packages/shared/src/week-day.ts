@@ -69,10 +69,19 @@ export function isTodayDone(view: Week, pending: ReadonlySet<string> = NONE): bo
   return works(unplannedItems(view, pending)) === 0 && view.days.every(d => works(dayItems(view, d.date, pending).open) === 0)
 }
 
-/** İzin altındaki tek cümle: ne kadarı bitti, günde kaç çalışma yeter. */
-export function weekLine(view: Pick<HaftamView, 'delivered' | 'total' | 'remaining' | 'pace'>): string {
-  if (view.total === 0) return 'Öğretmenin bu haftaya henüz çalışma eklemedi'
-  if (view.remaining === 0) return view.total === 1 ? 'Haftanın çalışması bitti' : `Haftanın ${view.total} çalışması da bitti`
-  const enough = view.pace && view.pace.requiredPerDay > 0 ? ` · günde ${Math.ceil(view.pace.requiredPerDay)} çalışma yeter` : ''
-  return `${view.delivered}/${view.total} çalışma bitti${enough}`
+/**
+ * İzin altındaki tek cümle: ne kadarı bitti, günde kaç çalışma yeter. Liste
+ * ve izle aynı işleri sayar; kalan iş, işi bitmemiş günlere bölünür.
+ */
+export function weekLine(view: Week, pending: ReadonlySet<string> = NONE): string {
+  const items = [...view.days.flatMap(d => d.cards), ...view.unplanned].flatMap(c => c.works)
+  const tasks = [...view.days.flatMap(d => d.tasks ?? []), ...view.poolTasks]
+  const total = items.length + tasks.length
+  const left = items.filter(w => !w.submitted && !pending.has(w.id)).length + tasks.filter(t => !isTaskDone(t)).length
+  if (total === 0) return 'Öğretmenin bu haftaya henüz çalışma eklemedi'
+  if (left === 0) return total === 1 ? 'Haftanın çalışması bitti' : `Haftanın ${total} çalışması da bitti`
+  const days = view.days.map(d => d.date).filter(d => d > view.today || (d === view.today && !isTodayDone(view, pending)))
+  const line = `${total - left}/${total} çalışma bitti`
+  if (days.length === 0) return line
+  return days.at(-1) === view.today ? `${line} · bugün ${left} çalışma kaldı` : `${line} · günde ${Math.ceil(left / days.length)} çalışma yeter`
 }

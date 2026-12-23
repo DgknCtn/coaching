@@ -97,7 +97,7 @@ export default function Haftam() {
               <Card style={styles.trail}>
                 <WeekTrail days={view.trail} today={view.today} selected={day.date} onSelect={setSelected} />
                 <Text variant="small" tone="muted">
-                  {weekLine(view)}
+                  {weekLine(view, pending)}
                 </Text>
               </Card>
               <Day view={view} date={day.date} pending={pending} firstTime={progress.data?.acorns === 0} onOpen={setOpen} onDone={done.workDone} />
