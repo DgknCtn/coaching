@@ -7,6 +7,10 @@ import { getTeacherContext } from '@/lib/workspace'
 import { firstIssue, uuidSchema } from '@/lib/validation'
 import { dbErrorToTr } from '@/lib/auth-errors'
 import { logAudit } from '@/lib/audit'
+import { copyLibraryBook } from '@iz/shared/services/book-library'
+import { assignBook } from '@iz/shared/services/teacher-books'
+import { ensureFirstTerm } from '@iz/shared/services/teacher-settings'
+import { todayDateString } from '@/lib/homework-status'
 import { attachAndExplain, publishHomework } from '@iz/shared/services/teacher-homework'
 
 interface HomeworkItem {
@@ -31,7 +35,13 @@ export async function createHomeworkBatchAction(
 ) {
   // Mantık @iz/shared/services/teacher-homework'te; mobil aynısını kullanır.
   const { workspaceId: sessionWorkspaceId } = await getTeacherContext()
-  const result = await publishHomework(await createClient(), sessionWorkspaceId, {
+  const supabase = await createClient()
+  // Alanın ilk ödevi mi: yayımdan sonra "ilk haftası hazır" ekranı açılır.
+  const { count } = await supabase
+    .from('homework_batches')
+    .select('id', { count: 'exact', head: true })
+    .eq('workspace_id', sessionWorkspaceId)
+  const result = await publishHomework(supabase, sessionWorkspaceId, {
     workspaceId,
     termId,
     studentId,
@@ -47,7 +57,7 @@ export async function createHomeworkBatchAction(
     revalidatePath(`/teacher/students/${studentId}/haftalik-akis`)
     revalidatePath('/teacher')
   }
-  return result
+  return { ...result, first: count === 0 }
 }
 
 /**
@@ -238,4 +248,23 @@ export async function copyPlanAction(
 
   revalidatePath(`/teacher/students/${studentId}/homework/new`)
   return { tasksCopied, books: [...byBook].map(([bookId, testIds]) => ({ bookId, testIds })) }
+}
+
+/** İlk kitap: gerekirse kütüphaneden kopyalar, dönemi açar, öğrenciye atar. */
+export async function pickFirstBookAction(studentId: string, bookId: string, library: boolean): Promise<{ error?: string }> {
+  if (!uuidSchema.safeParse(studentId).success || !uuidSchema.safeParse(bookId).success) return { error: 'Kitap seçilemedi.' }
+  const { workspaceId, profile } = await getTeacherContext()
+  const supabase = await createClient()
+  let id = bookId
+  if (library) {
+    const copy = await copyLibraryBook(supabase, workspaceId, bookId)
+    if (copy.error !== undefined) return { error: copy.error }
+    id = copy.bookId
+  }
+  const term = await ensureFirstTerm(supabase, { workspaceId, profileId: profile.id, role: 'teacher' }, todayDateString())
+  if (term.error) return { error: term.error }
+  const r = await assignBook(supabase, { workspaceId }, { studentId, bookId: id, scopeId: null })
+  if (r.error) return { error: r.error }
+  revalidatePath(`/teacher/students/${studentId}`, 'layout')
+  return {}
 }

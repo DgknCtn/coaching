@@ -97,7 +97,7 @@ function formatContactMoment(at: Date, now: Date): string {
 const APPROVAL_ROWS = 5
 
 export default async function TeacherDashboard() {
-  const { supabase, workspaceId, activeTerm, profile, usage } = await getTeacherContext()
+  const { supabase, workspaceId, profile, usage } = await getTeacherContext()
 
   // İLK DALGA — birbirinden bağımsız olan her şey aynı anda.
   //
@@ -345,15 +345,13 @@ export default async function TeacherDashboard() {
   // teslimi onay bekleyen öğrenci hareketsiz değildir, sıra öğretmendedir.
   // ============================================================
   const setup = {
-    hasTerm: !!activeTerm,
-    hasBook: bookCount.ok && bookCount.data > 0,
     hasStudent: rows.length > 0,
     hasMemberLogin: memberCount.ok && memberCount.data > 0,
     hasHomework: homeworkCount.ok && homeworkCount.data > 0,
   }
   // GİRDİLERDEN BİRİ BİLİNMİYORSA kurulum kartı hiç çizilmez (PRD · B01):
   // eksik veriyle, kitabı olan öğretmene "ilk kitabınızı ekleyin" derdi.
-  const setupKnown = bookCount.ok && homeworkCount.ok && memberCount.ok && students.ok
+  const setupKnown = homeworkCount.ok && memberCount.ok && students.ok
   const notice = pickTodayNotice({
     trialDaysLeft: hasLicense ? null : trialDaysLeft(usage?.trialEndsAt ?? null),
     quota: usage ? evaluateQuota(usage).isNearLimit : false,

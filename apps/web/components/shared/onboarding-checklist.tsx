@@ -19,12 +19,10 @@ import { cn } from '@/lib/utils'
 // kurmuş kullanıcıya her gün bitmiş bir işi hatırlatır.
 
 export interface OnboardingState {
-  hasTerm: boolean
-  hasBook: boolean
   hasStudent: boolean
   /** Alanda en az bir aktif öğrenci ya da veli hesabı var. */
-  hasMemberLogin: boolean
   hasHomework: boolean
+  hasMemberLogin: boolean
 }
 
 interface Step {
@@ -47,56 +45,28 @@ export function OnboardingChecklist({
    */
   firstStudentId?: string | null
 }) {
+  const student = firstStudentId ? `/teacher/students/${firstStudentId}` : null
   const steps: Step[] = [
     {
-      title: 'Eğitim dönemi oluşturun',
-      description:
-        'Ödevler ve kitap atamaları bir döneme bağlanır. Aktif dönem olmadan öğrenciye kitap atanamaz.',
-      href: '/teacher/terms',
-      cta: 'Dönem oluştur',
-      done: state.hasTerm,
-    },
-    {
-      title: 'Kitap havuzuna bir kaynak ekleyin',
-      description:
-        'Havuz dönemden bağımsızdır: bir kez kurduğunuz kitabı sonraki yıllarda da kullanırsınız.',
-      href: '/teacher/books/new',
-      cta: 'Kitap ekle',
-      done: state.hasBook,
-    },
-    {
       title: 'Öğrencinizi ekleyin',
-      description:
-        'Öğrenci kaydı hesap değildir; öğrenci kendi panelini görsün isterseniz bir sonraki adımda giriş verirsiniz.',
+      description: 'Adı yeterli. Gerisini sonra tamamlarsınız.',
       href: '/teacher/students/new',
       cta: 'Öğrenci ekle',
       done: state.hasStudent,
     },
-    // TEK GİRİŞ (143): öğrenciyi ve veliyi "davet etmek" = kullanıcı adı +
-    // PIN vermek. Bu adım olmadan öğrenci ve veli ürünü hiç görmüyor.
     {
-      title: 'Öğrenciye ve veliye giriş verin',
-      description:
-        'Kullanıcı adı ve 6 haneli PIN oluşturup WhatsApp ile iletin; aynı giriş ekranından girerler.',
-      href: firstStudentId
-        ? `/teacher/students/${firstStudentId}?sekme=veliler`
-        : '/teacher/students',
-      cta: 'Giriş ver',
-      done: state.hasMemberLogin,
-    },
-    // DÖRDÜNCÜ ADIM ürünün "aha" anı: ilk ödev verilene kadar panel hâlâ
-    // boş sayaçlardan ibaret. Liste önceden öğrenci eklenince kayboluyor
-    // ve kullanıcıyı tam da kanıtın üretildiği yerden bir adım önce
-    // yalnız bırakıyordu.
-    {
-      title: 'İlk ödevinizi verin',
-      description:
-        'Ödev öğrencinin panelinde görünür; tamamladığını bildirdiğinde onayınıza düşer. İlerleme yüzdeleri buradan doğar.',
-      href: firstStudentId
-        ? `/teacher/students/${firstStudentId}/homework/new`
-        : '/teacher/students',
+      title: 'İlk ödevi verin',
+      description: 'Kitabı ödev ekranında seçersiniz. Haftası kendiliğinden açılır.',
+      href: student ? `${student}/homework/new` : '/teacher/students',
       cta: 'Ödev ver',
       done: state.hasHomework,
+    },
+    {
+      title: 'Girişi gönderin',
+      description: 'Kullanıcı adı ve PIN oluşturup WhatsApp ile iletin.',
+      href: firstStudentId ? `/teacher/ilk-hafta/${firstStudentId}` : '/teacher/students',
+      cta: 'Girişi gönder',
+      done: state.hasMemberLogin,
     },
   ]
 
@@ -119,11 +89,11 @@ export function OnboardingChecklist({
   return (
     <section
       aria-labelledby="kurulum-basligi"
-      className="overflow-hidden rounded-xl border bg-card"
+      className="overflow-hidden rounded-[20px] border bg-card"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-5 py-4">
         <h2 id="kurulum-basligi" className="text-base font-semibold tracking-tight">
-          Kuruluma devam edin
+          İlk ödeve 3 adım
         </h2>
         <p className="text-xs tabular-nums text-muted-foreground">
           {doneCount} / {steps.length} adım tamam

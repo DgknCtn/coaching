@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import { GraduationCap, Lock, UserCheck, Users } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { BRAND } from '@/lib/brand'
 import { BrandMark } from '@/components/shared/brand-mark'
 import { Mascot } from '@/components/shared/mascot'
@@ -15,10 +15,9 @@ interface AuthShellProps {
   badgeIcon?: LucideIcon
   /** Sol paneldeki tanıtım içeriği. Verilmezse giriş odaklı varsayılan. */
   hero?: {
-    eyebrow: string
-    title: React.ReactNode
-    /** Başlığın altındaki cümle. Verilmezse yalnız başlık görünür. */
-    description?: string
+    title: string
+    /** Verilirse sırayla yazılır (kayıt: ilk ödeve üç adım). */
+    steps?: string[]
   }
 }
 
@@ -37,32 +36,7 @@ interface AuthShellProps {
 // Metinler middleware'deki gerçek rol alanlarını anlatıyor
 // (/teacher, /student, /parent) — giriş ekranında verilen söz ile
 // giriş sonrası görülen ekran birbirini tutmalı.
-const PANELS = [
-  {
-    icon: UserCheck,
-    title: 'Öğretmen',
-    description: 'Öğrenci listesi, ödev dağıtımı ve haftalık ilerleme',
-  },
-  {
-    icon: GraduationCap,
-    title: 'Öğrenci',
-    description: 'Kendi programı, ödevleri ve çözdüğü testler',
-  },
-  {
-    icon: Users,
-    title: 'Veli',
-    description: 'Yalnız kendi öğrencisinin ilerlemesi, düzenleme yetkisi yok',
-  },
-] as const
-
-const DEFAULT_HERO = {
-  eyebrow: 'Öğrenci, ödev ve kitap takibi tek ekranda',
-  title: (
-    <>
-      Geride kalan öğrenciyi <span className="text-sidebar-primary">hafta bitmeden</span> görün.
-    </>
-  ),
-}
+const DEFAULT_HERO: NonNullable<AuthShellProps['hero']> = { title: 'Geride kalan öğrenciyi hafta bitmeden görün.' }
 
 export function AuthShell({
   title,
@@ -75,53 +49,28 @@ export function AuthShell({
 }: AuthShellProps) {
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-2">
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-sidebar p-10 xl:p-14 lg:flex">
-        {/* Dekoratif: içeriği taşımadığı için ekran okuyucudan gizli. */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-24 -top-32 size-96 rounded-full bg-sidebar-primary/15 blur-3xl"
-        />
-
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-canvas-warm p-10 lg:flex xl:p-14">
+        <div aria-hidden className="absolute -bottom-72 -right-24 size-[640px] rounded-full bg-brand-surface" />
         <div className="relative flex items-center gap-3">
           <BrandMark size={32} />
-          <span className="text-sm font-semibold text-sidebar-foreground">{BRAND.name}</span>
+          <span className="text-base font-semibold">{BRAND.name}</span>
         </div>
-
-        <div className="relative">
-          <Mascot pose="wave" height={148} className="mb-6" />
-          <span className="inline-flex items-center gap-2 rounded-full border border-sidebar-border bg-sidebar-accent/50 px-3 py-1 text-xs text-sidebar-foreground/80">
-            <span className="size-1.5 rounded-full bg-brand" aria-hidden />
-            {hero.eyebrow}
-          </span>
-
-          <p className="mt-6 max-w-lg font-heading text-4xl font-semibold leading-[1.15] tracking-tight text-sidebar-foreground xl:text-5xl">
-            {hero.title}
-          </p>
-
-          {hero.description && (
-            <p className="mt-5 max-w-md text-sm leading-relaxed text-sidebar-foreground/70">
-              {hero.description}
-            </p>
+        <div className="relative mt-16 flex-1">
+          <p className="max-w-md font-heading text-4xl font-bold leading-[1.1] tracking-tight text-balance xl:text-5xl">{hero.title}</p>
+          {hero.steps && (
+            <ol className="mt-8 space-y-4 text-lg">
+              {hero.steps.map((step, i) => (
+                <li key={step} className="flex items-center gap-3">
+                  <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
+                    {i + 1}
+                  </span>
+                  {step}
+                </li>
+              ))}
+            </ol>
           )}
-
-          <div className="mt-10 grid max-w-2xl grid-cols-1 gap-3 sm:grid-cols-3">
-            {PANELS.map((panel) => (
-              <div key={panel.title} className="rounded-xl border border-sidebar-border bg-sidebar-accent/40 p-4">
-                <div className="flex size-9 items-center justify-center rounded-lg bg-sidebar-primary/15 text-sidebar-primary">
-                  <panel.icon className="size-4" aria-hidden />
-                </div>
-                <p className="mt-3 text-sm font-medium text-sidebar-foreground">{panel.title}</p>
-                <p className="mt-1 text-xs leading-relaxed text-sidebar-foreground/65">
-                  {panel.description}
-                </p>
-              </div>
-            ))}
-          </div>
         </div>
-
-        <p className="relative text-xs text-sidebar-foreground/65">
-          © {BRAND.since} {BRAND.name}
-        </p>
+        <Mascot pose="wave" height={300} className="relative -mb-10 self-end xl:-mb-14" />
       </div>
 
       <div className="flex min-h-screen items-center justify-center bg-background p-6 md:p-10 lg:min-h-0">

@@ -129,7 +129,6 @@ function IssuedBox({ issued }: { issued: Issued }) {
         <Button
           type="button"
           size="sm"
-          variant="outline"
           render={
             <a
               href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
@@ -224,7 +223,7 @@ function MemberCodeCard({
 
       {(hasCode || onIssue) && (
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" disabled={pending} onClick={issue}>
+          <Button type="button" size="sm" variant={hasCode ? 'outline' : 'default'} disabled={pending} onClick={issue}>
             {pending && <Loader2 className="animate-spin" />}
             {hasCode ? 'Yeni PIN üret' : issueLabel}
           </Button>
