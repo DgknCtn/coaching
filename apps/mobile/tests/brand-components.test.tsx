@@ -120,11 +120,11 @@ describe('FocusCard', () => {
 })
 
 describe('Celebration', () => {
-  beforeEach(() => {
-    jest.useFakeTimers()
-    jest.mocked(Haptics.notificationAsync).mockClear()
-  })
-  afterEach(() => jest.useRealTimers())
+  // Sahte saat testler arasında açılıp kapanmaz: Node 22'de (CI) gerçek saate
+  // dönüldükten sonraki ilk çizim hiç bitmiyor.
+  beforeAll(() => jest.useFakeTimers())
+  afterAll(() => jest.useRealTimers())
+  beforeEach(() => jest.mocked(Haptics.notificationAsync).mockClear())
 
   test('açılınca bir kez başarı titreşimi; "Devam" kapatır', async () => {
     const onClose = jest.fn()
