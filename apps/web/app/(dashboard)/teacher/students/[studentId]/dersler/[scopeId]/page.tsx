@@ -113,10 +113,10 @@ export default async function CourseDetailPage({
       ) : (
         <Section
           title="Kaynaklar"
-          description="Rol, tempo ve plan durumu Kaynak Planı'nda."
+          description="Rol, tempo ve plan durumu Kitap planı'nda."
           action={
             <Link href={`/teacher/students/${studentId}/goals`} className="text-sm text-primary hover:underline">
-              Kaynak Planı&apos;nı aç
+              Kitap planı&apos;nı aç
             </Link>
           }
           variant="card"

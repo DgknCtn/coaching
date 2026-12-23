@@ -1,3 +1,4 @@
+import { TERMS } from '@iz/shared/terms'
 import { Activity, Building2, History, Megaphone, Scale, ScrollText, Server, UsersRound,
   BookOpen,
   Newspaper,
@@ -36,6 +37,8 @@ export interface NavItem {
   icon: LucideIcon
   /** Yalnızca tam eşleşmede aktif say (dashboard kökleri için). */
   exact?: boolean
+  /** Aynı başlığın altında duran başka adresler. */
+  also?: string[]
   /** Satırın sağındaki tek kısayol ("+" Yeni öğrenci gibi). */
   action?: { href: string; label: string }
 }
@@ -114,15 +117,15 @@ export const studentScreens = [
   // (homework/new) DEĞİŞMEDİ: kayıtlı bağlantıları kırmanın bir
   // karşılığı yok, sorun adlandırmaydı.
   { slug: 'odev-planlama', path: 'homework/new', label: 'Ödev Planlama', icon: ListChecks },
-  { slug: 'kaynak', path: 'goals', label: 'Kaynak Planı', icon: Library },
+  { slug: 'kaynak', path: 'goals', label: TERMS.bookPlan, icon: Library },
   // R7/03: "Müfredat Akışı" → "Akademik Akış". Ekran artık yalnız
   // müfredatı değil konu sırası + zaman + GERÇEK akademik ilerlemeyi
   // yönetiyor; eski ad yaptığı işin yalnız üçte birini söylüyordu.
   // Yol (curriculum) DEĞİŞMEDİ.
-  { slug: 'mufredat', path: 'curriculum', label: 'Akademik Akış', icon: CalendarRange },
+  { slug: 'mufredat', path: 'curriculum', label: TERMS.topicFlow, icon: CalendarRange },
   // Ders & Görüşmeler (R7-04).
   { slug: 'gorusmeler', path: 'gorusmeler', label: 'Görüşmeler', icon: CalendarCheck },
-  { slug: 'koruma', path: 'protection', label: 'Koruma Havuzu', icon: ShieldCheck },
+  { slug: 'koruma', path: 'protection', label: TERMS.forgotten, icon: ShieldCheck },
   { slug: 'rapor', path: 'report', label: 'Rapor', icon: FileBarChart },
   // İz Revize 3.0: okul sınavı, sonucu ve kapsadığı konularda yapılan çalışma.
   { slug: 'sinavlar', path: 'sinavlar', label: 'Sınavlar', icon: ClipboardCheck },
@@ -173,10 +176,10 @@ export const teacherNavSections: NavSection[] = [
   {
     id: 'gunluk',
     entries: [
-      { href: '/teacher', label: 'Dashboard', icon: LayoutDashboard, exact: true },
+      { href: '/teacher', label: TERMS.today, icon: LayoutDashboard, exact: true },
       // M1.0-02 §4: haftalık operasyon ekranı — "bugün kimle ne var?"
       { href: '/teacher/gorusmeler', label: 'Ders & Görüşmeler', icon: CalendarCheck },
-      { href: '/teacher/tasks', label: 'Görevler', icon: ClipboardList },
+      { href: '/teacher/tasks', label: TERMS.tasks, icon: ClipboardList },
     ],
   },
   {
@@ -261,7 +264,7 @@ export const studentOverviewTabs = [
   { slug: 'veliler', label: 'Veliler', icon: Users },
   // Ad, alanın kime ait olduğunu söylemeli: burası öğrencinin notu
   // değil, öğretmenin kendine tuttuğu kayıt.
-  { slug: 'not', label: 'Öğretmen Hafızası', icon: StickyNote },
+  { slug: 'not', label: TERMS.privateNotes, icon: StickyNote },
 ] as const
 
 export type StudentOverviewTab = (typeof studentOverviewTabs)[number]
@@ -303,9 +306,9 @@ export function studentTabs(studentId: string): LinkTab[] {
       label: 'Akademik',
       href: screen('curriculum'),
       items: [
-        { key: 'akademik-akis', label: 'Akademik Akış', href: screen('curriculum') },
-        { key: 'kaynak-plani', label: 'Kaynak Planı', href: screen('goals') },
-        { key: 'koruma', label: 'Koruma Havuzu', href: screen('protection') },
+        { key: 'akademik-akis', label: TERMS.topicFlow, href: screen('curriculum') },
+        { key: 'kaynak-plani', label: TERMS.bookPlan, href: screen('goals') },
+        { key: 'koruma', label: TERMS.forgotten, href: screen('protection') },
         { key: 'sinavlar', label: 'Sınavlar', href: screen('sinavlar') },
         { key: 'hata-defteri', label: 'Hata Defteri', href: screen('hata-defteri') },
       ],
@@ -317,7 +320,7 @@ export function studentTabs(studentId: string): LinkTab[] {
       items: [
         { key: 'gorusmeler', label: 'Görüşmeler', href: screen('gorusmeler') },
         { key: 'dersler', label: 'Dersler', href: screen('dersler') },
-        { key: 'ogretmen-hafizasi', label: 'Öğretmen Hafızası', href: panel('not') },
+        { key: 'ogretmen-hafizasi', label: TERMS.privateNotes, href: panel('not') },
         { key: 'veliler', label: 'Veliler', href: panel('veliler') },
         { key: 'zaman-tuneli', label: 'Zaman Tüneli', href: screen('zaman-tuneli') },
       ],
@@ -547,35 +550,18 @@ export function activeAdminLink(pathname: string): { section: AdminNavSection; l
 }
 
 export const studentNav: NavItem[] = [
-  { href: '/student', label: 'Ödevlerim', icon: ClipboardList, exact: true },
-  // HAFTAM (R7-06.03) — öğrencinin haftalık çalışma alanı.
-  //
-  // NEDEN AYRI BİR EKRAN: öğrenci menüsündeki "Akışım" haftalık akış
-  // DEĞİLDİ, akademik/konu takvimiydi. Öğrencinin aktif haftayı, resmi
-  // son teslimi, günlük dağılımı ve kendi planını yönetebileceği bir
-  // yer hiç yoktu — öğretmen tarafında Haftalık Akış ekranı vardı,
-  // öğrenci tarafında karşılığı boştu.
-  //
-  // İKON ÖĞRETMEN TARAFIYLA AYNI (`Waypoints`): aynı kavramın iki
-  // tarafı. Ayrı ikon, iki farklı şey olduğunu ima ederdi.
   { href: '/student/haftam', label: 'Haftam', icon: Waypoints },
-  // R8: öğrenci artık kendi akademik planını da görebiliyor. Kitap haritası
-  // menüye alınmadı — kitaba ödev kartından girilir, bağlam orada.
-  //
-  // R7-06.03: ad "Akışım" → "Akademik Akışım". Belge: *"Akademik Akış
-  // ile Haftalık Akış iki ayrı kavram olarak görünür."* Tek başına
-  // "Akışım", yanına Haftam eklendiğinde hangi akış olduğunu
-  // söylemiyordu. Öğretmen tarafında aynı ekran çoktan "Akademik Akış"
-  // adını taşıyor (R7/03); iki taraf artık aynı dili konuşuyor.
-  // YOL DEĞİŞMEDİ — kayıtlı bağlantılar çalışmaya devam eder.
-  { href: '/student/curriculum', label: 'Akademik Akışım', icon: CalendarRange },
-  { href: '/student/review', label: 'Tekrar', icon: ShieldCheck },
-  // HATA DEFTERİ + SORU TAKİBİ (161) — EK maddeler. Yukarıdaki "Tekrar"
-  // KONU tekrarıdır (Koruma Havuzu) ve aynen kalır; "Hata Defterim"
-  // yanlış yapılan SORULARIN aralıklı tekrarıdır.
   { href: '/student/hata-defteri', label: 'Hata Defterim', icon: Repeat2 },
   { href: '/student/soru', label: 'Soru Takibim', icon: NotebookPen },
+  // Konu akışı ve unutulan konular bu sayfanın sekmeleri (O5).
+  { href: '/student/kitaplar', label: 'Kitaplar ve konular', icon: BookOpen, also: ['/student/books', '/student/curriculum', '/student/review'] },
 ]
+
+/** Menü satırı bu adreste açık mı? */
+export function isNavActive(item: NavItem, pathname: string): boolean {
+  if (item.exact) return pathname === item.href
+  return [item.href, ...(item.also ?? [])].some(h => pathname.startsWith(h))
+}
 
 // Veli panelinde tek ekran var; gezinme listesi bilinçli olarak boş.
 export const parentNav: NavItem[] = []

@@ -5,7 +5,7 @@ import { loadProtectionPoolData } from '@/lib/protection-pool-rows'
 import { PageHeader } from '@/components/shared/page-header'
 import { ProtectionPoolClient } from './pool-client'
 
-export const metadata: Metadata = { title: 'Koruma Havuzu' }
+export const metadata: Metadata = { title: 'Unutulan konular' }
 
 // Koruma Havuzu (R5.4).
 //
@@ -51,7 +51,7 @@ export default async function StudentProtectionPoolPage({
         // gezinme boyunca yerinde duruyor. Burada tekrarlamak, aynı bilgiyi
         // ekranda iki kez göstermek olurdu. Geri düğmesi de gereksiz:
         // "Genel Bakış" bir sekme.
-        title="Koruma Havuzu"
+        title="Unutulan konular"
         subtitle="Daha önce çalışılmış ancak uzun süredir doğrudan temas edilmeyen konular."
       />
 

@@ -39,7 +39,7 @@ function Payments({ studentId }: { studentId: string }) {
   const label = monthPaymentLabel(d.paymentState as MonthPaymentState, 'parent')
 
   return (
-    <ParentSection title={`${currentMonthLabel()} dersleri`} description={`${d.monthCounts.done} / ${d.monthCounts.planned} hizmet yapıldı.`}>
+    <ParentSection title={`${currentMonthLabel()} dersleri`} description={`${d.monthCounts.done} / ${d.monthCounts.planned} ders yapıldı.`}>
       {label ? (
         <View style={{ gap: space[2] }}>
           <Text style={{ fontWeight: '600', color: d.paymentState === 'paid' ? c.success : c.warning }}>{label}</Text>

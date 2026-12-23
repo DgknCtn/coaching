@@ -8,6 +8,8 @@ import { Section } from '@/components/shared/section'
 import { Button } from '@/components/ui/button'
 import { AccountForm } from './account-form'
 import { PasswordForm } from './password-form'
+import { ParentContactForm } from './parent-contact-form'
+import { loadOwnContact } from '@iz/shared/services/teacher-contact'
 import { NotificationToggle } from './notification-toggle'
 import { CalendarCard, type CalendarConnectionView } from './calendar-card'
 import { calendarConfigured } from '@/lib/google/calendar'
@@ -64,6 +66,9 @@ export default async function SettingsPage({
     .eq('id', profile.id)
     .maybeSingle()
 
+  // Tablo yoksa (201 uygulanmadıysa) null döner ve kart çizilmez.
+  const parentContact = await loadOwnContact(await createClient(), { workspaceId, profileId: profile.id })
+
   // Google Takvim (157): yapılandırılmadıysa kart hiç çizilmez.
   const calendarEnabled = calendarConfigured()
   const { data: calRow } = calendarEnabled
@@ -96,6 +101,12 @@ export default async function SettingsPage({
           isOwner={role === 'owner'}
         />
       </Section>
+
+      {parentContact && (
+        <Section title="Veliler size nasıl ulaşsın?" variant="card" contentClassName="p-5">
+          <ParentContactForm phone={parentContact.phone} />
+        </Section>
+      )}
 
       {calendarEnabled && (
         <Section title="Google Takvim" variant="card" contentClassName="p-5">

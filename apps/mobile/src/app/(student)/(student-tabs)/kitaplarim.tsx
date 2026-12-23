@@ -1,3 +1,4 @@
+import { TERMS } from '@iz/shared/terms'
 import { StyleSheet, View } from 'react-native'
 import { router } from 'expo-router'
 
@@ -24,14 +25,14 @@ export default function MyBooks() {
         refreshControl={<PullToRefresh onRefresh={() => q.refetch()} />}
       >
         <Text variant="heading" accessibilityRole="header">
-          Kitaplarım
+          Kitaplar ve konular
         </Text>
         <ActionRow>
           <ActionItem>
-            <Button label="Müfredatım" variant="secondary" onPress={() => router.push('/mufredat')} />
+            <Button label={TERMS.myTopicFlow} variant="secondary" onPress={() => router.push('/mufredat')} />
           </ActionItem>
           <ActionItem>
-            <Button label="Tekrar havuzu" variant="secondary" onPress={() => router.push('/tekrar-havuzu')} />
+            <Button label={TERMS.forgotten} variant="secondary" onPress={() => router.push('/tekrar-havuzu')} />
           </ActionItem>
         </ActionRow>
 

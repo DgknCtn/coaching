@@ -33,6 +33,7 @@ export function ParentTempoRow({
   totalUnits,
   completedUnits,
   trackingMode,
+  bare = false,
 }: {
   bookTitle: string
   startDate: string | null
@@ -40,13 +41,15 @@ export function ParentTempoRow({
   totalUnits: number
   completedUnits: number
   trackingMode?: UnitMode
+  /** Kendi kutusu olmadan: liste satırı içinde. */
+  bare?: boolean
 }) {
   // Cümle mobil ile ortak (@iz/shared/plan-pace).
   const tempo = calculatePlanTempo({ startDate, targetEndDate, totalUnits, completedUnits, trackingMode })
   const { sentence, tone } = parentTempoSentence({ startDate, targetEndDate, totalUnits, completedUnits, trackingMode })
 
   return (
-    <div className="rounded-lg border bg-card p-3">
+    <div className={bare ? undefined : 'rounded-lg border bg-card p-3'}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="truncate text-sm font-medium">{bookTitle}</p>
         <p className="shrink-0 text-xs tabular-nums text-muted-foreground">

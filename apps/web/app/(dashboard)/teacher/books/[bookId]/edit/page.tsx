@@ -310,7 +310,7 @@ export default async function BookEditPage({
                 href="#konular"
                 icon={<Tags className="size-4" aria-hidden />}
                 title="2. Konularınız"
-                body="Bölüm → kendi konu listeniz. Akademik Akış ve ödev önerileri bunu kullanır."
+                body="Bölüm → kendi konu listeniz. Konu akışı ve ödev önerileri bunu kullanır."
                 status={`${withTopics}/${topicSections.length} bölüm bağlı`}
                 done={topicSections.length > 0 && withTopics === topicSections.length}
               />

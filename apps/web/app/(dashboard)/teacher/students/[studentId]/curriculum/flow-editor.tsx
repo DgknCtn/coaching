@@ -140,7 +140,7 @@ const EXPLAINERS: ExplainerCard[] = [
       { text: 'Önden çalışmak için beklemeye gerek yok — istediğiniz konuya ödev verilebilir.' },
       { text: 'Planlanan bitiş tarihinin geçmesi konuyu kendiliğinden "Tamamlandı" yapmaz.', tone: 'negative' },
       { text: 'Aynı haftaya denk gelen iki konu hata değildir.' },
-      { text: 'Müfredat zamanı koruma havuzuna otomatik giriş sağlamaz.', tone: 'negative' },
+      { text: 'Müfredat zamanı unutulan konularna otomatik giriş sağlamaz.', tone: 'negative' },
     ],
   },
 ]

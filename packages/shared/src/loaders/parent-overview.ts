@@ -46,7 +46,6 @@ export async function loadParentStudent(
     batchesRes,
     allBatchesRes,
     weeklyRes,
-    teacherRes,
     sessionsRes,
     servicesRes,
     countersRes,
@@ -97,14 +96,6 @@ export async function loadParentStudent(
       .select('*')
       .eq('student_id', ctx.studentId)
       .eq('workspace_id', ctx.workspaceId)
-      .maybeSingle(),
-    // Gecikme uyarısında "kime yazayım?" sorusunu yanıtlamak için.
-    // profiles RLS'i veliye kapalıysa isim null döner ve uyarı genel
-    // metne düşer — ekran bozulmaz.
-    db
-      .from('students')
-      .select('profiles:primary_teacher_profile_id(full_name)')
-      .eq('id', ctx.studentId)
       .maybeSingle(),
     // BU AYIN HİZMETLERİ (R7-04 §8: "Veli, içinde bulunulan ay kaç
     // hizmet planlandığını ve kaçının yapıldığını TARİH/SAAT ile
@@ -163,7 +154,6 @@ export async function loadParentStudent(
   const batches = listResult(batchesRes, 'parent.recent_batches')
   const allBatches = listResult(allBatchesRes, 'parent.batch_states')
   const weekly = singleResult(weeklyRes, 'parent.weekly_summary')
-  const teacher = singleResult(teacherRes, 'parent.teacher_name')
   const sessions = listResult(sessionsRes, 'parent.month_sessions')
   const services = listResult(servicesRes, 'parent.services')
   const counters = listResult(countersRes, 'parent.month_counters')
@@ -181,7 +171,7 @@ export async function loadParentStudent(
   const batchSummary = allBatches.ok ? parentBatchSummary(allBatches.data as unknown as ParentBatchRow[]) : null
 
   // Ay sayaçları: iki sorgunun İKİSİ de gelmeli. Yalnız biri gelirse
-  // "2 / 5 hizmet yapıldı" cümlesi eksik veriyle kurulmuş olurdu.
+  // "2 / 5 ders yapıldı" cümlesi eksik veriyle kurulmuş olurdu.
   const monthCounts =
     counters.ok && sessions.ok
       ? {
@@ -214,13 +204,6 @@ export async function loadParentStudent(
     hasOpenNotice: notice.ok && Boolean(notice.data),
     paymentState: payment.ok ? ((payment.data as string | null) ?? null) : null,
     notebook: notebookRes.error ? null : ((notebookRes.data as ParentNotebookSummary | null) ?? null),
-    // İsim yalnız uyarı metnini kişiselleştiriyor; gelmezse metin
-    // genel hâline düşer, anlamı değişmez.
-    teacherName: teacher.ok
-      ? (one(
-          (teacher.data as { profiles: Nested<{ full_name: string }> } | null)?.profiles ?? null
-        )?.full_name ?? null)
-      : null,
   }
 }
 

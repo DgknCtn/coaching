@@ -952,3 +952,19 @@ Akış: `apps/mobile/.maestro/welcome-demo.yaml` (hesap gerektirmez).
 - **Genel bakış** üç soru cevaplar: bu hafta nasıl, dikkat isteyen ne, son ne oldu. Verisi olmayan kart çizilmez; müdahale bölümü durum gerektirmiyorsa ve kayıt yoksa görünmez.
 - **Ödev verme**: üstte tek satır (kitap, kalan, kaldığı yer; `nextUnit`, `packages/shared/src/book-map.ts`). Kopyalama ve şablon "Hızlı doldur" altında.
 - **Google Takvim** bağlantısı koparsa Ders & Görüşmeler ekranı da uyarır.
+
+## W5 · Öğrenci ve veli paneli (web-ux-plan §2.5, §2.6, §7.3)
+
+**Öğrenci.** Panel Haftam'a açılır; `/student` oraya yönlenir. Menü dört başlık: Haftam, Hata Defterim, Soru Takibim, Kitaplar ve konular (`studentNav`, `isNavActive`). Konu akışı ile unutulan konular son başlığın sekmeleri (`TopicTabs`).
+
+- Haftam yalnız seçili günü gösterir: ilk açık iş büyük, bitenler yeşil onayla altta (`day-view.tsx`). Kural mobille ortak: `@iz/shared/week-day`. Bütün hafta, havuz ve sürükleyip bırakma "Haftanın tamamı" altında kapalı durur.
+- İşin tek adı "Bitirdim". Bir kısmını bitirme, başka gün, güne koyma ve not kartın "Ayrıntı" bölümünde (`use-work.ts`).
+- Hata ekleme, iş bitince bir kez sorulur; iş geri alınırsa soru kapanır. Hata formu fotoğraf, sınav, ders ve nedenle biter, kalanı "Ayrıntı ekle"de.
+- Öğrencinin kendi sınavına kalan gün son teslimin yanında yazar; tarih tahminse yazmaz.
+- `ExplainerCards` her yerde "Bu nedir?" altında kapalı gelir.
+
+**Veli.** Sayfa tek cümle ve haftanın iziyle açılır; ödev, kitap ve soru ayrıntısı kapalı durur. Kitap başına tek satır var.
+
+**Öğretmene yazma (migration `201_teacher_parent_contacts.sql`).** Öğretmen Ayarlar'da numarasını yazarsa kendi öğrencilerinin velileri "WhatsApp'tan yaz" düğmesini görür. Veli tabloyu okuyamaz; ad ve numarayı yalnız `parent_teacher_contact(student_id)` verir, bağı olmayana NULL döner. Migration uygulanana kadar ayar kartı, öğretmen adı ve düğme görünmez.
+
+**Terimler.** Ekran adları `packages/shared/src/terms.ts`'te; eski adların geri gelmesini `apps/web/tests/terms.test.ts` engeller.

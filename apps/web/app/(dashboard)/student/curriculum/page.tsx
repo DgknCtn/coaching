@@ -3,6 +3,7 @@ import { CalendarRange } from 'lucide-react'
 import { getStudentContext } from '@/lib/workspace'
 import { loadStudentCurriculum } from '@iz/shared/loaders/student-curriculum'
 import { FLOW_STATUS_LABEL, durationWeeks, flowItemKey, type FlowStatus } from '@/lib/curriculum-flow'
+import { TopicTabs } from '@/components/shared/topic-tabs'
 import { PageHeader } from '@/components/shared/page-header'
 import { EmptyState } from '@/components/shared/empty-state'
 import { ExplainerCards, type ExplainerCard } from '@/components/shared/explainer-cards'
@@ -10,7 +11,7 @@ import { Legend } from '@/components/shared/legend'
 import { LinkTabs } from '@/components/shared/link-tabs'
 import { cn } from '@/lib/utils'
 
-export const metadata: Metadata = { title: 'Akademik Akışım' }
+export const metadata: Metadata = { title: 'Konu akışım' }
 
 // Öğrencinin kendi akışı — SALT GÖRÜNÜM.
 //
@@ -103,23 +104,17 @@ export default async function StudentCurriculumPage({
   )
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-6 md:p-8">
-      <PageHeader
-        /* R7-06.03: menüdeki adla aynı olmak ZORUNDA — "Akademik
-           Akışım"a tıklayan öğrenci "Akışım" başlıklı bir sayfa
-           görmemeli. Haftalık çalışma alanı artık ayrı bir ekran
-           (Haftam) ve iki kavram adlarıyla ayrışıyor. */
-        title="Akademik Akışım"
-        subtitle="Öğretmeninin senin için kurduğu konu planı. Şu an neredesin, sırada ne var?"
-      />
+    <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-8">
+      <PageHeader title="Kitaplar ve konular" subtitle="Şu an hangi konudasın, sırada ne var?" />
+      <TopicTabs active="konular" />
 
       {items.length === 0 ? (
-        <div className="rounded-lg border bg-card">
+        <div className="rounded-[20px] border bg-card">
           <EmptyState
             icon={CalendarRange}
             mascot="hold"
-            title="Henüz bir akış yok"
-            description="Öğretmenin senin için bir konu planı kurduğunda burada görünecek."
+            title="Konu akışın henüz hazır değil"
+            description="Öğretmenin konu sıranı kurunca burada görünecek."
           />
         </div>
       ) : (
@@ -153,7 +148,7 @@ export default async function StudentCurriculumPage({
 
           {/* Tablo yerine sade liste: öğrenci düzenleme yapmıyor, bu yüzden
               süre/tarih girdisi ve satır menüsü gerekmiyor. */}
-          <ul className="divide-y overflow-hidden rounded-lg border bg-card">
+          <ul className="divide-y overflow-hidden rounded-[20px] border bg-card">
             {items.map((item, index) => {
               const status = statuses.get(flowItemKey(item, index)) ?? 'later'
               return (

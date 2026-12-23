@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { addDays, isDue, weekAhead } from './srs'
 import { accuracy, net, streak } from './net'
 
@@ -52,4 +53,17 @@ export function todayStats({ mistakes, reviews, logs }: TodayInput, today: strin
 export function daysSince(day: string | null, today: string): number | null {
   if (!day) return null
   return Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${day}T12:00:00Z`)) / 86_400_000)
+}
+
+/** Bugün tekrar vakti gelen hata sayısı (Haftam'daki tek satır; web ve mobil). */
+export async function countDueMistakes(db: SupabaseClient, ctx: { studentId: string; workspaceId: string }, today: string): Promise<number> {
+  const { count, error } = await db
+    .from('mistakes')
+    .select('id', { count: 'exact', head: true })
+    .eq('workspace_id', ctx.workspaceId)
+    .eq('student_id', ctx.studentId)
+    .eq('status', 'review')
+    .lte('next_review_on', today)
+  if (error) throw error
+  return count ?? 0
 }

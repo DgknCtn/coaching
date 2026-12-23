@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getTeacherContext } from '@/lib/workspace'
 import * as svc from '@iz/shared/services/teacher-settings'
+import { saveOwnContact } from '@iz/shared/services/teacher-contact'
 
 // Hesap ayarları — mantık @iz/shared/services/teacher-settings'te; mobil
 // aynı servisi kullanır.
@@ -23,6 +24,14 @@ export async function updateAccountAction(fullName: string, workspaceName: strin
 export async function updateEmailNotificationsAction(enabled: boolean): Promise<{ error?: string; success?: boolean }> {
   const c = await ctx()
   const r = await svc.updateEmailNotifications(c.db, c.ctx, enabled)
+  if (r.success) revalidatePath('/teacher/ayarlar')
+  return r
+}
+
+/** Veliye açılan WhatsApp numarası (201); boş numara kapatır. */
+export async function saveParentContactAction(phone: string): Promise<{ error?: string; success?: boolean }> {
+  const c = await ctx()
+  const r = await saveOwnContact(c.db, c.ctx, phone)
   if (r.success) revalidatePath('/teacher/ayarlar')
   return r
 }

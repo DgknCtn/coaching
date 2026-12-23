@@ -6,19 +6,18 @@ import { loadProtectionPoolData } from '@/lib/protection-pool-rows'
 import {
   buildProtectionPool,
   contactAmountLabel,
-  summarizePool,
   type PoolPriority,
 } from '@/lib/protection-pool'
 import { todayDateString } from '@/lib/homework-status'
+import { TopicTabs } from '@/components/shared/topic-tabs'
 import { PageHeader } from '@/components/shared/page-header'
 import { EmptyState } from '@/components/shared/empty-state'
 import { ExplainerCards, type ExplainerCard } from '@/components/shared/explainer-cards'
 import { Legend } from '@/components/shared/legend'
 import { LinkTabs } from '@/components/shared/link-tabs'
-import { MetricRow } from '@/components/shared/metric-row'
 import { cn } from '@/lib/utils'
 
-export const metadata: Metadata = { title: 'Tekrar' }
+export const metadata: Metadata = { title: 'Unutulan konular' }
 
 // "Tekrar edilecek konular" — Koruma Havuzunun öğrenci sürümü.
 //
@@ -107,22 +106,19 @@ export default async function StudentReviewPage({
 
   const today = todayDateString()
   const pool = buildProtectionPool(rows, today)
-  const summary = summarizePool(rows, pool)
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-6 md:p-8">
-      <PageHeader
-        title="Tekrar"
-        subtitle="Daha önce çalıştığın ama bir süredir dönmediğin konular. Unutmamak için."
-      />
+    <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-8">
+      <PageHeader title="Kitaplar ve konular" subtitle="Daha önce çalıştığın ama bir süredir dönmediğin konular." />
+      <TopicTabs active="unutulan" />
 
       {scopes.length === 0 ? (
-        <div className="rounded-lg border bg-card">
+        <div className="rounded-[20px] border bg-card">
           <EmptyState
             icon={ShieldCheck}
             mascot="hold"
-            title="Henüz izlenen ders yok"
-            description="Öğretmenin senin için bir konu planı kurduğunda bu liste çalışmaya başlar."
+            title="Unutulan konu yok"
+            description="Öğretmenin konu sıranı kurunca bu liste çalışmaya başlar."
           />
         </div>
       ) : (
@@ -138,32 +134,20 @@ export default async function StudentReviewPage({
             />
           )}
 
-          <MetricRow
-            className="md:grid-cols-3"
-            metrics={[
-              { label: 'Listedeki konu', value: summary.inPool },
-              { label: '30 günden fazla', value: summary.overThirtyDays },
-              {
-                label: 'En uzun ara',
-                value: summary.longestDays === null ? '—' : `${summary.longestDays} gün`,
-                hint: summary.longestTopicName ?? undefined,
-              },
-            ]}
-          />
-
           {pool.length === 0 ? (
-            <div className="rounded-lg border bg-card">
+            <div className="rounded-[20px] border bg-card">
               <EmptyState
                 icon={ShieldCheck}
-                title="Şu an tekrar bekleyen konu yok"
-                description="Ya bu derste henüz onaylanmış çalışman yok ya da bütün konularda açık çalışman var. İkisi de sorun değil."
+                title="Unutulan konu yok"
+                mascot="hold"
+                description="Bir konuya uzun süre dönmezsen burada görünür."
               />
             </div>
           ) : (
             <div className="space-y-3">
               <Legend entries={LEGEND_ENTRIES} />
 
-              <ul className="divide-y overflow-hidden rounded-lg border bg-card">
+              <ul className="divide-y overflow-hidden rounded-[20px] border bg-card">
                 {pool.map(row => {
                   const bookId = bookIdsByTopic.get(row.topicId)?.[0] ?? null
                   const amount = contactAmountLabel(row)

@@ -26,7 +26,7 @@ export default function Curriculum() {
   const { c } = useTheme()
   const [scope, setScope] = useState<string | null>(null)
   const q = useCurriculum(scope)
-  const fb = queryFallback(q, { what: 'Akademik akışın', sen: true })
+  const fb = queryFallback(q, { what: 'Konu akışın', sen: true })
   const d = q.data
 
   return (
@@ -35,7 +35,7 @@ export default function Curriculum() {
       {fb ? (
         fb
       ) : !d || d.items.length === 0 ? (
-        <EmptyState icon={{ ios: 'calendar', android: 'date_range' }} title="Henüz bir akış yok" description="Öğretmenin senin için bir konu planı kurduğunda burada görünecek." />
+        <EmptyState icon={{ ios: 'calendar', android: 'date_range' }} title="Konu akışın henüz hazır değil" description="Öğretmenin konu sıranı kurunca burada görünecek." />
       ) : (
         <View style={styles.block}>
           {d.scopes.length > 1 ? (

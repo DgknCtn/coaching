@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { saveOwnContact } from '@iz/shared/services/teacher-contact'
 import { svc, supabase, useSettings, useSettingsOp } from '@/teacher/settings-queries'
 import { useTeacher } from '@/teacher/use-teacher'
 import { CalendarCard } from '@/teacher/calendar-card'
@@ -20,6 +21,7 @@ export default function Settings() {
   const q = useSettings()
   const [fullName, setFullName] = useState('')
   const [wsName, setWsName] = useState('')
+  const [phone, setPhone] = useState('')
   const [current, setCurrent] = useState('')
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
@@ -30,10 +32,12 @@ export default function Settings() {
     setFilledFrom(q.data)
     setFullName(q.data.fullName)
     setWsName(q.data.workspaceName)
+    setPhone(q.data.parentPhone ?? '')
   }
 
   const saveAccount = useSettingsOp((ctx, v: { n: string; w: string }) => svc.updateAccount(supabase, ctx, v.n, v.w), 'Bilgileriniz kaydedildi.')
   const notif = useSettingsOp((ctx, on: boolean) => svc.updateEmailNotifications(supabase, ctx, on))
+  const saveContact = useSettingsOp((ctx, v: string) => saveOwnContact(supabase, ctx, v), 'Kaydedildi.')
   const password = useSettingsOp((_ctx, v: { c: string; p: string; p2: string }) => svc.changePassword(supabase, v.c, v.p, v.p2), 'Şifreniz değiştirildi.')
 
   const section = (title: string, children: React.ReactNode) => (
@@ -61,6 +65,18 @@ export default function Settings() {
               <Button label="Kaydet" loading={saveAccount.isPending} onPress={() => saveAccount.mutate({ n: fullName, w: wsName })} />
             </>
           )}
+          {q.data.parentPhone !== null
+            ? section(
+                'Veliler size nasıl ulaşsın?',
+                <>
+                  <TextField label="WhatsApp numaranız" value={phone} onChangeText={setPhone} keyboardType="phone-pad" textContentType="telephoneNumber" maxLength={20} />
+                  <Text variant="small" tone="muted">
+                    Yazarsanız yalnız sizin öğrencilerinizin velileri görür. Boş bırakırsanız görmez.
+                  </Text>
+                  <Button label="Numarayı kaydet" variant="secondary" loading={saveContact.isPending} onPress={() => saveContact.mutate(phone)} />
+                </>
+              )
+            : null}
           {section(
             'Bildirimler',
             <View style={styles.row}>

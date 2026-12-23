@@ -1,7 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
-import { toast } from 'sonner'
+import { useState } from 'react'
 import { MessageSquarePlus, RotateCcw, Sparkles } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { NativeSelect } from '@/components/ui/native-select'
@@ -11,12 +10,7 @@ import { cn } from '@/lib/utils'
 import type { HaftamCard, HaftamDay } from '@/lib/haftam'
 import { shortDate } from './day-column'
 import { WEEKDAY_SHORT_LABEL, type Weekday } from '@/lib/service-structure'
-import {
-  revertWorkItemsAction,
-  setItemNoteAction,
-  setPlanDatesAction,
-  submitWorkItemsAction,
-} from './actions'
+import { useWork } from './use-work'
 
 // ÇALIŞMA KARTI (§5, §8, §9, §10, §11, §12).
 //
@@ -49,75 +43,13 @@ export function WorkCard({
   days: HaftamDay[]
   showDayPicker?: boolean
 }) {
-  const [isPending, startTransition] = useTransition()
+  const { isPending, move, finish, undo, saveNote } = useWork(card)
   const [noteOpen, setNoteOpen] = useState(false)
 
   const ids = card.works.map(w => w.id)
   const currentDate = card.works[0]?.plannedForDate ?? ''
-  // §12 not çalışma başına tutuluyor; kart tek bir çalışmaya denk
-  // geldiğinde not alanı açılır. Çok kalemli kartta not, kartın ilk
-  // kalemine değil TÜM kalemlerine yazılsaydı öğretmen aynı notu N kez
-  // görürdü — o yüzden not yalnız tekil kartta sunuluyor.
+  // Not çalışma başına tutulur (§12); çok kalemli kartta sunulmaz.
   const singleWork = card.works.length === 1 ? card.works[0] : null
-
-  function move(next: string) {
-    const value = next === '' ? null : next
-    startTransition(async () => {
-      const res = await setPlanDatesAction(ids, value)
-      if (res?.error) {
-        toast.error(res.error)
-        return
-      }
-      toast.success(value ? 'Planına eklendi.' : 'Plandan çıkarıldı.')
-    })
-  }
-
-  /**
-   * Geri almanın GEÇİŞTEN BAĞIMSIZ hâli.
-   *
-   * Tik başarılı olduğunda sunucu yeniden doğrulaması bu kartı yeniden
-   * oluşturuyor; toast ise ekranda kalmaya devam ediyor. Toast'un geri
-   * çağrısı `startTransition`'a sarılı olduğunda, sökülmüş bir bileşenin
-   * geçişine bağlı kalıyor ve HİÇ ÇALIŞMIYOR — düğme basılıyor, toast
-   * kapanıyor, ama teslim geri alınmıyor. Sessiz başarısızlık, yanlış
-   * tikini düzelttiğini sanan öğrenci için en kötü sonuç.
-   *
-   * Bu yüzden asıl iş sade bir async fonksiyonda; geçiş yalnız kartın
-   * kendi düğmesinde (orada bekleme durumunu göstermek için gerekli).
-   */
-  async function runUndo() {
-    const res = await revertWorkItemsAction(ids)
-    if (res?.error) {
-      toast.error(res.error)
-      return
-    }
-    toast.success('Geri alındı.')
-  }
-
-  function complete() {
-    startTransition(async () => {
-      const res = await submitWorkItemsAction(ids)
-      if (res?.error) {
-        toast.error(res.error)
-        return
-      }
-      // GERİ AL TİKİN HEMEN YANINDA (§10): yanlış tik, öğrencinin
-      // ekranda yapabileceği en kolay hata. Düzeltmesi de o kadar kolay
-      // olmalı — ayrı bir ekrana gitmek gerekmemeli.
-      toast.success(`${res.count ?? ids.length} çalışma öğretmenine gönderildi.`, {
-        action: {
-          label: 'Geri al',
-          onClick: () => {
-            void runUndo()
-          },
-        },
-      })
-    })
-  }
-
-  function undo() {
-    startTransition(runUndo)
-  }
 
   return (
     <div
@@ -129,7 +61,7 @@ export function WorkCard({
         e.dataTransfer.effectAllowed = 'move'
       }}
       className={cn(
-        'rounded-md border p-2 text-xs',
+        'rounded-md border p-2 text-sm',
         card.submitted && 'bg-muted/40',
         !card.approved && 'cursor-grab active:cursor-grabbing'
       )}
@@ -139,13 +71,13 @@ export function WorkCard({
           type="checkbox"
           checked={card.submitted}
           disabled={isPending || card.approved}
-          onChange={e => (e.target.checked ? complete() : undo())}
-          aria-label={`${card.bookTitle} ${card.unitLabel} tamamlandı`}
+          onChange={e => (e.target.checked ? finish() : undo())}
+          aria-label={`${card.bookTitle} ${card.unitLabel} bitti`}
           className="mt-0.5 size-3.5 shrink-0 accent-primary"
         />
 
         <div className="min-w-0 flex-1">
-          <p className={cn('font-medium leading-tight', card.submitted && 'line-through')}>
+          <p className={cn('font-medium leading-tight', card.submitted && 'text-muted-foreground')}>
             {card.bookTitle}
           </p>
           {card.sectionTitle && (
@@ -191,14 +123,8 @@ export function WorkCard({
               initial={singleWork.note ?? ''}
               onCancel={() => setNoteOpen(false)}
               onSave={text => {
-                startTransition(async () => {
-                  const res = await setItemNoteAction(singleWork.id, text)
-                  if (res?.error) {
-                    toast.error(res.error)
-                    return
-                  }
-                  setNoteOpen(false)
-                })
+                setNoteOpen(false)
+                saveNote(text)
               }}
             />
           ) : (
@@ -255,7 +181,7 @@ export function WorkCard({
   )
 }
 
-function NoteEditor({
+export function NoteEditor({
   initial,
   onSave,
   onCancel,

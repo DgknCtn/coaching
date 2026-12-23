@@ -70,7 +70,7 @@ export default async function StudentBookMapPage({
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6 md:p-8">
       <PageHeader
-        backHref="/student"
+        backHref="/student/kitaplar"
         title={book.title}
         subtitle={[book.subject, book.publisher].filter(Boolean).join(' · ') || undefined}
         badges={bookLevelLabel(book.levelExam, book.examType) ? <Badge variant="info">{bookLevelLabel(book.levelExam, book.examType)}</Badge> : undefined}

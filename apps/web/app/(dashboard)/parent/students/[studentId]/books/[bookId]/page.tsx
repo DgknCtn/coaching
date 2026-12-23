@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/shared/page-header'
 import { Section } from '@/components/shared/section'
 import { ParentTempoRow } from '@/components/shared/parent-tempo-row'
-import { BookMapGrid, BookMapLegend } from '@/components/shared/book-map-grid'
+import { ProgressBar } from '@/components/shared/progress-bar'
 import { bookLevelLabel } from '@/lib/book-taxonomy'
 
 export const metadata: Metadata = { title: 'Kitap ilerlemesi' }
@@ -55,9 +55,9 @@ export default async function ParentBookMapPage({
   const scope = resolvePlanScope(book)
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-6 md:p-8">
+    <div className="mx-auto max-w-3xl space-y-6 p-6 md:p-8">
       <PageHeader
-        backHref="/parent"
+        backHref={`/parent?student=${studentId}`}
         title={book.title}
         subtitle={
           [link.students.full_name, book.subject, book.publisher].filter(Boolean).join(' · ') ||
@@ -86,32 +86,27 @@ export default async function ParentBookMapPage({
         resources={collectVideoResources(book, watchedKeys(watchRows ?? []))}
       />
 
-      {/* Matris masaüstü içindir; dar ekranda bölüm bazlı özet kalır. */}
-      <div className="hidden lg:block">
-        <BookMapGrid book={book} readOnly audience="parent" />
-      </div>
-
-      <div className="lg:hidden">
-        <Section
-          title="Bölümler"
-          description="Tam harita masaüstü ekranında görünür."
-          variant="card"
-        >
-          <div className="space-y-3 p-4">
-            <BookMapLegend audience="parent" book={book} />
-            <ul className="divide-y">
-              {book.sections.map(section => (
-                <li key={section.id} className="flex items-center justify-between gap-3 py-2">
-                  <span className="truncate text-sm">{section.title}</span>
-                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                    {section.completedCount} / {section.tests.length}
-                  </span>
+      {/* SADE GÖRÜNÜM (V10): öğretmenin matrisi değil; bölüm adı ve çubuk. */}
+      <Section title="Bölümler" variant="card">
+        <ul className="divide-y">
+          {book.sections
+            .filter(section => section.tests.some(t => t.state !== 'no_test'))
+            .map(section => {
+              const total = section.tests.filter(t => t.state !== 'no_test').length
+              return (
+                <li key={section.id} className="px-4 py-3">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="min-w-0 text-sm">{section.title}</span>
+                    <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                      {section.completedCount >= total ? 'Bitti' : `${section.completedCount} / ${total}`}
+                    </span>
+                  </div>
+                  <ProgressBar value={(section.completedCount / total) * 100} label={`${section.title} ilerlemesi`} className="mt-2" />
                 </li>
-              ))}
-            </ul>
-          </div>
-        </Section>
-      </div>
+              )
+            })}
+        </ul>
+      </Section>
     </div>
   )
 }

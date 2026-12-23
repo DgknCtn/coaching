@@ -55,7 +55,7 @@ export async function assignBook(
       p_clear_role: false,
     })
     if (activateError) {
-      return { error: "Kitap atandı ama Aktif yapılamadı; Kaynak Planı'ndan Aktif'e alın.", assignmentId, status: 'pending' }
+      return { error: "Kitap atandı ama Aktif yapılamadı; Kitap planı'ndan Aktif'e alın.", assignmentId, status: 'pending' }
     }
     return { success: true, assignmentId, status: 'active' }
   }

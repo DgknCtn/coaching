@@ -42,7 +42,11 @@ export function ExplainerCards({
   if (cards.length === 0) return null
 
   return (
-    <div className={cn('grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3', className)}>
+    <details className={className}>
+      <summary className="touch-target inline-flex min-h-9 cursor-pointer items-center rounded-md text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
+        Bu nedir?
+      </summary>
+      <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       {cards.map(card => (
         <section key={card.title} className="rounded-xl border bg-card p-4">
           <h3 className="text-sm font-medium">{card.title}</h3>
@@ -72,6 +76,7 @@ export function ExplainerCards({
           </ul>
         </section>
       ))}
-    </div>
+      </div>
+    </details>
   )
 }

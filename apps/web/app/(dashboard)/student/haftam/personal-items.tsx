@@ -65,7 +65,7 @@ export function PersonalItems({
   return (
     <div className="space-y-1">
       {items.map(item => (
-        <div key={item.id} className="group flex items-center gap-1.5">
+        <div key={item.id} className="group flex min-h-9 items-center gap-2">
           <input
             type="checkbox"
             checked={item.done}
@@ -78,12 +78,12 @@ export function PersonalItems({
               })
             }}
             aria-label={item.title}
-            className="size-3.5 shrink-0 accent-primary"
+            className="size-4 shrink-0 accent-primary"
           />
           <span
             className={cn(
-              'min-w-0 flex-1 truncate text-xs',
-              item.done && 'text-muted-foreground line-through'
+              'min-w-0 flex-1 text-sm',
+              item.done && 'text-muted-foreground'
             )}
           >
             {item.title}
@@ -91,7 +91,7 @@ export function PersonalItems({
           <button
             type="button"
             aria-label={`${item.title} maddesini sil`}
-            className="shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-destructive focus:opacity-100 group-hover:opacity-100"
+            className="touch-target shrink-0 text-muted-foreground transition-colors hover:text-destructive"
             onClick={() =>
               startTransition(async () => {
                 const res = await deletePersonalItemAction(item.id)
@@ -121,14 +121,14 @@ export function PersonalItems({
           onBlur={add}
           autoFocus
           placeholder="Ajanda ekle…"
-          className="h-6 text-xs"
+          className="h-6 text-sm"
           aria-label="Kişisel madde"
         />
       ) : (
         <button
           type="button"
           onClick={() => setAdding(true)}
-          className="text-xs text-muted-foreground hover:text-foreground"
+          className="text-sm text-muted-foreground hover:text-foreground"
         >
           + Kişisel madde
         </button>

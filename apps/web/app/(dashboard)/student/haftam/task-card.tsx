@@ -38,11 +38,14 @@ export function TaskCard({
   days,
   today,
   currentFlowId,
+  roomy = false,
 }: {
   task: AcademicTask
   days: HaftamDay[]
   today: string
   currentFlowId: string
+  /** Seçili günün kartı: ferah kenar ve büyük köşe. */
+  roomy?: boolean
 }) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
@@ -76,7 +79,8 @@ export function TaskCard({
         e.dataTransfer.effectAllowed = 'move'
       }}
       className={cn(
-        'space-y-1.5 rounded-md border bg-card p-2 text-xs',
+        'space-y-1.5 border bg-card text-sm',
+        roomy ? 'rounded-[20px] px-5 py-4' : 'rounded-md p-2',
         done && 'bg-muted/40',
         missed && 'border-warning-border bg-warning-subtle/40',
         !done && 'cursor-grab active:cursor-grabbing'
@@ -108,7 +112,7 @@ export function TaskCard({
               <Input value={title} onChange={(e) => setTitle(e.target.value)} className="h-7 text-xs" autoFocus />
             </form>
           ) : (
-            <p className={cn('font-medium', done && 'line-through')}>{task.title}</p>
+            <p className={cn('font-medium', done && 'text-muted-foreground')}>{task.title}</p>
           )}
         </div>
       </div>
@@ -124,7 +128,7 @@ export function TaskCard({
                   disabled={isPending}
                   onChange={(e) => run(() => toggleChecklistItemAction(item.id, e.target.checked))}
                 />
-                <span className={cn(item.done && 'text-muted-foreground line-through')}>{item.title}</span>
+                <span className={cn(item.done && 'text-muted-foreground')}>{item.title}</span>
               </label>
             </li>
           ))}
