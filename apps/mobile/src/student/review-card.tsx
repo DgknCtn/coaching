@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Platform, Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet } from 'react-native'
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import type { MistakeView } from '@iz/shared/mistakes/load'
 import { REASON_LABEL } from '@iz/shared/mistakes/reasons'

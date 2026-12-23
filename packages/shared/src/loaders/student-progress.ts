@@ -17,6 +17,8 @@ export interface StudentProgress {
   deliveredToday: boolean
   /** Son 8 hafta, eskiden yeniye; son öğe bu hafta. */
   weeks: { startsOn: string; delivered: number }[]
+  /** Geçen haftanın pazartesisinden bugünkü gününe kadar gönderilen. */
+  lastWeekSoFar: number
 }
 
 interface BatchRow {
@@ -61,6 +63,7 @@ export async function loadStudentProgress(db: SupabaseClient, ctx: { studentId: 
     streak: workStreak(works, today),
     acorns: delivered.length,
     deliveredToday: delivered.includes(today),
+    lastWeekSoFar: delivered.filter(d => d >= addDays(thisWeek, -7) && d <= addDays(today, -7)).length,
     weeks: [...perWeek].map(([startsOn, count]) => ({ startsOn, delivered: count })),
   }
 }
@@ -70,6 +73,7 @@ export function addDelivery(p: StudentProgress, count: number): StudentProgress 
   const current = p.streak.current + (p.deliveredToday ? 0 : 1)
   const last = p.weeks.length - 1
   return {
+    ...p,
     streak: { current, longest: Math.max(current, p.streak.longest) },
     acorns: p.acorns + count,
     deliveredToday: true,

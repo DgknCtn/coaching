@@ -39,6 +39,23 @@ export type PublishResult =
       added?: undefined
     }
 
+/**
+ * İlk hafta kurulumu: öğrencinin HİÇ haftası yoksa teslim gününün sonuna kadar
+ * süren bir hafta açar. Açık hafta olmadan Haftam boştur ve ilk ödev
+ * öğrencinin önüne düşmez. Haftası olmuş öğrencide karar öğretmenindir.
+ */
+export async function ensureFirstWeek(db: SupabaseClient, v: { studentId: string; dueDate: string }, now: Date = new Date()): Promise<void> {
+  const { data, error } = await db.from('weekly_flows').select('id').eq('student_id', v.studentId).limit(1)
+  if (error || data.length) return
+  await db.rpc('open_weekly_flow', {
+    p_student_id: v.studentId,
+    p_starts_at: now.toISOString(),
+    p_due_at: new Date(`${v.dueDate}T23:59:00+03:00`).toISOString(),
+    p_due_source: 'custom',
+    p_anchor_service_id: null,
+  })
+}
+
 export async function publishHomework(
   db: SupabaseClient,
   sessionWorkspaceId: string,

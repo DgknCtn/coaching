@@ -122,3 +122,12 @@ export function formatKurusShort(kurus: number): string {
 export function formatMoney(kurus: number): string {
   return kurus % 100 === 0 ? formatKurusShort(kurus) : formatKurus(kurus)
 }
+
+const SUFFIX: Record<string, string> = { a: 'ın', ı: 'ın', e: 'in', i: 'in', o: 'un', u: 'un', ö: 'ün', ü: 'ün' }
+
+/** "Ada" → "Ada’nın", "Umut" → "Umut’un". */
+export function possessive(name: string): string {
+  const vowels = name.toLocaleLowerCase('tr').match(/[aıeiouöü]/g)
+  const suffix = SUFFIX[vowels?.at(-1) ?? 'e']
+  return `${name}’${/[aıeiouöü]$/.test(name.toLocaleLowerCase('tr')) ? 'n' : ''}${suffix}`
+}

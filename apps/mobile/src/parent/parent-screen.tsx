@@ -38,7 +38,8 @@ export function ParentScreen({
         ) : (
           <View style={styles.block}>
             <ChildPicker items={links.data ?? []} selected={child} />
-            <Text variant="title">{child.full_name}</Text>
+            {/* Birden çok çocukta ad zaten seçimde yazar. */}
+            {links.data?.length === 1 ? <Text variant="title">{child.full_name}</Text> : null}
             {[child.exam_type, child.grade_level].filter(Boolean).length ? (
               <Text variant="small" tone="muted">
                 {[child.exam_type, child.grade_level].filter(Boolean).join(' · ')}

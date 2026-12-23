@@ -60,6 +60,8 @@ export type AuthState =
 type AuthContextValue = {
   state: AuthState
   signIn: (identifier: string, secret: string) => Promise<{ error?: string }>
+  /** Öğretmen hesabı (config.signup açıksa). Doğrulama kapalıysa oturum da açılır. */
+  signUp: (input: { fullName: string; email: string; password: string }) => Promise<{ error?: string; needsVerification?: boolean }>
   verifyMfa: (code: string) => Promise<{ error?: string }>
   switchWorkspace: (workspaceId: string) => Promise<void>
   signOut: () => Promise<void>
@@ -260,6 +262,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return {}
   }, [])
 
+  const signUp = useCallback(async (input: { fullName: string; email: string; password: string }) => {
+    const res = await api<{ session?: { access_token: string; refresh_token: string }; needsVerification?: boolean }>('/api/mobile/auth/register', { body: input })
+    if (!res.ok) return { error: res.error }
+    if (!res.data.session) return { needsVerification: true }
+    await recordActivity()
+    const { error } = await supabase.auth.setSession(res.data.session)
+    if (error) return { error: 'Hesabınız açıldı ama oturum başlatılamadı; giriş yapın.' }
+    return {}
+  }, [])
+
   const verifyMfa = useCallback(
     async (code: string) => {
       if (state.status !== 'mfa') return { error: 'Doğrulama gerekmiyor.' }
@@ -289,8 +301,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [apply])
 
   const value = useMemo(
-    () => ({ state, signIn, verifyMfa, switchWorkspace, signOut, refresh }),
-    [state, signIn, verifyMfa, switchWorkspace, signOut, refresh]
+    () => ({ state, signIn, signUp, verifyMfa, switchWorkspace, signOut, refresh }),
+    [state, signIn, signUp, verifyMfa, switchWorkspace, signOut, refresh]
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

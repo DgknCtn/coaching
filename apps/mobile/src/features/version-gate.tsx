@@ -4,6 +4,7 @@ import * as Application from 'expo-application'
 
 import { versionAtLeast } from '@iz/shared/version'
 import { api } from '@/lib/api'
+import { setRemoteConfig } from '@/lib/remote-config'
 import { space } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { Screen } from '@/ui/screen'
@@ -17,6 +18,7 @@ type Config = {
   minVersion: Record<'ios' | 'android', string>
   storeUrl: Record<'ios' | 'android', string | null>
   maintenance: string | null
+  signup?: boolean
 }
 
 export function VersionGate({ children }: { children: ReactNode }) {
@@ -24,7 +26,9 @@ export function VersionGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void api<Config>('/api/mobile/config').then(res => {
-      if (res.ok) setConfig(res.data)
+      if (!res.ok) return
+      setConfig(res.data)
+      setRemoteConfig(res.data)
     })
   }, [])
 

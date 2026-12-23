@@ -79,6 +79,22 @@ export async function updateTerm(db: SupabaseClient, ctx: Ctx, termId: string, n
 }
 
 /** Tek aktif dönem: öncekini tamamlanmış yapar, seçileni etkinleştirir. */
+/**
+ * Yeni çalışma alanında dönem yoktur ve dönemsiz kitap atanamaz. İlk haftada
+ * içinde bulunulan öğretim yılı (temmuzda döner) etkin açılır; herhangi bir
+ * dönem varsa karar öğretmenindir, dokunulmaz.
+ */
+export async function ensureFirstTerm(db: SupabaseClient, ctx: Ctx, today: string): Promise<Ok | Err> {
+  const { count, error: readError } = await db.from('academic_terms').select('id', { count: 'exact', head: true }).eq('workspace_id', ctx.workspaceId)
+  if (readError) return { error: dbErrorToTr(readError.message) }
+  if (count) return ok
+  const [year, month] = today.split('-').map(Number)
+  const start = month >= 7 ? year : year - 1
+  const { error } = await db.from('academic_terms').insert({ workspace_id: ctx.workspaceId, name: `${start}-${start + 1}`, status: 'active', created_by_profile_id: ctx.profileId })
+  if (error) return { error: dbErrorToTr(error.message) }
+  return ok
+}
+
 export async function setTermActive(db: SupabaseClient, ctx: Ctx, termId: string): Promise<Ok | Err> {
   const parsed = uuidSchema.safeParse(termId)
   if (!parsed.success) return { error: firstIssue(parsed.error) }

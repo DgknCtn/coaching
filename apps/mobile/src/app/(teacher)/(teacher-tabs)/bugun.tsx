@@ -5,7 +5,7 @@ import { formatDateTr } from '@iz/shared/format'
 import type { RosterRow } from '@iz/shared/loaders/teacher-today'
 import { teacherFocus } from '@iz/shared/teacher-focus'
 import { useAuth } from '@/auth/session'
-import { SetupChecklist, WelcomeCard } from '@/features/first-run'
+import { SetupChecklist } from '@/features/first-run'
 import { unreadCount, useInbox } from '@/features/inbox'
 import { NotificationPrompt } from '@/features/notification-prompt'
 import { useMarkNoteSeen, useTeacherToday } from '@/teacher/today-queries'
@@ -68,14 +68,13 @@ export default function Today() {
           queryFallback(q, { what: 'Bugün' })
         ) : d.studentCount === 0 ? (
           <>
-            <WelcomeCard name={first ?? null} body="Öğrencilerinizin bugünkü durumu, onay bekleyen ödevler ve görüşmeleriniz burada. Aşağıdaki adımlarla kurulumu tamamlayın." />
-            <SetupChecklist />
+            {/* Tek iş: ilk hafta. Kurulum listesi öğrenci eklenince çıkar. */}
             <EmptyState
               icon={{ ios: 'person.badge.plus', android: 'person_add' }}
               mascot="wave"
-              title="Henüz öğrenciniz yok"
-              description="İlk öğrencinizi ekleyin; ödevleri buradan verip onaylayabilirsiniz."
-              action={{ label: 'Öğrenci ekle', onPress: () => router.push('/ogrenci-duzenle') }}
+              title={first ? `Hoş geldiniz, ${first}` : 'Hoş geldiniz'}
+              description="Bir öğrenci, bir kitap, bir ödev: ilk haftayı birlikte hazırlayalım."
+              action={{ label: 'İlk haftayı hazırla', onPress: () => router.push('/kurulum') }}
             />
           </>
         ) : (

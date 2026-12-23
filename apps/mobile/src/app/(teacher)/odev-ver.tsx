@@ -38,7 +38,7 @@ type Data = NonNullable<ReturnType<typeof useHomeworkNew>['data']>
 type Book = Data['books'][number]
 
 export default function AssignHomework() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, ilk } = useLocalSearchParams<{ id: string; ilk?: string }>()
   const q = useHomeworkNew(id)
   const student = useStudentDetail(id).data
   const publish = usePublishHomework()
@@ -50,7 +50,8 @@ export default function AssignHomework() {
   const [note, setNote] = useState('')
   const [published, setPublished] = useState(false)
   const d = q.data
-  const defaultDate = d?.defaultDueAt ? localDateString(new Date(d.defaultDueAt)) : null
+  // Sonraki ders varsa o gün, yoksa bir hafta sonrası önerilir.
+  const defaultDate = d?.defaultDueAt ? localDateString(new Date(d.defaultDueAt)) : d ? nextDays(8)[7] : null
   const due = dueDate ?? defaultDate
   const dirty = !published && (selected.size > 0 || !!(dueDate || title || note))
 
@@ -111,6 +112,7 @@ export default function AssignHomework() {
       {
         termId: d.term.id,
         studentId: id!,
+        firstWeek: ilk === '1' || undefined,
         dueDate: due,
         // Varsayılan gün seçiliyse saatli son teslim de korunur.
         dueAt: !dueDate && d.defaultDueAt ? d.defaultDueAt : undefined,
@@ -140,7 +142,7 @@ export default function AssignHomework() {
                 </Text>
               </View>
             </Card>
-            <DayStep due={due} onChange={setDueDate} hint={defaultDate && !dueDate ? `Önerilen: ${formatDateTr(defaultDate)} (${DUE_SOURCE[d.defaultDueSource ?? ''] ?? 'ana görüşme günü'})` : null} />
+            <DayStep due={due} onChange={setDueDate} hint={defaultDate && !dueDate ? `Önerilen: ${formatDateTr(defaultDate)} (${d.defaultDueAt ? (DUE_SOURCE[d.defaultDueSource ?? ''] ?? 'ana görüşme günü') : 'bir hafta sonra'})` : null} />
             <NoteRow title={title} note={note} onTitle={setTitle} onNote={setNote} />
           </>
         ) : null}

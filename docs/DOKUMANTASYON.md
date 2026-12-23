@@ -929,3 +929,17 @@ Akış: `apps/mobile/.maestro/student-week.yaml` (hiçbir şey kaydetmez).
 **Ödev ver.** Kitap → çalışma → gün. "Kaldığı yerden devam", kitabın son verilen yerinden sonrasını son ödevdeki sayı kadar önerir (`homework-continue.ts`). Kart haftaya, kayıt bittikten sonra uçar.
 
 Akış: `apps/mobile/.maestro/teacher-day.yaml` (hiçbir şey kaydetmez).
+
+## U5 — Karşılama, deneme, ilk hafta, veli özeti (mobil)
+
+**Karşılama ve deneme.** Slaytlar kalktı. "Başla" → rol → dokunarak deneme (`src/demo/`): sabit örnek veri, en çok üç adım, "Geç" hep görünür. Deneme kodu ağa ve veritabanına erişmez (`tests/tanitim.test.tsx` korur). Öğrenci ve veli hesap açmaz; öğretmenine hazır mesaj gönderebilir.
+
+**İlk hafta** (`/kurulum`). Öğrencisi olmayan öğretmenin Bugün'ündeki tek iş: öğrenci (ad + sınav) → kitap → ödev → "ilk haftası hazır". Adım kaydedilmez, veriden bulunur; yarıda bırakan kaldığı yerden sürer. Kitaplar önce öğretmenin havuzundan, sonra ortak kütüphaneden önerilir (`services/book-library.ts`); kütüphane kitabı seçilince havuza kopyalanır. PIN, veli onayı gerektirdiği için kendiliğinden üretilmez; "Giriş bilgilerini gönder" onayı alıp üretir. Plandaki üç soru eklenmedi: sınav zaten öğrenciyle soruluyor, diğer ikisinin cevabı U6'daki plan ekranına kadar hiçbir şeyi değiştirmiyor.
+
+**Uygulamadan hesap açma kapalıdır.** `/kayit` ekranı ve `POST /api/mobile/auth/register` hazır; sunucuda `MOBILE_SIGNUP=1` verilmedikçe uç 404 döner, uygulama bağlantıyı göstermez. Mağaza içi satın alma (U6) bitmeden açmayın. Kayıt kuralı web formuyla ortaktır (`lib/auth/register-core.ts`).
+
+**Veli özeti.** Tek cümle, geçen haftanın aynı günüyle kıyas, haftanın izi, altı hafta, sıradaki ders (`loaders/parent-week.ts`). "Haftalık kartı paylaş" cihazda görsel üretir; kartta yalnız çocuğun ilk adı vardır.
+
+**Veliye açık not** (`200_parent_notes.sql`). Özel akademik nottan ayrı tablodur: öğretmen yazar ve siler, veli okur, öğrenci görmez. Migration uygulanana kadar bölüm iki tarafta da görünmez.
+
+Akış: `apps/mobile/.maestro/welcome-demo.yaml` (hesap gerektirmez).

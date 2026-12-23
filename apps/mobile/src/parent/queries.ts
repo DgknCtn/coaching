@@ -3,7 +3,9 @@ import { useSyncExternalStore } from 'react'
 
 import { loadBookMap } from '@iz/shared/book-map'
 import { loadParentStudent } from '@iz/shared/loaders/parent-overview'
+import { loadParentWeek } from '@iz/shared/loaders/parent-week'
 import { createPaymentNotice } from '@iz/shared/services/parent'
+import { listParentNotes } from '@iz/shared/services/parent-notes'
 import { useAuth } from '@/auth/session'
 import { supabase } from '@/lib/supabase'
 import { toast } from '@/ui/toast'
@@ -68,6 +70,26 @@ export function useSelectedChild(children: LinkedStudent[] | undefined): LinkedS
   )
   if (!children?.length) return null
   return children.find(c => c.id === id) ?? children[0]
+}
+
+export function useParentWeek(studentId: string | undefined) {
+  const { workspaceId } = useParentScope()
+  return useQuery({
+    queryKey: ['parent', 'week', studentId, workspaceId],
+    enabled: !!studentId && !!workspaceId,
+    queryFn: () => loadParentWeek(supabase, { workspaceId: workspaceId!, studentId: studentId! }),
+  })
+}
+
+/** Öğretmenin veliye notları. 200 uygulanmadıysa hata döner, bölüm çizilmez. */
+export function useParentNotes(studentId: string | undefined) {
+  return useQuery({
+    queryKey: ['parent', 'notes', studentId],
+    enabled: !!studentId,
+    retry: false,
+    meta: { persist: false },
+    queryFn: () => listParentNotes(supabase, studentId!, 3),
+  })
 }
 
 export function useParentStudent(studentId: string | undefined) {

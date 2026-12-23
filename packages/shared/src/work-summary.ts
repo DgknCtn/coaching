@@ -95,6 +95,12 @@ export function countWithSuffix(n: number): string {
   return `${n.toLocaleString('tr-TR')}'${suffix}`
 }
 
+/** "12 çalışmanın 9'unu bitirdi": iyelik ekinin üstüne belirtme eki. */
+export function countAsObject(n: number): string {
+  const share = countWithSuffix(n)
+  return `${share}n${share.at(-1)}`
+}
+
 /** Üç rolün ortak cümlesi. Verilmiş iş yoksa null. */
 export function workSentence(s: WorkSummary): string | null {
   if (s.total === 0) return null

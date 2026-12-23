@@ -4,15 +4,13 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { authErrorToTr } from '@/lib/auth-errors'
 import {
-  registerSchema,
   passwordResetSchema,
   firstIssue,
 } from '@/lib/validation'
-import { checkRateLimit, rateLimitMessage } from '@/lib/rate-limit'
-import { readReferralCode, clearReferralCode, normalizeReferralCode } from '@/lib/referral'
-import { logAuthEvent, resolveProfileIdByEmail } from '@/lib/auth-audit'
-import { normalizeSignupSource } from '@/lib/signup-source'
+import { readReferralCode, clearReferralCode } from '@/lib/referral'
 import { passwordLogin, unifiedLogin, pinResetRequest, passwordResetRequest } from '@/lib/auth/login-core'
+import { logAuthEvent } from '@/lib/auth-audit'
+import { registerTeacher } from '@/lib/auth/register-core'
 
 /** Açık yönlendirme koruması: yalnız kendi sitemiz içindeki yollar. */
 function safeInternalPath(next: string | undefined): string {
@@ -62,87 +60,15 @@ export async function registerAction(
   /** Landing ölçümü: hangi bölümün CTA'sı (lib/signup-source.ts). */
   source?: string | null
 ) {
-  const parsed = registerSchema.safeParse({
-    fullName,
-    email,
-    password,
-    workspaceName,
-    partnerCode,
-  })
-  if (!parsed.success) return { error: firstIssue(parsed.error) }
-
-  // Otomatik hesap üretimine karşı. Her kayıt bir workspace açtığı için
-  // sınırsız kayıt, sınırsız kiracı demek.
-  const limit = await checkRateLimit('register', parsed.data.email)
-  if (!limit.allowed) return { error: rateLimitMessage(limit.retryAfterSeconds) }
-
-  const supabase = await createClient()
-
-  // Biçim kuralı lib/referral-code.ts'te — middleware ve testler de aynı
-  // kuralı kullanıyor. Geçersizse null olur ve çereze düşülür.
-  const typedCode = normalizeReferralCode(parsed.data.partnerCode)
-
-  // Ad ve çalışma alanı adı KULLANICI ÜST VERİSİNE yazılır.
-  //
-  // Neden: e-posta doğrulaması açıldığında signUp oturum DÖNDÜRMEZ, yani
-  // create_teacher_workspace'in auth.uid() kontrolü (024) başarısız olur ve
-  // workspace kurulamaz. Bu iki bilgi üst veriye konursa, kullanıcı
-  // e-postasını doğrulayıp ilk kez giriş yaptığında workspace o anda
-  // kurulabilir (app/page.tsx). Doğrulama kapalıyken davranış aynen
-  // korunur: oturum hemen geldiği için workspace burada kurulur.
-  const { data: authData, error: signUpError } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: {
-        full_name: parsed.data.fullName,
-        // ÖĞRETMEN NİYETİ AÇIKÇA YAZILIR (lib/landing-decision.ts). Alanı
-        // olmayan kullanıcı artık otomatik öğretmen yapılmıyor; e-posta
-        // doğrulamasından dönen öğretmen bu anahtarla tanınıyor.
-        signup_intent: 'teacher',
-        workspace_name: parsed.data.workspaceName || null,
-        // Elle girilen kod ÜST VERİYE de yazılır: e-posta doğrulaması
-        // açıkken workspace burada kurulmuyor, kullanıcı doğrulama
-        // dönüşünde app/page.tsx'te kuruluyor. Kod yalnız bu istekte
-        // dursaydı o yolculukta kaybolur ve partner hakkını yitirirdi.
-        partner_code: typedCode,
-        // LANDING ÖLÇÜMÜ (27.11.2026): Vercel Hobby'de özel olay yok;
-        // hangi bölümün kayıt getirdiği buradan okunur. Bilinmeyen değer
-        // yazılmaz (null).
-        signup_source: normalizeSignupSource(source),
-      },
-    },
-  })
-  if (signUpError) return { error: authErrorToTr(signUpError.message) }
-  if (!authData.user) return { error: 'Kullanıcı oluşturulamadı.' }
-
-  // Oturum yoksa e-posta doğrulaması bekleniyor demektir.
-  if (!authData.session) {
-    return { needsVerification: true, email: parsed.data.email }
-  }
-
-  const { error: rpcError } = await supabase.rpc('create_teacher_workspace', {
-    p_auth_user_id: authData.user.id,
-    p_full_name: parsed.data.fullName,
-    p_email: parsed.data.email,
-    p_workspace_name: parsed.data.workspaceName || null,
-    // Partner atfı: önce FORMA ELLE GİRİLEN kod, yoksa `?ref=` çerezi.
-    //
-    // Elle girilen öncelikli çünkü daha yeni ve daha bilinçli bir niyet:
-    // kullanıcı aylar önce bir bağlantıya tıklamış olabilir ama kodu şu an
-    // yazıyorsa kastettiği odur.
-    //
-    // Geçersiz kod sunucuda sessizce yok sayılır (059); kullanıcı yanlış
-    // bir kod yazdı diye kaydı reddetmek bize müşteri kaybettirir.
-    p_partner_code: typedCode ?? (await readReferralCode()),
-  })
-  if (rpcError) return { error: authErrorToTr(rpcError.message) }
-
-  await logAuthEvent({
-    type: 'register',
-    profileId: await resolveProfileIdByEmail(supabase, parsed.data.email),
-    detail: { method: 'email' },
-  })
+  // Kural lib/auth/register-core.ts'te, mobil uçla ortak. Partner atfı: önce
+  // FORMA ELLE GİRİLEN kod (daha yeni ve bilinçli niyet), yoksa `?ref=` çerezi.
+  const result = await registerTeacher(
+    await createClient(),
+    { fullName, email, password, workspaceName, partnerCode },
+    { partnerCode: await readReferralCode(), source }
+  )
+  if (!result.ok) return { error: result.error }
+  if ('needsVerification' in result) return { needsVerification: true, email: result.email }
 
   // Atıf kullanıldı; çerez silinir. Silinmezse aynı tarayıcıdan açılan
   // ikinci hesap da aynı partnere yazılırdı.

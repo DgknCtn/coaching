@@ -116,4 +116,15 @@ describe('veli kodu özel sütun seçmez', () => {
     }
     expect(src).not.toMatch(/academic_notes|student_teacher_notes|service_session_notes|student_day_notes|homework_item_notes/)
   })
+
+  it("parent_notes (veliye açık not, 200): veli yalnız okur, öğrenci hiç görmez, yazan yalnız owner/teacher", () => {
+    const all = policies('parent_notes')
+    const parent = all.filter(p => /is_parent_of_student/i.test(p.body))
+    expect(parent.length).toBe(1)
+    expect(parent[0].body).toMatch(/FOR\s+SELECT/i)
+    expect(all.filter(p => /is_student_self/i.test(p.body))).toEqual([])
+    // profiles.id oturum kimliği (auth.uid) DEĞİLDİR; yanlış karşılaştırma her yazımı reddeder.
+    expect(all.find(p => /FOR\s+INSERT/i.test(p.body))?.body).toMatch(/author_profile_id = \(SELECT public\.current_profile_id\(\)\)/)
+    for (const p of all.filter(p => !/FOR\s+SELECT/i.test(p.body))) expect(p.body).toMatch(/my_workspace_ids\(ARRAY\['owner'::text, 'teacher'::text\]\)/)
+  })
 })

@@ -12,7 +12,7 @@ jest.mock('@/auth/session', () => ({ useAuth: () => ({ state: { status: 'signedI
 jest.mock('@/features/inbox', () => ({ useInbox: () => ({ data: [] }), unreadCount: () => 3 }))
 jest.mock('@/features/first-run', () => {
   const { Text } = jest.requireActual('react-native')
-  return { SetupChecklist: () => <Text>KURULUM</Text>, WelcomeCard: () => <Text>KARŞILAMA</Text> }
+  return { SetupChecklist: () => <Text>KURULUM</Text> }
 })
 jest.mock('@/features/notification-prompt', () => ({ NotificationPrompt: () => null }))
 import Today from '@/app/(teacher)/(teacher-tabs)/bugun'
@@ -76,9 +76,8 @@ test('öğrencisi olan öğretmende ana iş kurulum kartlarının üstünde', as
   expect(order).toEqual(['Onayla', 'Kim nerede?', 'KURULUM'])
 })
 
-test('yeni öğretmende önce karşılama ve kurulum', async () => {
+test('yeni öğretmende tek iş: ilk haftayı hazırlamak', async () => {
   await show({ studentCount: 0, roster: [] })
-  expect(screen.getByText('KARŞILAMA')).toBeTruthy()
-  expect(screen.getByText('KURULUM')).toBeTruthy()
-  expect(screen.getByText('Henüz öğrenciniz yok')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'İlk haftayı hazırla' })).toBeTruthy()
+  expect(screen.queryByText(/KARŞILAMA|KURULUM/)).toBeNull()
 })

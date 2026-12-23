@@ -56,13 +56,23 @@ describe('loadStudentProgress', () => {
 })
 
 describe('addDelivery: bitirilen iş sunucu beklenmeden sayılır', () => {
-  const p: StudentProgress = { streak: { current: 6, longest: 6 }, acorns: 40, deliveredToday: false, weeks: [{ startsOn: '2026-12-21', delivered: 2 }] }
+  const p: StudentProgress = { streak: { current: 6, longest: 6 }, acorns: 40, deliveredToday: false, lastWeekSoFar: 0, weeks: [{ startsOn: '2026-12-21', delivered: 2 }] }
   it('günün ilk teslimi seriyi bir gün uzatır, sonrakiler yalnız palamut', () => {
     const first = addDelivery(p, 2)
-    expect(first).toEqual({ streak: { current: 7, longest: 7 }, acorns: 42, deliveredToday: true, weeks: [{ startsOn: '2026-12-21', delivered: 4 }] })
+    expect(first).toEqual({ streak: { current: 7, longest: 7 }, acorns: 42, deliveredToday: true, lastWeekSoFar: 0, weeks: [{ startsOn: '2026-12-21', delivered: 4 }] })
     expect(addDelivery(first, 1).streak).toEqual({ current: 7, longest: 7 })
   })
   it('en uzun iz geçilmedikçe değişmez', () => {
     expect(addDelivery({ ...p, streak: { current: 0, longest: 12 } }, 1).streak).toEqual({ current: 1, longest: 12 })
   })
+})
+
+it('geçen haftanın aynı gününe kadar biten çalışma (veli kıyası)', async () => {
+  // Bugün çarşamba: geçen haftanın pazartesi–çarşambası sayılır, perşembesi sayılmaz.
+  const p = await loadStudentProgress(
+    fakeDb([batch('2026-12-14T06:00:00Z', '2026-12-20', ['2026-12-14T10:00:00Z', 'completed'], ['2026-12-16T10:00:00Z', 'completed'], ['2026-12-17T10:00:00Z', 'completed'])]),
+    ctx,
+    NOW
+  )
+  expect(p.lastWeekSoFar).toBe(2)
 })

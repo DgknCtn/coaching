@@ -27,12 +27,16 @@ const mockDetail = {
 }
 const mockPush = jest.fn()
 const mockNote = jest.fn()
+let mockParentNotes: unknown[] | undefined
 jest.mock('expo-router', () => ({ router: { push: (r: unknown) => mockPush(r), back: jest.fn() }, useLocalSearchParams: () => ({ id: 's1' }) }))
 jest.mock('@/teacher/student-queries', () => {
   const idle = () => ({ mutate: mockNote, isPending: false })
   return {
     useStudentDetail: () => ({ data: mockDetail, isPending: false, isError: false, refetch: jest.fn() }),
     useAddNote: idle,
+    useAddParentNote: idle,
+    useDeleteParentNote: idle,
+    useStudentParentNotes: () => ({ data: mockParentNotes }),
     usePinNote: idle,
     useDeleteNote: idle,
     useArchiveStudent: idle,
@@ -93,4 +97,17 @@ test('not eklemek ayrı sayfada; ekranda açık metin kutusu yok', async () => {
   await fireEvent.changeText(screen.getByLabelText('Yeni not'), 'Limit tekrar')
   await open('Notu ekle')
   expect(mockNote).toHaveBeenCalledWith({ studentId: 's1', text: 'Limit tekrar', pinned: false }, expect.anything())
+})
+
+test('veliye not ayrı bölümde ve ayrı düğmede; tablo yoksa bölüm yok', async () => {
+  const view = await render(<StudentDetail />)
+  await fireEvent.press(screen.getByText('Notlar'))
+  expect(screen.queryByText('Veliye açık notlar')).toBeNull()
+  mockParentNotes = [{ id: 'v1', note_text: 'Çok düzenliydi.', created_at: '2026-12-22T09:00:00Z' }]
+  await view.rerender(<StudentDetail />)
+  expect(screen.getByText('Veliye açık notlar')).toBeTruthy()
+  await open('Veliye not yaz')
+  await fireEvent.changeText(screen.getByLabelText('Veliye not'), 'Tebrikler')
+  await open('Veliye gönder')
+  expect(mockNote).toHaveBeenLastCalledWith({ studentId: 's1', text: 'Tebrikler' }, expect.anything())
 })

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
 import { loadHomeworkNew } from '@iz/shared/loaders/homework-new'
-import { publishHomework, type HomeworkItemInput } from '@iz/shared/services/teacher-homework'
+import { ensureFirstWeek, publishHomework, type HomeworkItemInput } from '@iz/shared/services/teacher-homework'
 import { supabase } from '@/lib/supabase'
 import { toast } from '@/ui/toast'
 import { useTeacher } from './use-teacher'
@@ -19,8 +19,9 @@ export function usePublishHomework() {
   const t = useTeacher()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (v: { termId: string; studentId: string; dueDate: string; dueAt?: string; items: HomeworkItemInput[]; note?: string; titleSuffix?: string }) => {
+    mutationFn: async (v: { termId: string; studentId: string; dueDate: string; dueAt?: string; firstWeek?: boolean; items: HomeworkItemInput[]; note?: string; titleSuffix?: string }) => {
       if (!t) throw new Error('Çalışma alanı yüklenemedi.')
+      if (v.firstWeek) await ensureFirstWeek(supabase, v)
       const r = await publishHomework(supabase, t.workspaceId, { ...v, workspaceId: t.workspaceId })
       if (r.error) throw new Error(r.error)
       return r

@@ -65,6 +65,7 @@ export const DETAILS: Record<Panel, DetailDef[]> = {
     { name: 'ders-ekle', title: 'Ders ekle', form: true },
     { name: 'odev-ver', title: 'Ödev ver', form: true },
     { name: 'ogrenci-erisim', title: 'Giriş bilgileri' },
+    { name: 'kurulum', title: 'İlk hafta' },
     { name: 'ogrenci-mufredat', title: 'Akademik akış' },
     { name: 'kitap-ata', title: 'Kitap ata' },
     { name: 'ai-ozet', title: 'Yapay zekâ özeti' },

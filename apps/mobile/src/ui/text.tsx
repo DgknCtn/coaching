@@ -1,4 +1,4 @@
-import { Text as RNText, type TextProps } from 'react-native'
+import { Platform, StyleSheet, Text as RNText, type TextProps } from 'react-native'
 import { MAX_FONT_SCALE, type, useTheme } from '@/theme/tokens'
 
 type Variant = keyof typeof type
@@ -20,5 +20,10 @@ export function Text({
     warning: c.warningForeground,
     info: c.infoForeground,
   }[tone]
-  return <RNText maxFontSizeMultiplier={MAX_FONT_SCALE} style={[type[variant], { color }, style]} {...rest} />
+  return <RNText maxFontSizeMultiplier={MAX_FONT_SCALE} style={[type[variant], DISPLAY.includes(variant) && styles.descent, { color }, style]} {...rest} />
 }
+
+// Android büyük yazıda son satırın kuyruğunu (ş, y, g) kutunun altından
+// kesiyor; pay eklenir, yer kaplamaz.
+const DISPLAY: Variant[] = ['heading', 'hero']
+const styles = StyleSheet.create({ descent: Platform.OS === 'android' ? { paddingBottom: 6, marginBottom: -6 } : {} })
