@@ -14,7 +14,7 @@ import { loadHaftamView } from '@iz/shared/loaders/haftam'
 import { homeworkOutsideWeek, loadStudentBatches } from '@iz/shared/loaders/student-homework'
 import { loadStudentProgress } from '@iz/shared/loaders/student-progress'
 import { streakText } from '@iz/shared/streak'
-import { loadFocusSummary } from '@iz/shared/focus'
+import { loadFocusReport } from '@iz/shared/focus'
 import { HomeworkList } from '../homework-list'
 import { FocusTimer } from './focus-timer'
 import { HaftamClient } from './haftam-client'
@@ -62,7 +62,7 @@ export default async function HaftamPage() {
     loadHaftamView(supabase, ctx),
     loadStudentBatches(supabase, ctx),
     // Odak süresi (183): tablo yoksa ya da okunamazsa zamanlayıcı gizlenir.
-    loadFocusSummary(supabase, student.id, new Date(Date.now() - 7 * 86_400_000)),
+    loadFocusReport(supabase, student.id, today),
     // Aşağıdakiler ana işi durdurmaz: okunamazsa sayfa onlarsız açılır.
     loadStudentProgress(supabase, ctx).catch(() => null),
     countDueMistakes(supabase, ctx, today).catch(() => 0),
@@ -119,7 +119,7 @@ export default async function HaftamPage() {
           {due > 0 && <RowLink href="/student/hata-defteri/tekrar">{due} hatanı tekrar etme zamanı</RowLink>}
           <RowLink href="/student/soru">Bugün çözdüğün soruları gir</RowLink>
         </nav>
-        {focus.available && <FocusTimer weekMinutes={focus.minutes} />}
+        {focus.available && <FocusTimer report={focus} />}
       </div>
     </div>
   )

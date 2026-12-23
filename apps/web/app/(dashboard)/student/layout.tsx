@@ -3,6 +3,7 @@ import { InstallHint } from '@/components/shared/install-hint'
 import { AppSidebar } from '@/components/shared/app-sidebar'
 import { PageSlot } from '@/components/shared/page-slot'
 import { getSidebarCollapsed } from '@/lib/sidebar-prefs'
+import { FocusBar } from './focus-bar'
 import { getStudentContext } from '@/lib/workspace'
 
 /**
@@ -38,6 +39,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
       <main className="flex-1 overflow-auto bg-canvas-warm [&_.rounded-lg.border.bg-card]:rounded-[20px] dark:bg-background pt-14 md:pt-0">
         <InstallHint />
         <PageSlot>{children}</PageSlot>
+        <FocusBar studentId={student.id} />
       </main>
     </div>
   )

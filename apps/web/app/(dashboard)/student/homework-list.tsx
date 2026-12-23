@@ -5,6 +5,8 @@ import { useId, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import { Check, CheckCircle2, ChevronDown, ChevronRight, Circle, Loader2, RotateCcw, Undo2 } from 'lucide-react'
 import { revertWorkItemsAction, submitWorkItemsAction } from './haftam/actions'
+import { focusWork } from '@iz/shared/focus'
+import { FocusStart } from './haftam/focus-start'
 import { WorkProgress } from '@/components/shared/work-progress'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -156,6 +158,8 @@ function WorkBlock({ card, studiedOn }: { card: Card; studiedOn: string }) {
             {isPending ? <Loader2 className="animate-spin" /> : <Check />}
             {finishAll}
           </Button>
+
+          <FocusStart work={focusWork(card.bookTitle, [card.what])} className="text-muted-foreground max-sm:h-11" />
 
           {card.upTo && (
             <form

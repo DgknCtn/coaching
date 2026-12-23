@@ -12,6 +12,7 @@ import { GroupCard } from '@/teacher/approval-card'
 import { ParentNotes } from '@/teacher/parent-notes'
 import { useArchiveStudent, useRestoreStudent, useStudentDetail } from '@/teacher/student-queries'
 import { StudentNotes } from '@/teacher/student-notes'
+import { StudyTime } from '@/teacher/study-time'
 import { space } from '@/theme/tokens'
 import { Avatar } from '@/ui/avatar'
 import { BatchRow } from '@/ui/batch-row'
@@ -151,6 +152,7 @@ export default function StudentDetail() {
               ).map(([k, col]) => ({ label: counterLabel(k, 'teacher'), value: Number(d.weekly![col] ?? 0) }))}
             />
           ) : null}
+          <StudyTime report={d.focus} />
         </>
       ) : null}
 

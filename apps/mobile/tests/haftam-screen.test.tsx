@@ -32,6 +32,11 @@ jest.mock('@/student/haftam-queries', () => {
 jest.mock('@/student/homework-queries', () => ({ useStudentHomework: () => ({ data: mockHomework, refetch: jest.fn() }) }))
 jest.mock('@/student/progress-queries', () => ({ useStudentProgress: () => ({ data: mockProgress, refetch: jest.fn() }) }))
 jest.mock('@/student/mistake-queries', () => ({ useDueMistakes: () => ({ data: mockDue, refetch: jest.fn() }) }))
+jest.mock('@/student/focus-queries', () => ({
+  useFocusReport: () => ({ data: undefined }),
+  useRecordFocus: () => ({ mutate: jest.fn() }),
+  useDeleteFocus: () => ({ mutate: jest.fn() }),
+}))
 jest.mock('@/student/outbox-sync', () => ({ usePendingWorkIds: () => new Set() }))
 jest.mock('@/student/outbox-banner', () => ({ OutboxBanner: () => null }))
 jest.mock('@/student/use-student', () => ({ useStudent: () => ({ data: { studentId: 's1', workspaceId: 'w1', fullName: 'Ada Yıldız' } }) }))
