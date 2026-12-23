@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { useLocalSearchParams } from 'expo-router'
 
 import { todayDateString } from '@iz/shared/homework-status'
 import { examTagsFor, formatNet, net, penaltyDivisor, type ExamTag } from '@iz/shared/mistakes/net'
 import { questionDays } from '@iz/shared/mistakes/analytics'
 import { todayStats } from '@iz/shared/mistakes/today'
+import { courseIn } from '@/student/course-in'
 import { useDeleteQuestionLog, useLogQuestions, useMistakeFormOptions, useMistakes } from '@/student/mistake-queries'
 import { useStudent } from '@/student/use-student'
 import { space } from '@/theme/tokens'
@@ -21,6 +23,8 @@ import { toast } from '@/ui/toast'
 const OTHER = '__diger__'
 
 export default function QuestionLog() {
+  // Haftam'daki bir çalışmadan gelindiyse dersi ve kitabı bellidir.
+  const from = useLocalSearchParams<{ ders?: string; kaynak?: string }>()
   const student = useStudent().data
   const data = useMistakes().data
   const options = useMistakeFormOptions().data
@@ -29,12 +33,13 @@ export default function QuestionLog() {
   const today = todayDateString()
   const tags = useMemo(() => examTagsFor(student?.examType), [student?.examType])
   const [examTag, setExamTag] = useState<ExamTag | null>(null)
-  const [scopeId, setScopeId] = useState<string | null>(null)
-  const [subjectText, setSubjectText] = useState('')
+  const [picked, setPicked] = useState<string | null>(null)
+  const [subjectText, setSubjectText] = useState(from.ders ?? '')
   const [topicText, setTopicText] = useState('')
-  const [sourceText, setSourceText] = useState('')
+  const [sourceText, setSourceText] = useState(from.kaynak ?? '')
   const [counts, setCounts] = useState({ correct: 0, wrong: 0, blank: 0 })
 
+  const scopeId = picked ?? (from.ders ? courseIn(`${from.kaynak ?? ''} ${from.ders}`, options?.subjects ?? []) : null)
   const tag = examTag ?? tags[0] ?? 'GENEL'
   const liveNet = net(counts.correct, counts.wrong, penaltyDivisor(tag))
   const total = counts.correct + counts.wrong + counts.blank
@@ -93,7 +98,7 @@ export default function QuestionLog() {
           label="Ders"
           options={[...options.subjects.map(s => ({ value: s.id, label: s.name })), { value: OTHER, label: 'Diğer' }]}
           value={scopeId}
-          onChange={setScopeId}
+          onChange={setPicked}
         />
       ) : null}
       {isOther ? <TextField label="Ders adı" value={subjectText} onChangeText={setSubjectText} maxLength={80} placeholder="Ders adı" /> : null}

@@ -16,6 +16,7 @@ import {
 function work(over: Partial<HaftamWork> & { id: string; testTitle: string }): HaftamWork {
   return {
     bookTitle: 'Bilgi Sarmal',
+    subject: null,
     sectionTitle: 'Fonksiyonlar',
     plannedForDate: null,
     submitted: false,

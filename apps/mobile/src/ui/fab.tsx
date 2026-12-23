@@ -1,25 +1,30 @@
-import { Pressable, StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import * as Haptics from 'expo-haptics'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { space, useTheme } from '@/theme/tokens'
+import { shadows, space, useTheme } from '@/theme/tokens'
 import { Icon, type IconName } from './icon'
+import { PressableScale } from './pressable-scale'
+
+const SIZE = 58
+/** Son satır düğmenin altında kalmasın: kaydırılan içeriğin altına bu pay bırakılır. */
+export const FAB_SPACE = SIZE + space[4] * 2
 
 /** Yüzen eylem düğmesi (başparmak bölgesi, sağ alt). */
 export function Fab({ label, icon, onPress }: { label: string; icon: IconName; onPress: () => void }) {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={() => {
         void Haptics.selectionAsync()
         onPress()
       }}
-      style={({ pressed }) => [styles.fab, { backgroundColor: c.primary, bottom: insets.bottom + space[4], opacity: pressed ? 0.85 : 1 }]}
+      style={[styles.fab, { backgroundColor: c.primary, bottom: (Platform.OS === 'ios' ? insets.bottom : 0) + space[4] }]}
     >
       <Icon name={icon} size={26} color="primaryForeground" />
-    </Pressable>
+    </PressableScale>
   )
 }
 
@@ -27,15 +32,11 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute',
     right: space[5],
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+    width: SIZE,
+    height: SIZE,
+    borderRadius: SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 3,
-    shadowColor: '#000',
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
+    boxShadow: shadows.raised,
   },
 })

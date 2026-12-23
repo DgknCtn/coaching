@@ -474,6 +474,8 @@ export async function addOwnTask(db: SupabaseClient, ctx: StudentCtx, input: {
   title: string
   targetMinutes?: number | null
   checklist?: string[]
+  /** Çalışmanın konacağı gün; haftanın dışındaysa günsüz kalır. */
+  plannedForDate?: string | null
 }): Promise<HaftamResult> {
   const scope = uuidSchema.safeParse(input.scopeId)
   if (!scope.success) return { error: 'Ders seç.' }
@@ -484,7 +486,7 @@ export async function addOwnTask(db: SupabaseClient, ctx: StudentCtx, input: {
     return { error: 'Süre için dakika gir.' }
   }
 
-  const { error } = await db.rpc('create_academic_task', {
+  const { data: id, error } = await db.rpc('create_academic_task', {
     p_student_id: ctx.studentId,
     p_scope_id: scope.data,
     p_kind: input.kind,
@@ -496,6 +498,8 @@ export async function addOwnTask(db: SupabaseClient, ctx: StudentCtx, input: {
     p_publish: false,
   })
   if (error) return { error: dbErrorToTr(error.message) }
+  // Çalışma eklendi; güne konamaması eklemeyi başarısız saymaz.
+  if (input.plannedForDate && typeof id === 'string') await setTaskPlanDate(db, ctx, id, input.plannedForDate)
   return { success: true }
 }
 

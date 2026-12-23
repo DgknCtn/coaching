@@ -97,12 +97,15 @@ export function AccountScreen() {
 
       {area ? (
         <ListGroup>
-          <ListRow
-            role="link"
-            title={unread ? `Bildirimler (${unread} yeni)` : 'Bildirimler'}
-            subtitle={t('Gelen bildirimler ve hangi durumlarda bildirim alacağınız.', 'Gelen bildirimler ve hangi durumlarda bildirim alacağın.')}
-            onPress={() => router.push('/bildirimler' as never)}
-          />
+          {/* Öğrencide Bildirimler "Ben" sayfasında. */}
+          {area === 'student' ? null : (
+            <ListRow
+              role="link"
+              title={unread ? `Bildirimler (${unread} yeni)` : 'Bildirimler'}
+              subtitle={t('Gelen bildirimler ve hangi durumlarda bildirim alacağınız.', 'Gelen bildirimler ve hangi durumlarda bildirim alacağın.')}
+              onPress={() => router.push('/bildirimler' as never)}
+            />
+          )}
           {area === 'parent' ? null : <ListRow title={area === 'student' ? 'İpuçlarını tekrar göster' : 'Kurulum listesini tekrar göster'} arrow={null} onPress={() => void replayTour(area)} />}
         </ListGroup>
       ) : null}

@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react-native'
 import * as RN from 'react-native'
 import { Button } from '@/ui/button'
 import { ActionItem, ActionRow } from '@/ui/action-row'
+import { SegmentedControl } from '@/ui/segmented-control'
 import { MAX_FONT_SCALE } from '@iz/shared/design-tokens'
 
 // P10d (plan §13): yazı %200'e kadar büyür; büyük yazıda düğme satırı alt alta.
@@ -45,4 +46,17 @@ test('büyük yazıda alt alta; öğe flex taşımaz (çökme yok)', async () =>
   expect(itemStyle()).not.toHaveProperty('flex')
   expect(rowStyle()).not.toHaveProperty('flexDirection', 'row')
   expect(screen.getByRole('button', { name: 'Yapılmadı' })).toBeTruthy()
+})
+
+// Üç bölme yan yanayken büyük yazıda sözcük ortadan bölünüyordu ("Kendim-e").
+test('bölmeli seçim büyük yazıda alt alta', async () => {
+  const control = <SegmentedControl label="Tür" value="a" onChange={jest.fn()} options={[{ value: 'a', label: 'Çalışma' }, { value: 'b', label: 'Kendime' }]} />
+  const { rerender } = await render(control)
+  expect(rowStyle()).toMatchObject({ flexDirection: 'row' })
+  expect(itemStyle()).toMatchObject({ flex: 1 })
+  setScale(2)
+  await rerender(control)
+  await rerender(<SegmentedControl label="Tür" value="b" onChange={jest.fn()} options={[{ value: 'a', label: 'Çalışma' }, { value: 'b', label: 'Kendime' }]} />)
+  expect(rowStyle()).not.toHaveProperty('flexDirection', 'row')
+  expect(itemStyle()).not.toHaveProperty('flex')
 })

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { radius, space, useTheme } from '@/theme/tokens'
@@ -8,53 +8,63 @@ import { WindowOverlay } from './window-overlay'
 // Kısa bildirim (web'deki sonner'ın karşılığı). Ekran okuyucuya duyurulur.
 // `toast.undo`: yıkıcı işlemden sonra 5 sn "Geri al" (mobile-app-plan §1.5).
 type Toast = { kind: 'success' | 'error'; message: string; id: number; undo?: () => void }
-let listener: ((t: Toast | null) => void) | null = null
-let seq = 0
 
-function show(kind: Toast['kind'], message: string, undo?: () => void) {
-  listener?.({ kind, message, id: ++seq, undo })
+let current: Toast | null = null
+let timer: ReturnType<typeof setTimeout> | undefined
+let seq = 0
+/** Açık balon yerleri; bildirim en son açılanda görünür (kök, üstünde alt sayfa). */
+let hosts: object[] = []
+const listeners = new Set<() => void>()
+const emit = () => listeners.forEach(l => l())
+const subscribe = (l: () => void) => {
+  listeners.add(l)
+  return () => void listeners.delete(l)
+}
+
+function set(next: Toast | null) {
+  clearTimeout(timer)
+  current = next
+  if (next) timer = setTimeout(() => set(null), next.undo ? 5_000 : 2_800)
+  emit()
 }
 export const toast = {
-  success: (m: string) => show('success', m),
-  error: (m: string) => show('error', m),
-  undo: (m: string, onUndo: () => void) => show('success', m, onUndo),
+  success: (message: string) => set({ kind: 'success', message, id: ++seq }),
+  error: (message: string) => set({ kind: 'error', message, id: ++seq }),
+  undo: (message: string, undo: () => void) => set({ kind: 'success', message, id: ++seq, undo }),
 }
 
 export function ToastHost() {
-  const [current, setCurrent] = useState<Toast | null>(null)
+  const [host] = useState(() => ({}))
   const insets = useSafeAreaInsets()
   const { c } = useTheme()
+  const shown = useSyncExternalStore(subscribe, () => (hosts.at(-1) === host ? current : null))
   useEffect(() => {
-    listener = setCurrent
+    hosts = [...hosts, host]
+    emit()
     return () => {
-      listener = null
+      hosts = hosts.filter(h => h !== host)
+      emit()
     }
-  }, [])
-  useEffect(() => {
-    if (!current) return
-    const t = setTimeout(() => setCurrent(null), current.undo ? 5_000 : 2_800)
-    return () => clearTimeout(t)
-  }, [current])
-  if (!current) return null
+  }, [host])
+  if (!shown) return null
   return (
     <WindowOverlay>
-      <View pointerEvents={current.undo ? 'box-none' : 'none'} style={[styles.wrap, { top: insets.top + space[2] }]}>
+      <View pointerEvents={shown.undo ? 'box-none' : 'none'} style={[styles.wrap, { top: insets.top + space[2] }]}>
         <View
           accessibilityLiveRegion="polite"
           accessibilityRole="alert"
-          style={[styles.toast, { backgroundColor: current.kind === 'error' ? c.destructive : c.foreground }]}
+          style={[styles.toast, { backgroundColor: shown.kind === 'error' ? c.destructive : c.foreground }]}
         >
           <Text variant="small" style={{ color: c.background, fontWeight: '600', flexShrink: 1 }}>
-            {current.message}
+            {shown.message}
           </Text>
-          {current.undo ? (
+          {shown.undo ? (
             <Pressable
               accessibilityRole="button"
               hitSlop={12}
               onPress={() => {
-                const undo = current.undo
-                setCurrent(null)
-                undo?.()
+                set(null)
+                shown.undo?.()
               }}
             >
               <Text variant="small" style={{ color: c.background, fontWeight: '700', textDecorationLine: 'underline' }}>

@@ -6,13 +6,17 @@ import Animated, { cubicBezier } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { brandColors, subjectColors } from '@iz/shared/design-tokens'
 import { space, useTheme } from '@/theme/tokens'
+import { useLargeText } from './action-row'
 import { Button } from './button'
 import { Mascot } from './mascot'
 import { useReducedMotion } from './motion'
 import { Text } from './text'
+import { WindowInsets } from './window-insets'
 
 const AUTO_CLOSE_MS = 6000
 const DISK = 280
+/** Büyük yazıda çizim küçülür: söz ve iz ilk bakışta görünsün. */
+const SMALL = 0.65
 const EASE_OUT = cubicBezier(0.23, 1, 0.32, 1)
 
 // Yerleri sabit: rastgele değer her çizimde kâğıtları sıçratır. x, y diskin
@@ -40,9 +44,11 @@ export function Celebration({ visible, title, message, children, onClose }: { vi
   return (
     <Modal visible={visible} transparent statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={onClose}>
       {visible ? (
-        <Scene title={title} message={message} onClose={onClose}>
-          {children}
-        </Scene>
+        <WindowInsets>
+          <Scene title={title} message={message} onClose={onClose}>
+            {children}
+          </Scene>
+        </WindowInsets>
       ) : null}
     </Modal>
   )
@@ -52,6 +58,7 @@ function Scene({ title, message, children, onClose }: { title: string; message?:
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
   const reduced = useReducedMotion()
+  const large = useLargeText()
   const close = useRef(onClose)
   useEffect(() => {
     close.current = onClose
@@ -85,8 +92,8 @@ function Scene({ title, message, children, onClose }: { title: string; message?:
   return (
     <Animated.View accessibilityViewIsModal style={[styles.root, { backgroundColor: c.celebrate }, enter({}, 180)]}>
       <StatusBar style="light" />
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + space[6], paddingBottom: insets.bottom + space[5] }]}>
-        <View style={styles.stage}>
+      <ScrollView style={styles.root} contentContainerStyle={[styles.content, { paddingTop: insets.top + space[6] }]}>
+        <View style={[styles.stage, large && styles.small]}>
           {CONFETTI.map(([x, y, turn], i) => (
             <Animated.View key={i} style={[styles.spot, { transform: [{ translateX: x }, { translateY: y }] }]}>
               <Animated.View style={enter({ y: -60 }, 700, 120 + i * 40)}>
@@ -106,20 +113,24 @@ function Scene({ title, message, children, onClose }: { title: string; message?:
           {message ? <Text style={[styles.center, { color }]}>{message}</Text> : null}
         </View>
         {children}
-        <Button variant="onBrand" label="Devam" onPress={onClose} style={styles.button} />
       </ScrollView>
+      {/* Kaydırılan bölümün dışında: yazı ne kadar büyük olsa da görünür. */}
+      <View style={[styles.footer, { paddingBottom: insets.bottom + space[5] }]}>
+        <Button variant="onBrand" label="Devam" onPress={onClose} />
+      </View>
     </Animated.View>
   )
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { flexGrow: 1, justifyContent: 'center', gap: space[6], paddingHorizontal: space[5] },
+  content: { flexGrow: 1, justifyContent: 'center', gap: space[6], paddingHorizontal: space[5], paddingBottom: space[4] },
   stage: { height: DISK + 60, alignItems: 'center', justifyContent: 'center' },
+  small: { height: (DISK + 60) * SMALL, transform: [{ scale: SMALL }] },
   spot: { position: 'absolute' },
   paper: { width: 9, height: 18, borderRadius: 3 },
   disk: { position: 'absolute', width: DISK, height: DISK, borderRadius: DISK / 2, backgroundColor: brandColors.light.brandSurface },
   text: { gap: space[2] },
   center: { textAlign: 'center' },
-  button: { alignSelf: 'stretch' },
+  footer: { paddingTop: space[3], paddingHorizontal: space[5] },
 })

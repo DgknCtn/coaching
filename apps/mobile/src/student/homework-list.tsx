@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
+import * as Haptics from 'expo-haptics'
 
 import { batchStateLabel, deriveBatchState, testStateLabel } from '@iz/shared/homework-status'
 import { formatDateTr } from '@iz/shared/format'
@@ -74,6 +75,7 @@ function WorkBlock({ card }: { card: WorkCard<StudentHomeworkItem> }) {
   const selection = upTo === '' ? [] : pendingUpTo(card, card.upTo === 'number' ? Number(upTo) : upTo)
 
   const finish = (items: StudentHomeworkItem[]) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     complete.mutate({ ids: items.map(i => i.id), label: describeItems(items, mode) })
     setUpTo('')
   }

@@ -6,6 +6,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
 
 import { cacheStore } from './cache-store'
+import { CACHE_VERSION } from './cache-version'
 import { supabase } from './supabase'
 
 // VERİ KATMANI (docs/mobile-plan.md §7.1).
@@ -55,6 +56,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
       persistOptions={{
         persister,
         maxAge: 24 * 60 * 60_000,
+        buster: CACHE_VERSION,
         dehydrateOptions: {
           shouldDehydrateQuery: q => q.state.status === 'success' && q.meta?.persist !== false,
         },

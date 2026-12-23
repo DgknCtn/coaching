@@ -85,6 +85,9 @@ export const brandColors = {
     /** Odak kartı ve kutlama. */
     celebrate: '#B8430F',
     celebrateForeground: '#FFFFFF',
+    /** Palamutun gövdesi ve şapkası (çizim; sayısı yanında yazılır). */
+    acorn: '#C98A4B',
+    acornCap: '#7A4526',
   },
   dark: {
     brand: '#F0834E',
@@ -99,6 +102,8 @@ export const brandColors = {
     mutedWarm: '#2A221C',
     celebrate: '#8A300A',
     celebrateForeground: '#FFFFFF',
+    acorn: '#D9A066',
+    acornCap: '#A0623A',
   },
 } as const
 

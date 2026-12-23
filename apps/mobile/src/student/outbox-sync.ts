@@ -193,6 +193,7 @@ export function useOutboxSync(owner: string | undefined) {
   useEffect(() => {
     if (!owner) return
     let sent = 0
+    let rejected = false
     const flush = () =>
       void outbox
         .flush(
@@ -201,14 +202,17 @@ export function useOutboxSync(owner: string | undefined) {
           () => {
             sent++
           },
-          toastReject
+          f => {
+            rejected = true
+            toastReject(f)
+          }
         )
         .then(() => {
-          if (sent > 0) {
-            toast.success(sent === 1 ? 'Bekleyen işlem gönderildi.' : `${sent} bekleyen işlem gönderildi.`)
-            sent = 0
-            void qc.invalidateQueries({ queryKey: ['student'] })
-          }
+          if (sent > 0) toast.success(sent === 1 ? 'Bekleyen işlem gönderildi.' : `${sent} bekleyen işlem gönderildi.`)
+          // Reddedilen iş ekranda bitmiş durmasın: iyimser görünüm sunucuyla değişir.
+          if (sent > 0 || rejected) void qc.invalidateQueries({ queryKey: ['student'] })
+          sent = 0
+          rejected = false
         })
     flush()
     let wasOffline = false
