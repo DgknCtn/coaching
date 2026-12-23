@@ -78,7 +78,15 @@ export default async function AdminWorkspaceDetail({
 
   // RPC yetkisiz çağrıda exception atıyor; layout zaten admin olmayanı
   // içeri almıyor. Buradaki hata pratikte "böyle bir kayıt yok" demek.
-  if (error || !data) notFound()
+  if (error) {
+    return (
+      <div>
+        <PageHeader title="Çalışma Alanı" backHref="/admin/musteriler" />
+        <SectionUnavailable title="Çalışma alanı alınamadı" retryHref={`/admin/calisma-alanlari/${workspaceId}`} />
+      </div>
+    )
+  }
+  if (!data) notFound()
 
   const detail = data as unknown as Detail
   const w = detail.workspace

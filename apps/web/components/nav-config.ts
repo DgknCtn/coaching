@@ -472,7 +472,7 @@ export const adminNavSections: AdminNavSection[] = [
       { href: '/admin/musteriler', label: 'Müşteriler', icon: Building2, description: 'Çalışma alanları, plan ve lisans' },
       { href: '/admin/kullanicilar', label: 'Kullanıcılar', icon: UsersRound, description: 'Hesaplar, roller ve son giriş' },
       { href: '/admin/kullanim', label: 'Kullanım', icon: Activity, description: 'Aktivasyon ve özellik kullanımı' },
-      { href: '/admin/pazarlama', label: 'Pazarlama', icon: Megaphone, description: 'Özellik sayfası, CTA ve kayıt kaynakları' },
+      { href: '/admin/pazarlama', label: 'Pazarlama', icon: Megaphone, description: 'Site ve uygulama denemesi, kayıt kaynakları' },
     ],
   },
   {
@@ -491,7 +491,6 @@ export const adminNavSections: AdminNavSection[] = [
     icon: LifeBuoy,
     items: [
       { href: '/admin/talepler', label: 'Destek Talepleri', icon: LifeBuoy, description: 'Açık talepler ve yanıtlar' },
-      { href: '/admin/kutuphane', label: 'Kütüphane', icon: Library, description: 'Ortak kitap havuzu ve öneriler' },
     ],
   },
   {
@@ -503,18 +502,9 @@ export const adminNavSections: AdminNavSection[] = [
     label: 'İçerik',
     icon: Newspaper,
     items: [
-      { href: '/admin/blog', label: 'Blog', icon: Newspaper, description: 'Yazılar, kategoriler ve yayın durumu' },
-    ],
-  },
-  {
-    // MÜFREDAT AYRI BİR BÖLÜM: resmî katalog bir pazarlama içeriği değil;
-    // kitap eşlemesi ve sınav sonuçları onun üzerinden okunur. Tek sayfa
-    // olduğu için başlıkta doğrudan bağlantı (açılır menü yok).
-    id: 'mufredat',
-    label: 'Müfredat',
-    icon: GraduationCap,
-    items: [
+      { href: '/admin/kutuphane', label: 'Kütüphane', icon: Library, description: 'Ortak kitap havuzu ve öneriler' },
       { href: '/admin/mufredat', label: 'Müfredat', icon: GraduationCap, description: 'Resmî TYMM temaları ve öğrenme çıktıları' },
+      { href: '/admin/blog', label: 'Blog', icon: Newspaper, description: 'Yazılar, kategoriler ve yayın durumu' },
     ],
   },
   {

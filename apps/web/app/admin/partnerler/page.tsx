@@ -8,6 +8,7 @@ import { StatCard } from '@/components/shared/stat-card'
 import { DataTable, type Column } from '@/components/shared/data-table'
 import { createClient } from '@/lib/supabase/server'
 import { formatKurus } from '@/lib/billing/pricing'
+import { SectionUnavailable } from '@/components/shared/section-unavailable'
 import { MarkPaidButton } from './mark-paid-button'
 import { NewPartnerDialog } from './new-partner-dialog'
 import { PartnerCodeCell } from './partner-code-cell'
@@ -39,8 +40,17 @@ export const dynamic = 'force-dynamic'
 
 export default async function AdminPartnersPage() {
   const supabase = await createClient()
-  const { data } = await supabase.rpc('admin_list_partners')
-  const rows = (data ?? []) as unknown as PartnerRow[]
+  const partnersRes = await supabase.rpc('admin_list_partners')
+  const rows = (partnersRes.data ?? []) as unknown as PartnerRow[]
+
+  if (partnersRes.error) {
+    return (
+      <div>
+        <PageHeader title="Partnerler" subtitle="Atıf kodları, getirilen çalışma alanları ve hakediş takibi" className="mb-6" />
+        <SectionUnavailable title="Partner listesi alınamadı" retryHref="/admin/partnerler" />
+      </div>
+    )
+  }
 
   const totalUnpaid = rows.reduce((sum, r) => sum + Number(r.unpaid_kurus ?? 0), 0)
   const owedTo = rows.filter((r) => Number(r.unpaid_kurus) > 0).length

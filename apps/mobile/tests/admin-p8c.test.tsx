@@ -55,18 +55,21 @@ const q = <T,>(data: T) => ({ data, isPending: false, isError: false, isRefetchi
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
 
 describe('talepler ekranı', () => {
-  it('açıklar önde; 2 günden uzun bekleyen işaretli', async () => {
+  it('sırası bizde olan önde ve işaretli; yanıtlanan ayrı durur, gecikmiş sayılmaz', async () => {
     jest.spyOn(queries, 'useAdminTickets').mockReturnValue(
       q({
         rows: [
           { ticket_id: '1', workspace_name: 'A', opened_by: 'Ayşe', subject: 'Eski kapalı', category: 'genel', status: 'closed', priority: 'normal', message_count: 3, last_message_at: ago(10), created_at: ago(12) },
           { ticket_id: '2', workspace_name: 'B', opened_by: 'Burak', subject: 'PIN çalışmıyor', category: 'genel', status: 'open', priority: 'normal', message_count: 1, last_message_at: ago(3), created_at: ago(3) },
+          { ticket_id: '3', workspace_name: 'C', opened_by: 'Burak', subject: 'Yanıtladığımız', category: 'genel', status: 'answered', priority: 'normal', message_count: 1, last_message_at: ago(9), created_at: ago(9) },
         ],
         metrics: { tickets: 2, answered: 1, median_first_reply_hours: 5, by_category: {} },
       }) as never
     )
     await render(<AdminTickets />, { wrapper })
-    expect(screen.getByText('Açık (1)')).toBeTruthy()
+    expect(screen.getByText('Yanıt bekleyen (1)')).toBeTruthy()
+    expect(screen.getByText('Yanıtlanan (1)')).toBeTruthy()
+    expect(screen.queryByText(/9 gündür/)).toBeNull()
     expect(screen.getByText(/3 gündür yanıtsız/)).toBeTruthy()
     expect(screen.getByText('Kapananlar')).toBeTruthy()
   })

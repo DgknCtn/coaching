@@ -94,7 +94,7 @@ export default async function AdminSystem() {
           <KpiCard
             label="Hız sınırı sayaçları"
             value={system ? system.rate_limit_rows : '—'}
-            hint="rate_limit_counters satırı"
+            hint="tutulan sayaç; sürekli artıyorsa temizlik çalışmıyor"
             icon={HardDrive}
           />
         </div>
@@ -102,7 +102,7 @@ export default async function AdminSystem() {
 
       <Section
         title="Zamanlanmış işler"
-        description="Son 20 çalışma (cron_runs, 122). Temizlik her gece çalışır; 48 saatten eskiyse dikkat."
+        description="Son 20 çalışma. Temizlik her gece çalışır; 48 saatten eskiyse dikkat."
         variant="card"
       >
         {!system ? (

@@ -73,8 +73,9 @@ export default async function AdminCompliance() {
           <>
             {due.length > 0 && (
               <p className="border-b bg-destructive/5 px-4 py-2 text-sm">
-                {due.length} talebin 30 günlük bekleme süresi doldu. Panelden yürütme henüz yok; talep
-                053&apos;teki kapsamla SQL Editor&apos;den yürütülmeli.
+                {due.length} talebin 30 günlük bekleme süresi doldu. Çalışma alanı
+                talebini müşterinin sayfasındaki silme ile yürütün. Tek hesap ve tek öğrenci talebi panelden
+                yürütülemiyor; veritabanında elle yapılmalı.
               </p>
             )}
             <div className="overflow-x-auto">
@@ -134,7 +135,7 @@ export default async function AdminCompliance() {
         <dl className="divide-y text-sm">
           <div className="grid gap-1 p-4 sm:grid-cols-[16rem_1fr_auto] sm:items-center">
             <dt className="font-medium">Giriş kayıtlarında IP, şehir, cihaz</dt>
-            <dd className="text-muted-foreground">90 gün sonra silinir; her gece çalışan temizlik (089, 122).</dd>
+            <dd className="text-muted-foreground">90 gün sonra silinir; her gece çalışan temizlik.</dd>
             <dd>
               {!system ? (
                 <span className="text-muted-foreground">—</span>
@@ -152,7 +153,7 @@ export default async function AdminCompliance() {
           <div className="grid gap-1 p-4 sm:grid-cols-[16rem_1fr_auto] sm:items-center">
             <dt className="font-medium">Silme talepleri</dt>
             <dd className="text-muted-foreground">
-              Talepten 30 gün sonra yürütülür; bu sürede sahip iptal edebilir (053).
+              Talepten 30 gün sonra yürütülür; bu sürede sahip iptal edebilir.
             </dd>
             <dd>
               {queue ? (

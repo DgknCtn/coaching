@@ -998,3 +998,13 @@ Kaynak: `mobil-ux-plan.md` §12–§13.
 - **Simge:** Krem (varsayılan), Gece, Şeftali. Hesap ekranında seçilir (`src/features/icon-picker.tsx`); adlar `app.config.ts` ile aynı olmalıdır.
 - İkisi de yerel modüldür, **yeni derleme ister**. iOS mağaza derlemesinde widget uzantısı için ayrı kimlik ve App Group gerekir (Apple hesabı gelince).
 - Deneme: `iz://dev-ui?s=widget` (geliştirme derlemesi, panele girilmişken).
+
+## Yönetim paneli iyileştirmesi (23.12.2026)
+
+- **Yapılacaklar** (`packages/shared/src/admin/inbox.ts`; web Genel Bakış ve mobil panel ortak): yanıt bekleyen talep, yarım ya da eşleşmeyen ödeme, yaklaşan bitiş (deneme 7, plan 14 gün), vadesi gelen silme, kütüphane önerisi. Acil olan üstte, her satır kendi sayfasını açar. Kaynağı alınamayan konu "alınamadı" diye yazılır, sayı uyarısı kalır.
+- **Hata "kayıt yok" diye gösterilmez.** Yönetim sayfalarında RPC sonucu `{ data }` ile değil, `error` ile birlikte okunur; `tests/admin-inbox.test.ts` bütün sayfaları tarar.
+- **Arama** (`/admin/ara`): müşteri, öğretmen, talep, sayfa. Öğrenci ve veli adı aranmaz.
+- **Talepler:** sıra bizde (en uzun bekleyen üstte), yanıtlanan, kapatılan. "N gündür yanıtsız" yalnız sıra bizdeyken. Kapalı talep okunur; yanıtlanırsa yeniden açılır.
+- **Müşteriler:** hazır görünümler (`lib/admin/customer-view.ts`). **Kullanıcılar:** silme listesi yalnız istenince gelir; öğrenci/veli aranamadığı için "son açılan 200 hesap" yolu korunmalı.
+- **Pazarlama:** ham anahtarlar `lib/admin/counter-labels.ts` ile adlandırılır; uygulama denemesi ayrı tablo.
+- Yeni migration yok. Tek hesap ve tek öğrenci silme talebi hâlâ panelden yürütülemiyor.

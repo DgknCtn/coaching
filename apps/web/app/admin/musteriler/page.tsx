@@ -11,6 +11,9 @@ import { formatKurusShort } from '@/lib/billing/pricing'
 import { daysLeft, planLabel, workspaceStatusLabel } from '@/lib/plans'
 import { formatDateTr, formatRelativeTr } from '@/lib/format'
 import { auditActionLabel } from '@/lib/audit'
+import { SectionUnavailable } from '@/components/shared/section-unavailable'
+import { CUSTOMER_VIEWS, customerView } from '@/lib/admin/customer-view'
+import { cn } from '@/lib/utils'
 import { workspaceFlags } from '@/lib/admin/workspace-flags'
 
 export const metadata: Metadata = { title: 'Müşteriler' }
@@ -68,6 +71,8 @@ const PARTNER_OPTIONS = [
   { value: 'without', label: 'Partnersiz' },
 ]
 
+const LIMIT = 200
+
 export default async function AdminCustomers({
   searchParams,
 }: {
@@ -76,10 +81,11 @@ export default async function AdminCustomers({
     durum?: string
     plan?: string
     partner?: string
+    gorunum?: string
   }>
 }) {
   const supabase = await createClient()
-  const { q, durum, plan, partner } = await searchParams
+  const { q, durum, plan, partner, gorunum } = await searchParams
 
   // FİLTRE SQL TARAFINDA: sayfa 200 kayıt çekiyor, filtreyi burada
   // uygulamak 200'den fazla çalışma alanı olduğu gün sessizce yanlış
@@ -89,11 +95,11 @@ export default async function AdminCustomers({
   const planFilter = PLAN_OPTIONS.some((o) => o.value === plan) ? plan : null
   const partnerFilter = PARTNER_OPTIONS.some((o) => o.value === partner) ? partner : null
 
-  const [{ data: workspaceRows }, { data: activityRows }] =
+  const [workspacesRes, activityRes] =
     await Promise.all([
       supabase.rpc('admin_list_workspaces', {
         p_search: q || null,
-        p_limit: 200,
+        p_limit: LIMIT,
         p_status: statusFilter,
         p_plan: planFilter,
         p_partner: partnerFilter,
@@ -101,13 +107,22 @@ export default async function AdminCustomers({
       supabase.rpc('admin_recent_activity', { p_limit: 20 }),
     ])
 
-  const rows = (workspaceRows ?? []) as unknown as WorkspaceRow[]
-  const activity = (activityRows ?? []) as unknown as ActivityRow[]
-  const filtered = !!(statusFilter || planFilter || partnerFilter || q)
+  const all = (workspacesRes.data ?? []) as unknown as WorkspaceRow[]
+  const view = CUSTOMER_VIEWS.find((v) => v.value === gorunum)?.value ?? null
+  const rows = view ? customerView(all, view) : all
+  const activity = (activityRes.data ?? []) as unknown as ActivityRow[]
+  const filtered = !!(statusFilter || planFilter || partnerFilter || q || view)
 
   // Partner kolonu boşken tabloyu seyreltiyordu: hiçbir kayıtta partner
   // yoksa kolon hiç çizilmiyor.
   const hasPartner = rows.some((r) => r.partner_code)
+
+  const viewHref = (v: string | null) => {
+    const p = new URLSearchParams()
+    for (const [k, val] of Object.entries({ q, durum: statusFilter, plan: planFilter, partner: partnerFilter, gorunum: v })) if (val) p.set(k, val)
+    const qs = p.toString()
+    return qs ? `/admin/musteriler?${qs}` : '/admin/musteriler'
+  }
 
   const columns: Column<WorkspaceRow>[] = [
     {
@@ -300,7 +315,28 @@ export default async function AdminCustomers({
               bir sonuç bırakıyor. Seçim değişince form kendiliğinden
               gönderilmiyor — "Uygula" düğmesi, üç filtreyi tek istekte
               birleştirmeyi mümkün kılıyor. */}
+          <nav aria-label="Hazır görünümler" className="mb-4 flex flex-wrap gap-2">
+            {[{ value: null, label: 'Tümü' }, ...CUSTOMER_VIEWS].map((v) => {
+              const active = v.value === view
+              const count = v.value ? customerView(all, v.value).length : all.length
+              return (
+                <Link
+                  key={v.label}
+                  href={viewHref(v.value)}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm transition-colors',
+                    active ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'
+                  )}
+                >
+                  {v.label}
+                  {!workspacesRes.error && <span className="tabular-nums opacity-80">{count}</span>}
+                </Link>
+              )
+            })}
+          </nav>
           <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
+            {view && <input type="hidden" name="gorunum" value={view} />}
             <input
               type="search"
               name="q"
@@ -341,6 +377,12 @@ export default async function AdminCustomers({
             )}
           </form>
 
+          {!workspacesRes.error && all.length >= LIMIT && (
+            <p className="mb-3 text-sm text-muted-foreground">İlk {LIMIT} çalışma alanı listeleniyor. Aradığınızı görmüyorsanız arama ya da filtre kullanın.</p>
+          )}
+          {workspacesRes.error ? (
+            <SectionUnavailable title="Müşteri listesi alınamadı" retryHref="/admin/musteriler" />
+          ) : (
           <DataTable
             columns={columns}
             rows={rows}
@@ -352,9 +394,12 @@ export default async function AdminCustomers({
               title: 'Kayıt bulunamadı',
               description: q
                 ? 'Aramanızla eşleşen bir çalışma alanı yok.'
-                : 'Henüz çalışma alanı oluşturulmamış.',
+                : filtered
+                  ? 'Bu görünümde ya da filtrede çalışma alanı yok.'
+                  : 'Henüz çalışma alanı oluşturulmamış.',
             }}
           />
+          )}
         </CardContent>
       </Card>
 

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { router } from 'expo-router'
 
+import { ticketWait } from '@iz/shared/admin/inbox'
 import type { AdminTicketRow } from '@iz/shared/admin/types'
 import { formatRelativeTr } from '@iz/shared/format'
 import { useAdminTickets } from '@/admin/queries'
@@ -15,7 +16,6 @@ import { queryFallback } from '@/ui/query-fallback'
 
 // TALEPLER (P8c) — web /admin/talepler: açıklar önce, "kaç gündür
 // yanıtsız" görünür; son 90 günün özeti üstte.
-const waitingDays = (iso: string, now: number) => Math.floor((now - new Date(iso).getTime()) / 86_400_000)
 const replyTime = (h: number | null) =>
   h === null ? '—' : h < 1 ? `${Math.max(1, Math.round(h * 60))} dk` : h < 24 ? `${h.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} sa` : `${(h / 24).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} gün`
 
@@ -23,13 +23,16 @@ export default function AdminTickets() {
   const q = useAdminTickets()
   const fb = queryFallback(q, { what: 'Talepler' })
   const rows = q.data?.rows ?? []
-  const open = rows.filter(r => r.status !== 'closed')
+  // Sıra bizde: en uzun bekleyen üstte. Yanıtlananda sıra müşteridedir.
+  const ours = rows.filter(r => r.status === 'open').sort((a, b) => Date.parse(a.last_message_at) - Date.parse(b.last_message_at))
+  const theirs = rows.filter(r => r.status !== 'open' && r.status !== 'closed')
   const closed = rows.filter(r => r.status === 'closed').slice(0, 20)
   const m = q.data?.metrics
   const [now] = useState(() => Date.now())
 
   const item = (t: AdminTicketRow) => {
-    const wait = t.status !== 'closed' ? waitingDays(t.last_message_at, now) : 0
+    const { ours: waiting, days } = ticketWait(t, now)
+    const wait = waiting ? days : 0
     return (
       <Card
         key={t.ticket_id}
@@ -66,13 +69,19 @@ export default function AdminTickets() {
           <>
             {m ? (
               <StatRow>
-                <StatCard label="Talep (90 gün)" value={String(m.tickets)} />
+                <StatCard label="Talep" value={String(m.tickets)} hint="90 günde" />
                 <StatCard label="Yanıtlanan" value={String(m.answered)} />
-                <StatCard label="İlk yanıt (medyan)" value={replyTime(m.median_first_reply_hours)} />
+                <StatCard label="İlk yanıt" value={replyTime(m.median_first_reply_hours)} hint="ortanca" />
               </StatRow>
             ) : null}
-            <Text style={styles.section}>Açık ({open.length})</Text>
-            {open.length ? open.map(item) : <Text tone="muted">Açık talep yok.</Text>}
+            <Text style={styles.section}>Yanıt bekleyen ({ours.length})</Text>
+            {ours.length ? ours.map(item) : <Text tone="muted">Yanıt bekleyen talep yok.</Text>}
+            {theirs.length ? (
+              <>
+                <Text style={styles.section}>Yanıtlanan ({theirs.length})</Text>
+                {theirs.map(item)}
+              </>
+            ) : null}
             {closed.length ? (
               <>
                 <Text style={styles.section}>Kapananlar</Text>

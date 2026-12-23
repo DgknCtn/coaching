@@ -4,6 +4,7 @@ import { ShieldAlert, ShieldCheck, ShieldX, Users, Globe, Trash2, Radio } from '
 import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/shared/page-header'
 import { Section } from '@/components/shared/section'
+import { SectionUnavailable } from '@/components/shared/section-unavailable'
 import { EmptyState } from '@/components/shared/empty-state'
 import { DataTable, type Column } from '@/components/shared/data-table'
 import { MetricTiles, type MetricTile } from '@/components/shared/metric-tiles'
@@ -83,10 +84,10 @@ export default async function AdminSecurityPage({
   const page = Math.max(Number.parseInt(sayfa ?? '1', 10) || 1, 1)
 
   const [
-    { data: summaryRows },
-    { data: eventRows },
-    { data: suspiciousRows },
-    { data: activeRows },
+    summaryRes,
+    eventsRes,
+    suspiciousRes,
+    activeRes,
     seriesRes,
     countriesRes,
     systemRes,
@@ -112,10 +113,10 @@ export default async function AdminSecurityPage({
   const system = systemRes.error ? null : (systemRes.data as unknown as SystemStatus)
   const lastPurge = system?.cron.find((c) => c.job === 'purge-auth-events') ?? null
 
-  const summary = ((summaryRows ?? []) as SummaryRow[])[0]
-  const events = (eventRows ?? []) as AuthEventRow[]
-  const suspicious = (suspiciousRows ?? []) as SuspiciousRow[]
-  const active = (activeRows ?? []) as ActiveUserRow[]
+  const summary = ((summaryRes.data ?? []) as SummaryRow[])[0]
+  const events = (eventsRes.data ?? []) as AuthEventRow[]
+  const suspicious = (suspiciousRes.data ?? []) as SuspiciousRow[]
+  const active = (activeRes.data ?? []) as ActiveUserRow[]
 
   // Toplam HER SATIRDA geliyor (090): ayrı bir COUNT sorgusu farklı bir
   // anda çalışıp sayfalamayla tutarsız bir toplam verebilirdi.
@@ -195,7 +196,7 @@ export default async function AdminSecurityPage({
         subtitle="Giriş hareketleri, kaynak adresler ve şüpheli denemeler."
       />
 
-      <MetricTiles metrics={tiles} />
+      {summaryRes.error ? <SectionUnavailable title="Son 24 saatin özeti alınamadı" retryHref="/admin/guvenlik" /> : <MetricTiles metrics={tiles} />}
 
       {/* SAKLAMA SÜRESİ GÖRÜNÜR: 90 günü geçmiş ama hâlâ adres taşıyan
           satır varsa temizlik çalışmamış demektir. Sessizce birikmesi,
@@ -321,7 +322,11 @@ export default async function AdminSecurityPage({
             Sekmeyi kapatan ama çıkış yapmayan kullanıcı bir süre listede
             kalır. Yaklaşık olduğunu söyleyen bir ekran, kesin olduğunu
             ima eden yanlış bir ekrandan iyidir. */}
-        {active.length === 0 ? (
+        {activeRes.error ? (
+          <div className="p-4">
+            <SectionUnavailable title="Açık oturumlar alınamadı" retryHref="/admin/guvenlik" />
+          </div>
+        ) : active.length === 0 ? (
           <EmptyState
             icon={Radio}
             title="Aktif kullanıcı yok"
@@ -343,7 +348,11 @@ export default async function AdminSecurityPage({
         title="Şüpheli hareket"
         description="Son 7 günde birden çok hesaba dokunan ya da başarısız deneme üreten kaynaklar."
       >
-        {suspicious.length === 0 ? (
+        {suspiciousRes.error ? (
+          <div className="p-4">
+            <SectionUnavailable title="Şüpheli hareketler alınamadı" retryHref="/admin/guvenlik" />
+          </div>
+        ) : suspicious.length === 0 ? (
           <EmptyState
             icon={ShieldCheck}
             title="Şüpheli hareket yok"
@@ -358,9 +367,12 @@ export default async function AdminSecurityPage({
         )}
       </Section>
 
-      <Section title="Giriş kayıtları" description={`${total} kayıt`}>
+      <Section title="Giriş kayıtları" description={eventsRes.error ? undefined : `${total} kayıt`}>
         <SecurityFilters selectedType={eventType} search={q ?? ''} />
 
+        {eventsRes.error ? (
+          <SectionUnavailable title="Giriş kayıtları alınamadı" retryHref="/admin/guvenlik" />
+        ) : (
         <DataTable
           columns={columns}
           rows={events}
@@ -374,6 +386,7 @@ export default async function AdminSecurityPage({
                 : 'Henüz giriş hareketi kaydedilmedi.',
           }}
         />
+        )}
 
         {pageCount > 1 && (
           <Pagination page={page} pageCount={pageCount} tur={eventType} q={q ?? ''} />
