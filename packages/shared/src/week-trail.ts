@@ -143,7 +143,9 @@ export function trailCurveLength(a: TrailPoint, b: TrailPoint): number {
 
 /** Dolu çizilecek aralıklar: `i`, i. günden sonrakine uzanan parçadır. */
 export function trailSolidSegments(nodes: readonly TrailNode[]): number[] {
-  const last = nodes.findLastIndex(n => n.isToday || (n.state !== 'ahead' && !nodes.some(m => m.isToday)))
+  const today = nodes.findIndex(n => n.isToday)
+  // Bugün bu haftada değilse iz geçmiş günlerin sonuncusuna kadar sürer.
+  const last = today >= 0 ? today : nodes.filter(n => n.state !== 'ahead').length - 1
   return nodes.flatMap((n, i) => (i < last && n.state !== 'missed' && nodes[i + 1].state !== 'missed' ? [i] : []))
 }
 
