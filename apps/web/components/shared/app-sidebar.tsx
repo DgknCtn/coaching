@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { isNavActive } from '@/components/nav-config'
 import { usePathname } from 'next/navigation'
 import {
   CalendarDays,
@@ -129,7 +130,7 @@ export function AppSidebar({
   const activeStudentId = pathname.match(/^\/teacher\/students\/([0-9a-fA-F-]{36})/)?.[1]
 
   function isActive(item: NavItem) {
-    return item.exact ? pathname === item.href : pathname.startsWith(item.href)
+    return isNavActive(item, pathname)
   }
 
   const handleLogout = useCallback(() => {

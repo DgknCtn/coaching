@@ -1,3 +1,4 @@
+import { countDueMistakes } from '@iz/shared/mistakes/today'
 import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
@@ -44,17 +45,7 @@ export function useDueMistakes() {
   return useQuery({
     queryKey: ['student', 'mistakes-due', ctx?.studentId, today],
     enabled: !!ctx,
-    queryFn: async () => {
-      const { count, error } = await supabase
-        .from('mistakes')
-        .select('id', { count: 'exact', head: true })
-        .eq('workspace_id', ctx!.workspaceId)
-        .eq('student_id', ctx!.studentId)
-        .eq('status', 'review')
-        .lte('next_review_on', today)
-      if (error) throw error
-      return count ?? 0
-    },
+    queryFn: () => countDueMistakes(supabase, ctx!, today),
   })
 }
 

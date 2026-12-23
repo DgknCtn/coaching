@@ -67,8 +67,11 @@ describe('ödev kartı', () => {
 
   it('biten iş hata gibi durmaz: üstü çizili yazı yok, defter bir kez sorulur (O7)', () => {
     expect(example).not.toContain('line-through')
-    expect(example.match(/hata-defteri\/yeni/g)).toHaveLength(1)
-    expect(example).toContain('href="/student/hata-defteri/yeni?kitap=kitap-1"')
+    // İş sürerken sorulmaz; hepsi gönderilince bir kez.
+    expect(example).not.toContain('hata-defteri/yeni')
+    const done = html([item(4, 'pending_approval'), item(5, 'pending_approval')])
+    expect(done.match(/hata-defteri\/yeni/g)).toHaveLength(1)
+    expect(done).toContain('href="/student/hata-defteri/yeni?kitap=kitap-1"')
   })
 
   it('gönderilen iş karttan geri alınabilir', () => {

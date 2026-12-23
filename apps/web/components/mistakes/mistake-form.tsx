@@ -3,7 +3,7 @@
 import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Camera, Loader2, X } from 'lucide-react'
+import { Camera, ChevronDown, Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -152,6 +152,18 @@ export function MistakeForm({
         submit(false)
       }}
     >
+      <PhotoField
+        label="Soru fotoğrafı"
+        photo={questionPhoto}
+        uploading={uploading === 'question'}
+        disabled={busy}
+        onPick={f => upload(f, 'question')}
+        onRemove={() => discard('question')}
+      />
+      <p className="-mt-3 text-xs text-muted-foreground">
+        Fotoğrafta yalnız soru olsun; yüz, isim ya da kişisel bilgi görünmesin. Fotoğraf sıkıştırılarak saklanır.
+      </p>
+
       {examTags.length > 1 && (
         <Field label="Sınav">
           <div className="flex gap-2">
@@ -164,27 +176,44 @@ export function MistakeForm({
         </Field>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field label="Ders" htmlFor="mf-subject">
-          <NativeSelect
-            id="mf-subject"
-            value={scopeId}
-            onChange={e => {
-              setScopeId(e.target.value)
-              setTopicId('')
-            }}
-          >
-            {options.subjects.map(s => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-            <option value={OTHER}>Diğer (yazarak)</option>
-          </NativeSelect>
-          {scopeId === OTHER && (
-            <Input className="mt-2" placeholder="Ders adı" maxLength={80} value={subjectText} onChange={e => setSubjectText(e.target.value)} />
-          )}
-        </Field>
+      <Field label="Ders" htmlFor="mf-subject">
+        <NativeSelect
+          id="mf-subject"
+          value={scopeId}
+          onChange={e => {
+            setScopeId(e.target.value)
+            setTopicId('')
+          }}
+        >
+          {options.subjects.map(s => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+          <option value={OTHER}>Diğer (yazarak)</option>
+        </NativeSelect>
+        {scopeId === OTHER && (
+          <Input className="mt-2" placeholder="Ders adı" maxLength={80} value={subjectText} onChange={e => setSubjectText(e.target.value)} />
+        )}
+      </Field>
+
+      <Field label={role === 'student' ? 'Neden yanlış yaptın?' : 'Neden yanlış yaptı?'}>
+        <div className="flex flex-wrap gap-2">
+          {MISTAKE_REASONS.map(r => (
+            <Chip key={r} active={reason === r} onClick={() => setReason(r)}>
+              {REASON_LABEL[r]}
+            </Chip>
+          ))}
+        </div>
+      </Field>
+
+      {/* Kayıt fotoğraf, ders ve nedenle biter (O8); kalanı isteğe bağlı. */}
+      <details className="group rounded-xl border">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 text-sm font-medium [&::-webkit-details-marker]:hidden">
+          <span className="flex-1">Ayrıntı ekle</span>
+          <ChevronDown aria-hidden className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="space-y-5 border-t p-4">
         <Field label="Konu" htmlFor="mf-topic">
           {subject && subject.topics.length > 0 ? (
             <NativeSelect id="mf-topic" value={topicId} onChange={e => setTopicId(e.target.value)}>
@@ -208,8 +237,6 @@ export function MistakeForm({
             />
           )}
         </Field>
-      </div>
-
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_8rem]">
         <Field label="Kaynak" htmlFor="mf-source">
           {options.books.length > 0 && (
@@ -255,16 +282,6 @@ export function MistakeForm({
           <Input id="mf-page" placeholder="s.48 / 6" maxLength={40} value={pageRef} onChange={e => setPageRef(e.target.value)} />
         </Field>
       </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <PhotoField
-          label="Soru fotoğrafı"
-          photo={questionPhoto}
-          uploading={uploading === 'question'}
-          disabled={busy}
-          onPick={f => upload(f, 'question')}
-          onRemove={() => discard('question')}
-        />
         <PhotoField
           label="Çözüm fotoğrafı (isteğe bağlı)"
           photo={solutionPhoto}
@@ -273,21 +290,6 @@ export function MistakeForm({
           onPick={f => upload(f, 'solution')}
           onRemove={() => discard('solution')}
         />
-      </div>
-      <p className="-mt-2 text-xs text-muted-foreground">
-        Fotoğrafta yalnız soru olsun; yüz, isim ya da kişisel bilgi görünmesin. Fotoğraf sıkıştırılarak saklanır.
-      </p>
-
-      <Field label={role === 'student' ? 'Neden yanlış yaptın?' : 'Neden yanlış yaptı?'}>
-        <div className="flex flex-wrap gap-2">
-          {MISTAKE_REASONS.map(r => (
-            <Chip key={r} active={reason === r} onClick={() => setReason(r)}>
-              {REASON_LABEL[r]}
-            </Chip>
-          ))}
-        </div>
-      </Field>
-
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label={role === 'student' ? 'Senin cevabın' : 'Öğrencinin cevabı'}>
           <div className="flex flex-wrap gap-1.5">
@@ -308,7 +310,6 @@ export function MistakeForm({
           </div>
         </Field>
       </div>
-
       <Field label="Çözüm notu (isteğe bağlı)" htmlFor="mf-note">
         <Textarea
           id="mf-note"
@@ -319,6 +320,8 @@ export function MistakeForm({
           onChange={e => setSolutionNote(e.target.value)}
         />
       </Field>
+        </div>
+      </details>
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button type="submit" disabled={busy} className="sm:flex-1">

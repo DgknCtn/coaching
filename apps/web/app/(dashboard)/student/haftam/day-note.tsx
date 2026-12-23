@@ -53,7 +53,7 @@ export function DayNote({ date, note }: { date: string; note: string | null }) {
           rows={3}
           autoFocus
           placeholder="Bugün nasıl geçti?"
-          className="text-xs"
+          className="text-sm"
           aria-label="Gün notu"
         />
         <div className="flex gap-1">
@@ -88,7 +88,7 @@ export function DayNote({ date, note }: { date: string; note: string | null }) {
       <button
         type="button"
         onClick={() => setEditing(true)}
-        className="w-full rounded-md border border-dashed px-2 py-1.5 text-left text-xs text-muted-foreground hover:text-foreground"
+        className="min-h-11 w-full rounded-xl border border-dashed px-3 py-2 text-left text-sm text-muted-foreground hover:text-foreground"
       >
         + Gün notu ekle…
       </button>
@@ -99,7 +99,7 @@ export function DayNote({ date, note }: { date: string; note: string | null }) {
     <button
       type="button"
       onClick={() => setEditing(true)}
-      className="w-full rounded-md bg-muted px-2 py-1.5 text-left text-xs leading-snug"
+      className="min-h-11 w-full rounded-xl bg-muted px-3 py-2 text-left text-sm leading-snug"
     >
       {note}
     </button>

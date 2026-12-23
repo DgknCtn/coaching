@@ -1,228 +1,66 @@
 'use client'
 
-import { CalendarClock, Flag, Lock, NotebookPen } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+import type { HaftamView } from '@iz/shared/loaders/haftam'
+import { countWork, unplannedItems, weekLine } from '@iz/shared/week-day'
 import { WeekTrail } from '@/components/shared/week-trail'
-import { Badge } from '@/components/ui/badge'
-import { PACE_BAND_LABEL, type PaceBand } from '@/lib/weekly-flow'
-import { counterLabel } from '@/lib/homework-status'
+import { cn } from '@/lib/utils'
 import { DayColumn } from './day-column'
+import { DayView, dayName } from './day-view'
 import { WeekPool } from './week-pool'
 
-// HAFTAM — etkileşim katmanı (R7-06.03, R8'de V2).
-//
-// ============================================================
-// GÜNE TAŞIMA: İKİ YOL, TEK EYLEM
-//
-// R7'de burada "neden sürükle-bırak değil" diye bir not vardı: sürükleme
-// dar ekranda güvenilir çalışmıyor (dokunma hedefleri çakışıyor, kaydırma
-// ile sürükleme ayrışmıyor) ve klavyeyle erişilemiyor.
-//
-// O GEREKÇE HÂLÂ GEÇERLİ; karar değişen yer başka: V2 belgesi sürüklemeyi
-// tarif ediyor ve fare kullanan öğrenci için gerçekten daha hızlı. Bu
-// yüzden sürükleme EKLENDİ ama menü KALDI. Menü birincil ve erişilebilir
-// yoldur; sürükleme yalnız bir kolaylık katmanıdır. İkisi de aynı sunucu
-// eylemini çağırır, o yüzden davranış ayrışamaz.
-//
-// Sürükleme tek başına bırakılsaydı klavye ve ekran okuyucu kullanan
-// öğrenci çalışmasını hiçbir güne koyamazdı.
-//
-// ============================================================
-// SONRADAN EKLENEN İŞ MEVCUT PLANI BOZMAZ
-//
-// Kabul kriteri: *"Öğrenci çalışmalarını günlere yerleştirebilir ve
-// mevcut planı sonradan eklenen işlerle otomatik yeniden yazılmaz."*
-// Burada otomatik dağıtan hiçbir kod YOK — bu bir eksiklik değil,
-// kuralın kendisi. Yeni iş `planned_for_date = NULL` doğar ve
-// "planlanmadı" olarak bekler.
-
-// Görünüm tipi mobil ile ortak yükleyicide tanımlı.
-export type { HaftamView } from '@iz/shared/loaders/haftam'
-import type { HaftamView } from '@iz/shared/loaders/haftam'
-
-const BAND_VARIANT: Record<PaceBand, 'success' | 'warning' | 'destructive'> = {
-  good: 'success',
-  slightly_behind: 'warning',
-  clearly_behind: 'warning',
-  critical: 'destructive',
-}
-
-function perDay(n: number): string {
-  // Ondalık bir "çalışma" yoktur; yukarı yuvarlanır çünkü 19,2 çalışma
-  // gerekiyorsa 19 yetmez. Öğretmen ekranıyla aynı kural.
-  return `${Math.ceil(n)} çalışma/gün`
-}
+// HAFTAM (web-ux-plan §2.5): tek cümle ve iz, sonra yalnız seçili günün işi.
+// Bütün hafta ve güne koyma aşağıda kapalı durur; sürükleyip bırakma orada.
 
 export function HaftamClient({ view }: { view: HaftamView }) {
+  const [selected, setSelected] = useState(view.today)
+  const day = view.days.find(d => d.date === selected) ?? view.days.find(d => d.date === view.today) ?? view.days[0]
+  const waiting = countWork(unplannedItems(view))
+  if (!day) return null
+
   return (
     <div className="space-y-6">
-      {/* ============================================================
-          ÜST RESMİ HAFTA ÖZETİ (§3)
-
-          Bu özet YALNIZ öğretmenin verdiği resmi çalışmaları
-          kapsar. Kişisel ajanda maddeleri buraya GİRMEZ ve bu cümle
-          ekranda da yazılı: öğrenci "10 sayfa kitap oku" yazdığı için
-          haftalık yükünün arttığını sanmamalı.
-          ============================================================ */}
-      <div className="rounded-lg border bg-card p-4">
-        <section aria-labelledby="haftanin-izi" className="mb-5 max-w-lg">
-          <h2 id="haftanin-izi" className="text-lg font-semibold">
-            Haftanın izi
-          </h2>
-          <WeekTrail days={view.trail} today={view.today} className="mt-3" />
-        </section>
-
-        <div className="flex flex-wrap items-start gap-x-8 gap-y-4 border-t pt-4">
-          <div className="min-w-48 flex-1">
-            <p className="text-sm font-medium">Haftalık Özet</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Bu özet yalnızca öğretmeninin verdiği resmi çalışmaları kapsar.
-              Kişisel ajanda öğeleri dahil değildir.
-            </p>
-          </div>
-
-          <SummaryStat value={view.total} label="çalışma" hint="Toplam atanmış" />
-          <SummaryStat
-            value={view.delivered}
-            label={counterLabel('delivered', 'student')}
-            hint="Onay bekleyenler dahil"
-          />
-          <SummaryStat
-            value={view.remaining}
-            label="kaldı"
-            hint="Teslim edilmeyen"
-            emphasis={view.remaining > 0}
-          />
-          {view.taskSummary.teacherTotal > 0 && (
-            <SummaryStat
-              value={view.taskSummary.teacherDone}
-              label={`/ ${view.taskSummary.teacherTotal} görev`}
-              hint="Akademik görevler"
-            />
-          )}
-
-          {view.pace && (
-            <div className="min-w-40">
-              <Badge variant={BAND_VARIANT[view.pace.band]}>
-                {PACE_BAND_LABEL[view.pace.band]}
-              </Badge>
-              <p className="mt-1.5 text-xs text-muted-foreground">
-                Şimdi gereken {perDay(view.pace.requiredPerDay)}
-              </p>
-            </div>
-          )}
-
-          {/* RESMİ SON TESLİM — öğrencinin kendi planından AYRI.
-              İkisi ayrışmazsa hangisinin bağlayıcı olduğu belirsizleşir. */}
-          <div className="min-w-44">
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Flag className="size-3.5" />
-              Resmi son teslim
-              {view.dueSource === 'custom' && ' (öğretmenin seçtiği)'}
-            </p>
-            <p className="mt-1 text-sm font-medium">{view.dueText}</p>
+      <section aria-label="Haftanın izi" className="mx-auto max-w-2xl rounded-[20px] border bg-card p-4">
+        <div className="relative mx-auto max-w-lg">
+          <WeekTrail days={view.trail} today={view.today} />
+          <div className="absolute inset-0 grid" style={{ gridTemplateColumns: `repeat(${view.days.length}, minmax(0, 1fr))` }}>
+            {view.days.map(d => (
+              <button
+                key={d.date}
+                type="button"
+                onClick={() => setSelected(d.date)}
+                aria-pressed={d.date === day.date}
+                aria-label={dayName(d, view.today)}
+                className={cn(
+                  'rounded-xl border-2 border-transparent outline-none transition-colors hover:border-border focus-visible:ring-3 focus-visible:ring-ring/50',
+                  d.date === day.date && 'border-primary/50'
+                )}
+              />
+            ))}
           </div>
         </div>
+        <p className="mt-3 text-sm text-muted-foreground">{weekLine(view)}</p>
+      </section>
 
-        <p className="mt-3 flex items-center gap-1.5 border-t pt-3 text-xs text-muted-foreground">
-          <CalendarClock className="size-3.5 shrink-0" />
-          {view.distribution.phrase}
-        </p>
+      <div className="mx-auto max-w-2xl">
+        <DayView key={day.date} view={view} day={day} />
       </div>
 
-      {/* ============================================================
-          GÜN SÜTUNLARI (§2)
-
-          Masaüstünde yedi sütun yan yana. HER SÜTUNUN KENDİ SCROLL'U
-          YOK — sayfanın tamamı tek parça aşağı kayar; aksi halde
-          öğrenci hangi içeriğin hangi güne ait olduğunu kaybeder.
-
-          Dar ekranda sütunlar alt alta iner: yedi sütunu telefona
-          sıkıştırmak, her birini okunamaz hale getirirdi.
-          ============================================================ */}
-      {/* B07 · BUGÜN BİR ADIMDA. Dar ekranda sütunlar alt alta indiği
-          için bugün beşinci sütunsa öğrenci dört günü kaydırarak
-          geçiyordu. Plan taşıma resmi son teslimi DEĞİŞTİRMEZ; bu
-          bağlantılar yalnız gezinme. */}
-      {(() => {
-        const todayCol = view.days.find(d => d.date === view.today)
-        const unplannedCount =
-          view.unplanned.length + view.poolTasks.filter(t => t.status !== 'done').length
-        if (!todayCol && unplannedCount === 0) return null
-        return (
-          <nav aria-label="Hızlı erişim" className="flex flex-wrap gap-2">
-            {todayCol && (
-              <a
-                href={`#gun-${todayCol.date}`}
-                className="rounded-md border bg-card px-3 py-1.5 text-sm font-medium hover:bg-muted"
-              >
-                Bugüne git{todayCol.planned > 0 ? ` · ${todayCol.planned} çalışma planladın` : ''}
-              </a>
-            )}
-            {unplannedCount > 0 && (
-              <a
-                href="#planlanmamislar"
-                className="rounded-md border bg-card px-3 py-1.5 text-sm hover:bg-muted"
-              >
-                Havuz · {unplannedCount}
-              </a>
-            )}
-          </nav>
-        )
-      })()}
-
-      {/* BU HAFTANIN HAVUZU (M1.0-03 §7) — günlerin ÜSTÜNDE: plan yayınlanınca
-          çalışmalar önce buraya düşer, öğrenci haftasına kendisi dağıtır. */}
-      <WeekPool
-        cards={view.unplanned}
-        tasks={view.poolTasks}
-        days={view.days}
-        today={view.today}
-        currentFlowId={view.flowId}
-        courses={view.courses}
-      />
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
-        {view.days.map(day => (
-          <DayColumn
-            key={day.date}
-            day={day}
-            days={view.days}
-            today={view.today}
-            currentFlowId={view.flowId}
-          />
-        ))}
-      </div>
+      <details className="group mx-auto max-w-2xl rounded-[20px] border bg-card open:max-w-none">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-5 py-3 font-medium [&::-webkit-details-marker]:hidden">
+          <span className="flex-1">{waiting > 0 ? `Haftanın tamamı: ${waiting} çalışma gün bekliyor` : 'Haftanın tamamı'}</span>
+          <ChevronDown aria-hidden className="size-4 text-muted-foreground transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="space-y-4 border-t p-4">
+          <WeekPool cards={view.unplanned} tasks={view.poolTasks} days={view.days} today={view.today} currentFlowId={view.flowId} courses={view.courses} />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7">
+            {view.days.map(d => (
+              <DayColumn key={d.date} day={d} days={view.days} today={view.today} currentFlowId={view.flowId} />
+            ))}
+          </div>
+        </div>
+      </details>
     </div>
   )
 }
-
-function SummaryStat({
-  value,
-  label,
-  hint,
-  emphasis,
-}: {
-  value: number
-  label: string
-  hint: string
-  emphasis?: boolean
-}) {
-  return (
-    <div className="min-w-20">
-      <p
-        className={
-          emphasis
-            ? 'text-2xl font-semibold tabular-nums text-destructive'
-            : 'text-2xl font-semibold tabular-nums'
-        }
-      >
-        {value}
-      </p>
-      <p className="text-xs font-medium">{label}</p>
-      <p className="text-xs text-muted-foreground">{hint}</p>
-    </div>
-  )
-}
-
-/** Gün sütunlarında ve planlanmamışlar şeridinde paylaşılan başlıklar. */
-export const SECTION_ICONS = { note: NotebookPen, personal: Lock }

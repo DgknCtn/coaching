@@ -37,6 +37,8 @@ export interface NavItem {
   icon: LucideIcon
   /** Yalnızca tam eşleşmede aktif say (dashboard kökleri için). */
   exact?: boolean
+  /** Aynı başlığın altında duran başka adresler. */
+  also?: string[]
   /** Satırın sağındaki tek kısayol ("+" Yeni öğrenci gibi). */
   action?: { href: string; label: string }
 }
@@ -548,35 +550,18 @@ export function activeAdminLink(pathname: string): { section: AdminNavSection; l
 }
 
 export const studentNav: NavItem[] = [
-  { href: '/student', label: 'Ödevlerim', icon: ClipboardList, exact: true },
-  // HAFTAM (R7-06.03) — öğrencinin haftalık çalışma alanı.
-  //
-  // NEDEN AYRI BİR EKRAN: öğrenci menüsündeki "Akışım" haftalık akış
-  // DEĞİLDİ, akademik/konu takvimiydi. Öğrencinin aktif haftayı, resmi
-  // son teslimi, günlük dağılımı ve kendi planını yönetebileceği bir
-  // yer hiç yoktu — öğretmen tarafında Haftalık Akış ekranı vardı,
-  // öğrenci tarafında karşılığı boştu.
-  //
-  // İKON ÖĞRETMEN TARAFIYLA AYNI (`Waypoints`): aynı kavramın iki
-  // tarafı. Ayrı ikon, iki farklı şey olduğunu ima ederdi.
   { href: '/student/haftam', label: 'Haftam', icon: Waypoints },
-  // R8: öğrenci artık kendi akademik planını da görebiliyor. Kitap haritası
-  // menüye alınmadı — kitaba ödev kartından girilir, bağlam orada.
-  //
-  // R7-06.03: ad "Akışım" → "Akademik Akışım". Belge: *"Akademik Akış
-  // ile Haftalık Akış iki ayrı kavram olarak görünür."* Tek başına
-  // "Akışım", yanına Haftam eklendiğinde hangi akış olduğunu
-  // söylemiyordu. Öğretmen tarafında aynı ekran çoktan "Akademik Akış"
-  // adını taşıyor (R7/03); iki taraf artık aynı dili konuşuyor.
-  // YOL DEĞİŞMEDİ — kayıtlı bağlantılar çalışmaya devam eder.
-  { href: '/student/curriculum', label: TERMS.myTopicFlow, icon: CalendarRange },
-  { href: '/student/review', label: 'Tekrar', icon: ShieldCheck },
-  // HATA DEFTERİ + SORU TAKİBİ (161) — EK maddeler. Yukarıdaki "Tekrar"
-  // KONU tekrarıdır (Koruma Havuzu) ve aynen kalır; "Hata Defterim"
-  // yanlış yapılan SORULARIN aralıklı tekrarıdır.
   { href: '/student/hata-defteri', label: 'Hata Defterim', icon: Repeat2 },
   { href: '/student/soru', label: 'Soru Takibim', icon: NotebookPen },
+  // Konu akışı ve unutulan konular bu sayfanın sekmeleri (O5).
+  { href: '/student/kitaplar', label: 'Kitaplar ve konular', icon: BookOpen, also: ['/student/books', '/student/curriculum', '/student/review'] },
 ]
+
+/** Menü satırı bu adreste açık mı? */
+export function isNavActive(item: NavItem, pathname: string): boolean {
+  if (item.exact) return pathname === item.href
+  return [item.href, ...(item.also ?? [])].some(h => pathname.startsWith(h))
+}
 
 // Veli panelinde tek ekran var; gezinme listesi bilinçli olarak boş.
 export const parentNav: NavItem[] = []

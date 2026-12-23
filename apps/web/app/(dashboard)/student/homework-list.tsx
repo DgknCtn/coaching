@@ -95,7 +95,6 @@ function WorkBlock({ card, studiedOn }: { card: Card; studiedOn: string }) {
 
   const count = (n: number) => formatUnitCount(n, card.trackingMode)
   const selection = upTo === '' ? [] : pendingUpTo(card, card.upTo === 'number' ? Number(upTo) : upTo)
-  const started = card.summary.approved + card.summary.submitted > 0
 
   // GEÇİŞTEN BAĞIMSIZ: teslim sonrası sayfa yenilenince bu kart yeniden
   // oluşabilir; bildirimdeki "Geri al" o zaman da çalışmalı (Haftam kartıyla
@@ -234,8 +233,8 @@ function WorkBlock({ card, studiedOn }: { card: Card; studiedOn: string }) {
             Geri al ({count(card.submitted.length)})
           </Button>
         )}
-        {/* HATA DEFTERİ (161): kitap seçili açılır; satır başına değil, kart başına bir kez. */}
-        {started && card.bookId && (
+        {/* HATA DEFTERİ (161): kitap seçili açılır; satır başına değil, iş bitince bir kez (O7). */}
+        {card.pending.length === 0 && card.submitted.length > 0 && card.bookId && (
           <Link
             href={`/student/hata-defteri/yeni?kitap=${card.bookId}`}
             className="touch-target px-2.5 py-1 font-medium text-primary hover:underline"

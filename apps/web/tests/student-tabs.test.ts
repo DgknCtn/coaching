@@ -181,7 +181,7 @@ describe('activeStudentTab — alt rotalar (en uzun yol eşleşmesi)', () => {
 describe('R7/03 ad değişiklikleri', () => {
   it('Müfredat Akışı → Akademik Akış (yol değişmedi)', () => {
     const screen = studentScreens.find((s) => s.path === 'curriculum')
-    expect(screen?.label).toBe('Akademik Akış')
+    expect(screen?.label).toBe('Konu akışı')
     expect(screen?.slug).toBe('mufredat')
   })
 
