@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { GraduationCap, Target } from 'lucide-react'
-import { countdown, humanCountdown, nextExam, type NextExam } from '@/lib/exam-dates'
+import { countdown, humanCountdown, nextExam, type NextExam } from '@iz/shared/exam-dates'
 import { cn } from '@/lib/utils'
 
 // SINAV GERİ SAYIMI VE PLAN ROZETİ.
