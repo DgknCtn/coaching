@@ -8,12 +8,13 @@ tags: [p2, auth]
 # Açılıştan hemen sonraki ilk dokunuş iOS sürücüsünde boşa gidebiliyor.
 - repeat:
     while:
-      notVisible: "Atla"
+      notVisible: "Veliyim.*"
     times: 3
     commands:
-      - tapOn: "Veliyim.*"
+      - tapOn: "Başla"
       - waitForAnimationToEnd
-- tapOn: "Atla"
+- tapOn: "Veliyim.*"
+- tapOn: "Geç"
 - assertVisible: "Kim giriş yapıyor\\?"
 - tapOn:
     id: "giris-kimlik"

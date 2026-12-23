@@ -1,0 +1,27 @@
+appId: ${APP_ID}
+name: karşılama — hesapsız deneme, öğretmen ve öğrenci
+tags: [u5, auth]
+---
+# Hesap ve ağ gerekmez: üç adım örnek veriyle yürür.
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Çalışmanın izi kalsın."
+    timeout: 20000
+- repeat:
+    while:
+      notVisible: "Öğretmenim / Koçum.*"
+    times: 3
+    commands:
+      - tapOn: "Başla"
+      - waitForAnimationToEnd
+- tapOn: "Öğretmenim / Koçum.*"
+- tapOn: "Onayla"
+- tapOn: "Devam"
+- tapOn: "Sayfa 42–56"
+- tapOn: "Ödevi ver"
+- tapOn: "Devam"
+- assertVisible: "Elif’in haftası doluyor"
+- tapOn: "Giriş yap"
+- assertVisible: "Kim giriş yapıyor\\?"
