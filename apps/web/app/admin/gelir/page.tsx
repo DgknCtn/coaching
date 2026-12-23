@@ -213,7 +213,7 @@ export default async function AdminRevenue({
                       <span className="tabular-nums text-muted-foreground">{formatKurus(Number(o.kurus))}</span>
                     </span>
                     <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                      {unmatched(o) && <Badge variant="destructive">Belirteç yok · elle mutabakat</Badge>}
+                      {unmatched(o) && <Badge variant="destructive">Sağlayıcıyla eşleşmedi · elle bakın</Badge>}
                       {formatRelativeTr(o.created_at)}
                       {/* 128: bir saatten yeni siparişte ödeme sürüyor olabilir. */}
                       {now - new Date(o.created_at).getTime() > HOUR && (

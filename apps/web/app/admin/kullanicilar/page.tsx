@@ -45,21 +45,25 @@ const DAY = 86_400_000
 export default async function AdminUsers({
   searchParams,
 }: {
-  searchParams: Promise<{ gun?: string; q?: string; hesap?: string }>
+  searchParams: Promise<{ gun?: string; q?: string; hesap?: string; liste?: string }>
 }) {
   const sp = await searchParams
   const days = parseWindow(sp.gun, 30)
   const q = sp.q?.trim().slice(0, 100) || null
   const accountQ = sp.hesap?.trim().slice(0, 100) || null
+  const showAll = sp.liste === 'son'
   const supabase = await createClient()
 
   const [countsRes, teachersRes, accountsRes] = await Promise.all([
     supabase.rpc('admin_user_counts'),
     supabase.rpc('admin_teacher_activity', { p_days: days, p_search: q, p_limit: 300 }),
-    supabase.rpc('admin_list_users', { p_search: accountQ, p_limit: 200 }),
+    // Silme düğmeli liste yalnız istenince gelir: sayfa açılır açılmaz
+    // yüzlerce "Sil" düğmesi durmaz. Öğrenci/veli aranamadığı (136) için
+    // "son açılanlar" yolu şart.
+    accountQ || showAll ? supabase.rpc('admin_list_users', { p_search: accountQ, p_limit: 200 }) : null,
   ])
-  const accountsR = listResult(accountsRes, 'admin.list_users')
-  const accounts = (accountsR.ok ? accountsR.data : []) as unknown as AccountRow[]
+  const accountsR = accountsRes ? listResult(accountsRes, 'admin.list_users') : null
+  const accounts = (accountsR?.ok ? accountsR.data : []) as unknown as AccountRow[]
   const countsR = listResult(countsRes, 'admin.user_counts')
   const teachersR = listResult(teachersRes, 'admin.teacher_activity')
   const counts = countsR.ok ? (countsR.data[0] as unknown as UserCounts) : null
@@ -222,9 +226,10 @@ export default async function AdminUsers({
           Sahibi olduğu alanı kalan ya da başka alanlarda kaydı bulunan
           hesap silinemez; önizleme nedenini söyler. Öğrencinin akademik
           verisi burada YOK — yalnız kimlik ve rol. */}
+      <div id="hesap-temizligi" className="scroll-mt-28">
       <Section
         title="Hesap temizliği"
-        description="Tüm hesaplar (öğretmen, öğrenci, veli, partner). Önce hesabın sahibi olduğu çalışma alanlarını silin."
+        description="Kalıcı silme. Önce hesabın sahibi olduğu çalışma alanlarını silin. Öğrenci ve veli hesapları aranamaz; son açılanlar listesinde adları gizli görünür."
         variant="card"
       >
         <form method="get" className="flex flex-wrap items-center gap-2 border-b p-3">
@@ -244,8 +249,13 @@ export default async function AdminUsers({
           >
             Ara
           </button>
+          {!showAll && (
+            <Link href={`/admin/kullanicilar?gun=${days}&liste=son#hesap-temizligi`} className="inline-flex h-9 items-center px-2 text-sm font-medium underline-offset-4 hover:underline">
+              Son açılan 200 hesabı listele
+            </Link>
+          )}
         </form>
-        {accountsR.ok ? (
+        {!accountsR ? null : accountsR.ok ? (
           <DataTable
             columns={[
               {
@@ -315,6 +325,7 @@ export default async function AdminUsers({
           </div>
         )}
       </Section>
+      </div>
     </div>
   )
 }

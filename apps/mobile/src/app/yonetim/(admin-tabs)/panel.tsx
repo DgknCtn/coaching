@@ -1,11 +1,14 @@
+import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { router, type Href } from 'expo-router'
 
-import { adminAttention, type AttentionTarget } from '@iz/shared/admin/attention'
+import { adminAttention } from '@iz/shared/admin/attention'
+import { adminInbox, uncoveredAttention, urgentFirst, type InboxItem, type InboxTarget } from '@iz/shared/admin/inbox'
 import { formatKurusShort } from '@iz/shared/format'
 import { useAdminPanel } from '@/admin/queries'
 import { openWebPanel } from '@/features/web-only'
 import { space, useTheme } from '@/theme/tokens'
+import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { Arrow } from '@/ui/icon'
 import { PullToRefresh } from '@/ui/pull-to-refresh'
@@ -17,7 +20,8 @@ import { queryFallback } from '@/ui/query-fallback'
 // PANEL — web /admin genel bakışın cep özeti: dikkat gerektirenler önce,
 // sonra çalışma alanları, kullanıcılar ve sistem. Grafikler web'de.
 const n = (v: number | null | undefined) => (v ?? 0).toLocaleString('tr-TR')
-const IN_APP: Partial<Record<AttentionTarget, Href>> = {
+const SHOWN = 6
+const IN_APP: Partial<Record<InboxTarget, Href>> = {
   musteriler: '/yonetim/musteriler',
   talepler: '/yonetim/talepler',
   gelir: '/yonetim/gelir',
@@ -26,12 +30,28 @@ const IN_APP: Partial<Record<AttentionTarget, Href>> = {
   uyum: '/yonetim/sistem',
 }
 
+type Todo = Pick<InboxItem, 'id' | 'tone' | 'title' | 'detail' | 'target'> & { to?: Href }
+
+function inboxHref(i: InboxItem): Href | undefined {
+  if (i.ticketId) return { pathname: '/yonetim/talep', params: { id: i.ticketId, subject: i.title, closed: '0' } } as Href
+  if (i.workspaceId) return { pathname: '/yonetim/calisma-alani', params: { id: i.workspaceId } } as Href
+  return IN_APP[i.target]
+}
+
 export default function AdminPanel() {
   const { c } = useTheme()
   const q = useAdminPanel()
   const fb = queryFallback(q, { what: 'Panel' })
   const d = q.data
-  const attention = d ? adminAttention(d.overview, d.system) : []
+  const [now] = useState(() => Date.now())
+  const [all, setAll] = useState(false)
+  const todo: Todo[] = d
+    ? urgentFirst<Todo>([
+        ...adminInbox(d.inbox, now).map(i => ({ ...i, to: inboxHref(i) })),
+        ...uncoveredAttention(adminAttention(d.overview, d.system), d.inbox).map(a => ({ ...a, id: a.text, title: a.text, detail: '', to: IN_APP[a.target] })),
+      ])
+    : []
+  const partial = !!d && Object.values(d.inbox).some(v => v === null)
   const o = d?.overview
   const u = d?.counts
   const s = d?.system
@@ -51,32 +71,46 @@ export default function AdminPanel() {
         </Text>
         {fb ?? (
           <>
-            {attention.length > 0 ? (
+            {partial ? (
+              <Text variant="small" tone="muted" accessibilityRole="alert">
+                Listenin bir bölümü alınamadı; eksik olabilir. Yenilemek için aşağı çekin.
+              </Text>
+            ) : null}
+            {todo.length > 0 ? (
               <Card style={styles.card}>
-                <Text style={{ fontWeight: '600' }}>Dikkat gerektirenler</Text>
-                {attention.map(a => (
+                <Text style={{ fontWeight: '600' }} accessibilityRole="header">
+                  Yapılacaklar ({todo.length})
+                </Text>
+                {(all ? todo : todo.slice(0, SHOWN)).map(a => (
                   <Pressable
-                    key={a.text}
+                    key={a.id}
                     accessibilityRole="link"
-                    accessibilityHint={IN_APP[a.target] ? 'Uygulamada açar' : 'Web yönetim panelinde açar'}
-                    // Mobilde olan bölüm uygulamada, diğerleri web panelinde açılır.
+                    accessibilityLabel={[a.tone === 'destructive' ? 'Acil' : null, a.title, a.detail].filter(Boolean).join(', ')}
+                    accessibilityHint={a.to ? 'Uygulamada açar' : 'Web yönetim panelinde açar'}
                     onPress={() => {
-                      const to = IN_APP[a.target]
-                      if (to) router.push(to)
+                      if (a.to) router.push(a.to)
                       else void openWebPanel(`/admin/${a.target}`)
                     }}
                     style={styles.row}
                   >
                     <View style={[styles.dot, { backgroundColor: a.tone === 'destructive' ? c.destructive : c.warning }]} />
-                    <Text variant="small" style={styles.flex}>
-                      {a.text}
-                    </Text>
+                    <View style={styles.flex}>
+                      <Text variant="small" style={{ fontWeight: '600' }}>
+                        {a.title}
+                      </Text>
+                      {a.detail ? (
+                        <Text variant="small" tone="muted">
+                          {a.detail}
+                        </Text>
+                      ) : null}
+                    </View>
                     <Arrow to="right" />
                   </Pressable>
                 ))}
+                {!all && todo.length > SHOWN ? <Button label={`${todo.length - SHOWN} iş daha`} variant="ghost" onPress={() => setAll(true)} /> : null}
               </Card>
-            ) : (
-              <Text tone="muted">Dikkat gerektiren bir şey yok.</Text>
+            ) : partial ? null : (
+              <Text tone="muted">Bekleyen iş yok.</Text>
             )}
 
             <Text style={styles.section}>Çalışma alanları</Text>
@@ -104,7 +138,7 @@ export default function AdminPanel() {
             <Text style={styles.section}>Sistem</Text>
             <StatRow>
               <StatCard label="Başarısız iş" value={n(failedCron)} tone={failedCron ? 'destructive' : undefined} hint="son çalıştırmalar" />
-              <StatCard label="Silme bekleyen" value={n(s?.deletion_pending)} hint={s?.deletion_due ? `${n(s.deletion_due)} süresi doldu` : undefined} tone={s?.deletion_due ? 'destructive' : undefined} />
+              <StatCard label="Silme" value={n(s?.deletion_pending)} hint={s?.deletion_due ? `${n(s.deletion_due)} süresi doldu` : undefined} tone={s?.deletion_due ? 'destructive' : undefined} />
               <StatCard label="PIN kilitli" value={n(s?.pin_locked)} />
             </StatRow>
           </>

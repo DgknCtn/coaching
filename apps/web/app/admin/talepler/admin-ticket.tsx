@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useCallback, useEffect, useState, useTransition } from 'react'
+import Link from 'next/link'
 import { toast } from 'sonner'
 import { ChevronDown } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -29,7 +30,8 @@ interface AdminTicketProps {
   statusLabel: string
   statusVariant: 'info' | 'success' | 'neutral'
   messageCount: number
-  lastMessageAt: string
+  closed: boolean
+  defaultOpen?: boolean
   /** "3 saat önce" — sunucuda biçimlenir (formatRelativeTr). */
   lastMessageLabel: string
   /** Yalnız gecikmiş taleplerde dolu: "4 gündür yanıtsız". */
@@ -37,24 +39,31 @@ interface AdminTicketProps {
 }
 
 export function AdminTicket(props: AdminTicketProps) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(!!props.defaultOpen)
   const [messages, setMessages] = useState<AdminMessage[] | null>(null)
   const [body, setBody] = useState('')
   const [pending, startTransition] = useTransition()
 
+  const [failed, setFailed] = useState(false)
+
+  const load = useCallback(() => {
+    setFailed(false)
+    startTransition(async () => {
+      const res = await adminLoadMessagesAction(props.ticketId)
+      if (res.error) setFailed(true)
+      else setMessages(res.messages ?? [])
+    })
+  }, [props.ticketId])
+
+  // Yapılacaklar listesinden gelindiyse talep açık başlar.
+  useEffect(() => {
+    if (props.defaultOpen) load()
+  }, [props.defaultOpen, load])
+
   function toggle() {
     const next = !open
     setOpen(next)
-    if (next && messages === null) {
-      startTransition(async () => {
-        const res = await adminLoadMessagesAction(props.ticketId)
-        if (res.error) {
-          toast.error(res.error)
-          return
-        }
-        setMessages(res.messages ?? [])
-      })
-    }
+    if (next && messages === null) load()
   }
 
   function reply() {
@@ -67,7 +76,7 @@ export function AdminTicket(props: AdminTicketProps) {
       setBody('')
       // Yeniden yükle: gönderilen mesaj listede hemen görünmeli.
       const fresh = await adminLoadMessagesAction(props.ticketId)
-      setMessages(fresh.messages ?? [])
+      if (!fresh.error) setMessages(fresh.messages ?? [])
       toast.success('Yanıt gönderildi.')
     })
   }
@@ -84,7 +93,7 @@ export function AdminTicket(props: AdminTicketProps) {
   }
 
   return (
-    <div className="py-2.5">
+    <div id={`talep-${props.ticketId}`} className="scroll-mt-32 py-2.5">
       <button
         type="button"
         onClick={toggle}
@@ -115,7 +124,14 @@ export function AdminTicket(props: AdminTicketProps) {
 
       {open && (
         <div className="mt-4 space-y-4 border-l-2 border-muted pl-4">
-          {messages === null ? (
+          {failed ? (
+            <p role="alert" className="text-sm">
+              Yazışma alınamadı.{' '}
+              <button type="button" onClick={load} className="font-medium underline underline-offset-4">
+                Yeniden dene
+              </button>
+            </p>
+          ) : messages === null ? (
             <p className="text-sm text-muted-foreground">Yükleniyor…</p>
           ) : (
             <div className="space-y-3">
@@ -152,7 +168,7 @@ export function AdminTicket(props: AdminTicketProps) {
               value={body}
               onChange={(e) => setBody(e.target.value)}
               maxLength={5000}
-              placeholder="Yanıtınızı yazın…"
+              placeholder={props.closed ? 'Yanıtlarsanız talep yeniden açılır…' : 'Yanıtınızı yazın…'}
               aria-label={`${props.subject} yanıtı`}
             />
             <div className="flex flex-wrap gap-2">
@@ -164,14 +180,13 @@ export function AdminTicket(props: AdminTicketProps) {
               >
                 {pending ? 'Gönderiliyor…' : 'Yanıtla'}
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={close}
-                disabled={pending}
-              >
-                Kapat
+              {!props.closed && (
+                <Button type="button" size="sm" variant="outline" onClick={close} disabled={pending}>
+                  Talebi kapat
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" nativeButton={false} render={<Link href={`/admin/ara?q=${encodeURIComponent(props.workspaceName)}`} />}>
+                Müşteriyi bul
               </Button>
             </div>
           </div>

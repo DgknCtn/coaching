@@ -8,6 +8,7 @@ import {
   studentLimitSchema,
 } from '@iz/shared/admin/action-schemas'
 import type { AdminAccountRow, AdminActionRow, AuthEventRow, AuthSummaryRow, DeletionRow, PartnerRow, Revenue, SuspiciousRow, AdminTicketMessage, AdminTicketRow, Overview, SupportMetrics, SystemStatus, UserCounts, WorkspaceActivity, WorkspaceDetail, WorkspaceRow } from '@iz/shared/admin/types'
+import type { InboxSources } from '@iz/shared/admin/inbox'
 import { dbErrorToTr } from '@iz/shared/errors'
 import { closeTicket, replyTicket } from '@iz/shared/services/teacher-settings'
 import { confirmBiometric } from '@/features/biometric-lock'
@@ -25,19 +26,29 @@ export async function adminRpc<T>(name: string, args?: Record<string, unknown>):
   return data as T
 }
 
-export type AdminPanel = { overview: Overview | null; counts: UserCounts | null; system: SystemStatus | null }
+export type AdminPanel = { overview: Overview | null; counts: UserCounts | null; system: SystemStatus | null; inbox: InboxSources }
 
 export function useAdminPanel() {
   return useQuery({
     queryKey: ['admin', 'panel'],
     meta: { persist: false },
     queryFn: async (): Promise<AdminPanel> => {
-      const [overview, counts, system] = await Promise.all([
+      // Listenin bir kaynağı düşerse panel yine açılır; ekran eksik olduğunu yazar.
+      const [overview, counts, system, revenue, tickets, deletions, submissions] = await Promise.all([
         adminRpc<Overview[]>('admin_overview'),
         adminRpc<UserCounts[]>('admin_user_counts'),
         adminRpc<SystemStatus>('admin_system_status'),
+        adminRpc<Revenue>('admin_revenue', { p_months: 1 }).catch(() => null),
+        adminRpc<AdminTicketRow[]>('admin_list_tickets', { p_status: 'open', p_limit: 100 }).catch(() => null),
+        adminRpc<DeletionRow[]>('admin_deletion_queue').catch(() => null),
+        adminRpc<{ library_status: string }[]>('admin_list_library_submissions', { p_status: 'pending', p_limit: 100 }).catch(() => null),
       ])
-      return { overview: overview?.[0] ?? null, counts: counts?.[0] ?? null, system: system ?? null }
+      return {
+        overview: overview?.[0] ?? null,
+        counts: counts?.[0] ?? null,
+        system: system ?? null,
+        inbox: { revenue, tickets, deletions, submissions },
+      }
     },
   })
 }

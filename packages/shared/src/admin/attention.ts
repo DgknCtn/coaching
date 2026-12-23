@@ -14,7 +14,7 @@ export function adminAttention(overview: Overview | null, system: SystemStatus |
     if (overview.expiring_trials > 0)
       out.push({ tone: 'destructive', text: `${overview.expiring_trials} denemenin bitmesine 3 gün ya da daha az kaldı`, target: 'gelir' })
     if (overview.unmatched_orders > 0)
-      out.push({ tone: 'destructive', text: `${overview.unmatched_orders} sipariş ödeme belirteci olmadan açık — elle mutabakat gerekiyor`, target: 'gelir' })
+      out.push({ tone: 'destructive', text: `${overview.unmatched_orders} siparişin ödemesi sağlayıcıyla eşleşmedi, elle bakılmalı`, target: 'gelir' })
     if (overview.awaiting_payment > 0)
       out.push({ tone: 'warning', text: `${overview.awaiting_payment} çalışma alanında tamamlanmamış ödeme var`, target: 'gelir' })
     if (overview.open_tickets > 0) out.push({ tone: 'warning', text: `${overview.open_tickets} açık destek talebi bekliyor`, target: 'talepler' })

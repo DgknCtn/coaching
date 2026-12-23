@@ -75,6 +75,10 @@ const mockPanel = {
       db_bytes: 0, tables: [], purge_overdue: 0, deletion_pending: 1, deletion_due: 0, pin_locked: 0, rate_limit_rows: 0,
       cron: [{ job: 'purge-auth-events', started_at: new Date().toISOString(), ok: true, affected: 0, error: null }],
     },
+    inbox: {
+      revenue: null, deletions: [], submissions: [],
+      tickets: [{ ticket_id: 't1', workspace_name: 'Alan A', subject: 'Fatura sorusu', status: 'open', last_message_at: new Date(Date.now() - 3.5 * 86_400_000).toISOString() }],
+    },
   },
   isPending: false, isError: false, isRefetching: false, fetchStatus: 'idle', refetch: jest.fn(),
 }
@@ -85,7 +89,10 @@ import AdminPanel from '@/app/yonetim/(admin-tabs)/panel'
 describe('yönetici paneli ekranı', () => {
   it('dikkat listesi ve özet sayılar', async () => {
     await render(<AdminPanel />)
-    expect(screen.getByText('2 açık destek talebi bekliyor')).toBeTruthy()
+    // Talep adıyla ve sayfasıyla; sayısı ayrıca yinelenmez.
+    expect(screen.getByRole('link', { name: 'Acil, Fatura sorusu, Alan A · 3 gündür yanıt bekliyor' })).toBeTruthy()
+    expect(screen.queryByText('2 açık destek talebi bekliyor')).toBeNull()
+    expect(screen.getByText(/bir bölümü alınamadı/)).toBeTruthy()
     expect(screen.getByLabelText('Dönüşüm: %60')).toBeTruthy()
     expect(screen.getByLabelText(/Gelir \(toplam\): 12\.345\s₺/)).toBeTruthy()
     expect(screen.getByLabelText(/Öğrenci: 28, 7 günde aktif 9/)).toBeTruthy()

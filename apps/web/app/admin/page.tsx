@@ -1,8 +1,13 @@
 import { adminAttention } from '@iz/shared/admin/attention'
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { adminInbox, uncoveredAttention, urgentFirst, type InboxSources } from '@iz/shared/admin/inbox'
+import type { AdminTicketRow, DeletionRow, Revenue } from '@iz/shared/admin/types'
+import { TodoList, type Todo } from '@/components/admin/todo-list'
+import { EmptyState } from '@/components/shared/empty-state'
 import {
   Building2,
+  CircleCheck,
   Clock,
   CreditCard,
   GraduationCap,
@@ -55,11 +60,15 @@ export default async function AdminOverview({
   const supabase = await createClient()
 
   // Değişim oklarının önceki dönemi için pencere iki katı çekilir.
-  const [overviewRes, countsRes, seriesRes, systemRes] = await Promise.all([
+  const [overviewRes, countsRes, seriesRes, systemRes, revenueRes, ticketsRes, deletionsRes, submissionsRes] = await Promise.all([
     supabase.rpc('admin_overview'),
     supabase.rpc('admin_user_counts'),
     supabase.rpc('admin_timeseries', { p_days: Math.min(days * 2, 365) }),
     supabase.rpc('admin_system_status'),
+    supabase.rpc('admin_revenue', { p_months: 1 }),
+    supabase.rpc('admin_list_tickets', { p_status: 'open', p_limit: 100 }),
+    supabase.rpc('admin_deletion_queue'),
+    supabase.rpc('admin_list_library_submissions', { p_status: 'pending', p_limit: 100 }),
   ])
 
   const overviewR = listResult(overviewRes, 'admin.overview')
@@ -89,7 +98,31 @@ export default async function AdminOverview({
   const conversion = conversionBase > 0 ? formatPercent(Math.round((licensed / conversionBase) * 100)) : '—'
 
   // DİKKAT: kural ortak pakette (mobil yönetici paneli de kullanır).
-  const attention = adminAttention(overview, system).map(a => ({ ...a, href: `/admin/${a.target}` }))
+  // Adıyla yapılacaklar; ardından yalnız sayısı bilinen uyarılar.
+  const sources: InboxSources = {
+    revenue: revenueRes.error ? null : (revenueRes.data as unknown as Revenue),
+    tickets: ticketsRes.error ? null : ((ticketsRes.data ?? []) as AdminTicketRow[]),
+    deletions: deletionsRes.error ? null : ((deletionsRes.data ?? []) as DeletionRow[]),
+    submissions: submissionsRes.error ? null : ((submissionsRes.data ?? []) as { library_status: string }[]),
+  }
+  const missing = [
+    !sources.tickets && 'Talepler',
+    !sources.revenue && 'Ödeme ve bitişler',
+    !sources.deletions && 'Silme talepleri',
+    !sources.submissions && 'Kütüphane önerileri',
+    !overview && 'Özet',
+    !system && 'Sistem durumu',
+  ].filter((m): m is string => !!m)
+  const todo: Todo[] = urgentFirst<Todo>([
+    ...adminInbox(sources, Date.now()).map((i) => ({
+      ...i,
+      href:
+        i.ticketId ? `/admin/talepler?talep=${i.ticketId}#talep-${i.ticketId}`
+        : i.workspaceId ? `/admin/calisma-alanlari/${i.workspaceId}`
+        : `/admin/${i.target}`,
+    })),
+    ...uncoveredAttention(adminAttention(overview, system), sources).map((a) => ({ id: a.text, tone: a.tone, title: a.text, href: `/admin/${a.target}` })),
+  ])
 
   const windowLabel = days === 365 ? 'son 1 yıl' : `son ${days} gün`
 
@@ -100,27 +133,25 @@ export default async function AdminOverview({
         <WindowPicker basePath="/admin" value={days} />
       </div>
 
-      {attention.length > 0 && (
-        <Section title="Dikkat gerektirenler" variant="card">
-          <ul className="space-y-2 p-4 text-sm">
-            {attention.map((a) => (
-              <li key={a.text} className="flex items-start gap-2">
-                <span
-                  aria-hidden
-                  className={a.tone === 'destructive' ? 'mt-1.5 size-2 shrink-0 rounded-full bg-destructive' : 'mt-1.5 size-2 shrink-0 rounded-full bg-warning'}
-                />
-                {a.href ? (
-                  <Link href={a.href} className="underline-offset-4 hover:underline">
-                    {a.text}
-                  </Link>
-                ) : (
-                  a.text
-                )}
-              </li>
-            ))}
-          </ul>
-        </Section>
-      )}
+      <Section
+        title="Yapılacaklar"
+        description={todo.length > 0 ? 'En acil üstte; satır ilgili sayfayı açar.' : undefined}
+        variant="card"
+      >
+        {missing.length > 0 && (
+          <p role="status" className="border-b px-4 py-3 text-sm text-warning-foreground">
+            {missing.join(', ')} alınamadı; liste eksik olabilir.{' '}
+            <Link href="/admin" className="underline underline-offset-4">
+              Yeniden dene
+            </Link>
+          </p>
+        )}
+        {todo.length === 0 ? (
+          missing.length === 0 && <EmptyState icon={CircleCheck} title="Bekleyen iş yok" description="Yanıt, ödeme, bitiş ya da silme bekleyen kayıt yok." />
+        ) : (
+          <TodoList items={todo} />
+        )}
+      </Section>
 
       {/* KİM — kullanıcılar */}
       <Section title="Kullanıcılar" description="Aktif: son 7 günde giriş yapan (öğrencide ayrıca teslim eden)">

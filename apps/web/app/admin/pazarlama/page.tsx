@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { PageHeader } from '@/components/shared/page-header'
 import { Section } from '@/components/shared/section'
 import { SectionUnavailable } from '@/components/shared/section-unavailable'
+import { DEVICE_LABEL, SIGNUP_LABEL, ctaRows, mobileDemo } from '@/lib/admin/counter-labels'
+import { WindowPicker, parseWindow } from '@/components/admin/window-picker'
 import { createClient } from '@/lib/supabase/server'
 import { CATEGORIES } from '@/lib/features/catalog'
 import { formatPercent } from '@/lib/format'
@@ -25,6 +27,7 @@ interface Summary {
 const EVENT_LABEL: Record<string, string> = {
   features_page_view: 'Özellik sayfası ziyareti',
   feature_category_view: 'Kategori görüntüleme',
+  feature_detail_view: 'Özellik ayrıntı sayfası',
   feature_screenshot_click: 'Ekran büyütme',
   feature_trial_click: 'Deneme tıklaması (özellikler)',
   feature_demo_click: 'Demo tıklaması (özellikler)',
@@ -59,11 +62,12 @@ function Table({ rows, label }: { rows: [string, number][]; label: string }) {
   )
 }
 
+const WINDOWS = [7, 30, 90] as const
 const sorted = (o: Record<string, number>) => Object.entries(o).sort((a, b) => b[1] - a[1])
 
 export default async function MarketingPage({ searchParams }: { searchParams: Promise<{ gun?: string }> }) {
   const { gun } = await searchParams
-  const days = [7, 30, 90].includes(Number(gun)) ? Number(gun) : 30
+  const days = parseWindow(gun, 30, WINDOWS)
   const supabase = await createClient()
   const { data, error } = await supabase.rpc('admin_marketing_summary', { p_days: days })
   const s = data as Summary | null
@@ -74,23 +78,13 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
   const previewViews = s?.events.homepage_feature_preview_view ?? 0
   const homeCta = s?.events.homepage_features_cta_click ?? 0
   const featureSignups = (s?.signups.ozellikler ?? 0) + (s?.signups.onizleme ?? 0)
+  const demo = mobileDemo(s?.ctas ?? {})
   const catName = new Map(CATEGORIES.map(c => [c.slug, c.name]))
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-6 md:p-8">
+    <div className="space-y-6">
       <PageHeader title="Pazarlama" subtitle={`Son ${days} gün · anonim olaylar`} />
-      <nav aria-label="Dönem" className="flex gap-2 text-sm">
-        {[7, 30, 90].map(d => (
-          <a
-            key={d}
-            href={`?gun=${d}`}
-            aria-current={d === days ? 'page' : undefined}
-            className={d === days ? 'rounded-md bg-primary px-3 py-1 text-primary-foreground' : 'rounded-md border px-3 py-1'}
-          >
-            {d} gün
-          </a>
-        ))}
-      </nav>
+      <WindowPicker basePath="/admin/pazarlama" value={days} options={WINDOWS} />
 
       {error || !s ? (
         <SectionUnavailable title="Pazarlama özeti yüklenemedi" retryHref={`/admin/pazarlama?gun=${days}`} />
@@ -115,20 +109,48 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
           </p>
 
           <div className="grid gap-6 lg:grid-cols-2">
+            <Section title="Uygulamada giriş yapmadan deneme" description="Başlayan, atlayan ve sonuna gelen; kimlik tutulmaz" variant="card">
+              {demo.length === 0 ? (
+                <p className="p-4 text-sm text-muted-foreground">Henüz veri yok. Sayılar uygulamanın yeni sürümüyle gelmeye başlar.</p>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b text-left text-muted-foreground">
+                      <th scope="col" className="px-4 py-2 font-medium">Rol</th>
+                      <th scope="col" className="px-4 py-2 text-right font-medium">Başladı</th>
+                      <th scope="col" className="px-4 py-2 text-right font-medium">Atladı</th>
+                      <th scope="col" className="px-4 py-2 text-right font-medium">Bitirdi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {demo.map((d) => (
+                      <tr key={d.role}>
+                        <th scope="row" className="px-4 py-2 text-left font-normal">{d.role}</th>
+                        <td className="px-4 py-2 text-right tabular-nums">{d.started}</td>
+                        <td className="px-4 py-2 text-right tabular-nums">{d.skipped}</td>
+                        <td className="px-4 py-2 text-right tabular-nums">
+                          {d.finished} <span className="text-muted-foreground">({pct(d.finished, d.started)})</span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </Section>
             <Section title="Olaylar" variant="card">
               <Table label="Olay sayıları" rows={sorted(s.events).map(([k, v]) => [EVENT_LABEL[k] ?? k, v])} />
             </Section>
             <Section title="Kayıtlar (kaynağa göre)" variant="card">
-              <Table label="Kaynağa göre kayıtlar" rows={sorted(s.signups)} />
+              <Table label="Kaynağa göre kayıtlar" rows={sorted(s.signups).map(([k, v]) => [SIGNUP_LABEL[k] ?? k, v])} />
             </Section>
             <Section title="Kategori ilgisi" variant="card">
               <Table label="Kategori görüntüleme" rows={sorted(s.categories).map(([k, v]) => [catName.get(k) ?? k, v])} />
             </Section>
-            <Section title="CTA tıklamaları" variant="card">
-              <Table label="CTA tıklamaları" rows={sorted(s.ctas)} />
+            <Section title="Düğme tıklamaları" variant="card">
+              <Table label="Düğme tıklamaları" rows={ctaRows(s.ctas)} />
             </Section>
             <Section title="Cihaz (özellik sayfası)" variant="card">
-              <Table label="Cihaz türü" rows={sorted(s.devices)} />
+              <Table label="Cihaz türü" rows={sorted(s.devices).map(([k, v]) => [DEVICE_LABEL[k] ?? k, v])} />
             </Section>
           </div>
         </>

@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { AdminSearch } from '@/components/admin/admin-search'
 import { usePathname } from 'next/navigation'
-import { ArrowLeft, ChevronDown, Menu, ShieldCheck, X } from 'lucide-react'
+import { ArrowLeft, ChevronDown, Menu, ShieldCheck, X, Search } from 'lucide-react'
 import { activeAdminLink, adminNavSections, type AdminNavSection } from '@/components/nav-config'
 import { BrandMark } from '@/components/shared/brand-mark'
 import { ThemeToggle } from '@/components/shared/theme-toggle'
@@ -30,6 +31,8 @@ import { cn } from '@/lib/utils'
  * MOBİL: bölümler yatay sığmıyor; sağdaki menü düğmesi tüm sayfaları
  * gruplu bir liste olarak açar. Sayfa değişince kendiliğinden kapanır.
  */
+const showTab = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+
 export function AdminHeader({ email }: { email: string | null }) {
   const pathname = usePathname()
   const active = activeAdminLink(pathname)
@@ -43,7 +46,7 @@ export function AdminHeader({ email }: { email: string | null }) {
         <Link href="/admin" className="flex shrink-0 items-center gap-2.5" aria-label={`${BRAND.name} Yönetim — Genel Bakış`}>
           <BrandMark size={28} />
           <span className="text-sm font-semibold tracking-tight">{BRAND.name}</span>
-          <span className="hidden items-center gap-1 rounded-md border bg-muted/60 px-1.5 py-0.5 text-xs font-medium text-muted-foreground sm:inline-flex">
+          <span title={email ?? undefined} className="hidden items-center gap-1 rounded-md border bg-muted/60 px-1.5 py-0.5 text-xs font-medium text-muted-foreground sm:inline-flex">
             <ShieldCheck className="size-3" aria-hidden />
             Yönetim
           </span>
@@ -56,11 +59,10 @@ export function AdminHeader({ email }: { email: string | null }) {
         </nav>
 
         <div className="ml-auto flex items-center gap-1">
-          {email && (
-            <span className="hidden max-w-48 truncate text-xs text-muted-foreground xl:inline" title={email}>
-              {email}
-            </span>
-          )}
+          <AdminSearch className="hidden w-48 xl:block" />
+          <Button size="icon-sm" variant="ghost" className="xl:hidden" nativeButton={false} aria-label="Panelde ara" render={<Link href="/admin/ara" />}>
+            <Search className="size-4" />
+          </Button>
           <ThemeToggle className="px-2" />
           <Button size="sm" variant="outline" className="hidden sm:inline-flex" nativeButton={false} render={<Link href="/teacher" />}>
             <ArrowLeft className="size-4" />
@@ -90,6 +92,8 @@ export function AdminHeader({ email }: { email: string | null }) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  // Dar ekranda seçili sekme kaydırma alanının dışında kalmasın.
+                  ref={isActive ? showTab : undefined}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
                     'flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm transition-colors',

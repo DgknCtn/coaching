@@ -27,6 +27,7 @@ export function PageHeader({ title, subtitle, backHref, action, badges, classNam
           <Button
             variant="ghost"
             size="icon-sm"
+            nativeButton={false}
             render={<Link href={backHref} aria-label="Geri" />}
             className="shrink-0"
           >

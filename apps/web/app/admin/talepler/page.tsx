@@ -1,16 +1,16 @@
 import type { AdminTicketRow as TicketRow, SupportMetrics } from '@iz/shared/admin/types'
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { LifeBuoy } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/shared/page-header'
 import { Section } from '@/components/shared/section'
 import { EmptyState } from '@/components/shared/empty-state'
 import { createClient } from '@/lib/supabase/server'
 import { ticketCategoryLabel, ticketStatusLabel, ticketStatusVariant } from '@/lib/support'
-import { formatRelativeTr, formatDateTr } from '@/lib/format'
+import { formatRelativeTr } from '@/lib/format'
 import { AdminTicket } from './admin-ticket'
 import { KpiCard } from '@/components/admin/kpi-card'
+import { SectionUnavailable } from '@/components/shared/section-unavailable'
+import { ticketWait } from '@iz/shared/admin/inbox'
 
 // Yönetim 7/8: destek yükü (admin_support_metrics, 124) — son 90 gün.
 
@@ -39,15 +39,12 @@ export const dynamic = 'force-dynamic'
  * yazıyordu; 3 gündür yanıtsız duran bir talebi 3 saatlik olandan ayırmak
  * için okuyanın kafadan çıkarma yapması gerekiyordu.
  */
-function waitingDays(lastMessageAt: string): number {
-  const ms = Date.now() - new Date(lastMessageAt).getTime()
-  return Math.floor(ms / 86_400_000)
-}
 
-export default async function AdminTicketsPage() {
+export default async function AdminTicketsPage({ searchParams }: { searchParams: Promise<{ talep?: string }> }) {
+  const { talep } = await searchParams
   const supabase = await createClient()
 
-  const [{ data }, metricsRes] = await Promise.all([
+  const [ticketsRes, metricsRes] = await Promise.all([
     supabase.rpc('admin_list_tickets', {
       p_status: null,
       p_limit: 200,
@@ -57,28 +54,72 @@ export default async function AdminTicketsPage() {
   const metrics = metricsRes.error ? null : (metricsRes.data as unknown as SupportMetrics)
   const categories = Object.entries(metrics?.by_category ?? {}).sort((a, b) => b[1] - a[1])
 
-  const rows = (data ?? []) as unknown as TicketRow[]
-  const open = rows.filter((r) => r.status !== 'closed')
+  const ok = !ticketsRes.error
+  const rows = (ticketsRes.data ?? []) as unknown as TicketRow[]
+  const now = Date.now()
+  // Sıra bizde: en uzun bekleyen üstte. Yanıtlananda sıra müşteridedir.
+  const ours = rows.filter((r) => r.status === 'open').sort((a, b) => Date.parse(a.last_message_at) - Date.parse(b.last_message_at))
+  const theirs = rows.filter((r) => r.status !== 'open' && r.status !== 'closed')
   const closed = rows.filter((r) => r.status === 'closed')
+  const stale = ours.filter((t) => ticketWait(t, now).days >= 2).length
 
-  // BEKLEYENLER AYRI BİR BÖLÜM DEĞİL, BİR ROZET: talebi listeden ayırmak
-  // aynı talebi iki yerde aramaya yol açardı. Eşik 2 gün — bir iş günü
-  // içinde dönülen bir talep gecikmiş sayılmamalı.
-  const stale = open.filter((t) => waitingDays(t.last_message_at) >= 2).length
+  const ticket = (t: TicketRow) => {
+    const wait = ticketWait(t, now)
+    return (
+      <AdminTicket
+        key={t.ticket_id}
+        ticketId={t.ticket_id}
+        subject={t.subject}
+        workspaceName={t.workspace_name}
+        openedBy={t.opened_by}
+        category={ticketCategoryLabel(t.category)}
+        statusLabel={ticketStatusLabel(t.status)}
+        statusVariant={ticketStatusVariant(t.status)}
+        closed={t.status === 'closed'}
+        messageCount={t.message_count}
+        lastMessageLabel={formatRelativeTr(t.last_message_at)}
+        // Rozet yalnız sıra bizdeyken ve gerçekten gecikince.
+        waitingLabel={wait.ours && wait.days >= 2 ? `${wait.days} gündür yanıtsız` : undefined}
+        defaultOpen={t.ticket_id === talep}
+      />
+    )
+  }
 
   return (
     <div className="space-y-8">
       <PageHeader
         title="Destek Talepleri"
         subtitle={
-          open.length === 0
-            ? 'Açık talep yok.'
-            : stale > 0
-              ? `${open.length} açık talep · ${stale} tanesi 2 günden uzun süredir yanıtsız`
-              : `${open.length} açık talep`
+          !ok ? undefined
+          : ours.length === 0 ? 'Yanıt bekleyen talep yok.'
+          : `${ours.length} talep yanıt bekliyor${stale > 0 ? ` · ${stale} tanesi 2 günden uzun süredir` : ''}`
         }
         className="mb-8"
       />
+
+      {!ok ? (
+        <SectionUnavailable title="Destek talepleri alınamadı" retryHref="/admin/talepler" />
+      ) : (
+        <>
+          <Section title={`Yanıt bekleyen (${ours.length})`} variant="card">
+            {ours.length === 0 ? (
+              <EmptyState icon={LifeBuoy} title="Yanıt bekleyen talep yok" description="Yeni bir mesaj geldiğinde burada görünür." />
+            ) : (
+              <div className="divide-y px-4">{ours.map(ticket)}</div>
+            )}
+          </Section>
+          {theirs.length > 0 && (
+            <Section title={`Yanıtlanan (${theirs.length})`} description="Son sözü biz söyledik; müşteri yazarsa yukarı taşınır." variant="card">
+              <div className="divide-y px-4">{theirs.map(ticket)}</div>
+            </Section>
+          )}
+          {closed.length > 0 && (
+            <Section title={`Kapatılanlar (${closed.length})`} variant="card">
+              <div className="divide-y px-4">{closed.map(ticket)}</div>
+            </Section>
+          )}
+        </>
+      )}
 
       {metrics && metrics.tickets > 0 && (
         <Section title="Son 90 gün" description="İlk yanıt: talebin açılmasından ilk ekip yanıtına kadar geçen süre">
@@ -100,71 +141,6 @@ export default async function AdminTicketsPage() {
           </div>
         </Section>
       )}
-
-      <Section title={`Açık talepler (${open.length})`} variant="card">
-        {open.length === 0 ? (
-          <EmptyState
-            icon={LifeBuoy}
-            title="Açık talep yok"
-            description="Yeni bir destek talebi geldiğinde burada görünür."
-          />
-        ) : (
-          <div className="divide-y px-4">
-            {open.map((t) => {
-              const days = waitingDays(t.last_message_at)
-              return (
-                <AdminTicket
-                  key={t.ticket_id}
-                  ticketId={t.ticket_id}
-                  subject={t.subject}
-                  workspaceName={t.workspace_name}
-                  openedBy={t.opened_by}
-                  category={ticketCategoryLabel(t.category)}
-                  statusLabel={ticketStatusLabel(t.status)}
-                  statusVariant={ticketStatusVariant(t.status)}
-                  messageCount={t.message_count}
-                  lastMessageAt={t.last_message_at}
-                  lastMessageLabel={formatRelativeTr(t.last_message_at)}
-                  // Rozet yalnız gerçekten geciken taleplerde. Her satırda
-                  // bir uyarı, hiçbir satırda uyarı olmamasıyla aynı şey.
-                  waitingLabel={days >= 2 ? `${days} gündür yanıtsız` : undefined}
-                />
-              )
-            })}
-          </div>
-        )}
-      </Section>
-
-      {closed.length > 0 && (
-        <Section title={`Kapatılanlar (${closed.length})`} variant="card">
-          <div className="divide-y px-4">
-            {closed.map((t) => (
-              <div
-                key={t.ticket_id}
-                className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
-              >
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{t.subject}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {t.workspace_name} · {formatDateTr(t.last_message_at)}
-                  </p>
-                </div>
-                <Badge variant="neutral">Kapatıldı</Badge>
-              </div>
-            ))}
-          </div>
-        </Section>
-      )}
-
-      {/* Açık talep sayısı özet ekranında da yazıyor; oradan buraya
-          bağlantı vardı ama tersi yoktu. */}
-      <p className="text-xs text-muted-foreground">
-        Çalışma alanı ayrıntısı için{' '}
-        <Link href="/admin" className="underline underline-offset-4 hover:text-foreground">
-          Özet
-        </Link>{' '}
-        ekranındaki listeyi kullanın.
-      </p>
     </div>
   )
 }
