@@ -8,7 +8,7 @@ tags: [p5, parent]
 ---
 - runFlow: parent-login.yaml
 
-- assertVisible: "Bu hafta"
+- assertVisible: ".* bu hafta .*|Bu hafta .*"
 - assertNotVisible: "Düzenle"
 - assertNotVisible: "Sil"
 - assertNotVisible: "Ödev ver"

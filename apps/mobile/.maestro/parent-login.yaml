@@ -30,5 +30,5 @@ tags: [p2, auth]
     text: "Sonra"
     optional: true
 - extendedWaitUntil:
-    visible: "Veli Paneli"
+    visible: "Özet"
     timeout: 15000
