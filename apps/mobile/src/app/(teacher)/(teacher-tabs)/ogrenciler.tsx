@@ -50,7 +50,9 @@ export default function Students() {
   const restore = useRestoreStudent()
   const [search, setSearch] = useState('')
   const [tag, setTag] = useState<string | null>(null)
-  const [view, setView] = useState<StudentView>('active')
+  const [chosen, setView] = useState<StudentView>('active')
+  // Arşiv boşalınca seçici de kalkar; öğretmen boş arşivde kalmasın.
+  const view = q.data?.archived.length === 0 ? 'active' : chosen
   const [status, setStatus] = useState<StudentStatus | null>(null)
   const [exam, setExam] = useState<string | null>(null)
   const f = useMemo(() => filterStudents(q.data, { search, tag, status, exam, view }), [q.data, search, tag, status, exam, view])
@@ -100,7 +102,7 @@ export default function Students() {
       {fb ? (
         fb
       ) : view === 'archived' ? (
-    <EmptyState icon={{ ios: 'archivebox', android: 'inventory_2' }} title={search ? 'Eşleşen öğrenci yok' : 'Arşiv boş'} description="Arşivlenen öğrenciler burada listelenir." />
+    <EmptyState icon={{ ios: 'archivebox', android: 'inventory_2' }} title="Eşleşen öğrenci yok" description="Aramayı değiştirin." />
   ) : (
     <EmptyState
       icon={{ ios: 'person.2', android: 'group' }}

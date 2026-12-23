@@ -89,3 +89,17 @@ test('öğrenci seçilince seçme modu kapanır (geri dönünce normal liste)', 
   await fireEvent.press(screen.getAllByRole('link')[0])
   expect(mockSetParams).toHaveBeenCalledWith({ hedef: undefined })
 })
+
+// Arşiv boşalınca "Aktif / Arşiv" seçicisi kalkıyor; seçili görünüm arşivde
+// kalırsa öğretmenin aktif listeye dönecek düğmesi olmuyordu.
+test('arşivdeki son öğrenci geri alınınca aktif listeye dönülür', async () => {
+  const before = mockQuery.data
+  const archived = [{ id: 'a1', fullName: 'Eski Öğrenci', detail: '', archivedAt: null }]
+  mockQuery.data = { ...before, archived } as unknown as typeof before
+  const { rerender } = await render(<Students />)
+  await fireEvent.press(screen.getByText('Arşiv (1)'))
+  expect(screen.getByText('Eski Öğrenci')).toBeTruthy()
+  mockQuery.data = before
+  await rerender(<Students />)
+  expect(screen.queryAllByRole('link').length).toBeGreaterThan(0)
+})
