@@ -225,7 +225,7 @@ export function LicenseConfigurator({
                         göre bir aşağı bir yukarı zıplardı. */}
                     <span
                       className={cn(
-                        'text-[11px] tabular-nums',
+                        'text-xs tabular-nums',
                         off > 0 ? 'text-success-foreground' : 'invisible'
                       )}
                     >

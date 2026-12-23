@@ -196,7 +196,7 @@ export function MonthSessions({
                     <p className="font-medium">{week.ordinalLabel}</p>
                     <p className="text-xs text-muted-foreground">{week.rangeLabel}</p>
                     {academicLabel && (
-                      <p className="text-xs text-muted-foreground/70">{academicLabel}</p>
+                      <p className="text-xs text-muted-foreground">{academicLabel}</p>
                     )}
                   </td>
                   {columns.map(col => (
@@ -260,7 +260,7 @@ function MonthNav({
   actions?: React.ReactNode
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
       <div className="flex items-center gap-1">
         <Button size="icon-sm" variant="ghost" render={<Link href={prevHref} aria-label="Önceki ay" />}>
           <ChevronLeft className="size-4" />
@@ -329,7 +329,7 @@ function SessionCellLine({
           variant="outline"
           disabled={isPending}
           onClick={onMarkDone}
-          className={cn('h-5 gap-1 px-1.5 text-[10px]', awaiting && 'border-warning-border')}
+          className={cn('h-5 gap-1 px-1.5 text-xs', awaiting && 'border-warning-border')}
           title="Yapıldı olarak işaretle"
           aria-label={`${awaiting ? 'Sonuç bekliyor' : 'Planlandı'} — yapıldı olarak işaretle`}
         >
@@ -337,7 +337,7 @@ function SessionCellLine({
           {awaiting ? 'Sonuç bekliyor' : display.label}
         </Button>
       ) : (
-        <Badge variant={display.variant} className="gap-1 px-1.5 py-0 text-[10px]">
+        <Badge variant={display.variant} className="gap-1 px-1.5 py-0 text-xs">
           {row.status === 'yapildi' ? (
             <Check className="size-3" />
           ) : row.status === 'iptal' || row.status === 'yapilmadi' ? (
@@ -348,7 +348,7 @@ function SessionCellLine({
       )}
 
       {fiyatsiz && (
-        <Badge variant="warning" className="px-1.5 py-0 text-[10px]" title="Bu tarihte geçerli fiyat yok.">
+        <Badge variant="warning" className="px-1.5 py-0 text-xs" title="Bu tarihte geçerli fiyat yok.">
           Fiyatsız
         </Badge>
       )}

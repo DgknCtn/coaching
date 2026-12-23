@@ -31,16 +31,16 @@ export function HomeworkMock() {
         </div>
         <div className="hidden space-y-2 rounded-lg border p-3 text-xs @2xl:block">
           <p className="font-medium">Haftalık Çalışma Planı</p>
-          <p className="text-[11px] text-muted-foreground">Son teslim: sıradaki ders</p>
+          <p className="text-xs text-muted-foreground">Son teslim: sıradaki ders</p>
           <ul className="space-y-1.5 pt-1">
             {DEMO_BASKET.map(item => (
               <li key={item.unit} className="rounded-md border bg-background px-2 py-1.5">
-                <p className="truncate text-[11px] font-medium text-primary">{item.book}</p>
-                <p className="truncate text-[11px] text-muted-foreground">{item.unit}</p>
+                <p className="truncate text-xs font-medium text-primary">{item.book}</p>
+                <p className="truncate text-xs text-muted-foreground">{item.unit}</p>
               </li>
             ))}
           </ul>
-          <span className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-md bg-primary px-2 py-1.5 text-[11px] font-medium text-primary-foreground">
+          <span className="mt-1 inline-flex w-full items-center justify-center gap-1 rounded-md bg-primary px-2 py-1.5 text-xs font-medium text-primary-foreground">
             <Send className="size-3" />
             Planı yayımla
           </span>

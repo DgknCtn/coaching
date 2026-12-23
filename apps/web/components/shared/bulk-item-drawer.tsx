@@ -192,7 +192,7 @@ export function BulkItemDrawer({
                       </Badge>
                     )}
                     {item.meta && (
-                      <span className="shrink-0 text-[11px] text-muted-foreground">
+                      <span className="shrink-0 text-xs text-muted-foreground">
                         {item.meta}
                       </span>
                     )}
@@ -220,7 +220,7 @@ export function BulkItemDrawer({
                 onChange={e => setDate(e.target.value)}
                 className="w-44"
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Boş bırakırsanız her çalışma öğrencinin bildirdiği günle kaydedilir. Koruma havuzunda son temas bu gündür.
               </p>
             </div>

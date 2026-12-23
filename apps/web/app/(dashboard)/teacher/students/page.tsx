@@ -180,7 +180,7 @@ export default async function StudentsPage({
           {s.tags.length > 0 && (
             <div className="mt-1 flex flex-wrap gap-1">
               {s.tags.map(t => (
-                <Badge key={t.id} variant={t.color} className="px-1.5 py-0 text-[10px]">
+                <Badge key={t.id} variant={t.color} className="px-1.5 py-0 text-xs">
                   {t.name}
                 </Badge>
               ))}
@@ -245,7 +245,7 @@ export default async function StudentsPage({
           <StudentStatusBadge status={s.status} />
           {s.signals[0] && (
             <span
-              className="max-w-40 text-center text-[11px] text-muted-foreground"
+              className="max-w-40 text-center text-xs text-muted-foreground"
               title={s.signals.join(' · ')}
             >
               {s.signals[0]}

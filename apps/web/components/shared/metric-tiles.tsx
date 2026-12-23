@@ -68,7 +68,8 @@ export function MetricTiles({
   return (
     <div
       className={cn(
-        'grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6',
+        // 768 px'te kenar menüsü de açılır, içeriğe ~470 px kalır: iki sütun.
+        'grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6',
         className
       )}
     >
@@ -78,8 +79,10 @@ export function MetricTiles({
         const hasRing = typeof metric.progress === 'number'
         const body = (
           <>
-            <div className="min-w-0">
-              <p className="truncate text-xs text-muted-foreground">{metric.label}</p>
+            {/* Ad kesilmez; iki satıra inse de yan yana kartların sayıları
+                aynı hizada kalsın diye sayı alta yaslanır. */}
+            <div className="flex min-w-0 flex-col self-stretch">
+              <p className="mb-auto text-xs text-muted-foreground">{metric.label}</p>
               <p
                 className={cn(
                   'mt-1.5 text-2xl font-semibold tabular-nums tracking-tight',
@@ -89,7 +92,7 @@ export function MetricTiles({
                 {metric.value}
               </p>
               {metric.hint && (
-                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{metric.hint}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{metric.hint}</p>
               )}
             </div>
             {hasRing ? (
@@ -99,7 +102,7 @@ export function MetricTiles({
               <span
                 aria-hidden
                 className={cn(
-                  'flex size-7 shrink-0 items-center justify-center rounded-md',
+                  'hidden size-7 shrink-0 items-center justify-center rounded-md sm:flex',
                   ICON_TONE[tone]
                 )}
               >

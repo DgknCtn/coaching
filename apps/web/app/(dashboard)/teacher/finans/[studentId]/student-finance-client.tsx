@@ -158,6 +158,7 @@ export function StudentFinanceClient({
       <Section
         title={`${monthLabel(month)} dönemi`}
         variant="card"
+        contentClassName="p-4"
         action={
           <div className="flex items-center gap-1">
             <Button size="sm" onClick={() => setForm(form === 'payment' ? null : 'payment')}>
@@ -206,7 +207,7 @@ export function StudentFinanceClient({
                 <tr className="border-b border-border text-xs text-muted-foreground">
                   <th className="px-3 py-2 text-left font-medium">Tarih</th>
                   <th className="px-3 py-2 text-left font-medium">Kalem</th>
-                  <th className="px-3 py-2 text-right font-medium">Birim</th>
+                  <th className="hidden sm:table-cell px-3 py-2 text-right font-medium">Birim</th>
                   <th className="px-3 py-2 text-right font-medium">Tutar</th>
                   <th className="hidden px-3 py-2 text-left font-medium sm:table-cell">Kapanış</th>
                 </tr>
@@ -242,7 +243,7 @@ export function StudentFinanceClient({
                         )}
                         {l.note && !l.auto && <span className="text-muted-foreground"> · {l.note}</span>}
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
+                      <td className="hidden sm:table-cell px-3 py-2 text-right tabular-nums">
                         {l.kind === 'ders' || l.kind === 'ek_ders' ? formatUnits(l.unitCount) : '—'}
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums">{formatKurus(l.amountKurus)}</td>
@@ -333,7 +334,7 @@ export function StudentFinanceClient({
       )}
 
       {/* TÜM HAREKETLER — düzeltilebilen defter */}
-      <Section title="Tüm hareketler" description="Tahakkuk ve tahsilat, yeniden eskiye." variant="card">
+      <Section title="Tüm hareketler" description="Tahakkuk ve tahsilat, yeniden eskiye." variant="card" contentClassName="p-4">
         {movements.length === 0 ? (
           <p className="text-sm text-muted-foreground">Kayıt yok.</p>
         ) : (
@@ -397,7 +398,7 @@ export function StudentFinanceClient({
       </Section>
 
       {notices.length > 0 && (
-        <Section title="Veli ödeme bildirimleri" variant="card">
+        <Section title="Veli ödeme bildirimleri" variant="card" contentClassName="p-4">
           <ul className="divide-y text-sm">
             {notices.map((n) => (
               <li key={n.id} className="flex items-center justify-between gap-3 py-2">
@@ -615,7 +616,7 @@ function PurgeSection({
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   return (
-    <Section title="Tehlikeli işlem" variant="card">
+    <Section title="Tehlikeli işlem" variant="card" contentClassName="p-4">
       {!open ? (
         <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setOpen(true)}>
           Bu öğrencinin tüm finans kayıtlarını sil…
@@ -701,6 +702,7 @@ function UncoveredPanel({
       title="Ücret kaydı olmayan yapılmış dersler"
       description="Yapıldı olarak kayıtlı ama tahakkuku olmayan oturumlar ve nedeni. Kayıt otomatik eklenmez."
       variant="card"
+      contentClassName="p-4"
       action={
         missing > 0 ? (
           <Button size="sm" variant="outline" disabled={isPending} onClick={backfill}>

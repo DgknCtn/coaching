@@ -24,7 +24,7 @@ export function ScoreBreakdown({ groups, topicName }: { groups: QuestionGroup[];
             <div className="h-7 overflow-hidden rounded-sm border bg-muted">
               <div className="h-full bg-primary/80" style={{ width: `${g.got === null ? 0 : (g.got / g.max) * 100}%` }} />
             </div>
-            <p className="truncate text-[11px] leading-4 text-muted-foreground" title={label(g)}>
+            <p className="truncate text-xs leading-4 text-muted-foreground" title={label(g)}>
               <span className="font-medium text-foreground tabular-nums">{g.range}</span> · {label(g)}
             </p>
             <p className="text-xs font-medium tabular-nums leading-4">

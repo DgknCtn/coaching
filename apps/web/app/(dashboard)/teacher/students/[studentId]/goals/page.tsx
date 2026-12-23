@@ -482,7 +482,7 @@ function ScopeBlock({
         <div className="divide-y">
           {/* Sütun başlıkları yalnız geniş ekranda: dar ekranda her satır
               kendi etiketlerini taşır, iki kez yazmak yer israfı olurdu. */}
-          <div className={cn('hidden gap-3 px-4 py-2 text-[11px] text-muted-foreground lg:grid', ROW_COLS)}>
+          <div className={cn('hidden gap-3 px-4 py-2 text-xs text-muted-foreground lg:grid', ROW_COLS)}>
             <span>Kaynak</span>
             <span>Tempo{tempoUnit ? ` (${tempoUnit})` : ''}</span>
             <span>Bu hafta / Açık</span>
@@ -524,7 +524,7 @@ function ResourceRow({ studentId, row, unitInCell }: { studentId: string; row: R
     >
       <div className="min-w-0">
         <p className="text-sm font-medium leading-snug break-words">{book.title}</p>
-        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
           {book.publisher && <span>{book.publisher}</span>}
           {role && <Badge variant="secondary">{role}</Badge>}
           {!active ? (
@@ -579,7 +579,7 @@ function ResourceRow({ studentId, row, unitInCell }: { studentId: string; row: R
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <span className="mr-1.5 text-[11px] text-muted-foreground lg:hidden">{label}</span>
+      <span className="mr-1.5 text-xs text-muted-foreground lg:hidden">{label}</span>
       {children}
     </div>
   )

@@ -28,7 +28,7 @@ export default async function ReviewPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-4 md:p-8">
-      <PageHeader title="Soru tekrarı" backHref="/student/hata-defteri" className="mb-0" />
+      <PageHeader title="Soru tekrarı" backHref="/student/hata-defteri" className="mb-6" />
       {data ? (
         <ReviewSession items={items} onReview={reviewMistakeAction} onFinish={finishReviewAction} doneHref="/student/hata-defteri" />
       ) : (

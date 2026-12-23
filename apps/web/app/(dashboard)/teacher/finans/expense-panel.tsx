@@ -96,6 +96,7 @@ export function ExpensePanel({
       title={`${monthLabel} giderleri`}
       description={expenses.length > 0 ? `Toplam ${formatKurus(total)}` : undefined}
       variant="card"
+      contentClassName="p-4"
       action={
         !open && (
           <Button size="sm" variant="outline" onClick={() => setOpen(true)}>

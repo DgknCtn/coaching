@@ -66,11 +66,9 @@ export default async function BookDetailPage({
   return (
     <div className="p-6 max-w-3xl mx-auto">
       <div className="mb-6 flex flex-wrap items-center gap-2">
-        <Link href="/teacher/books">
-          <Button variant="ghost" size="icon-sm">
-            <ArrowLeft className="size-4" />
-          </Button>
-        </Link>
+        <Button variant="ghost" size="icon-sm" render={<Link href="/teacher/books" aria-label="Geri" />}>
+          <ArrowLeft className="size-4" />
+        </Button>
         <div className="min-w-48 flex-1">
           <div className="flex items-center gap-2">
             <h1 className="text-xl font-semibold">{book.title}</h1>
@@ -162,7 +160,7 @@ export default async function BookDetailPage({
                     <span className="min-w-0">
                       <span className="truncate">{section.title}</span>
                       {range && (
-                        <span className="ml-2 text-[11px] text-muted-foreground">{range}</span>
+                        <span className="ml-2 text-xs text-muted-foreground">{range}</span>
                       )}
                     </span>
                     <span className="shrink-0 text-muted-foreground text-xs">

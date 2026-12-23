@@ -142,7 +142,7 @@ export function WeekTransitionDialog({
                   )
                 })}
               </ul>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Yalnız teslim edilmemiş iş aktarılır; eski haftanın sonucu değişmez. Seçilmeyen işler
                 açık kalır, sonra da devredilebilir.
               </p>
@@ -176,7 +176,7 @@ export function WeekTransitionDialog({
                   </li>
                 ))}
               </ul>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Tarihsiz görevler seçili gelir. Seçilmeyen görev eski haftasında açık kalır; öğrenci onu
                 yine görür.
               </p>

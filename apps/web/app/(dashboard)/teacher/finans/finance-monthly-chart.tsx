@@ -84,7 +84,7 @@ export function FinanceMonthlyChart({ points }: { points: MonthlyPoint[] }) {
                 title={`Tahsilat: ${formatKurusShort(p.collectedKurus)}`}
               />
             </div>
-            <span className="text-[11px] text-muted-foreground">{monthLabel(p.monthStart)}</span>
+            <span className="text-xs text-muted-foreground">{monthLabel(p.monthStart)}</span>
           </div>
         ))}
       </div>

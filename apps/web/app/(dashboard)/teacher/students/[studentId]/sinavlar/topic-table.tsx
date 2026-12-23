@@ -23,7 +23,7 @@ type Score = { got: number | null; max: number } | null
 const NUM = 'px-3 py-2.5 text-right align-top tabular-nums whitespace-nowrap'
 
 export function Note({ children }: { children: React.ReactNode }) {
-  return <span className="mt-0.5 block whitespace-nowrap text-[11px] font-normal leading-4 text-muted-foreground">{children}</span>
+  return <span className="mt-0.5 block whitespace-nowrap text-xs font-normal leading-4 text-muted-foreground">{children}</span>
 }
 
 function After({ n }: { n: number }) {
@@ -149,7 +149,7 @@ export function TopicTable({ table, examDate, overall }: { table: Table; examDat
                           <span className="block font-medium leading-5">
                             {i + 1}. {t.name}
                           </span>
-                          <span className="mt-0.5 block text-[11px] leading-4 text-muted-foreground">
+                          <span className="mt-0.5 block text-xs leading-4 text-muted-foreground">
                             {[
                               t.planStart && t.planEnd ? `Plan: ${short(t.planStart)} – ${short(t.planEnd)}` : null,
                               !expandable ? 'Eşli kitap bölümü yok' : null,
@@ -168,7 +168,7 @@ export function TopicTable({ table, examDate, overall }: { table: Table; examDat
                       <tr key={s.id} className="border-t border-dashed bg-muted/20 text-[13px]">
                         <td className="py-2.5 pl-[42px] pr-3 align-top">
                           <span className="block leading-5">{s.title}</span>
-                          <span className="mt-0.5 block text-[11px] leading-4 text-muted-foreground">
+                          <span className="mt-0.5 block text-xs leading-4 text-muted-foreground">
                             {[s.bookTitle, s.pageStart !== null && s.pageEnd !== null ? `sf. ${s.pageStart}–${s.pageEnd}` : null, s.sharedWith > 0 ? 'başka konuyla ortak bölüm' : null]
                               .filter(Boolean)
                               .join(' · ')}

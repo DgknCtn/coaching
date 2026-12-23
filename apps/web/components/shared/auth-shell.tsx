@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react'
 import { GraduationCap, Lock, UserCheck, Users } from 'lucide-react'
 import { BRAND } from '@/lib/brand'
 import { BrandMark } from '@/components/shared/brand-mark'
+import { Mascot } from '@/components/shared/mascot'
 
 interface AuthShellProps {
   title: string
@@ -87,12 +88,13 @@ export function AuthShell({
         </div>
 
         <div className="relative">
+          <Mascot pose="wave" height={148} className="mb-6" />
           <span className="inline-flex items-center gap-2 rounded-full border border-sidebar-border bg-sidebar-accent/50 px-3 py-1 text-xs text-sidebar-foreground/80">
-            <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden />
+            <span className="size-1.5 rounded-full bg-brand" aria-hidden />
             {hero.eyebrow}
           </span>
 
-          <p className="mt-6 max-w-lg text-4xl font-semibold leading-[1.15] tracking-tight text-sidebar-foreground xl:text-5xl">
+          <p className="mt-6 max-w-lg font-heading text-4xl font-semibold leading-[1.15] tracking-tight text-sidebar-foreground xl:text-5xl">
             {hero.title}
           </p>
 
@@ -109,7 +111,7 @@ export function AuthShell({
                   <panel.icon className="size-4" aria-hidden />
                 </div>
                 <p className="mt-3 text-sm font-medium text-sidebar-foreground">{panel.title}</p>
-                <p className="mt-1 text-xs leading-relaxed text-sidebar-foreground/60">
+                <p className="mt-1 text-xs leading-relaxed text-sidebar-foreground/65">
                   {panel.description}
                 </p>
               </div>

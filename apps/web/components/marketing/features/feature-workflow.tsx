@@ -180,7 +180,7 @@ export function FeatureWorkflow() {
                 {i + 1}
               </span>
               <span className="min-w-0">
-                <span className="block text-[11px] uppercase tracking-wider text-muted-foreground">{s.who}</span>
+                <span className="block text-xs uppercase tracking-wider text-muted-foreground">{s.who}</span>
                 {s.title}
               </span>
             </button>

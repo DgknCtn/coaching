@@ -16,7 +16,7 @@ export function CalendarBadges({ row }: { row: SessionRow }) {
     <>
       {row.source === 'calendar' && (
         <span
-          className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground"
+          className="inline-flex items-center gap-0.5 text-xs text-muted-foreground"
           title="Google Calendar'dan planlandı"
         >
           <CalendarDays className="size-3" />
@@ -28,14 +28,14 @@ export function CalendarBadges({ row }: { row: SessionRow }) {
           href={row.meetUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-0.5 text-[10px] font-medium text-primary underline-offset-2 hover:underline"
+          className="inline-flex items-center gap-0.5 text-xs font-medium text-primary underline-offset-2 hover:underline"
         >
           <Video className="size-3" />
           Katıl
         </a>
       )}
       {open && row.calendarState && (
-        <Badge variant="warning" className="px-1.5 py-0 text-[10px]">
+        <Badge variant="warning" className="px-1.5 py-0 text-xs">
           {row.calendarState === 'cancelled_in_calendar'
             ? "Calendar'da iptal edildi · sonuç seçin"
             : "Calendar'da karşılığı yok · sonuç seçin"}

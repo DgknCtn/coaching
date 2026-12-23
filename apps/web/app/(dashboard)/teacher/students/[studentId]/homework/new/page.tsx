@@ -64,9 +64,9 @@ export default async function NewHomeworkPage({
     return (
       <div className="mx-auto max-w-2xl p-6">
         <div className="mb-4 flex items-center gap-2">
-          <Link href={`/teacher/students/${studentId}`}>
-            <Button variant="ghost" size="icon-sm"><ArrowLeft className="size-4" /></Button>
-          </Link>
+          <Button variant="ghost" size="icon-sm" render={<Link href={`/teacher/students/${studentId}`} aria-label="Geri" />}>
+            <ArrowLeft className="size-4" />
+          </Button>
           <h1 className="text-xl font-semibold">Ödev Planlama</h1>
         </div>
         <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-destructive">
@@ -297,9 +297,9 @@ export default async function NewHomeworkPage({
     return (
       <div className="mx-auto max-w-2xl p-6">
         <div className="mb-4 flex items-center gap-2">
-          <Link href={`/teacher/students/${studentId}`}>
-            <Button variant="ghost" size="icon-sm"><ArrowLeft className="size-4" /></Button>
-          </Link>
+          <Button variant="ghost" size="icon-sm" render={<Link href={`/teacher/students/${studentId}`} aria-label="Geri" />}>
+            <ArrowLeft className="size-4" />
+          </Button>
           <h1 className="text-xl font-semibold">Ödev Planlama</h1>
         </div>
         <div className="py-12 text-center text-muted-foreground">

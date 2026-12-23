@@ -50,7 +50,7 @@ export function ApprovalMock() {
           <div className="h-1.5 rounded-full bg-primary" style={{ width: '66%' }} />
         </div>
       </div>
-      <p className="border-t px-4 py-2 text-[11px] text-muted-foreground">
+      <p className="border-t px-4 py-2 text-xs text-muted-foreground">
         Öğrenci &quot;yaptım&quot; dediğinde yüzde değişmez; yalnız onayladığınız iş kayda geçer.
       </p>
     </BrowserWindow>

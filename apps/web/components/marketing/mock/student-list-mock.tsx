@@ -34,11 +34,11 @@ export function StudentListMock({ rows = 4 }: { rows?: number }) {
         <CalendarDays className="size-3.5 shrink-0 text-info-foreground" />
         <span className="font-medium">Bugün 17:00</span>
         <span className="truncate text-muted-foreground">Ayşe Y. · Online ders</span>
-        <span className="ml-auto hidden items-center gap-1 rounded-md border bg-card px-1.5 py-0.5 text-[10px] text-muted-foreground @sm:inline-flex">
+        <span className="ml-auto hidden items-center gap-1 rounded-md border bg-card px-1.5 py-0.5 text-xs text-muted-foreground @sm:inline-flex">
           <CalendarDays className="size-3" />
           Calendar
         </span>
-        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-primary">
+        <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
           <Video className="size-3" />
           Katıl
         </span>

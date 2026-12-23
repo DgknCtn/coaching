@@ -59,6 +59,7 @@ describe('Haftam', () => {
     const out = await page()
     expect(out).toContain('Şu an açık bir çalışma haftan yok')
     expect(out).not.toContain('Haftaya bağlı olmayan ödevler')
+    expect(decodeURIComponent(out)).toContain('/brand/mascot-')
   })
 
   it('hafta açıkken haftanın dışındakiler panonun altında durur, haftanınkiler tekrar edilmez', async () => {

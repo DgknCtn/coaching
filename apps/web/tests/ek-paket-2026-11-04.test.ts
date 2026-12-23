@@ -78,7 +78,7 @@ describe('EK-04 · veli dökümü: sıra, gerçek saat, birim toplamı', () => {
       [{ id: 'a', date: '2026-10-17', amountKurus: 185_000, kind: 'ders', unitCount: 1, occurredAt: '2026-10-17T08:01:00Z' }],
       []
     )
-    expect(openLineText(s.openLines[0])).toBe('1) 17 Ekim 2026 Cumartesi · 11:01 · 1 ders · 1.850 ₺')
+    expect(openLineText(s.openLines[0])).toBe('1) 17 Ekim 2026 Cumartesi · 11:01 · 1 ders · 1.850\u00a0₺')
   })
 
   it('saat bilinmiyorsa saatsiz; numara kayıt sırası, yarım ders tek satır', () => {
@@ -91,9 +91,9 @@ describe('EK-04 · veli dökümü: sıra, gerçek saat, birim toplamı', () => {
       []
     )
     expect(s.openLines.map(l => l.no)).toEqual([null, 1, 2])
-    expect(openLineText(s.openLines[1])).toBe('1) 3 Ekim 2026 Cumartesi · 1 ders · 1.000 ₺')
+    expect(openLineText(s.openLines[1])).toBe('1) 3 Ekim 2026 Cumartesi · 1 ders · 1.000\u00a0₺')
     expect(openTotalLabel(s)).toBe('Toplam · 2 kayıt · 1,5 ders')
-    expect(parentSummaryText('Doğa', s, '2026-11-05')).toContain('2) 10 Ekim 2026 Cumartesi · 0,5 ders · 500 ₺')
+    expect(parentSummaryText('Doğa', s, '2026-11-05')).toContain('2) 10 Ekim 2026 Cumartesi · 0,5 ders · 500\u00a0₺')
   })
 })
 

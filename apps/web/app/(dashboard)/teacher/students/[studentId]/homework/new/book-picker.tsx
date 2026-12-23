@@ -205,7 +205,7 @@ export function BookPicker({
         )}
       </div>
       {showSearch && query.trim() !== '' && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {matchedPool.length === 0
             ? 'Havuzda eşleşen kitap yok.'
             : matchedPool.length === 1

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ArrowRight, Check, Minus, X } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
+import { TableScroll } from '@/components/shared/table-scroll'
 import { registerHref } from '@/lib/signup-source'
 import { TRIAL_CTA_LABEL } from '@/lib/plans'
 import { BRAND } from '@/lib/brand'
@@ -62,7 +63,7 @@ export function ComparisonSection() {
           title="Neden mesajlaşma uygulaması ve tablo değil?"
           description="Ödev takibi, veli bilgilendirme ve ders kaydı için bugün kullandığınız araçlarla yan yana."
         />
-        <div className="mt-12 relative overflow-x-auto rounded-xl border bg-card">
+        <TableScroll className="mt-12 relative rounded-xl border bg-card">
           <table className="w-full min-w-[560px] text-sm">
             <caption className="sr-only">
               {BRAND.name}, WhatsApp + Excel + defter ve genel ödev uygulamalarının özellik karşılaştırması
@@ -106,7 +107,7 @@ export function ComparisonSection() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className="mt-3 text-center text-xs text-muted-foreground">
           <Minus className="inline size-3 text-warning-foreground" aria-hidden /> kısmen: elle ya da ek araçla
           yapılabilir.

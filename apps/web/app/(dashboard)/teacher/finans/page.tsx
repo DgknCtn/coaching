@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { PrintButton } from '@/components/shared/print-button'
 import { getTeacherContext } from '@/lib/workspace'
-import { formatKurus } from '@/lib/billing/pricing'
+import { formatKurus, formatMoney } from '@/lib/format'
 import { periodTotalHint } from '@/lib/finance'
 import { todayDateString } from '@/lib/homework-status'
 import {
@@ -250,22 +250,22 @@ export default async function FinancePage({
         metrics={[
           {
             label: 'Dönem toplamı',
-            value: formatKurus(accrued),
+            value: formatMoney(accrued),
             hint: periodTotalHint(accrued, table.filter((r) => r.student.status === 'active' && r.model === 'ders_basi').length),
             icon: Receipt,
           },
-          { label: 'Tahsil edilen', value: formatKurus(collected), hint: 'bu ay alınan', tone: 'success', icon: Wallet },
+          { label: 'Tahsil edilen', value: formatMoney(collected), hint: 'bu ay alınan', tone: 'success', icon: Wallet },
           {
             label: 'Bekleyen alacak',
-            value: formatKurus(receivable),
+            value: formatMoney(receivable),
             hint: 'bugün açık bakiyeler',
             tone: receivable > 0 ? 'warning' : 'default',
             icon: WalletCards,
           },
-          { label: 'Gider + kesinti', value: formatKurus(expense), hint: 'bu ay', icon: Receipt },
+          { label: 'Gider + kesinti', value: formatMoney(expense), hint: 'bu ay', icon: Receipt },
           {
             label: 'Faaliyet sonucu',
-            value: formatKurus(result),
+            value: formatMoney(result),
             hint: 'tahsil − gider · muhasebe net kârı değildir',
             tone: result < 0 ? 'warning' : 'default',
             icon: TrendingUp,

@@ -31,7 +31,7 @@ export default async function QuestionLogPage() {
   if (!data) {
     return (
       <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-8">
-        <PageHeader title="Soru Takibim" className="mb-0" />
+        <PageHeader title="Soru Takibim" className="mb-6" />
         <ModuleUnavailable />
       </div>
     )
@@ -44,7 +44,7 @@ export default async function QuestionLogPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-4 md:p-8">
-      <PageHeader title="Soru Takibim" subtitle="Çözdüğün soruları gir; net ve doğruluk kendiliğinden hesaplanır." className="mb-0" />
+      <PageHeader title="Soru Takibim" subtitle="Çözdüğün soruları gir; net ve doğruluk kendiliğinden hesaplanır." className="mb-6" />
       <MetricRow
         metrics={[
           { label: 'Bugün', value: stats.questionsToday, subValue: data.targets.dailyQuestions ? `hedef ${data.targets.dailyQuestions}` : undefined },

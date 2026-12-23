@@ -262,7 +262,7 @@ export function AppSidebar({
                 'absolute right-1.5 flex size-7 items-center justify-center rounded-md transition-colors',
                 actionActive
                   ? 'bg-sidebar-primary text-sidebar-primary-foreground'
-                  : 'text-sidebar-foreground/55 hover:bg-sidebar-border hover:text-sidebar-foreground'
+                  : 'text-sidebar-foreground/65 hover:bg-sidebar-border hover:text-sidebar-foreground'
               )}
             >
               <Plus className="size-4" aria-hidden />
@@ -322,7 +322,7 @@ export function AppSidebar({
               // Dar rail'de başlık yerine ince bir ayraç: grupların sınırı yine görünür.
               <div aria-hidden className="mx-2 my-2 border-t border-sidebar-border" />
             ) : (
-              <p className="px-3 pt-4 pb-1.5 text-[11px] font-semibold tracking-wider text-sidebar-foreground/45 uppercase">
+              <p className="px-3 pt-4 pb-1.5 text-xs font-semibold tracking-wider text-sidebar-foreground/65 uppercase">
                 {heading}
               </p>
             ))}
@@ -371,7 +371,7 @@ export function AppSidebar({
         title={`${panel.label}: ${panel.items.join(', ')}`}
       >
         <CalendarDays className="size-3.5 shrink-0 text-sidebar-primary" aria-hidden />
-        <span className="shrink-0 text-sidebar-foreground/55">{panel.label}</span>
+        <span className="shrink-0 text-sidebar-foreground/65">{panel.label}</span>
         <span className="min-w-0 truncate font-medium text-sidebar-foreground/90">{panel.items.join(', ')}</span>
       </div>
     )
@@ -391,7 +391,7 @@ export function AppSidebar({
           {!compact && (
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-sidebar-foreground">{userName}</p>
-              <p className="text-xs text-sidebar-foreground/55">{roleLabel}</p>
+              <p className="text-xs text-sidebar-foreground/65">{roleLabel}</p>
             </div>
           )}
           {!compact && (
@@ -401,7 +401,7 @@ export function AppSidebar({
               disabled={isPending}
               aria-label="Çıkış yap"
               title="Çıkış yap"
-              className="flex size-8 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/60 transition-colors hover:bg-destructive/15 hover:text-destructive disabled:opacity-40"
+              className="flex size-8 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/65 transition-colors hover:bg-destructive/15 hover:text-destructive disabled:opacity-40"
             >
               <LogOut className="size-4" />
             </button>
@@ -414,7 +414,7 @@ export function AppSidebar({
             disabled={isPending}
             aria-label="Çıkış yap"
             title="Çıkış yap"
-            className="flex size-8 items-center justify-center rounded-md text-sidebar-foreground/60 transition-colors hover:bg-destructive/15 hover:text-destructive disabled:opacity-40"
+            className="flex size-8 items-center justify-center rounded-md text-sidebar-foreground/65 transition-colors hover:bg-destructive/15 hover:text-destructive disabled:opacity-40"
           >
             <LogOut className="size-4" />
           </button>
@@ -479,7 +479,7 @@ export function AppSidebar({
             aria-controls="app-sidebar"
             aria-label={collapsed ? 'Menüyü genişlet' : 'Menüyü daralt'}
             title={collapsed ? 'Menüyü genişlet' : 'Menüyü daralt'}
-            className="flex size-8 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/55 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+            className="flex size-8 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/65 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
           >
             {collapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
           </button>

@@ -82,7 +82,7 @@ export function PersonalItems({
           />
           <span
             className={cn(
-              'min-w-0 flex-1 truncate text-[11px]',
+              'min-w-0 flex-1 truncate text-xs',
               item.done && 'text-muted-foreground line-through'
             )}
           >
@@ -121,14 +121,14 @@ export function PersonalItems({
           onBlur={add}
           autoFocus
           placeholder="Ajanda ekle…"
-          className="h-6 text-[11px]"
+          className="h-6 text-xs"
           aria-label="Kişisel madde"
         />
       ) : (
         <button
           type="button"
           onClick={() => setAdding(true)}
-          className="text-[11px] text-muted-foreground hover:text-foreground"
+          className="text-xs text-muted-foreground hover:text-foreground"
         >
           + Kişisel madde
         </button>

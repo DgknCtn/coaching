@@ -62,7 +62,7 @@ export function BookCard({ book, progress, href, className }: BookCardProps) {
             <p className="mt-0.5 truncate text-xs text-muted-foreground">{book.publisher}</p>
           )}
 
-          <p className="mt-1 truncate text-[11px] text-muted-foreground">
+          <p className="mt-1 truncate text-xs text-muted-foreground">
             {[
               book.subject,
               book.level_exam || book.exam_type,

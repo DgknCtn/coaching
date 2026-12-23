@@ -130,7 +130,7 @@ export function WorkCard({
       }}
       className={cn(
         'rounded-md border p-2 text-xs',
-        card.submitted && 'bg-muted/40 opacity-70',
+        card.submitted && 'bg-muted/40',
         !card.approved && 'cursor-grab active:cursor-grabbing'
       )}
     >
@@ -149,15 +149,15 @@ export function WorkCard({
             {card.bookTitle}
           </p>
           {card.sectionTitle && (
-            <p className="truncate text-[11px] text-muted-foreground">{card.sectionTitle}</p>
+            <p className="truncate text-xs text-muted-foreground">{card.sectionTitle}</p>
           )}
-          <p className="text-[11px] text-muted-foreground">{card.unitLabel}</p>
+          <p className="text-xs text-muted-foreground">{card.unitLabel}</p>
         </div>
       </div>
 
       {/* ÖĞRETMEN İADESİ (§11) — "red" değil "tekrar bak". */}
       {card.hasReturned && (
-        <div className="mt-1.5 rounded border border-amber-300 bg-amber-50 px-1.5 py-1 text-[11px] text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+        <div className="mt-1.5 rounded border border-amber-300 bg-amber-50 px-1.5 py-1 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
           <p className="font-medium">Tekrar bak</p>
           {card.works.find(w => w.teacherNote)?.teacherNote && (
             <p className="mt-0.5">{card.works.find(w => w.teacherNote)!.teacherNote}</p>
@@ -182,7 +182,7 @@ export function WorkCard({
             <button
               type="button"
               onClick={() => setNoteOpen(true)}
-              className="w-full rounded bg-muted px-1.5 py-1 text-left text-[11px] italic text-muted-foreground"
+              className="w-full rounded bg-muted px-1.5 py-1 text-left text-xs italic text-muted-foreground"
             >
               {singleWork.note}
             </button>
@@ -205,7 +205,7 @@ export function WorkCard({
             <button
               type="button"
               onClick={() => setNoteOpen(true)}
-              className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
+              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
             >
               <MessageSquarePlus className="size-3" /> Not
             </button>
@@ -213,24 +213,27 @@ export function WorkCard({
         </div>
       )}
 
-      <div className="mt-1.5 flex items-center gap-1.5">
+      {/* Dar gün sütununda "Geri al" alt satıra iner; seçici ezilmez. */}
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
         {/* GÜNE TAŞI — ERİŞİLEBİLİR BİRİNCİL YOL.
             Sürüklemenin yapabildiği her şeyi klavyeyle de yapar. */}
         {showDayPicker && !card.approved && (
-          <NativeSelect
-            className="h-7 flex-1 text-[11px]"
-            value={currentDate}
-            disabled={isPending}
-            aria-label={`${card.bookTitle} ${card.unitLabel} için gün seç`}
-            onChange={e => move(e.target.value)}
-          >
-            <option value="">Planlanmadı</option>
-            {days.map(day => (
-              <option key={day.date} value={day.date}>
-                {WEEKDAY_SHORT_LABEL[day.weekday as Weekday]} · {shortDate(day.date)}
-              </option>
-            ))}
-          </NativeSelect>
+          <div className="min-w-26 flex-1">
+            <NativeSelect
+              className="h-9 pl-2 md:h-7 md:pr-7 md:text-xs"
+              value={currentDate}
+              disabled={isPending}
+              aria-label={`${card.bookTitle} ${card.unitLabel} için gün seç`}
+              onChange={e => move(e.target.value)}
+            >
+              <option value="">Planlanmadı</option>
+              {days.map(day => (
+                <option key={day.date} value={day.date}>
+                  {shortDate(day.date)} {WEEKDAY_SHORT_LABEL[day.weekday as Weekday]}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
         )}
 
         {/* ONAYLANMIŞ İŞ GERİ ALINAMAZ (097 / R7-06.04). Düğme yalnız
@@ -240,7 +243,7 @@ export function WorkCard({
             type="button"
             variant="ghost"
             size="sm"
-            className="h-7 px-2 text-[11px]"
+            className="h-7 px-2 text-xs"
             disabled={isPending}
             onClick={undo}
           >
@@ -271,18 +274,18 @@ function NoteEditor({
         rows={2}
         autoFocus
         placeholder="Bu çalışmayla ilgili notun…"
-        className="text-[11px]"
+        className="text-xs"
         aria-label="Çalışma notu"
       />
       <div className="flex gap-1">
-        <Button type="button" size="sm" className="h-6 px-2 text-[11px]" onClick={() => onSave(text)}>
+        <Button type="button" size="sm" className="h-6 px-2 text-xs" onClick={() => onSave(text)}>
           Kaydet
         </Button>
         <Button
           type="button"
           size="sm"
           variant="ghost"
-          className="h-6 px-2 text-[11px]"
+          className="h-6 px-2 text-xs"
           onClick={onCancel}
         >
           Vazgeç

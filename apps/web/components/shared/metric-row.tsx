@@ -33,7 +33,7 @@ export function MetricRow({ metrics, className }: MetricRowProps) {
       className={cn(
         // gap-px + hücrenin kendi halkası: her kırılma noktasında tek piksel çizgi.
         // Çizgi zeminden gelseydi satırı doldurmayan sayaçtan sonra gri hücre kalırdı.
-        'grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-card md:grid-cols-4',
+        'grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-card lg:grid-cols-4',
         className
       )}
     >

@@ -114,7 +114,7 @@ export function BookMapLegend({
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <span
             aria-hidden
-            className="shrink-0 rounded border px-1 text-[10px] leading-4 text-muted-foreground"
+            className="shrink-0 rounded border px-1 text-xs leading-4 text-muted-foreground"
           >
             Plan dışı
           </span>
@@ -271,7 +271,7 @@ export function BookMapGrid({
                     <th
                       scope="colgroup"
                       colSpan={columns.length + 1}
-                      className="sticky left-0 border-b bg-muted/60 px-4 py-1.5 text-left text-[11px] font-medium text-muted-foreground"
+                      className="sticky left-0 border-b bg-muted/60 px-4 py-1.5 text-left text-xs font-medium text-muted-foreground"
                     >
                       {section.partTitle}
                     </th>
@@ -282,7 +282,7 @@ export function BookMapGrid({
                     <th
                       scope="colgroup"
                       colSpan={columns.length + 1}
-                      className="sticky left-0 border-b bg-muted/40 px-4 py-1.5 pl-6 text-left text-[11px] font-medium text-foreground"
+                      className="sticky left-0 border-b bg-muted/40 px-4 py-1.5 pl-6 text-left text-xs font-medium text-foreground"
                     >
                       {section.parentTitle}
                     </th>
@@ -303,7 +303,7 @@ export function BookMapGrid({
                           section={section}
                           outOfScope={!isSectionInTarget(section, book.target)}
                         />
-                        <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                           {section.completedCount}/{section.tests.length}
                         </span>
                       </span>
@@ -325,7 +325,7 @@ export function BookMapGrid({
                           section={section}
                           outOfScope={!isSectionInTarget(section, book.target)}
                         />
-                        <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                           {section.completedCount}/{section.tests.length}
                         </span>
                       </button>
@@ -360,7 +360,7 @@ export function BookMapGrid({
                               type="button"
                               onClick={() => onToggleSection?.(book.bookId, ids)}
                               title={`${section.title} · ${option.label}`}
-                              className="rounded border px-1.5 py-0.5 text-[10px] text-muted-foreground transition-colors hover:bg-muted"
+                              className="rounded border px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted"
                             >
                               {option.shortLabel}
                               <span className="ml-0.5 tabular-nums">{ids.length}</span>
@@ -408,6 +408,7 @@ export function BookMapGrid({
                       return (
                         <td key={test.id} className="border-b px-0.5 py-1">
                           <span
+                            role="img"
                             title={label}
                             aria-label={label}
                             className={cn(

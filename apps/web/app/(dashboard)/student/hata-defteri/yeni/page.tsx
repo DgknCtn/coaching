@@ -19,7 +19,7 @@ export default async function NewMistakePage({ searchParams }: { searchParams: P
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-4 md:p-8">
-      <PageHeader title="Hata ekle" subtitle="Bir dakikada kaydet; ilk tekrarı bugün." backHref="/student/hata-defteri" className="mb-0" />
+      <PageHeader title="Hata ekle" subtitle="Bir dakikada kaydet; ilk tekrarı bugün." backHref="/student/hata-defteri" className="mb-6" />
       <MistakeForm
         role="student"
         workspaceId={workspaceId}

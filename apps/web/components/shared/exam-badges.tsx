@@ -57,10 +57,10 @@ function ExamSegment({ exam, now, compact }: { exam: NextExam; now: Date; compac
   return (
     <span
       title={`${exam.fullName} · ${date}${exam.estimated ? ' (tahmini tarih)' : ''}`}
-      className={cn('flex shrink-0 items-center gap-1.5', compact ? 'px-2 py-0.5' : 'px-3 py-1', urgent && 'bg-warning-subtle text-warning-foreground')}
+      className={cn('flex shrink-0 items-center gap-1.5', compact ? 'px-2 py-0.5' : 'px-2 py-1 sm:px-3', urgent && 'bg-warning-subtle text-warning-foreground')}
     >
       <Icon className={cn('size-3.5 shrink-0', !urgent && 'text-muted-foreground')} aria-hidden />
-      <span className={cn('text-[11px] font-medium tracking-wide', !urgent && 'text-muted-foreground')}>{exam.label}</span>
+      <span className={cn('text-xs font-medium tracking-wide', !urgent && 'text-muted-foreground')}>{exam.label}</span>
       <span className="text-xs font-semibold tabular-nums">
         {/* "~" tahmini tarihi işaretler: kesin olmayanı kesin göstermek,
             geri sayımı hiç göstermemekten kötüdür. */}
@@ -96,7 +96,7 @@ export function ExamBadges({
     <span
       className={cn(
         'flex items-center gap-1.5 rounded-full border text-xs shadow-xs',
-        compact ? 'px-2 py-0.5' : 'px-3 py-1',
+        compact ? 'px-2 py-0.5' : 'px-2 py-1 sm:px-3',
         tone === 'danger'
           ? 'border-destructive-border bg-destructive-subtle text-destructive-foreground'
           : tone === 'warning'

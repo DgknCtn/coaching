@@ -73,7 +73,7 @@ export function TicketThread({
               <p className="text-sm font-medium">
                 {m.authorName ?? 'Bilinmiyor'}
                 {m.isStaff && (
-                  <span className="ml-2 rounded-sm bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary">
+                  <span className="ml-2 rounded-sm bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
                     Destek
                   </span>
                 )}

@@ -117,6 +117,7 @@ export default async function StudentCurriculumPage({
         <div className="rounded-lg border bg-card">
           <EmptyState
             icon={CalendarRange}
+            mascot="hold"
             title="Henüz bir akış yok"
             description="Öğretmenin senin için bir konu planı kurduğunda burada görünecek."
           />
@@ -166,7 +167,7 @@ export default async function StudentCurriculumPage({
                       className={cn('size-2 shrink-0 rounded-full', STATUS_DOT[status])}
                     />
                     <span className="truncate text-sm">{item.name}</span>
-                    <span className="shrink-0 text-[11px] text-muted-foreground">
+                    <span className="shrink-0 text-xs text-muted-foreground">
                       {FLOW_STATUS_LABEL[status]}
                     </span>
                   </span>

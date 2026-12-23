@@ -80,7 +80,7 @@ export function StudentTagPicker({
       {tags
         .filter(t => chosen.has(t.id))
         .map(t => (
-          <Badge key={t.id} variant={BADGE_VARIANT[t.color]} className="text-[11px]">
+          <Badge key={t.id} variant={BADGE_VARIANT[t.color]} className="text-xs">
             {t.name}
           </Badge>
         ))}
@@ -114,7 +114,7 @@ export function StudentTagPicker({
                       disabled={isPending}
                       onChange={() => toggle(t)}
                     />
-                    <Badge variant={BADGE_VARIANT[t.color]} className="text-[11px]">
+                    <Badge variant={BADGE_VARIANT[t.color]} className="text-xs">
                       {t.name}
                     </Badge>
                   </label>
@@ -158,7 +158,7 @@ export function StudentTagPicker({
               {isPending ? <Loader2 className="animate-spin" /> : <Plus />}
               Oluştur ve ekle
             </Button>
-            <p className="text-[11px] leading-snug text-muted-foreground">
+            <p className="text-xs leading-snug text-muted-foreground">
               Etiketler yalnız size görünür; öğrenci ve veli görmez. Sağlık ya da aile durumu gibi hassas
               bilgileri etiket olarak yazmayın.
             </p>

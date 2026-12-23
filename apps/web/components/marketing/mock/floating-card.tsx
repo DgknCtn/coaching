@@ -32,10 +32,10 @@ export function FloatingCard({
       <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">{icon}</span>
       <div className="min-w-0 flex-1">
         <p className="text-xs font-medium leading-snug">{title}</p>
-        <p className="mt-0.5 text-[11px] text-muted-foreground">{detail}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>
       </div>
       {action && (
-        <span className="shrink-0 rounded-md bg-primary px-2 py-1 text-[10px] font-medium text-primary-foreground">
+        <span className="shrink-0 rounded-md bg-primary px-2 py-1 text-xs font-medium text-primary-foreground">
           {action}
         </span>
       )}

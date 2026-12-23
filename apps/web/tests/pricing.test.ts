@@ -187,12 +187,12 @@ describe('kurusToPriceString', () => {
 
 describe('biçimlendirme', () => {
   it('Türkçe biçimde gösterir', () => {
-    expect(formatKurus(50_000)).toBe('500,00 ₺')
-    expect(formatKurus(3_510_000)).toBe('35.100,00 ₺')
+    expect(formatKurus(50_000)).toBe('500,00\u00a0₺')
+    expect(formatKurus(3_510_000)).toBe('35.100,00\u00a0₺')
   })
 
   it('kısa biçim ondalık göstermez', () => {
-    expect(formatKurusShort(3_510_000)).toBe('35.100 ₺')
+    expect(formatKurusShort(3_510_000)).toBe('35.100\u00a0₺')
   })
 })
 

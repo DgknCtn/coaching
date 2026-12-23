@@ -252,7 +252,7 @@ export function BookEditForm({
               {errors.title && <p id="title-error" className="text-xs text-destructive">{errors.title.message}</p>}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="subject">Ders *</Label>
                 <NativeSelect id="subject" {...register('subject')}>
@@ -283,7 +283,7 @@ export function BookEditForm({
               </NativeSelect>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="publisher">Yayın</Label>
                 <Input id="publisher" {...register('publisher')} />
@@ -302,7 +302,7 @@ export function BookEditForm({
             </div>
 
             {/* R7-02 §6.2-6.3: Kaynak Türü ve Kaynak Yapısı. */}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="resourceType">Kaynak Türü</Label>
                 <NativeSelect id="resourceType" {...register('resourceType')}>
@@ -322,7 +322,7 @@ export function BookEditForm({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="videoMode">Video Kullanımı</Label>
                 {/* R7-02 §7.1: "video var mı?" değil "video NASIL kullanılıyor?".

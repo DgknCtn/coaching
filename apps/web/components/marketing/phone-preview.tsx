@@ -30,7 +30,7 @@ export function PhonePreview({ className }: { className?: string }) {
       label="Öğrencinin telefondaki Haftam ekranı: bu haftanın görevleri ve kitap ilerlemesi"
     >
       <div className="px-4 pb-5">
-        <p className="text-[11px] text-muted-foreground">Merhaba {student.name.split(' ')[0]}</p>
+        <p className="text-xs text-muted-foreground">Merhaba {student.name.split(' ')[0]}</p>
         <p className="text-base font-semibold tracking-tight">Haftam</p>
 
         <ul className="mt-3 space-y-2">
@@ -39,8 +39,8 @@ export function PhonePreview({ className }: { className?: string }) {
             return (
               <li key={w.detail} className="rounded-lg border bg-card px-3 py-2">
                 <p className="text-xs font-medium">{w.title}</p>
-                <p className="text-[11px] text-muted-foreground">{w.detail}</p>
-                <p className={cn('mt-1 flex items-center gap-1 text-[11px] font-medium', s.className)}>
+                <p className="text-xs text-muted-foreground">{w.detail}</p>
+                <p className={cn('mt-1 flex items-center gap-1 text-xs font-medium', s.className)}>
                   <s.Icon className="size-3" />
                   {s.label}
                 </p>
@@ -49,15 +49,15 @@ export function PhonePreview({ className }: { className?: string }) {
           })}
         </ul>
 
-        <p className="mt-4 text-[11px] font-medium text-muted-foreground">Kitaplarım</p>
+        <p className="mt-4 text-xs font-medium text-muted-foreground">Kitaplarım</p>
         <ul className="mt-2 space-y-2.5">
           {student.bookProgress.map((b) => {
             const pct = Math.round((b.done / b.total) * 100)
             return (
               <li key={b.title}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="truncate text-[11px]">{b.title}</p>
-                  <p className="text-[11px] tabular-nums text-muted-foreground">{formatPercent(pct)}</p>
+                  <p className="truncate text-xs">{b.title}</p>
+                  <p className="text-xs tabular-nums text-muted-foreground">{formatPercent(pct)}</p>
                 </div>
                 <div className="mt-1 h-1.5 rounded-full bg-muted">
                   <div className="h-1.5 rounded-full bg-primary" style={{ width: `${pct}%` }} />

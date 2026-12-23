@@ -1,6 +1,7 @@
 'use client'
 
 import { CalendarClock, Flag, Lock, NotebookPen } from 'lucide-react'
+import { WeekTrail } from '@/components/shared/week-trail'
 import { Badge } from '@/components/ui/badge'
 import { PACE_BAND_LABEL, type PaceBand } from '@/lib/weekly-flow'
 import { counterLabel } from '@/lib/homework-status'
@@ -63,7 +64,14 @@ export function HaftamClient({ view }: { view: HaftamView }) {
           haftalık yükünün arttığını sanmamalı.
           ============================================================ */}
       <div className="rounded-lg border bg-card p-4">
-        <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+        <section aria-labelledby="haftanin-izi" className="mb-5 max-w-lg">
+          <h2 id="haftanin-izi" className="text-lg font-semibold">
+            Haftanın izi
+          </h2>
+          <WeekTrail days={view.trail} today={view.today} className="mt-3" />
+        </section>
+
+        <div className="flex flex-wrap items-start gap-x-8 gap-y-4 border-t pt-4">
           <div className="min-w-48 flex-1">
             <p className="text-sm font-medium">Haftalık Özet</p>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -211,7 +219,7 @@ function SummaryStat({
         {value}
       </p>
       <p className="text-xs font-medium">{label}</p>
-      <p className="text-[11px] text-muted-foreground">{hint}</p>
+      <p className="text-xs text-muted-foreground">{hint}</p>
     </div>
   )
 }

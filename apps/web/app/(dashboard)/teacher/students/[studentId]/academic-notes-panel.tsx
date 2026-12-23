@@ -175,7 +175,7 @@ export function AcademicNotesPanel({
             Not ekle
           </Button>
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Buraya yazdıklarınız yalnız eğitmenlere görünür; öğrenci ve veli panelinde
           yer almaz. Aşağıdaki listede öğrencinin kendi yazdığı gün notları da
           görünür — onlar öğrenciye açıktır, veliye değil.
@@ -216,7 +216,7 @@ export function AcademicNotesPanel({
               // öğretmenin değil öğrencinin.
               <li key={`day-${entry.id}`} className="bg-info-subtle/30 p-4">
                 <p className="min-w-0 whitespace-pre-wrap text-sm">{entry.note.note_text}</p>
-                <p className="mt-1.5 text-[11px] text-muted-foreground">
+                <p className="mt-1.5 text-xs text-muted-foreground">
                   {new Date(entry.note.note_date).toLocaleDateString('tr-TR', {
                     day: 'numeric',
                     month: 'long',
@@ -259,7 +259,7 @@ export function AcademicNotesPanel({
                     </Button>
                   </div>
                 </div>
-                <p className="mt-1.5 text-[11px] text-muted-foreground">
+                <p className="mt-1.5 text-xs text-muted-foreground">
                   {new Date(entry.note.created_at).toLocaleDateString('tr-TR', {
                     day: 'numeric',
                     month: 'long',

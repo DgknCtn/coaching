@@ -155,7 +155,7 @@ export function TeacherDemo() {
                     <td className={cn(COLUMN_CLASS, 'text-center')}>
                       <StudentStatusBadge status={s.status} />
                       {s.signals[0] && (
-                        <p className="mt-1 hidden text-[11px] text-muted-foreground sm:block">
+                        <p className="mt-1 hidden text-xs text-muted-foreground sm:block">
                           {s.signals[0]}
                         </p>
                       )}

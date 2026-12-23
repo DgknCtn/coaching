@@ -376,10 +376,10 @@ export function CurriculumFlowEditor({
               sorusu ekranı aşağı kaydırmadan yanıtlanmalı. */}
           {items.length > 0 && (
             <div className="rounded-lg border bg-card px-3 py-1.5 text-right">
-              <p className="text-[11px] text-muted-foreground">Toplam süre</p>
+              <p className="text-xs text-muted-foreground">Toplam süre</p>
               <p className="text-sm font-semibold tabular-nums">{summary.totalWeeks} hafta</p>
               {summary.firstStart && summary.lastEnd && (
-                <p className="text-[11px] tabular-nums text-muted-foreground">
+                <p className="text-xs tabular-nums text-muted-foreground">
                   {formatDate(summary.firstStart)} – {formatDate(summary.lastEnd)}
                 </p>
               )}
@@ -460,7 +460,7 @@ export function CurriculumFlowEditor({
           <Button variant="outline" onClick={applyTemplate} disabled={isPending || !templateId}>
             Uygula
           </Button>
-          <p className="basis-full text-[11px] text-muted-foreground">
+          <p className="basis-full text-xs text-muted-foreground">
             Şablon uygulandığında öğrenciye ait bağımsız kayıtlar oluşur. Şablon sonradan
             değişirse bu akış kendiliğinden değişmez.
           </p>
@@ -490,12 +490,12 @@ export function CurriculumFlowEditor({
                 akışlarda tek okunabilir zemin bu tablo. Taşıma/süre
                 zincirleme etkisi satır üç-nokta menüsünden ve "Süre"
                 input'undan yönetilmeye devam ediyor. */}
-            <div className="overflow-hidden rounded-lg border bg-card">
-              <table className="w-full text-sm">
+            <div className="overflow-x-auto rounded-lg border bg-card">
+              <table className="w-full min-w-3xl text-sm">
                 <thead>
                   <tr className="border-b bg-muted/40 text-left text-xs text-muted-foreground">
                     <th className="px-3 py-2 font-medium">#</th>
-                    <th className="px-3 py-2 font-medium">Konu</th>
+                    <th className="min-w-44 px-3 py-2 font-medium">Konu</th>
                     {/* M1.0-06: "2-3. hf" gibi akışın kendi iç hafta sırası
                         — Başlangıç/Bitiş (tarih) sütunlarının yerini almaz,
                         PDF'in istediği hızlı-okunur biçim ek olarak durur. */}
@@ -531,6 +531,7 @@ export function CurriculumFlowEditor({
                               göstergesi artık "Zaman" sütunu (dot + görünür
                               metin birlikte). */}
                           <input
+                            aria-label={`${index + 1}. konunun adı`}
                             value={item.name}
                             onChange={e =>
                               update(
@@ -549,6 +550,7 @@ export function CurriculumFlowEditor({
                           <div className="flex items-center gap-1">
                             <input
                               type="number"
+                              aria-label={`${item.name || `${index + 1}. konu`}: süre, hafta`}
                               min={1}
                               max={104}
                               value={weeks}
@@ -697,7 +699,7 @@ export function CurriculumFlowEditor({
                       <ArrowRight className="size-4" />
                     </Button>
                   </div>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Taşıma ve süre değişimi devam bloklarını da kaydırır. Değişiklikler
                     &quot;Akışı Kaydet&quot; ile kaydedilir.
                   </p>

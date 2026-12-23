@@ -90,14 +90,14 @@ export default async function CourseDetailPage({
           ) : (
             <p className="text-sm text-muted-foreground">Ders pasif; görev eklemek için yeniden açın.</p>
           )}
-          <Section title="Taslak plan" description="Planı Yayınla ile öğrencinin haftasına düşer." variant="card">
+          <Section title="Taslak plan" description="Planı Yayınla ile öğrencinin haftasına düşer." variant="card" contentClassName="p-4">
             <TeacherTaskList
               studentId={studentId}
               tasks={visible.filter((t) => t.status === 'draft')}
               emptyText="Sepette bu derse ait görev yok."
             />
           </Section>
-          <Section title="Öğrencinin haftasında" variant="card">
+          <Section title="Öğrencinin haftasında" variant="card" contentClassName="p-4">
             <TeacherTaskList
               studentId={studentId}
               tasks={visible.filter((t) => t.status === 'open' || t.status === 'done')}
@@ -105,7 +105,7 @@ export default async function CourseDetailPage({
             />
           </Section>
           {tasks.some((t) => t.status === 'closed') && (
-            <Section title="Kapatılanlar" variant="card">
+            <Section title="Kapatılanlar" variant="card" contentClassName="p-4">
               <TeacherTaskList studentId={studentId} tasks={tasks.filter((t) => t.status === 'closed')} />
             </Section>
           )}
@@ -120,6 +120,7 @@ export default async function CourseDetailPage({
             </Link>
           }
           variant="card"
+          contentClassName="p-4"
         >
           {books.length === 0 ? (
             <p className="text-sm text-muted-foreground">Bu derse atanmış kaynak yok. 0 kaynak boş ders demek değildir.</p>

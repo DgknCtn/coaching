@@ -15,6 +15,7 @@ import { LinkTabs, type LinkTab } from '@/components/shared/link-tabs'
 import { Legend } from '@/components/shared/legend'
 import { counterLabel } from '@/lib/homework-status'
 import { ProgressRing } from '@/components/shared/progress-ring'
+import { TableScroll } from '@/components/shared/table-scroll'
 import { moodLabel, formatRelativeTime } from '@/lib/student-attention'
 import { CheckInScheduleForm } from '../check-in-panel'
 import {
@@ -672,7 +673,7 @@ function BatchPanel({
             </Button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground">
@@ -713,7 +714,7 @@ function BatchPanel({
                 </tr>
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </CardContent>
     </Card>
@@ -731,7 +732,7 @@ function BookPanel({ books, flow }: { books: FlowBookRow[]; flow: FlowView }) {
             Bu haftaya henüz çalışma yayınlanmadı.
           </p>
         ) : (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground">
@@ -760,7 +761,7 @@ function BookPanel({ books, flow }: { books: FlowBookRow[]; flow: FlowView }) {
                 </tr>
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </CardContent>
     </Card>
@@ -784,7 +785,7 @@ function DailyPanel({ daily, compact }: { daily: DailyDelivery; compact?: boolea
       <CardContent className="space-y-3 pt-5">
         <h2 className="font-medium">Günlük dağılım</h2>
 
-        <div className="overflow-x-auto">
+        <TableScroll label="Günlük dağılım grafiği">
           <div className="flex min-w-max items-end gap-2">
             {daily.days.map(d => (
               <div key={d.date} className="flex w-12 flex-col items-center gap-1">
@@ -804,13 +805,13 @@ function DailyPanel({ daily, compact }: { daily: DailyDelivery; compact?: boolea
                 <span className="text-xs text-muted-foreground">
                   {WEEKDAY_SHORT_LABEL[d.weekday as Weekday]}
                 </span>
-                <span className="text-[10px] tabular-nums text-muted-foreground">
+                <span className="text-xs tabular-nums text-muted-foreground">
                   {d.date.slice(8)}.{d.date.slice(5, 7)}
                 </span>
               </div>
             ))}
           </div>
-        </div>
+        </TableScroll>
 
         {!compact && daily.outsideWindow > 0 && (
           <p className="text-xs text-warning-foreground">
@@ -857,7 +858,7 @@ function NewlyAddedPanel({ batches }: { batches: FlowBatchRow[] }) {
           </p>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <TableScroll>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-left text-xs text-muted-foreground">
@@ -880,7 +881,7 @@ function NewlyAddedPanel({ batches }: { batches: FlowBatchRow[] }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             {/* Senaryo A: toplam yük artar, kapanış saati değişmez ve
                 öğrencinin eski günlük dağılımı BOZULMAZ (kabul #6). */}
             <p className="text-xs text-muted-foreground">
@@ -997,7 +998,7 @@ function PastPanel({ past }: { past: PastFlowRow[] }) {
           </p>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <TableScroll>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-left text-xs text-muted-foreground">
@@ -1020,7 +1021,7 @@ function PastPanel({ past }: { past: PastFlowRow[] }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             <p className="text-xs text-muted-foreground">
               Zamanında teslim, haftanın kapandığı andaki fotoğraftır. Geç gelen
               teslimler tamamlanma oranını yükseltir ama bu sayıyı değiştirmez.

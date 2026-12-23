@@ -203,6 +203,7 @@ export default async function StudentBookDetailPage({
           <Button
             size="sm"
             variant="ghost"
+            aria-label={previousBook ? `Önceki kaynak: ${previousBook.title}` : 'Önceki kaynak yok'}
             disabled={!previousBook}
             render={
               previousBook ? (
@@ -225,6 +226,7 @@ export default async function StudentBookDetailPage({
           <Button
             size="sm"
             variant="ghost"
+            aria-label={nextBook ? `Sonraki kaynak: ${nextBook.title}` : 'Sonraki kaynak yok'}
             disabled={!nextBook}
             render={
               nextBook ? (

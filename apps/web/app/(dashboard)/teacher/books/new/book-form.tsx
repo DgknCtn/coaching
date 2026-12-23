@@ -212,7 +212,7 @@ export function BookForm({ terms, defaultTermId }: Props) {
             {errors.title && <p id="title-error" className="text-xs text-destructive">{errors.title.message}</p>}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="subject">Ders *</Label>
               <NativeSelect
@@ -253,7 +253,7 @@ export function BookForm({ terms, defaultTermId }: Props) {
             </NativeSelect>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="publisher">Yayın</Label>
               <Input id="publisher" placeholder="Bilgi Sarmal" {...register('publisher')} />
@@ -278,7 +278,7 @@ export function BookForm({ terms, defaultTermId }: Props) {
           {/* R7-02 §6.2-6.3: Kaynak Türü ve Kaynak Yapısı, Baskı Yılı ile
               Takip Türü arasında durur. Tür yalnız sınıflama/filtre içindir;
               aynı türden ikinci kitabı engellemez. */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="resourceType">Kaynak Türü *</Label>
               <NativeSelect id="resourceType" {...register('resourceType')}>
@@ -311,7 +311,7 @@ export function BookForm({ terms, defaultTermId }: Props) {
             </NativeSelect>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="videoMode">Video Kullanımı</Label>
               {/* R7-02 §7.1: soru bankasının çözüm videosu ile VDD'nin ders
@@ -432,6 +432,7 @@ export function BookForm({ terms, defaultTermId }: Props) {
                 type="button"
                 variant="ghost"
                 size="icon-sm"
+                aria-label={`${index + 1}. bölümü sil`}
                 onClick={() => remove(index)}
                 disabled={fields.length === 1}
               >

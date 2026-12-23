@@ -254,7 +254,7 @@ export function StudentsTable({ rows }: { rows: DashboardRow[] }) {
               {/* BUGÜN yalnız küçük bir etiketle vurgulanır; satır yoğun
                   renge boyanmaz (§6, §10.7). */}
               {s.contactIsToday && (
-                <span className="mr-1.5 rounded border border-warning-border bg-warning-subtle px-1 py-0.5 text-[10px] font-medium tracking-wide text-warning-foreground">
+                <span className="mr-1.5 rounded border border-warning-border bg-warning-subtle px-1 py-0.5 text-xs font-medium tracking-wide text-warning-foreground">
                   BUGÜN
                 </span>
               )}

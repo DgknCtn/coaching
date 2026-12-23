@@ -862,7 +862,7 @@ export function HomeworkBuilder({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-muted-foreground">{studentName}</span>
-            <span className="text-muted-foreground/50">›</span>
+            <span aria-hidden className="text-muted-foreground">›</span>
             <h1 className="truncate text-xl font-semibold tracking-tight">
               {activeBook?.title ?? 'Ödev Planlama'}
             </h1>
@@ -1250,7 +1250,7 @@ export function HomeworkBuilder({
                             )
                             const expanded = expandedSection === key
                             return (
-                              <li key={key} className="text-[11px]">
+                              <li key={key} className="text-xs">
                                 <div className="flex items-start justify-between gap-2">
                                   <button
                                     type="button"
@@ -1349,7 +1349,7 @@ export function HomeworkBuilder({
                         </option>
                       ))}
                     </NativeSelect>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {targetPlan
                         ? 'Sepet bu plana eklenir; numara artmaz, yeni hafta açılmaz.'
                         : 'Yeni ve ayrı bir plan yayımlanır; numara yayında verilir.'}
@@ -1387,7 +1387,7 @@ export function HomeworkBuilder({
                         <p className="text-sm font-medium">
                           {targetPlan.dueAt ? formatSessionLong(targetPlan.dueAt) : '—'}
                         </p>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           Planın son teslimi. Değiştirmek için Genel Bakış &gt; Ödevler &gt; plan İşlemleri.
                         </p>
                       </div>
@@ -1396,7 +1396,7 @@ export function HomeworkBuilder({
                         <p className="text-sm font-medium">
                           {formatSessionLong(activeFlow.dueAt)}
                         </p>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           Aktif Haftalık Akış&apos;tan otomatik
                           {activeFlow.dueSource === 'custom'
                             ? ' (haftaya özel tarih seçilmiş)'
@@ -1433,13 +1433,13 @@ export function HomeworkBuilder({
                           />
                         </div>
                         {!activeFlow && fallbackDue && (
-                          <p className="text-[11px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             Varsayılan: sonraki {fallbackDue.source.toLocaleLowerCase('tr-TR')}{' '}
                             ({formatSessionLong(fallbackDue.dueAt)})
                           </p>
                         )}
                         {staleFlow && (
-                          <p className="text-[11px] text-warning-foreground">
+                          <p className="text-xs text-warning-foreground">
                             Geçen hafta ({formatSessionLong(staleFlow.dueAt)}) kapatılmamış. Yayımlarken kapatılıp
                             yeni hafta açılır.
                           </p>
@@ -1454,7 +1454,7 @@ export function HomeworkBuilder({
                                 sunucuda bağlanmadan kalırdı. */}
                             {dueDate && (
                               <p
-                                className={`text-[11px] ${
+                                className={`text-xs ${
                                   flowMembership({
                                     batchDueAt: new Date(`${dueDate}T12:00:00`),
                                     flow: {
@@ -1494,7 +1494,7 @@ export function HomeworkBuilder({
                         {/* Bayat hafta varken bu cümle uyarıyla çelişiyordu
                             (kabul testi 27.11.2026). */}
                         {!activeFlow && !staleFlow && (
-                          <p className="text-[11px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             Bu öğrencide açık haftalık akış yok; ödev bir
                             haftaya bağlanmaz.
                           </p>
@@ -1514,14 +1514,14 @@ export function HomeworkBuilder({
                       value={note}
                       onChange={e => setNote(e.target.value)}
                     />
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Öğrencinin ödev detayında ve WhatsApp metninde görünür.
                     </p>
                   </div>
 
                   {serverError && <p className="text-sm text-destructive">{serverError}</p>}
 
-                  <p className="text-[11px] text-muted-foreground" aria-live="polite">
+                  <p className="text-xs text-muted-foreground" aria-live="polite">
                     {draftStatus === 'saving' && 'Taslak kaydediliyor…'}
                     {draftStatus === 'saved' && 'Taslak kaydedildi · yenileseniz de geri gelir'}
                     {draftStatus === 'error' && (

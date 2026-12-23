@@ -249,7 +249,7 @@ export function ResultDialog({
                             </option>
                           ))}
                         </NativeSelect>
-                        {auto && <p className="mt-1 text-[11px] text-muted-foreground">Önerildi · kontrol edin</p>}
+                        {auto && <p className="mt-1 text-xs text-muted-foreground">Önerildi · kontrol edin</p>}
                         {outcomes.length > 0 && (
                           <>
                             <NativeSelect
@@ -271,7 +271,7 @@ export function ResultDialog({
                               ))}
                             </NativeSelect>
                             {first.outcomeId && autoOutcome.has(first.questionNo) && (
-                              <p className="mt-1 text-[11px] text-muted-foreground">
+                              <p className="mt-1 text-xs text-muted-foreground">
                                 {autoOutcome.get(first.questionNo) === 'code' ? 'Koddan bulundu' : 'Metin benzerliğiyle önerildi · kontrol edin'}
                               </p>
                             )}

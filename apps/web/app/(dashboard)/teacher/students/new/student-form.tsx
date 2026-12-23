@@ -148,7 +148,7 @@ export function StudentForm({ defaultValues, mode = 'create', studentId }: Props
           {/* R6-11: iki alan BAĞIMSIZDIR. "9. Sınıf + YKS" ya da
               "10. Sınıf + IB" geçerli kombinasyonlardır; form da backend de
               aralarında kısıtlama uygulamaz. */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="examType">Hazırlık Programı</Label>
               <NativeSelect
@@ -201,7 +201,7 @@ export function StudentForm({ defaultValues, mode = 'create', studentId }: Props
                   </label>
                 ))}
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Seçilenler pasif olarak açılır. Gün ve saat, öğrencinin Ders &amp;
                 Görüşmeler ekranından tamamlanıp aktifleştirilir. Grup dersi,
                 grubun oluşturulabildiği o ekrandan eklenir.
@@ -209,15 +209,13 @@ export function StudentForm({ defaultValues, mode = 'create', studentId }: Props
             </fieldset>
           )}
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="email">
-                E-posta{' '}
-                <span className="text-muted-foreground">
-                  (boş bırakılabilir; öğrenci hesabına davet için gerekir)
-                </span>
-              </Label>
-              <Input id="email" type="email" placeholder="ornek@mail.com" {...register('email')} />
+              <Label htmlFor="email">E-posta</Label>
+              <Input id="email" type="email" placeholder="ornek@mail.com" aria-describedby="email-note" {...register('email')} />
+              <p id="email-note" className="text-xs text-muted-foreground">
+                Boş bırakılabilir; öğrenci hesabına davet için gerekir.
+              </p>
               {errors.email && <p className="text-xs text-destructive">{errors.email.message}</p>}
             </div>
             <div className="space-y-1.5">
@@ -299,7 +297,7 @@ export function StudentForm({ defaultValues, mode = 'create', studentId }: Props
                 placeholder="Örn: Parçalı fonksiyonda zorlanıyor. Salı akşamları çalışamıyor."
                 {...register('notes')}
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Yalnız eğitmenlere görünür. Sonraki notları öğrenci detayındaki
                 Akademik Not sekmesinden ekleyebilirsiniz.
               </p>

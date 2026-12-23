@@ -120,6 +120,7 @@ export default async function StudentReviewPage({
         <div className="rounded-lg border bg-card">
           <EmptyState
             icon={ShieldCheck}
+            mascot="hold"
             title="Henüz izlenen ders yok"
             description="Öğretmenin senin için bir konu planı kurduğunda bu liste çalışmaya başlar."
           />
@@ -180,7 +181,7 @@ export default async function StudentReviewPage({
                         </div>
                         <span
                           className={cn(
-                            'shrink-0 rounded-md border px-1.5 py-0.5 text-[11px]',
+                            'shrink-0 rounded-md border px-1.5 py-0.5 text-xs',
                             PRIORITY_STYLE[row.priority]
                           )}
                         >

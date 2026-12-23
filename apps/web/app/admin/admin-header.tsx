@@ -43,7 +43,7 @@ export function AdminHeader({ email }: { email: string | null }) {
         <Link href="/admin" className="flex shrink-0 items-center gap-2.5" aria-label={`${BRAND.name} Yönetim — Genel Bakış`}>
           <BrandMark size={28} />
           <span className="text-sm font-semibold tracking-tight">{BRAND.name}</span>
-          <span className="hidden items-center gap-1 rounded-md border bg-muted/60 px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground sm:inline-flex">
+          <span className="hidden items-center gap-1 rounded-md border bg-muted/60 px-1.5 py-0.5 text-xs font-medium text-muted-foreground sm:inline-flex">
             <ShieldCheck className="size-3" aria-hidden />
             Yönetim
           </span>
@@ -111,7 +111,7 @@ export function AdminHeader({ email }: { email: string | null }) {
         <nav aria-label="Yönetim menüsü" className="max-h-[calc(100vh-3.5rem)] overflow-y-auto border-t bg-card px-4 pb-4 lg:hidden">
           {adminNavSections.map((section) => (
             <div key={section.id} className="pt-3">
-              <p className="px-2 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+              <p className="px-2 pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 {section.label}
               </p>
               <ul>

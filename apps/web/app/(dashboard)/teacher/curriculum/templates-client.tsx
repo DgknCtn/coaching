@@ -371,7 +371,7 @@ function TemplateCard({
           </div>
 
           <div className="flex items-center justify-between gap-2 border-t pt-2">
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Şablonda tarih yoktur; yalnız sıra ve süre. Tarihler öğrenciye atarken hesaplanır.
             </p>
             <Button size="sm" onClick={save} disabled={isPending || !dirty}>

@@ -145,7 +145,7 @@ export function SubsectionList({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <Label>Alt bölümler</Label>
         {subsections.length > 0 && (
-          <span className="text-[11px] tabular-nums text-muted-foreground">
+          <span className="text-xs tabular-nums text-muted-foreground">
             {subsections.length} alt bölüm ·{' '}
             {subsections.reduce((sum, s) => sum + s.testCount, 0)} test
           </span>
@@ -398,7 +398,7 @@ function SubsectionRowForm({
       </Button>
 
       {hasProgress && (
-        <p className="basis-full text-[11px] text-muted-foreground">
+        <p className="basis-full text-xs text-muted-foreground">
           Bu kaynakta ilerleme var; aralık değiştirilemez. Ad değiştirilebilir.
         </p>
       )}

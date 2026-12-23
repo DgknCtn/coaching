@@ -257,7 +257,7 @@ export function AssignBookDialog({
                 </>
               )}
             </NativeSelect>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Kaynak bu alanın bloğunda listelenir. Boş bırakılırsa
               &quot;Alan atanmamış&quot; altında görünür ve sonradan düzeltilebilir.
             </p>
@@ -316,7 +316,7 @@ export function AssignBookDialog({
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Filtre yalnız listeyi daraltır; her kaynak atanabilir.
               </p>
               {hasActiveFilter && (
@@ -375,7 +375,7 @@ export function AssignBookDialog({
               <option value="active">Aktif — hemen ödev verilebilir</option>
               <option value="pending">Bekliyor — yalnız niyet, ödeve girmez</option>
             </NativeSelect>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Rol, hedef kapsam ve tarihler Kaynak Planı&apos;nda belirlenir.
             </p>
           </div>

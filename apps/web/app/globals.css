@@ -9,8 +9,19 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-  /* Ayrı bir başlık fontu yok; card.tsx'in font-heading sınıfı için alias. */
-  --font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  /* Başlık yazısı (K-W7); mobilde aynı aile (@iz/shared `fonts`). */
+  --font-heading: var(--font-bricolage), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-brand: var(--brand);
+  --color-trail: var(--trail);
+  --color-trail-check: var(--trail-check);
+  --color-trail-rest: var(--trail-rest);
+  --color-brand-surface: var(--brand-surface);
+  --color-brand-surface-foreground: var(--brand-surface-foreground);
+  --color-canvas-warm: var(--canvas-warm);
+  --color-card-warm: var(--card-warm);
+  --color-border-warm: var(--border-warm);
+  --color-celebrate: var(--celebrate);
+  --color-celebrate-foreground: var(--celebrate-foreground);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -106,15 +117,30 @@
   --chart-5: oklch(0.54 0.14 15);
   --radius: 0.5rem;
 
-  /* Sidebar light temada da koyu kalır — bilinçli tercih. */
-  --sidebar: oklch(0.19 0.008 265);
-  --sidebar-foreground: oklch(0.88 0.006 265);
-  --sidebar-primary: oklch(0.74 0.13 48);
-  --sidebar-primary-foreground: oklch(0.15 0.008 265);
-  --sidebar-accent: oklch(0.25 0.008 265);
-  --sidebar-accent-foreground: oklch(0.96 0.004 265);
-  --sidebar-border: oklch(0.27 0.008 265);
-  --sidebar-ring: oklch(0.74 0.13 48);
+  /* MARKA (web-ux-plan §8): kaynağı @iz/shared/design-tokens `brandColors`;
+     mobil aynı değerleri okur, tests/brand-tokens.test.ts eşliği ölçer.
+     `brand` ve `trail` çizim rengidir, metin olmaz. */
+  --brand: #EC6528;
+  --trail: #E36126;
+  --trail-check: #FFFFFF;
+  --trail-rest: #E2D3C5;
+  --brand-surface: #FBDCC9;
+  --brand-surface-foreground: #6E3A1D;
+  --canvas-warm: #F6EFE8;
+  --card-warm: #FFFFFF;
+  --border-warm: #EFEAE4;
+  --celebrate: #B8430F;
+  --celebrate-foreground: #FFFFFF;
+
+  /* Kenar menüsü krem (K-W1): mobil ile aynı aile. Koyu temada koyu kalır. */
+  --sidebar: var(--canvas-warm);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: #FFFFFF;
+  --sidebar-accent-foreground: #8A300A;
+  --sidebar-border: #E8DCD0;
+  --sidebar-ring: var(--ring);
 }
 
 /*
@@ -166,6 +192,18 @@
   --chart-4: oklch(0.75 0.11 75);
   --chart-5: oklch(0.68 0.14 15);
 
+  --brand: #F0834E;
+  --trail: #F0834E;
+  --trail-check: #14100D;
+  --trail-rest: #3B332C;
+  --brand-surface: #3A2015;
+  --brand-surface-foreground: #F3C9B0;
+  --canvas-warm: #14100D;
+  --card-warm: #211A15;
+  --border-warm: #332A23;
+  --celebrate: #8A300A;
+  --celebrate-foreground: #FFFFFF;
+
   --sidebar: oklch(0.14 0.006 265);
   --sidebar-foreground: oklch(0.88 0.006 265);
   --sidebar-primary: oklch(0.74 0.13 48);
@@ -185,6 +223,11 @@
   }
   html {
     @apply font-sans;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
   }
 }
 

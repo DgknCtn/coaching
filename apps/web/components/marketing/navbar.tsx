@@ -43,7 +43,7 @@ export function Navbar() {
               üç link de hiçbir yere gitmiyor, yalnız adrese hash
               ekliyordu. "/#" öneki hangi sayfada olunursa olunsun ana
               sayfanın ilgili bölümüne götürür. */}
-          <nav className="hidden md:flex items-center">
+          <nav className="hidden items-center lg:flex">
             <Link href="/ozellikler"
               className="px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
@@ -78,7 +78,7 @@ export function Navbar() {
             </Link>
           </nav>
 
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden items-center gap-3 lg:flex">
             <ThemeToggle />
             {/* TEK KAPI: koç, öğrenci ve veli aynı ekrandan girer. */}
             <Link href="/login" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
@@ -91,7 +91,7 @@ export function Navbar() {
 
           <button
             type="button"
-            className="rounded-md p-2 transition-colors hover:bg-muted md:hidden"
+            className="rounded-md p-2 transition-colors hover:bg-muted lg:hidden"
             onClick={() => setMobileOpen(!mobileOpen)}
             aria-label="Menü"
             aria-expanded={mobileOpen}
@@ -103,7 +103,7 @@ export function Navbar() {
 
       {mobileOpen && (
         // max-h + scroll: yatay tutulan telefonlarda panel ekranı taşıyordu.
-        <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-b bg-background px-6 pb-4 md:hidden">
+        <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-b bg-background px-6 pb-4 lg:hidden">
           <nav className="flex flex-col gap-1 pt-2">
             <Link href="/ozellikler"
               onClick={() => setMobileOpen(false)}

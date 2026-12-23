@@ -93,7 +93,7 @@ export function ReviewSession({
       <div className="space-y-3 rounded-lg border bg-card p-4">
         <div>
           <p className="font-medium">
-            <span className="mr-1.5 rounded bg-muted px-1 py-0.5 text-[10px] font-semibold text-muted-foreground">{m.exam_tag}</span>
+            <span className="mr-1.5 rounded bg-muted px-1 py-0.5 text-xs font-semibold text-muted-foreground">{m.exam_tag}</span>
             {m.subject}
             {m.topic ? ` · ${m.topic}` : ''}
           </p>

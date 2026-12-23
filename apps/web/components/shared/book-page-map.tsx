@@ -213,7 +213,7 @@ function SectionRow({
           <th
             scope="colgroup"
             colSpan={6}
-            className="border-b bg-muted/60 px-4 py-1.5 text-left text-[11px] font-medium text-muted-foreground"
+            className="border-b bg-muted/60 px-4 py-1.5 text-left text-xs font-medium text-muted-foreground"
           >
             {section.partTitle}
           </th>
@@ -224,7 +224,7 @@ function SectionRow({
           <th
             scope="colgroup"
             colSpan={6}
-            className="border-b bg-muted/40 px-4 py-1.5 pl-6 text-left text-[11px] font-medium text-foreground"
+            className="border-b bg-muted/40 px-4 py-1.5 pl-6 text-left text-xs font-medium text-foreground"
           >
             {section.parentTitle}
           </th>
@@ -274,7 +274,7 @@ function SectionRow({
             section.themeLabel ||
             metaTestRange ||
             outOfScope) && (
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               {[
                 section.partTitle,
                 metaTestRange,
@@ -316,7 +316,7 @@ function SectionRow({
               label={`${section.title} ilerlemesi`}
               className="w-20"
             />
-            <span className="text-[11px] tabular-nums text-muted-foreground">
+            <span className="text-xs tabular-nums text-muted-foreground">
               {progress.completedPages}/{progress.totalPages} sayfa
             </span>
           </div>
@@ -394,7 +394,7 @@ function SectionStateSelect({
               type="button"
               disabled={ids.length === 0}
               onClick={() => onToggleSection?.(book.bookId, ids)}
-              className="rounded-md border px-2 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-muted disabled:cursor-default disabled:opacity-40"
+              className="rounded-md border px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted disabled:cursor-default disabled:opacity-40"
             >
               {option.label}
               <span className="ml-1 tabular-nums">({ids.length})</span>

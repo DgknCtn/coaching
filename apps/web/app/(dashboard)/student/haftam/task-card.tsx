@@ -77,7 +77,7 @@ export function TaskCard({
       }}
       className={cn(
         'space-y-1.5 rounded-md border bg-card p-2 text-xs',
-        done && 'bg-muted/40 opacity-70',
+        done && 'bg-muted/40',
         missed && 'border-warning-border bg-warning-subtle/40',
         !done && 'cursor-grab active:cursor-grabbing'
       )}
@@ -94,7 +94,9 @@ export function TaskCard({
           />
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] text-muted-foreground">{task.scopeName}</p>
+          <p className="text-xs text-muted-foreground">
+            {task.scopeName} · <span className="tabular-nums">{taskProgressLabel(task)}</span>
+          </p>
           {editing ? (
             <form
               onSubmit={(e) => {
@@ -109,7 +111,6 @@ export function TaskCard({
             <p className={cn('font-medium', done && 'line-through')}>{task.title}</p>
           )}
         </div>
-        <span className="shrink-0 tabular-nums text-muted-foreground">{taskProgressLabel(task)}</span>
       </div>
 
       {task.kind === 'checklist' && task.checklist.length > 0 && (
@@ -148,7 +149,7 @@ export function TaskCard({
             placeholder="+ dk"
             value={minutes}
             onChange={(e) => setMinutes(e.target.value)}
-            className="h-7 w-20 text-xs"
+            className="h-9 w-20 px-2 md:h-7 md:text-xs"
             aria-label="Çalışılan dakika ekle"
           />
           <Button size="xs" variant="outline" type="submit" disabled={isPending || !minutes}>
@@ -190,7 +191,7 @@ export function TaskCard({
           value={inWindow ? (task.plannedForDate ?? '') : ''}
           disabled={isPending}
           onChange={(e) => run(() => setTaskPlanDateAction(task.id, e.target.value || null))}
-          className="h-7 text-xs"
+          className="h-9 pl-2 md:h-7 md:pr-7 md:text-xs"
         >
           <option value="">Havuzda (gün seçilmedi)</option>
           {days.map((d) => (

@@ -895,7 +895,7 @@ export default async function StudentDetailPage({
                     <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary/60" />
                     <div className="min-w-0">
                       <p className="text-sm">{entry.text}</p>
-                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      <p className="mt-0.5 text-xs text-muted-foreground">
                         {new Date(entry.date).toLocaleDateString('tr-TR', {
                           day: 'numeric',
                           month: 'long',

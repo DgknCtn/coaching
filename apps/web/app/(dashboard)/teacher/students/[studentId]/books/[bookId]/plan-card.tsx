@@ -125,7 +125,7 @@ export function ResourcePlanCard({ studentId, book, scopes, isUsed, backHref }: 
             ))}
           </NativeSelect>
           {scopeDirty && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Yalnız alan değişir: ilerleme, hedefler, tarihler ve ödev geçmişi korunur.
             </p>
           )}
@@ -161,7 +161,7 @@ export function ResourcePlanCard({ studentId, book, scopes, isUsed, backHref }: 
         </div>
 
         {book.status !== initialStatus && (
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Kayıtlı durum: {bookPlanStatusLabel(book.status)}
           </p>
         )}

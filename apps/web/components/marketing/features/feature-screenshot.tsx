@@ -47,7 +47,7 @@ export function FeatureScreenshot({
           aria-label={`${caption} — büyüt`}
           className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
         >
-          <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-md border bg-card/95 px-2 py-1 text-[11px] font-medium text-muted-foreground shadow-sm transition group-hover:text-foreground">
+          <span className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-md border bg-card/95 px-2 py-1 text-xs font-medium text-muted-foreground shadow-sm transition group-hover:text-foreground">
             <Maximize2 className="size-3" />
             Büyüt
           </span>

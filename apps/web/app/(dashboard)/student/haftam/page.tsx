@@ -79,6 +79,7 @@ export default async function HaftamPage() {
           <div className="rounded-lg border bg-card">
             <EmptyState
               icon={Waypoints}
+              mascot="sleep"
               title="Şu an açık bir çalışma haftan yok"
               description="Öğretmenin yeni bir çalışma haftası açtığında bu haftanın yükü ve son teslimi burada görünecek."
             />

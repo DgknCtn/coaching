@@ -31,7 +31,7 @@ export function MockTrendChart({ exams }: { exams: MockExam[] }) {
       {[0, 0.5, 1].map(f => (
         <g key={f}>
           <line x1={PAD.left} x2={W - PAD.right} y1={y(max * f)} y2={y(max * f)} className="stroke-border" strokeWidth={1} />
-          <text x={PAD.left - 6} y={y(max * f) + 4} textAnchor="end" className="fill-muted-foreground text-[10px]">
+          <text x={PAD.left - 6} y={y(max * f) + 4} textAnchor="end" className="fill-muted-foreground text-xs">
             {Math.round(max * f)}
           </text>
         </g>
@@ -43,7 +43,7 @@ export function MockTrendChart({ exams }: { exams: MockExam[] }) {
       {exams.map((e, i) => (
         <g key={e.id}>
           <circle cx={x(i)} cy={y(e.totalNet)} r={3.5} fill="currentColor" />
-          <text x={x(i)} y={H - 6} textAnchor="middle" className="fill-muted-foreground text-[10px]">
+          <text x={x(i)} y={H - 6} textAnchor="middle" className="fill-muted-foreground text-xs">
             {formatDateTr(e.examDate).replace(/ \d{4}$/, '')}
           </text>
         </g>

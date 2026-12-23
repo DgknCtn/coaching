@@ -20,7 +20,7 @@ export function LedgerMock() {
           { label: 'Bakiye', value: tl.format(balance), tone: 'text-warning-foreground' },
         ].map(m => (
           <div key={m.label} className="bg-card px-2 py-3">
-            <p className="text-[11px] text-muted-foreground">{m.label}</p>
+            <p className="text-xs text-muted-foreground">{m.label}</p>
             <p className={`mt-1 text-lg font-semibold tabular-nums ${m.tone ?? ''}`}>{m.value}</p>
           </div>
         ))}
@@ -30,7 +30,7 @@ export function LedgerMock() {
           <li key={i} className="flex items-center justify-between gap-3 px-4 py-2.5">
             <div className="min-w-0">
               <p className="truncate">{r.label}</p>
-              <p className="text-[11px] text-muted-foreground">{r.date}</p>
+              <p className="text-xs text-muted-foreground">{r.date}</p>
             </div>
             <span
               className={`shrink-0 tabular-nums ${r.amount < 0 ? 'text-success-foreground' : 'text-foreground'}`}
@@ -41,7 +41,7 @@ export function LedgerMock() {
           </li>
         ))}
       </ul>
-      <p className="border-t bg-muted/30 px-4 py-2 text-[11px] text-muted-foreground">
+      <p className="border-t bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
         Tutar yalnız siz dersi &quot;Yapıldı&quot; işaretleyince yazılır. Veli ödediğini panelden bildirir.
       </p>
     </BrowserWindow>

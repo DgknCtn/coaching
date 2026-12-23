@@ -11,6 +11,7 @@ import {
   isLateAdded,
   type PaceBand,
 } from '../weekly-flow'
+import { weekTrailDays, type TrailDay } from '../week-trail'
 
 // HAFTAM GÖRÜNÜMÜ — web (/student/haftam) ve mobil (Haftam) için TEK yükleyici
 // (docs/mobile-plan.md §3.2). Tempo, dağıtım cümlesi, günlük dağılım ve son
@@ -37,6 +38,8 @@ export interface HaftamView {
   distribution: { planned: number; total: number; unplanned: number; phrase: string }
   pace: { startingPerDay: number; requiredPerDay: number; band: PaceBand } | null
   days: HaftamDay[]
+  /** Haftanın izi (web-ux-plan §8). */
+  trail: TrailDay[]
   unplanned: HaftamCard[]
   /** M1.0-03: havuzdaki akademik görevler (günü seçilmemiş). */
   poolTasks: AcademicTask[]
@@ -315,6 +318,10 @@ export async function loadHaftamView(
           done: p.done as boolean,
         })),
     })),
+    trail: weekTrailDays(
+      daily.days.map(d => d.date),
+      rows.map(r => ({ plannedForDate: r.plannedForDate, deliveredOn: r.submittedAt ? localDateString(new Date(r.submittedAt)) : null }))
+    ),
     // PLANLANMAMIŞLAR (§6): öğretmenin verdiği ama öğrencinin henüz bir
     // güne koymadığı resmi çalışmalar. Haftanın en altında, tam
     // genişlikte durur.

@@ -156,7 +156,7 @@ function MistakeCard({ m, today, role, actions }: { m: MistakeView; today: strin
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium">
-            <span className="mr-1.5 rounded bg-muted px-1 py-0.5 text-[10px] font-semibold tracking-wide text-muted-foreground">{m.exam_tag}</span>
+            <span className="mr-1.5 rounded bg-muted px-1 py-0.5 text-xs font-semibold tracking-wide text-muted-foreground">{m.exam_tag}</span>
             {m.subject}
             {m.topic ? ` · ${m.topic}` : ''}
           </p>
@@ -164,16 +164,16 @@ function MistakeCard({ m, today, role, actions }: { m: MistakeView; today: strin
             {[m.source, m.page_ref, REASON_LABEL[m.reason], m.correct_answer ? `Cevap ${m.correct_answer}` : null].filter(Boolean).join(' · ')}
           </p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            <Badge variant={due ? 'warning' : 'neutral'} className="text-[11px]">
+            <Badge variant={due ? 'warning' : 'neutral'} className="text-xs">
               {reviewLabel(m.status === 'review' ? m.next_review_on : null, today)}
             </Badge>
             {m.teacher_note && (
-              <Badge variant="info" className="text-[11px]">
+              <Badge variant="info" className="text-xs">
                 <MessageSquareText className="size-3" /> Koç notu
               </Badge>
             )}
             {m.created_by_role === 'teacher' && role === 'student' && (
-              <Badge variant="neutral" className="text-[11px]">
+              <Badge variant="neutral" className="text-xs">
                 Koçun ekledi
               </Badge>
             )}
