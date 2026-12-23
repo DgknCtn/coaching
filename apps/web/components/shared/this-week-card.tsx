@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { ArrowRight, CalendarClock, CircleCheck, Hourglass, TriangleAlert } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import type { TrailDay } from '@iz/shared/week-trail'
+import { WeekTrail } from '@/components/shared/week-trail'
 import { ProgressRing, type RingTone } from '@/components/shared/progress-ring'
 import { PACE_BAND_LABEL, type PaceBand } from '@/lib/weekly-flow'
 import { cn } from '@/lib/utils'
@@ -82,11 +84,17 @@ export function ThisWeekCard({
   studentId,
   view,
   now,
+  trail = null,
+  today,
 }: {
   studentId: string
   view: ThisWeekView
   /** Sunucudan geçen an — istemcide ikinci bir saat okunmuyor. */
   now: Date
+  /** Haftanın izi; bu haftaya değen iş yoksa null. */
+  trail?: TrailDay[] | null
+  /** Sunucudaki bugün (YYYY-AA-GG). */
+  today: string
 }) {
   const remaining = Math.max(0, view.total - view.submitted)
   const flowHref = `/teacher/students/${studentId}/haftalik-akis`
@@ -116,14 +124,15 @@ export function ThisWeekCard({
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 className="font-medium">Bu Hafta</h2>
-          <p className="text-xs text-muted-foreground">Haftalık planın genel durumu</p>
         </div>
         <Link href={flowHref} className="text-sm text-muted-foreground hover:text-foreground">
           Haftalık akışı aç <ArrowRight className="inline size-3.5" />
         </Link>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className={cn('mt-3 grid grid-cols-1 items-center gap-x-10 gap-y-4', trail && 'xl:grid-cols-2')}>
+      {trail && <WeekTrail days={trail} today={today} />}
+      <div className={cn('grid grid-cols-1 gap-4', trail ? 'md:grid-cols-3 xl:grid-cols-2' : 'lg:grid-cols-3')}>
         {/* 1 — TESLİM. Ölçüt öğrencinin gönderimi; öğretmen onayı
             ilerlemeyi geriye düşürmez (kabul #8). */}
         <div className="flex items-center gap-4">
@@ -230,6 +239,7 @@ export function ThisWeekCard({
             </p>
           )}
         </div>
+      </div>
       </div>
     </section>
   )

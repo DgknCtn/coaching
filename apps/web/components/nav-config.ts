@@ -275,34 +275,10 @@ export function studentOverviewTabBySlug(
 }
 
 /**
- * Öğrenci çalışma masasının SEKMELERİ (067, R7/03 ile yeniden gruplandı).
- *
- * Bu ekranlar öğrenciye özeldir — hepsi URL'de bir öğrenci id'si taşır. Bu
- * yüzden sabit bir dizi değil, id alan bir ÜRETİCİ. Üstteki sekme
- * şeridinde render ediliyor (student-tabs.tsx); sol menüde yalnız
- * "Genel Bakış"a dönüş yolu var (studentOverviewNav).
- *
- * ============================================================
- * NEDEN DÜZ LİSTE DEĞİL — R7 / Site Testi 03
- * ============================================================
- * Şerit on üç bağlantıyı aynı seviyede gösteriyordu ve bazıları farklı
- * adlarla AYNI veri ailesine hizmet ediyordu: Kitaplar ile Kaynak Planı
- * aynı kaynak setinin iki derinliği, Ödevler ile Ödev Planlama aynı
- * ödev sürecinin iki parçası. Öğretmen "ödev vereceğim" derken hangi
- * sekmeye gideceğini düşünmek zorundaydı.
- *
- * Artık aile başlığı tıklanabilir: "Kaynaklar" doğrudan Kitaplar'ı açar,
- * yanındaki ok alt görünümü verir. Doküman bunu açıkça şart koşuyor —
- * "İki büyük karttan oluşan zorunlu bir ara açılış ekranı
- * yapılmamalıdır." Bu yüzden grup başlığının kendi `href`'i var; tıklama
- * bir seçim ekranına değil, işin yapıldığı yere gider.
- *
- * "Diğer" bunun istisnası: kendi hedefi YOK, çünkü altındaki üç ekranın
- * hiçbiri "varsayılan" değil — seyrek kullanılan yönetim alanları.
- *
- * ROTALARIN HİÇBİRİ DEĞİŞMEDİ. Doküman: "mevcut ekranların veri ve
- * işlevleri silinmez; öncelik, rota ve menü hiyerarşisini düzeltmektir."
- * Kayıtlı bağlantılar ve tarayıcı geçmişi çalışmaya devam eder.
+ * ÖĞRENCİ SAYFASI: DÖRT BAŞLIK (web-ux-plan §7.2). On bir sekme "nereye
+ * bakmalıyım" sorusunu öğretmene bırakıyordu; şimdi başlık soruyu, altındaki
+ * satır ekranı seçtiriyor. Rotalar DEĞİŞMEDİ: kayıtlı bağlantılar çalışır.
+ * Düzenle ve Rapor sekme değil, başlıktaki "…" menüsünde (studentMenuLinks).
  */
 export function studentTabs(studentId: string): LinkTab[] {
   const base = `/teacher/students/${studentId}`
@@ -310,48 +286,51 @@ export function studentTabs(studentId: string): LinkTab[] {
   const panel = (slug: string) => `${base}?sekme=${slug}`
 
   return [
-    { key: 'genel', label: 'Genel Bakış', href: base },
-    { key: 'haftalik-akis', label: 'Haftalık Akış', href: screen('haftalik-akis') },
-    // M1.0-03: ders kaynakların başlığı değil, ana akademik alan — kaynağı
-    // olmayan ders de görev ve süre hedefi taşır.
-    { key: 'dersler', label: 'Dersler', href: screen('dersler') },
     {
-      key: 'odevler',
-      label: 'Ödevler',
-      href: panel('odevler'),
+      key: 'genel',
+      label: 'Hafta',
+      href: base,
       items: [
-        { key: 'yayinlanan-odevler', label: 'Yayınlanan Ödevler', href: panel('odevler') },
+        { key: 'genel', label: 'Genel Bakış', href: base },
+        { key: 'haftalik-akis', label: 'Haftalık Akış', href: screen('haftalik-akis') },
         { key: 'odev-planlama', label: 'Ödev Planlama', href: screen('homework/new') },
+        { key: 'yayinlanan-odevler', label: 'Yayınlanan Ödevler', href: panel('odevler') },
+      ],
+    },
+    { key: 'kitaplar', label: 'Kitaplar', href: panel('kitaplar') },
+    {
+      key: 'akademik',
+      label: 'Akademik',
+      href: screen('curriculum'),
+      items: [
+        { key: 'akademik-akis', label: 'Akademik Akış', href: screen('curriculum') },
+        { key: 'kaynak-plani', label: 'Kaynak Planı', href: screen('goals') },
+        { key: 'koruma', label: 'Koruma Havuzu', href: screen('protection') },
+        { key: 'sinavlar', label: 'Sınavlar', href: screen('sinavlar') },
         { key: 'hata-defteri', label: 'Hata Defteri', href: screen('hata-defteri') },
       ],
     },
     {
-      key: 'kaynaklar',
-      label: 'Kaynaklar',
-      href: panel('kitaplar'),
+      key: 'notlar',
+      label: 'Notlar ve dersler',
+      href: screen('gorusmeler'),
       items: [
-        { key: 'kitaplar', label: 'Kitaplar', href: panel('kitaplar') },
-        { key: 'kaynak-plani', label: 'Kaynak Planı', href: screen('goals') },
-      ],
-    },
-    { key: 'akademik-akis', label: 'Akademik Akış', href: screen('curriculum') },
-    { key: 'gorusmeler', label: 'Görüşmeler', href: screen('gorusmeler') },
-    { key: 'koruma', label: 'Koruma Havuzu', href: screen('protection') },
-    { key: 'sinavlar', label: 'Sınavlar', href: screen('sinavlar') },
-    { key: 'rapor', label: 'Rapor', href: screen('report') },
-    {
-      key: 'diger',
-      label: 'Diğer',
-      items: [
-        { key: 'zaman-tuneli', label: 'Zaman Tüneli', href: screen('zaman-tuneli') },
-        { key: 'veliler', label: 'Veliler', href: panel('veliler') },
-        // R7/03: "Akademik Not" → "Öğretmen Hafızası". Ad, alanın kime
-        // ait olduğunu söylemeliydi: burası öğrencinin notu değil,
-        // öğretmenin kendine tuttuğu kayıt.
+        { key: 'gorusmeler', label: 'Görüşmeler', href: screen('gorusmeler') },
+        { key: 'dersler', label: 'Dersler', href: screen('dersler') },
         { key: 'ogretmen-hafizasi', label: 'Öğretmen Hafızası', href: panel('not') },
-        { key: 'ogrenci-ayarlari', label: 'Öğrenci Ayarları', href: screen('edit') },
+        { key: 'veliler', label: 'Veliler', href: panel('veliler') },
+        { key: 'zaman-tuneli', label: 'Zaman Tüneli', href: screen('zaman-tuneli') },
       ],
     },
+  ]
+}
+
+/** Öğrenci başlığındaki "…" menüsü: seyrek kullanılan iki ekran. */
+export function studentMenuLinks(studentId: string): { href: string; label: string }[] {
+  const base = `/teacher/students/${studentId}`
+  return [
+    { href: `${base}/edit`, label: 'Öğrenciyi düzenle' },
+    { href: `${base}/report`, label: 'Rapor' },
   ]
 }
 
@@ -420,6 +399,8 @@ export function activeStudentTab(
     consider(tab.href, tab.key)
     for (const item of tab.items ?? []) consider(item.href, tab.key)
   }
+  // Kitap sayfası (books/<id>) Kitaplar'ın içidir; panel adresi sorgulu olduğu için yukarıda eşleşmez.
+  if (!bestKey && pathname.startsWith(`${base}/books/`)) return 'kitaplar'
   return bestKey
 }
 

@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
-import { TabGroupMenu } from '@/components/shared/tab-group-menu'
 
 // URL tabanlı sekme şeridi (ders/kapsam seçimi).
 //
@@ -97,14 +96,6 @@ export function LinkTabs({
         {tabs.map(tab => {
           const active = tab.key === activeKey
 
-          if (tab.items && tab.items.length > 0) {
-            return (
-              <TabGroupMenu key={tab.key} tab={tab} active={active} />
-            )
-          }
-
-          // Grup değil ve hedefi de yoksa gidilecek bir yer yok; boş bir
-          // etiket basmaktansa sekmeyi hiç göstermemek doğru.
           if (!tab.href) return null
 
           return (

@@ -4,6 +4,7 @@ import {
   activeStudentTab,
   isStudentWorkbenchPath,
   studentOverviewTabs,
+  studentMenuLinks,
   studentScreens,
   studentTabs,
 } from '@/components/nav-config'
@@ -39,7 +40,7 @@ const TABS = studentTabs(SID)
 
 /** Şeritteki ve gruplardaki bütün hedefler. */
 function allHrefs(): string[] {
-  const out: string[] = []
+  const out: string[] = studentMenuLinks(SID).map((l) => l.href)
   for (const tab of TABS) {
     if (tab.href) out.push(tab.href)
     for (const item of tab.items ?? []) if (item.href) out.push(item.href)
@@ -47,57 +48,19 @@ function allHrefs(): string[] {
   return out
 }
 
-describe('hedef menü yapısı (doküman §2)', () => {
-  it('üst seviye sıra dokümandaki hedef sırayla aynı', () => {
-    // Doküman §2: "Genel Bakış | Haftalık Akış | Ödevler | Kaynaklar |
-    // Akademik Akış | Görüşmeler | Koruma Havuzu | Rapor | Diğer"
-    // M1.0-03 (18.10.2026): "Dersler" Haftalık Akış'ın ardına eklendi —
-    // ders, kaynaksız da yaşayan ana akademik alan.
-    // İz Revize 3.0 (05.12.2026): "Sınavlar" Rapor'un önüne eklendi.
-    expect(TABS.map((t) => t.label)).toEqual([
-      'Genel Bakış',
-      'Haftalık Akış',
-      'Dersler',
-      'Ödevler',
-      'Kaynaklar',
-      'Akademik Akış',
-      'Görüşmeler',
-      'Koruma Havuzu',
-      'Sınavlar',
-      'Rapor',
-      'Diğer',
-    ])
+describe('dört başlık (web-ux-plan §7.2)', () => {
+  it('Hafta, Kitaplar, Akademik, Notlar ve dersler', () => {
+    expect(TABS.map((t) => t.label)).toEqual(['Hafta', 'Kitaplar', 'Akademik', 'Notlar ve dersler'])
   })
-
-  it('Kaynaklar ve Ödevler zorunlu ara ekran açmaz', () => {
-    // Doküman §4: "İki büyük karttan oluşan zorunlu bir ara açılış
-    // ekranı yapılmamalıdır." Aile başlığının kendi hedefi olmalı ve o
-    // hedef ilk alt görünümle aynı olmalı — başlığa tıklayan kullanıcı
-    // seçim ekranına değil, işin yapıldığı yere gitmeli.
-    for (const key of ['odevler', 'kaynaklar']) {
-      const tab = TABS.find((t) => t.key === key)
-      expect(tab, `${key} sekmesi yok`).toBeDefined()
-      expect(tab!.href, `${key} başlığının hedefi yok`).toBeTruthy()
-      expect(tab!.href).toBe(tab!.items?.[0]?.href)
-    }
-  })
-
-  it('Diğer yalnız açılır menüdür, kendi hedefi yoktur', () => {
-    // Altındaki ekranların hiçbiri "varsayılan" sayılamaz; başlığa
-    // hedef verilseydi tıklama rastgele birine giderdi.
-    const diger = TABS.find((t) => t.key === 'diger')
-    expect(diger?.href).toBeUndefined()
-    expect(diger?.items?.length).toBeGreaterThan(0)
-  })
-
-  it('her sekmenin ya hedefi ya alt görünümü var', () => {
-    // İkisi de yoksa şerit tıklanamayan bir etiket basar.
+  it('başlığa basınca ilk ekranı açılır, ara ekran yok', () => {
     for (const tab of TABS) {
-      expect(
-        Boolean(tab.href) || (tab.items?.length ?? 0) > 0,
-        `${tab.label} hiçbir yere gitmiyor`
-      ).toBe(true)
+      expect(tab.href, `${tab.label} hiçbir yere gitmiyor`).toBeTruthy()
+      if (tab.items) expect(tab.href).toBe(tab.items[0].href)
     }
+  })
+  it('düzenle ve rapor sekme değil, menüde', () => {
+    expect(studentMenuLinks(SID).map((l) => l.href)).toEqual([`${BASE}/edit`, `${BASE}/report`])
+    expect(TABS.flatMap((t) => t.items ?? []).some((i) => i.href?.endsWith('/report'))).toBe(false)
   })
 })
 
@@ -122,7 +85,7 @@ describe('hiçbir ekran kaybolmadı (doküman §9 kabul)', () => {
     }
   })
 
-  it('Öğrenci Ayarları (edit) şeritte var', () => {
+  it('Öğrenci düzenleme erişilebilir', () => {
     // studentScreens'te değil — ayrı bir rota. Doküman §2 onu Diğer
     // altına koyuyor; listeye elle eklendiği için düşmesi kolay.
     expect(allHrefs()).toContain(`${BASE}/edit`)
@@ -155,10 +118,10 @@ describe('activeStudentTab — Genel Bakış rotası (sorgu parametresi)', () =>
 
   it('grup altındaki panel GRUBU işaretler', () => {
     // Yayınlanan Ödevler'deyken şeritte "Ödevler" yanmalı.
-    expect(activeStudentTab(TABS, BASE, 'odevler', BASE)).toBe('odevler')
-    expect(activeStudentTab(TABS, BASE, 'kitaplar', BASE)).toBe('kaynaklar')
-    expect(activeStudentTab(TABS, BASE, 'veliler', BASE)).toBe('diger')
-    expect(activeStudentTab(TABS, BASE, 'not', BASE)).toBe('diger')
+    expect(activeStudentTab(TABS, BASE, 'odevler', BASE)).toBe('genel')
+    expect(activeStudentTab(TABS, BASE, 'kitaplar', BASE)).toBe('kitaplar')
+    expect(activeStudentTab(TABS, BASE, 'veliler', BASE)).toBe('notlar')
+    expect(activeStudentTab(TABS, BASE, 'not', BASE)).toBe('notlar')
   })
 
   it('durum şeritte yok — Haftalık Akış\'a taşındı', () => {
@@ -180,50 +143,34 @@ describe('activeStudentTab — Genel Bakış rotası (sorgu parametresi)', () =>
 })
 
 describe('activeStudentTab — alt rotalar (en uzun yol eşleşmesi)', () => {
-  it('doğrudan sekmeler kendilerini işaretler', () => {
+  it('ekran, başlığını işaretler', () => {
     const cases: [string, string][] = [
-      ['haftalik-akis', 'haftalik-akis'],
-      ['curriculum', 'akademik-akis'],
-      ['gorusmeler', 'gorusmeler'],
-      ['protection', 'koruma'],
-      ['report', 'rapor'],
+      ['haftalik-akis', 'genel'],
+      ['homework/new', 'genel'],
+      ['curriculum', 'akademik'],
+      ['goals', 'akademik'],
+      ['protection/bir-konu', 'akademik'],
+      ['gorusmeler', 'notlar'],
+      ['dersler', 'notlar'],
+      ['books/bir-kitap', 'kitaplar'],
     ]
-    for (const [path, key] of cases) {
-      expect(activeStudentTab(TABS, `${BASE}/${path}`, null, BASE)).toBe(key)
-    }
+    for (const [path, key] of cases) expect(activeStudentTab(TABS, `${BASE}/${path}`, null, BASE), path).toBe(key)
   })
 
-  it('grup altındaki ekran GRUBU işaretler', () => {
-    expect(activeStudentTab(TABS, `${BASE}/homework/new`, null, BASE)).toBe(
-      'odevler'
-    )
-    expect(activeStudentTab(TABS, `${BASE}/goals`, null, BASE)).toBe(
-      'kaynaklar'
-    )
-    expect(activeStudentTab(TABS, `${BASE}/edit`, null, BASE)).toBe('diger')
-  })
-
-  it('daha derin rotalar da üst ekranı işaretler', () => {
-    expect(
-      activeStudentTab(TABS, `${BASE}/protection/bir-konu`, null, BASE)
-    ).toBe('koruma')
-  })
-
-  it('alt rotada Genel Bakış aktif GÖRÜNMEZ', () => {
-    // Asıl regresyon: base her alt rotanın önekidir.
-    for (const path of ['goals', 'curriculum', 'haftalik-akis', 'edit']) {
-      expect(activeStudentTab(TABS, `${BASE}/${path}`, null, BASE)).not.toBe(
-        'genel'
-      )
-    }
+  it('alt satırda yalnız o ekran seçili; Genel Bakış alt rotada seçili görünmez', () => {
+    const hafta = TABS[0].items!
+    expect(activeStudentTab(hafta, BASE, null, BASE)).toBe('genel')
+    expect(activeStudentTab(hafta, BASE, 'odevler', BASE)).toBe('yayinlanan-odevler')
+    expect(activeStudentTab(hafta, `${BASE}/haftalik-akis`, null, BASE)).toBe('haftalik-akis')
   })
 
   it('alt rotada sorgu parametresi yok sayılır', () => {
-    // Kitap Haritası ekranları kendi ?scope= gibi parametrelerini
-    // taşıyor; bunlar sekme seçimine karışmamalı.
-    expect(activeStudentTab(TABS, `${BASE}/goals`, 'kitaplar', BASE)).toBe(
-      'kaynaklar'
-    )
+    // Kitap Haritası ekranları kendi ?scope= gibi parametrelerini taşıyor.
+    expect(activeStudentTab(TABS, `${BASE}/goals`, 'kitaplar', BASE)).toBe('akademik')
+  })
+
+  it('menüdeki ekranlarda (düzenle, rapor) hiçbir başlık işaretlenmez', () => {
+    expect(activeStudentTab(TABS, `${BASE}/edit`, null, BASE)).toBe('')
   })
 
   it('tanınmayan alt rotada hiçbir sekme işaretlenmez', () => {
