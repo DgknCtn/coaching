@@ -157,7 +157,7 @@ export default async function StudentExamsPage({
 
           {scopes.length === 0 && (
             <p className="rounded-lg border border-warning-border bg-warning-subtle px-4 py-3 text-sm text-warning-foreground">
-              Sınav eklemek için önce öğrenciye Akademik Akış&apos;tan bir müfredat planı kurun; sınavın kapsamı oradan önerilir.
+              Sınav eklemek için önce öğrenciye Konu akışı&apos;tan bir müfredat planı kurun; sınavın kapsamı oradan önerilir.
             </p>
           )}
 

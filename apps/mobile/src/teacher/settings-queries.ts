@@ -1,3 +1,4 @@
+import { loadOwnContact } from '@iz/shared/services/teacher-contact'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
 import * as svc from '@iz/shared/services/teacher-settings'
@@ -19,7 +20,7 @@ export function useSettings() {
     queryKey: ['teacher', 'settings', ctx?.profileId],
     enabled: !!ctx,
     queryFn: async () => {
-      const [p, w, del] = await Promise.all([
+      const [p, w, del, contact] = await Promise.all([
         supabase.from('profiles').select('full_name, email, email_notifications').eq('id', ctx!.profileId).maybeSingle(),
         supabase.from('workspaces').select('name').eq('id', ctx!.workspaceId).maybeSingle(),
         supabase
@@ -29,9 +30,12 @@ export function useSettings() {
           .eq('scope', 'workspace')
           .eq('status', 'pending')
           .maybeSingle(),
+        loadOwnContact(supabase, ctx!),
       ])
       if (p.error) throw p.error
       return {
+        // null: 201 uygulanmamış; ayar çizilmez.
+        parentPhone: contact?.phone ?? null,
         fullName: (p.data?.full_name as string | null) ?? '',
         email: (p.data?.email as string | null) ?? '',
         emailNotifications: Boolean(p.data?.email_notifications),

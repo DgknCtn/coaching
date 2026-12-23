@@ -87,7 +87,7 @@ export const DETAILS: Record<Panel, DetailDef[]> = {
     { name: 'hata-tekrar', title: 'Tekrar' },
     { name: 'soru', title: 'Soru Takibim' },
     { name: 'kitap', title: 'Kitap' },
-    { name: 'mufredat', title: 'Akademik Akışım' },
+    { name: 'mufredat', title: 'Konu akışım' },
     { name: 'tekrar-havuzu', title: 'Tekrar' },
     { name: 'hesap', title: 'Hesap ve ayarlar' },
     { name: 'bildirimler', title: 'Bildirimler' },

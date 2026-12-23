@@ -1,3 +1,4 @@
+import { loadTeacherContact } from '@iz/shared/services/teacher-contact'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSyncExternalStore } from 'react'
 
@@ -129,5 +130,15 @@ export function usePaymentNotice(children: LinkedStudent[] | undefined) {
       void qc.invalidateQueries({ queryKey: ['parent'] })
     },
     onError: (e: Error) => toast.error(e.message),
+  })
+}
+
+/** Öğretmenin adı ve açtıysa WhatsApp'ı. 201 uygulanmadıysa null, satır çizilmez. */
+export function useTeacherContact(studentId: string) {
+  return useQuery({
+    queryKey: ['parent', 'teacher', studentId],
+    retry: false,
+    meta: { persist: false },
+    queryFn: () => loadTeacherContact(supabase, studentId),
   })
 }

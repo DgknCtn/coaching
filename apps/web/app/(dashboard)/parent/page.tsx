@@ -1,17 +1,17 @@
 import type { Metadata } from 'next'
-import { BookOpen, Users } from 'lucide-react'
+import Link from 'next/link'
+import { BookOpen, ChevronDown, CircleCheck, MessageCircle, Users } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { WeekTrail } from '@/components/shared/week-trail'
+import { loadParentWeek } from '@iz/shared/loaders/parent-week'
+import { parentWeekLines } from '@iz/shared/parent-week'
+import { parentNotebookLines } from '@iz/shared/parent-notebook'
+import { listParentNotes } from '@iz/shared/services/parent-notes'
+import { loadTeacherContact } from '@iz/shared/services/teacher-contact'
 import { getParentContext } from '@/lib/workspace'
-import { ParentNotebookCard } from '@/components/mistakes/parent-notebook-card'
 import { Badge } from '@/components/ui/badge'
-import { BookCard } from '@/components/shared/book-card'
 import { EmptyState } from '@/components/shared/empty-state'
-import { PageHeader } from '@/components/shared/page-header'
 import { Section } from '@/components/shared/section'
-import { MetricRow } from '@/components/shared/metric-row'
-import { counterLabel, OVERDUE_HINT } from '@/lib/homework-status'
-import { LinkTabs } from '@/components/shared/link-tabs'
-import { ExplainerCards, type ExplainerCard } from '@/components/shared/explainer-cards'
-import { AlertBanner } from '@/components/shared/alert-banner'
 import { HomeworkBatchRow } from '@/components/shared/homework-batch-row'
 import { buildHomeworkDetail, type HomeworkDetailItem } from '@/lib/homework-detail'
 import { ParentTempoRow } from '@/components/shared/parent-tempo-row'
@@ -25,44 +25,16 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { attachExamCurriculum, loadStudentExams } from '@iz/shared/loaders/student-exams'
 import { loadExamCurriculumTable } from '@iz/shared/loaders/exam-curriculum-table'
 import { loadCurriculumCatalog } from '@/lib/curriculum-catalog'
-import { formatPercent } from '@/lib/format'
 import { ParentSchoolExams } from './school-exams'
 import { PaymentNoticeButton } from './payment-notice-button'
 import { loadParentStudent } from '@iz/shared/loaders/parent-overview'
-import { summarizeBatch } from '@iz/shared/work-summary'
+import { summarizeBatch, workSentence } from '@iz/shared/work-summary'
 
 export const metadata: Metadata = { title: 'Veli paneli' }
 
 export const dynamic = 'force-dynamic'
 
 // Velinin ekranı okumasını sağlayan kurallar. Diğer üç ekranla aynı kalıp.
-const EXPLAINERS: ExplainerCard[] = [
-  {
-    title: 'Sayılar ne anlama geliyor?',
-    items: [
-      { text: '"Tamamlanan" yalnız öğretmenin onayladığı çalışmaları sayar.', tone: 'positive' },
-      { text: '"Onay Bekleyen" öğrencinin gönderdiği, öğretmenin henüz bakmadığı çalışmadır. Gecikmiş sayılmaz; onaylanınca tamamlanana eklenir.', tone: 'positive' },
-      { text: '"Süresi Geçen" ayrı bir toplam değildir — bekleyenlerin içindeki teslim tarihi geçmiş kısımdır.' },
-    ],
-  },
-  {
-    title: 'Tempo nasıl okunur?',
-    items: [
-      { text: 'Her kaynak için hedef tarihe göre haftada ne kadar gerektiği yazar.' },
-      { text: 'Hedef tarihi belirlenmemiş bir kaynakta tempo hesaplanamaz; o satırda yalnız kalan miktar görünür.' },
-      { text: 'Video çalışmaları tempoya dahil edilmez.' },
-    ],
-  },
-  {
-    title: 'Bu panel ne yapmaz?',
-    items: [
-      { text: 'Buradan ödev verilemez, hedef değiştirilemez; panel yalnız görüntülemedir.' },
-      { text: 'Öğrencinin konu planı ve tekrar listesi öğretmen ile öğrenci arasındadır, bu panelde yer almaz.' },
-      { text: 'Bir gecikme gördüğünüzde öğretmenle iletişime geçmek en hızlı yoldur.' },
-    ],
-  },
-]
-
 /** Supabase iç içe select'i tek kayıt için de dizi tipinde çözebiliyor. */
 type Nested<T> = T | T[] | null
 function one<T>(value: Nested<T>): T | null {
@@ -82,6 +54,12 @@ function currentMonthStartLocal(): string {
 
 function currentMonthLabel(): string {
   return new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric' }).format(new Date())
+}
+
+/** "Pazartesi 16:00, 28 Aralık" */
+function formatNextLesson(iso: string): string {
+  const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', ...o }).format(new Date(iso))
+  return `${f({ weekday: 'long' })} ${f({ hour: '2-digit', minute: '2-digit' })}, ${f({ day: 'numeric', month: 'long' })}`
 }
 
 /** "19 Eyl 10:00" — velinin ekranında tarih ve saat birlikte (§8). */
@@ -158,32 +136,14 @@ export default async function ParentPage({
       // Deneme özeti (181): okunamazsa bölüm çizilmez, sayfa etkilenmez.
       mock: await loadMockExams(supabase, link.students.id).catch(() => ({ available: false as const, exams: [] as [] })),
       schoolExams: await loadSchoolExams(link.students.id),
+      week: await loadParentWeek(db, { workspaceId, studentId: link.students.id }).catch(() => null),
+      notes: await listParentNotes(db, link.students.id, 3).catch(() => []),
+      teacher: await loadTeacherContact(db, link.students.id).catch(() => null),
     }))
   )
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 p-6 md:p-8">
-      <PageHeader
-        title="Veli Paneli"
-        subtitle={
-          linkedStudents.length > 1
-            ? 'Öğrencilerinizin gelişimini takip edin'
-            : 'Öğrencinizin gelişimini takip edin'
-        }
-      />
-
-      {/* Tek çocukta sekme hiç çizilmez — gereksiz bir seçim sunmaz. */}
-      {linkedStudents.length > 1 && activeStudentId && (
-        <LinkTabs
-          tabs={linkedStudents.map(l => ({
-            key: l.students.id,
-            label: l.students.full_name,
-            href: `/parent?student=${l.students.id}`,
-          }))}
-          activeKey={activeStudentId}
-        />
-      )}
-
       {studentData.length === 0 && (
         <Section variant="card">
           <EmptyState
@@ -205,12 +165,14 @@ export default async function ParentPage({
           serviceLabelByServiceId,
           batchSummary,
           monthCounts,
-          teacherName,
           hasOpenNotice,
           paymentState,
           notebook,
           mock,
           schoolExams,
+          week,
+          notes,
+          teacher,
         }) => {
         // Veli dili "Ödendi", öğretmen dili "Tahsil edildi" (§8).
         const paymentLabel = monthPaymentLabel(paymentState as MonthPaymentState, 'parent')
@@ -219,11 +181,13 @@ export default async function ParentPage({
         // kaybolmaz (PRD · B08: "çocuk seçimi korunur").
         const retryHref = `/parent?student=${student.id}`
 
-        // Genel (dönem geneli) ilerleme — atanmış tüm kitaplar üzerinden.
         const books = bookProgress.ok ? bookProgress.data : []
-        const overallTotal = books.reduce((s, p) => s + Number(p.total_tests ?? 0), 0)
-        const overallCompleted = books.reduce((s, p) => s + Number(p.completed_tests ?? 0), 0)
-        const overallPct = overallTotal > 0 ? Math.round((overallCompleted / overallTotal) * 100) : 0
+        // ÖNCE VERİLEN ÖDEV (V5): kitabın bütününe göre yüzde, yeni atanan
+        // her kitabı kötü haber gibi gösteriyordu.
+        const given = batchSummary ? { total: batchSummary.total, open: batchSummary.open } : null
+        const lines = week ? parentWeekLines(student.full_name, week) : null
+        const hasDetails = Boolean(notebook) || books.length > 0 || !bookProgress.ok || !batches.ok || batches.data.length > 0
+        const latest = batches.ok ? batches.data[0] : undefined
 
         // Üst bandın kararı saf fonksiyonda (`lib/parent-status.ts`):
         // eskiden burada gömülüydü ve test edilemiyordu — yanlış olumlu
@@ -233,20 +197,49 @@ export default async function ParentPage({
           bookProgress.ok ? bookProgress.data.length : null
         )
 
-        // Dönem geneli metriklerinin HEPSİ kitap verisinden geliyor, o
-        // yüzden görünürlüğü de ona bağlı — banner'a değil. Banner'dan
-        // türetilseydi ödev sorgusu düştüğünde, kitap verisi elde olduğu
-        // hâlde bu bölüm de kaybolurdu.
-        const showTermSummary =
-          bookProgress.ok && (books.length > 0 || (batchSummary?.total ?? 0) > 0)
-
         return (
-          <div key={student.id} className="space-y-6 border-t pt-8 first:border-t-0 first:pt-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-semibold tracking-tight">{student.full_name}</h2>
-              {student.exam_type && <Badge variant="neutral">{student.exam_type}</Badge>}
-              {student.grade_level && <Badge variant="neutral">{student.grade_level}</Badge>}
-            </div>
+          <div key={student.id} className="space-y-6">
+            {/* 1. TEK CÜMLE. Cümle, iz ve karşılaştırma mobil özetle aynı
+                kaynaktan (parent-week.ts). Gecikme saklanmaz, hemen altında. */}
+            <section className="rounded-[20px] border bg-card p-5 md:p-6">
+              <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                {student.full_name}
+                {student.exam_type && <Badge variant="neutral">{student.exam_type}</Badge>}
+                {student.grade_level && <Badge variant="neutral">{student.grade_level}</Badge>}
+              </p>
+              <h1 className="mt-2 font-heading text-2xl font-semibold tracking-tight text-balance">
+                {lines?.line ?? 'Haftanın özeti şu an alınamadı.'}
+              </h1>
+              {week?.trail ? (
+                <WeekTrail days={week.trail} today={week.today} className="mt-5" />
+              ) : (
+                latest && (
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {[`Son ödev: ${latest.title}`, workSentence(summarizeBatch(latest))].filter(Boolean).join(' · ')}
+                  </p>
+                )
+              )}
+              {lines?.compare && <p className="mt-3 text-sm text-muted-foreground">{lines.compare}</p>}
+
+              {banner.kind === 'overdue' && (
+                <div className="mt-4 border-l-4 border-warning pl-3 text-sm">
+                  <p className="font-medium">{banner.title}</p>
+                  {banner.more.map((line) => (
+                    <p key={line} className="text-muted-foreground">
+                      {line}
+                    </p>
+                  ))}
+                </div>
+              )}
+              {/* DAR VE DOĞRU İFADE (PRD · B08): ekranın bildiği yalnız
+                  gecikme olmadığı; "her şey yolunda" demez. */}
+              {banner.kind === 'noOverdue' && (
+                <p className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+                  <CircleCheck className="size-4 shrink-0 text-success" aria-hidden />
+                  Gecikmiş çalışma görünmüyor.
+                </p>
+              )}
+            </section>
 
             {/* Ödev durumu alınamadıysa NE uyarı NE olumlu özet: ikisi
                 de bilinmeyen bir sayıya dayanırdı. */}
@@ -258,78 +251,24 @@ export default async function ParentPage({
               />
             )}
 
-            {banner.kind === 'overdue' && (
-              <AlertBanner
-                tone="warning"
-                title={banner.title}
-                description={
-                  <>
-                    {banner.more.map((line) => (
-                      <p key={line}>{line}</p>
-                    ))}
-                    <p>{teacherName ? `${teacherName} ile` : 'Öğretmenle'} iletişime geçebilirsiniz.</p>
-                  </>
-                }
-              />
-            )}
-
-            {/* DAR VE DOĞRU İFADE (PRD · B08).
-                Eski başlık "Her şey yolunda" idi. Ekranın gerçekten
-                bildiği şey daha dar: gecikmiş çalışma görünmüyor.
-                Öğrenmenin, konunun ya da genel gidişatın iyi olduğunu
-                bu veri söylemiyor — başlık da söylememeli. */}
-            {banner.kind === 'noOverdue' && (
-              <AlertBanner
-                tone="success"
-                title="Gecikmiş çalışma görünmüyor"
-                description={
-                  // Bekleyen iş varken "hiç iş yok" demiyoruz: gecikme
-                  // yokluğu ile boşluk farklı şeyler.
-                  banner.open > 0
-                    ? `${banner.open} çalışma zamanında devam ediyor.`
-                    : 'Bekleyen çalışma yok.'
-                }
-              />
-            )}
-
-            {mock.available && mock.exams.length > 0 && (
-              <Section title="Son deneme">
-                <ParentMockSummary exams={mock.exams} />
+            {notes.length > 0 && (
+              <Section title="Öğretmeninden" variant="card">
+                <ul className="divide-y">
+                  {notes.map((n) => (
+                    <li key={n.id} className="px-4 py-3">
+                      <p className="whitespace-pre-line text-sm">{n.note_text}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{formatSessionMoment(n.created_at)}</p>
+                    </li>
+                  ))}
+                </ul>
               </Section>
             )}
 
-            {schoolExams.length > 0 && (
-              <Section title="Okul sınavları">
-                <ParentSchoolExams exams={schoolExams} />
-              </Section>
-            )}
-
-            {!weekly.ok && (
-              <Section title="Bu hafta">
-                <SectionUnavailable retryHref={retryHref} />
-              </Section>
-            )}
-
-            {weekly.ok && weekly.data && (
-              <Section title="Bu hafta">
-                <MetricRow
-                  className="md:grid-cols-5"
-                  metrics={[
-                    { label: counterLabel('assigned', 'parent'), value: weekly.data.assigned_tests ?? 0 },
-                    { label: counterLabel('completed', 'parent'), value: weekly.data.completed_tests ?? 0 },
-                    { label: counterLabel('pending', 'parent'), value: weekly.data.pending_tests ?? 0 },
-                    {
-                      label: counterLabel('pendingApproval', 'parent'),
-                      value: weekly.data.pending_approval_tests ?? 0,
-                    },
-                    {
-                      label: counterLabel('overdue', 'parent'),
-                      value: weekly.data.overdue_tests ?? 0,
-                      hint: OVERDUE_HINT,
-                    },
-                  ]}
-                />
-              </Section>
+            {week?.nextSessionAt && (
+              <p className="flex flex-wrap items-baseline justify-between gap-2 rounded-[20px] border bg-card px-5 py-4 text-sm">
+                <span className="text-muted-foreground">Sıradaki ders</span>
+                <span className="font-medium">{formatNextLesson(week.nextSessionAt)}</span>
+              </p>
             )}
 
             {/* BU AYIN DERSLERİ (§8).
@@ -434,85 +373,27 @@ export default async function ParentPage({
               </Section>
             )}
 
-            {/* KİTAP VERİSİ GELMEDİYSE üç bölümün (dönem geneli, tempo,
-                kitap kartları) yerine tek bir açık bildirim. Üçü de aynı
-                sorgudan besleniyor; üç ayrı "yüklenemedi" kutusu aynı
-                arızayı üç kez söylemek olurdu. */}
-            {!bookProgress.ok && (
-              <Section title="Kitap ilerlemesi">
-                <SectionUnavailable retryHref={retryHref} />
+            {mock.available && mock.exams.length > 0 && (
+              <Section title="Son deneme">
+                <ParentMockSummary exams={mock.exams} />
               </Section>
             )}
 
-            {showTermSummary && (
-              <Section title="Dönem geneli">
-                <MetricRow
-                  metrics={[
-                    // B11: yüzdenin PAYDASI yazılı. Birimler (test,
-                    // sayfa, konu) karışık olabildiği için "test" denmiyor.
-                    {
-                      label: 'Genel ilerleme',
-                      value: formatPercent(overallPct),
-                      hint: `${books.length} kitaptaki ${overallTotal} çalışmanın onaylananları`,
-                    },
-                    {
-                      label: 'Tamamlanan çalışma',
-                      value: overallCompleted,
-                      subValue: `/${overallTotal}`,
-                    },
-                    { label: 'Aktif kitap', value: books.length },
-                  ]}
-                  className="md:grid-cols-3"
-                />
+            {schoolExams.length > 0 && (
+              <Section title="Okul sınavları">
+                <ParentSchoolExams exams={schoolExams} />
               </Section>
             )}
 
-            {books.length > 0 && (
-              <Section
-                title="Plan ve tempo"
-                description="Her kaynakta hedefe göre nerede olunduğu."
-              >
-                <div className="space-y-3">
-                  {books.map((p) => (
-                    <ParentTempoRow
-                      key={p.student_book_assignment_id}
-                      bookTitle={p.book_title}
-                      startDate={p.start_date}
-                      targetEndDate={p.target_end_date}
-                      totalUnits={Number(p.total_tests ?? 0)}
-                      completedUnits={Number(p.completed_tests ?? 0)}
-                      trackingMode={p.tracking_mode}
-                    />
-                  ))}
-                </div>
-              </Section>
-            )}
-
-            {books.length > 0 && (
-              <Section title="Kitap ilerlemesi">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {books.map((p) => (
-                    <BookCard
-                      key={p.student_book_assignment_id}
-                      href={`/parent/students/${student.id}/books/${p.book_id}`}
-                      book={{
-                        id: p.book_id,
-                        title: p.book_title,
-                        subject: p.subject,
-                        tracking_mode: p.tracking_mode,
-                      }}
-                      progress={{
-                        completed: p.completed_tests,
-                        total: p.total_tests,
-                        percentage: Number(p.completion_percentage),
-                        targetDate: p.target_end_date,
-                      }}
-                    />
-                  ))}
-                </div>
-              </Section>
-            )}
-
+            {/* 5. AYRINTILAR: ödevler, kitaplar, soru çözümü. İlk bakışta
+                gerekmeyen her şey burada; kitap başına TEK satır (V4). */}
+            {hasDetails && (
+            <details className="group">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-[20px] border bg-card px-5 py-4 font-medium [&::-webkit-details-marker]:hidden">
+                Ayrıntılar: ödevler, kitaplar, soru çözümü
+                <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+              </summary>
+              <div className="mt-6 space-y-6">
             {!batches.ok && (
               <Section title="Son ödevler">
                 <SectionUnavailable retryHref={retryHref} />
@@ -563,12 +444,68 @@ export default async function ParentPage({
               </Section>
             )}
 
+            {!bookProgress.ok && (
+              <Section title="Kitap ilerlemesi">
+                <SectionUnavailable retryHref={retryHref} />
+              </Section>
+            )}
+
+            {books.length > 0 && (
+              <Section
+                title="Kitaplar"
+                description={given && given.total > 0 ? `Bugüne kadar verilen ${given.total} ödevin ${given.total - given.open} tanesi bitti.` : undefined}
+                variant="card"
+              >
+                <ul className="divide-y">
+                  {books.map((p) => (
+                    <li key={p.student_book_assignment_id}>
+                      <Link href={`/parent/students/${student.id}/books/${p.book_id}`} className="block px-4 py-3 hover:bg-accent">
+                        <ParentTempoRow
+                          bookTitle={p.book_title}
+                          startDate={p.start_date}
+                          targetEndDate={p.target_end_date}
+                          totalUnits={Number(p.total_tests ?? 0)}
+                          completedUnits={Number(p.completed_tests ?? 0)}
+                          trackingMode={p.tracking_mode}
+                          bare
+                        />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            )}
+
+            {notebook && (
+              <Section title="Soru çözümü" variant="card" contentClassName="space-y-1 p-4 text-sm">
+                {parentNotebookLines(notebook).map((line) => (
+                  <p key={line}>{line}</p>
+                ))}
+              </Section>
+            )}
+              </div>
+            </details>
+            )}
+
+            {/* 6. KİME YAZACAĞIM? Numara yalnız öğretmen ayarlardan açtıysa (K-W6). */}
+            {teacher && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border bg-card px-5 py-4">
+                <p className="text-sm">
+                  <span className="text-muted-foreground">Öğretmeni</span> <span className="font-medium">{teacher.name}</span>
+                </p>
+                {teacher.whatsapp && (
+                  <Button variant="outline" render={<a href={teacher.whatsapp} target="_blank" rel="noreferrer" />}>
+                    <MessageCircle />
+                    WhatsApp&apos;tan yaz
+                  </Button>
+                )}
+              </div>
+            )}
+
             {/* "HENÜZ VERİ YOK" YALNIZ ÜÇ SORGU DA BAŞARILIYSA.
                 Eskiden bu mesaj hata durumunda da çıkıyordu ve açıklaması
                 "Öğretmen henüz kitap veya ödev atamamış" idi: bir arıza,
                 öğretmeni yanlışlıkla suçlayan bir cümleye dönüşüyordu. */}
-            {notebook && <ParentNotebookCard summary={notebook} />}
-
             {allOk(bookProgress, batches, weekly) &&
               books.length === 0 &&
               batches.ok &&
@@ -586,8 +523,6 @@ export default async function ParentPage({
           </div>
         )
       })}
-
-      {studentData.length > 0 && <ExplainerCards cards={EXPLAINERS} />}
     </div>
   )
 }

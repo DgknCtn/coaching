@@ -278,7 +278,7 @@ export default async function StudentBookDetailPage({
       </Section>
 
       <Section
-        title="Kaynak planı"
+        title="Kitap planı"
         description="Bu kaynağın öğrencinin planındaki durumu ve rolü."
       >
         <ResourcePlanCard

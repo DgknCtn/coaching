@@ -1,16 +1,15 @@
 import { useState } from 'react'
-import { View } from 'react-native'
+import { Linking, View } from 'react-native'
 
 import { formatDateTr } from '@iz/shared/format'
-import { formatNet } from '@iz/shared/mistakes/net'
-import { REASON_LABEL } from '@iz/shared/mistakes/reasons'
+import { parentNotebookLines } from '@iz/shared/parent-notebook'
 import { parentStatusBanner } from '@iz/shared/parent-status'
 import { parentWeekLines } from '@iz/shared/parent-week'
 import { usePref, WelcomeCard } from '@/features/first-run'
 import { NotificationPrompt } from '@/features/notification-prompt'
 import { prefs } from '@/lib/prefs'
 import { ParentScreen } from '@/parent/parent-screen'
-import { useParentNotes, useParentStudent, useParentWeek, type LinkedStudent } from '@/parent/queries'
+import { useParentNotes, useParentStudent, useParentWeek, useTeacherContact, type LinkedStudent } from '@/parent/queries'
 import { ParentSection } from '@/parent/section'
 import { WeekCardSheet } from '@/parent/week-card'
 import { space, useTheme } from '@/theme/tokens'
@@ -22,6 +21,7 @@ import { ListRow } from '@/ui/list-row'
 import { queryFallback } from '@/ui/query-fallback'
 import { SkeletonList } from '@/ui/skeleton'
 import { Text } from '@/ui/text'
+import { toast } from '@/ui/toast'
 import { WeekTrail } from '@/ui/week-trail'
 import { WeeksChart } from '@/ui/weeks-chart'
 
@@ -100,9 +100,6 @@ function Overview({ child }: { child: LinkedStudent }) {
               {line}
             </Text>
           ))}
-          <Text variant="small" tone="muted">
-            {`${d.teacherName ? `${d.teacherName} ile` : 'Öğretmenle'} iletişime geçebilirsiniz.`}
-          </Text>
         </View>
       ) : null}
       <TeacherNotes studentId={studentId} />
@@ -119,18 +116,36 @@ function Overview({ child }: { child: LinkedStudent }) {
       </ParentSection>
 
       {d.notebook ? (
-        <ParentSection title="Soru çözümü ve hata defteri" description="Son 7 gün">
-          <Text variant="small">
-            {d.notebook.questions_7d} soru · net {formatNet(d.notebook.net_7d)} · {d.notebook.active_days_7d} aktif gün
-          </Text>
-          <Text variant="small" tone="muted">
-            {d.notebook.in_review} tekrarda · {d.notebook.learned} öğrenildi
-            {d.notebook.top_reason ? ` · en sık neden: ${REASON_LABEL[d.notebook.top_reason]}` : ''}
-          </Text>
+        <ParentSection title="Soru çözümü">
+          {parentNotebookLines(d.notebook).map(line => (
+            <Text key={line} variant="small">
+              {line}
+            </Text>
+          ))}
         </ParentSection>
       ) : null}
+      <Teacher studentId={studentId} />
       {welcomed ? <NotificationPrompt message="Haftalık özet hazır olunca haber verelim mi?" /> : null}
     </View>
+  )
+}
+
+/** Kime yazacağım? Numara yalnız öğretmen ayarlardan açtıysa görünür (201). */
+function Teacher({ studentId }: { studentId: string }) {
+  const teacher = useTeacherContact(studentId).data
+  if (!teacher) return null
+  const { name, whatsapp } = teacher
+  return (
+    <ParentSection title="Öğretmeni">
+      <Text>{name}</Text>
+      {whatsapp ? (
+        <Button
+          label="WhatsApp'tan yaz"
+          variant="secondary"
+          onPress={() => void Linking.openURL(whatsapp).catch(() => toast.error('WhatsApp açılamadı.'))}
+        />
+      ) : null}
+    </ParentSection>
   )
 }
 

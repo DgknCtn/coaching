@@ -10,7 +10,7 @@ import { Legend } from '@/components/shared/legend'
 import { LinkTabs } from '@/components/shared/link-tabs'
 import { cn } from '@/lib/utils'
 
-export const metadata: Metadata = { title: 'Akademik Akışım' }
+export const metadata: Metadata = { title: 'Konu akışım' }
 
 // Öğrencinin kendi akışı — SALT GÖRÜNÜM.
 //
@@ -109,7 +109,7 @@ export default async function StudentCurriculumPage({
            Akışım"a tıklayan öğrenci "Akışım" başlıklı bir sayfa
            görmemeli. Haftalık çalışma alanı artık ayrı bir ekran
            (Haftam) ve iki kavram adlarıyla ayrışıyor. */
-        title="Akademik Akışım"
+        title="Konu akışım"
         subtitle="Öğretmeninin senin için kurduğu konu planı. Şu an neredesin, sırada ne var?"
       />
 

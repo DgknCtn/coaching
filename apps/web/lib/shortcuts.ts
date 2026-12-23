@@ -8,7 +8,7 @@
 export type GoShortcut = { key: string; href: string; label: string }
 
 export const GO_SHORTCUTS: GoShortcut[] = [
-  { key: 'd', href: '/teacher', label: 'Dashboard' },
+  { key: 'd', href: '/teacher', label: 'Bugün' },
   { key: 'o', href: '/teacher/students', label: 'Öğrenciler' },
   { key: 'g', href: '/teacher/gorusmeler', label: 'Ders & Görüşmeler' },
   { key: 'k', href: '/teacher/books', label: 'Kitaplar' },
@@ -68,7 +68,7 @@ export type PaletteItem = { kind: 'student' | 'page'; label: string; hint?: stri
 const PALETTE_PAGES: PaletteItem[] = [
   ...GO_SHORTCUTS.map(s => ({ kind: 'page' as const, label: s.label, href: s.href })),
   { kind: 'page', label: 'Yeni Öğrenci', href: '/teacher/students/new' },
-  { kind: 'page', label: 'Görevler', href: '/teacher/tasks' },
+  { kind: 'page', label: 'Onaylar ve görevler', href: '/teacher/tasks' },
   { kind: 'page', label: 'Soru & Hata Takibi', href: '/teacher/hata-defteri' },
   { kind: 'page', label: 'Destek', href: '/teacher/destek' },
 ]

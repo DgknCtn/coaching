@@ -100,7 +100,7 @@ export function SectionRowMenu({
     if (!topicId) return
     run(
       () => setTopicKeepActiveAction(studentId, topicId, !keepActive),
-      keepActive ? 'Konu koruma havuzuna alındı.' : 'Konu aktif tutuluyor.'
+      keepActive ? 'Konu unutulan konularna alındı.' : 'Konu aktif tutuluyor.'
     )
   }
 
@@ -170,7 +170,7 @@ export function SectionRowMenu({
 
           <DropdownMenuItem disabled={noTopic || isPending} onClick={toggleKeepActive}>
             {keepActive ? <PinOff className="size-4 shrink-0" /> : <Pin className="size-4 shrink-0" />}
-            {keepActive ? 'Koruma havuzuna al' : 'Aktif tut'}
+            {keepActive ? 'Unutulan konulara al' : 'Aktif tut'}
           </DropdownMenuItem>
 
           <DropdownMenuItem disabled={noTopic || isPending} onClick={markLesson}>

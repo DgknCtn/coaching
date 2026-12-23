@@ -17,7 +17,7 @@ import { DataTable, type Column } from '@/components/shared/data-table'
 import { SubmissionList } from '../submission-list'
 import { cn } from '@/lib/utils'
 
-export const metadata: Metadata = { title: 'Görevler' }
+export const metadata: Metadata = { title: 'Onaylar ve görevler' }
 
 export const dynamic = 'force-dynamic'
 
@@ -27,7 +27,7 @@ type Filter = (typeof FILTERS)[number]
 const TABS: { key: Filter; label: string }[] = [
   { key: 'approval', label: COUNTER_LABEL.pendingApproval },
   { key: 'overdue', label: COUNTER_LABEL.overdue },
-  { key: 'checkin', label: 'Durum bildirimi bekleyen' },
+  { key: 'checkin', label: 'Haber alınamayan' },
 ]
 
 const EMPTY = {
@@ -98,7 +98,7 @@ export default async function TeacherTasksPage({
   return (
     <div className="max-w-5xl space-y-8 p-6 md:p-8">
       <PageHeader
-        title="Görevler"
+        title="Onaylar ve görevler"
         subtitle={
           studentFilter
             ? `Tek öğrenciye daraltıldı: ${groups[0]?.studentName ?? 'seçili öğrenci'}.`

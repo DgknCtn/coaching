@@ -86,7 +86,7 @@ const EXPLAINERS: ExplainerCard[] = [
       { text: 'Açık çalışma kalmadığında ve doğrulanmış geçmiş temas varsa konu havuzda görünür.' },
       { text: 'Yeni çalışma verildiğinde konu tekrar aktif çalışma durumuna geçer.' },
       { text: '"Aktif tut" ile bir konuyu havuz dışında manuel olarak tutabilirsiniz.' },
-      { text: 'Koruma Havuzu bir tekrar programı değildir: sistem test seçmez, ödev atamaz. Tekrar kararını siz verirsiniz.' },
+      { text: 'Unutulan konular bir tekrar programı değildir: sistem test seçmez, ödev atamaz. Tekrar kararını siz verirsiniz.' },
     ],
   },
 ]
@@ -124,7 +124,7 @@ export function ProtectionPoolClient({ studentId, scopes, activeScopeId, rows }:
         <EmptyState
           icon={ShieldCheck}
           title="Bu öğrenci için izlenen ders yok"
-          description="Koruma Havuzu kendi ders listesini tutmaz; öğrencinin müfredat akışındaki derslerden beslenir. Önce Akış ekranından bir ders akışı kurun."
+          description="Unutulan konular kendi ders listesini tutmaz; öğrencinin müfredat akışındaki derslerden beslenir. Önce Akış ekranından bir ders akışı kurun."
         />
       </div>
     )
@@ -165,7 +165,7 @@ export function ProtectionPoolClient({ studentId, scopes, activeScopeId, rows }:
           <EmptyState
             icon={ShieldCheck}
             title="Havuzda konu yok"
-            description="Bu derste henüz doğrulanmış çalışma yok ya da tüm konular aktif çalışmada. Koruma Havuzu yalnız daha önce gerçekten çalışılmış konuları listeler."
+            description="Bu derste henüz doğrulanmış çalışma yok ya da tüm konular aktif çalışmada. Unutulan konular yalnız daha önce gerçekten çalışılmış konuları listeler."
           />
         </div>
       ) : (

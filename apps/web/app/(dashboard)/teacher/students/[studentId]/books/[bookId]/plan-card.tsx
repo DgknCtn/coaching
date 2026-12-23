@@ -92,7 +92,7 @@ export function ResourcePlanCard({ studentId, book, scopes, isUsed, backHref }: 
           return
         }
       }
-      toast.success('Kaynak planı güncellendi.')
+      toast.success('Kitap planı güncellendi.')
       router.refresh()
     })
   }
@@ -102,7 +102,7 @@ export function ResourcePlanCard({ studentId, book, scopes, isUsed, backHref }: 
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Layers className="size-4 text-muted-foreground" />
-          Kaynak Planı
+          Kitap planı
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -187,12 +187,12 @@ export function ResourcePlanCard({ studentId, book, scopes, isUsed, backHref }: 
               description={
                 <div className="space-y-2">
                   <p>
-                    <strong>{book.title}</strong> aktif Kaynak Planından ve yeni ödev seçiminden
+                    <strong>{book.title}</strong> aktif kitap planından ve yeni ödev seçiminden
                     çıkar.
                   </p>
                   <p>
                     Bekleyen ve onay bekleyen çalışmaları aktif yükten çıkarılır. Tamamlanan
-                    çalışmalar, ilerleme ve geçmiş haftalar olduğu gibi kalır. Kaynak Planındaki
+                    çalışmalar, ilerleme ve geçmiş haftalar olduğu gibi kalır. Kitap planındaki
                     arşiv bölümünden geri alınabilir.
                   </p>
                 </div>

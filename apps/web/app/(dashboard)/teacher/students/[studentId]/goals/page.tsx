@@ -38,7 +38,7 @@ import { ExplainerCards, type ExplainerCard } from '@/components/shared/explaine
 import { loadAssignableBooks } from '@/lib/assignable-books'
 import { AssignBookDialog } from '../assign-book-dialog'
 
-export const metadata: Metadata = { title: 'Kaynak Planı' }
+export const metadata: Metadata = { title: 'Kitap planı' }
 
 // Öğrenci Kaynak Planı (R5.1 + R7 Kaynak Mimarisi).
 //
@@ -328,7 +328,7 @@ export default async function StudentResourcePlanPage({
       <PageHeader
         // BAŞLIKTA ÖĞRENCİ ADI YOK (067): ad, sınıf ve sınav rozetleri
         // çalışma masasının üst şeridinde duruyor.
-        title="Kaynak Planı"
+        title="Kitap planı"
         subtitle="Her kaynağın rolü, temposu ve hedef tarihe göre durumu"
         action={assignDialog(null, 'Kaynak Ekle')}
       />
@@ -377,7 +377,7 @@ export default async function StudentResourcePlanPage({
           <EmptyState
             icon={BookOpen}
             title="Atanmış kaynak yok"
-            description="Bu öğrenciye kitap atandığında kaynak planı burada görünür."
+            description="Bu öğrenciye kitap atandığında kitap planı burada görünür."
           />
         </div>
       ) : activeView === 'active' && visibleGroups.length === 0 ? (

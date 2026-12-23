@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import { InstallHint } from '@/components/shared/install-hint'
-import { AppSidebar } from '@/components/shared/app-sidebar'
+import { ParentHeader } from './parent-header'
 import { PageSlot } from '@/components/shared/page-slot'
-import { getSidebarCollapsed } from '@/lib/sidebar-prefs'
 import { getParentContext } from '@/lib/workspace'
 
 /**
@@ -22,23 +22,18 @@ export const metadata: Metadata = {
 export default async function ParentLayout({ children }: { children: React.ReactNode }) {
   const { profile, linkedStudents, panels, workspaceId } = await getParentContext()
 
-  const studentNames = linkedStudents.map((l) => l.students.full_name)
-  const collapsed = await getSidebarCollapsed()
 
   return (
-    <div className="flex min-h-screen">
-      <AppSidebar
-        title="Veli Paneli"
-        role="parent"
-        roleLabel="Veli"
-        userName={profile.full_name}
-        // B18: birden fazla kurum/panel varsa seçici; yoksa hiç çizilmez.
-        workspaces={panels.map((p) => ({ id: p.workspaceId, name: p.name, panel: p.panel }))}
-        activeWorkspaceId={workspaceId}
-        panel={studentNames.length ? { label: 'Takip edilen', items: studentNames } : undefined}
-        defaultCollapsed={collapsed}
-      />
-      <main className="flex-1 overflow-auto pt-14 md:pt-0">
+    <div className="flex min-h-screen flex-col">
+      <Suspense fallback={<div className="h-[57px] border-b bg-sidebar" />}>
+        <ParentHeader
+          userName={profile.full_name}
+          students={linkedStudents.map((l) => ({ id: l.students.id, name: l.students.full_name }))}
+          workspaces={panels.map((p) => ({ id: p.workspaceId, name: p.name, panel: p.panel }))}
+          activeWorkspaceId={workspaceId}
+        />
+      </Suspense>
+      <main className="flex-1">
         <InstallHint />
         <PageSlot>{children}</PageSlot>
       </main>

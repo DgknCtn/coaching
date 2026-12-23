@@ -20,7 +20,7 @@ export function ArchiveStudentCard({
     <section className="rounded-lg border p-4">
       <h2 className="text-sm font-semibold">Öğrenciyi arşivle</h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        Öğrenci Dashboard, Görevler, yaklaşan temaslar ve aktif listelerden çıkar. Ödevler,
+        Öğrenci Bugün, Onaylar ve görevler, yaklaşan temaslar ve aktif listelerden çıkar. Ödevler,
         ilerleme ve görüşme geçmişi silinmez; Öğrenciler › Arşiv sekmesinden geri alınabilir.
       </p>
       <div className="mt-3">

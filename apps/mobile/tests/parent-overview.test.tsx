@@ -17,7 +17,6 @@ const mockData = {
   weekly: { ok: true, data: null },
   batches: { ok: true, data: [batch] },
   notebook: null,
-  teacherName: 'Deniz Öğretmen',
 }
 const mockWeek = {
   total: 12, done: 9, soFar: 9, lastSoFar: 6, today: '2026-12-23', nextSessionAt: '2026-12-25T14:00:00Z',
@@ -25,11 +24,13 @@ const mockWeek = {
   weeks: [2, 4, 6, 8, 10, 9].map((delivered, i) => ({ startsOn: `2026-11-${16 + i}`, delivered })),
 }
 let mockNotes: { data?: unknown[]; isError: boolean }
+let mockTeacher: { name: string; whatsapp: string | null } | null
 let mockSeen: boolean | null
 jest.mock('@/parent/queries', () => ({
   useParentStudent: () => ({ data: mockData, isPending: false, isError: false, refetch: jest.fn() }),
   useParentWeek: () => ({ data: mockWeek, isPending: false, isError: false }),
   useParentNotes: () => mockNotes,
+  useTeacherContact: () => ({ data: mockTeacher }),
 }))
 jest.mock('@/parent/week-card', () => ({ WeekCardSheet: () => null }))
 jest.mock('@/parent/parent-screen', () => ({
@@ -45,6 +46,7 @@ import ParentOverview from '@/app/(parent)/(parent-tabs)/ozet'
 beforeEach(() => {
   mockNotes = { data: [{ id: 'n1', note_text: 'Bu hafta çok düzenliydi.', created_at: '2026-12-22T09:00:00Z' }], isError: false }
   mockSeen = true
+  mockTeacher = { name: 'Deniz Öğretmen', whatsapp: 'https://wa.me/905320000000' }
   jest.useFakeTimers({ now: TODAY })
 })
 afterEach(() => {
@@ -54,7 +56,6 @@ afterEach(() => {
 test('üst bant hangi işin, ne kadarının, kaç gündür geciktiğini söyler', async () => {
   await render(<ParentOverview />)
   expect(screen.getByText('Biyoloji ödevinin 19 sayfası 4 gündür gecikiyor.')).toBeTruthy()
-  expect(screen.getByText('Deniz Öğretmen ile iletişime geçebilirsiniz.')).toBeTruthy()
   expect(screen.queryByText(/ödev grubu/)).toBeNull()
 })
 
@@ -86,4 +87,13 @@ test('karşılama görünen oturumda bildirim kartı çıkmaz', async () => {
   mockSeen = true
   await view.rerender(<ParentOverview />)
   expect(screen.getByText('BİLDİRİM')).toBeTruthy()
+})
+
+test('öğretmene yazma düğmesi yalnız numara açıldıysa', async () => {
+  const view = await render(<ParentOverview />)
+  expect(screen.getByText('Deniz Öğretmen')).toBeTruthy()
+  expect(screen.getByRole('button', { name: "WhatsApp'tan yaz" })).toBeTruthy()
+  mockTeacher = { name: 'Deniz Öğretmen', whatsapp: null }
+  await view.rerender(<ParentOverview />)
+  expect(screen.queryByRole('button', { name: "WhatsApp'tan yaz" })).toBeNull()
 })

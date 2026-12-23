@@ -11,7 +11,7 @@ import {
   type TemplateOption,
 } from './flow-editor'
 
-export const metadata: Metadata = { title: 'Akademik Akış' }
+export const metadata: Metadata = { title: 'Konu akışı' }
 
 // Müfredat Akışı (R5.2).
 //

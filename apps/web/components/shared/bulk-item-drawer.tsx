@@ -221,7 +221,7 @@ export function BulkItemDrawer({
                 className="w-44"
               />
               <p className="text-xs text-muted-foreground">
-                Boş bırakırsanız her çalışma öğrencinin bildirdiği günle kaydedilir. Koruma havuzunda son temas bu gündür.
+                Boş bırakırsanız her çalışma öğrencinin bildirdiği günle kaydedilir. Unutulan konularda son temas bu gündür.
               </p>
             </div>
           )}

@@ -189,7 +189,7 @@ export function AssignBookDialog({
                   Kaynak atandı ve <strong className="font-medium">Aktif</strong>. Hemen ödev verebilirsiniz.
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Rol, hedef kapsam ve tarihler isteğe bağlı olarak Kaynak Planı&apos;nda belirlenir.
+                  Rol, hedef kapsam ve tarihler isteğe bağlı olarak Kitap planı&apos;nda belirlenir.
                 </p>
               </>
             ) : (
@@ -232,7 +232,7 @@ export function AssignBookDialog({
                   Link'in içine metin konursa Base UI öğeyi birleştiremiyor
                   ve "native <button> bekleniyordu" uyarısı üretiyor. */}
               <Button render={<Link href={`/teacher/students/${studentId}/goals`} onClick={closeDialog} />}>
-                Kaynak planını tamamla
+                Kitap planını tamamla
               </Button>
             </div>
           </div>
@@ -376,7 +376,7 @@ export function AssignBookDialog({
               <option value="pending">Bekliyor — yalnız niyet, ödeve girmez</option>
             </NativeSelect>
             <p className="text-xs text-muted-foreground">
-              Rol, hedef kapsam ve tarihler Kaynak Planı&apos;nda belirlenir.
+              Rol, hedef kapsam ve tarihler Kitap planı&apos;nda belirlenir.
             </p>
           </div>
 
