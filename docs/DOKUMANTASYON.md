@@ -967,6 +967,10 @@ Akış: `apps/mobile/.maestro/welcome-demo.yaml` (hesap gerektirmez).
 
 **Öğretmene yazma (migration `201_teacher_parent_contacts.sql`).** Öğretmen Ayarlar'da numarasını yazarsa kendi öğrencilerinin velileri "WhatsApp'tan yaz" düğmesini görür. Veli tabloyu okuyamaz; ad ve numarayı yalnız `parent_teacher_contact(student_id)` verir, bağı olmayana NULL döner. Migration uygulanana kadar ayar kartı, öğretmen adı ve düğme görünmez.
 
+**Çalışma sayacı (migration `202_focus_session_work.sql`).** Öğrenci bir işinden "Süre tut" ile başlar; web'de her sayfada, mobilde Haftam'da süren sayaç görünür. Çalışan sayaç cihazda durur, sunucuya yalnız biten süre yazılır. İki saati geçen sayaçta gerçek süre sorulur; kayıt gitmezse dakika cihazda kalır ve yeniden gönderilir. Koç öğrenci sayfasında son 7 günü ve sürenin hangi işe gittiğini görür. Hesap: `packages/shared/src/focus.ts`. 202 uygulanmadan süre yine kaydedilir, yalnız iş adı yazılmaz.
+
+**Koç tanıtım sayfası (migration `203_coach_pages.sql`).** Koç "Tanıtım sayfam" ekranından `/koc/<adres>` sayfasını yayınlar; varsayılan kapalıdır. Ziyaretçi tablolara erişemez: sayfa `coach_page_public` ile okunur, ön görüşme isteğini yalnız sunucu `submit_coach_lead` ile yazar. Sınırlar: IP başına saatte 5, sayfa başına günde 20. Hesabı kapanan ya da alandan ayrılan koçun sayfası görünmez. İstekler 180 gün sonra gecelik işle silinir.
+
 **Terimler.** Ekran adları `packages/shared/src/terms.ts`'te; eski adların geri gelmesini `apps/web/tests/terms.test.ts` engeller.
 
 ## Web W2 ve W3: tanıtım, demo, kayıt ve ilk hafta (23.12.2026)

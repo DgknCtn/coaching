@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { FOCUS_ASK_MINUTES, focusMinutes, focusReport, focusWork, formatFocusMinutes, looksForgotten, recordFocusSession } from '../src/focus'
+import { FOCUS_ASK_MINUTES, focusMinutes, focusReport, focusStart, focusWork, formatFocusClock, formatFocusMinutes, looksForgotten, recordFocusSession } from '../src/focus'
 
 describe('odak zamanlayıcısı', () => {
   it('dakikaya yuvarlar; 1 dakikanın altı ve 180 üstü', () => {
@@ -84,5 +84,18 @@ describe('kayıt', () => {
   it('başka hata gizlenmez', async () => {
     const { db } = fake([{ code: '42501', message: 'permission denied' }])
     expect((await recordFocusSession(db, ctx, input)).error).toBeTruthy()
+  })
+})
+
+describe('sayaç yüzü ve başlangıç', () => {
+  it('bir saatten önce dakika:saniye, sonra saatli', () => {
+    expect(formatFocusClock(425_000)).toBe('07:05')
+    expect(formatFocusClock(3_729_000)).toBe('1:02:09')
+    expect(formatFocusClock(-5)).toBe('00:00')
+  })
+  it('bir günden eski başlangıç, yazılan dakikaya göre bugüne çekilir', () => {
+    const now = 100 * 3_600_000
+    expect(focusStart(now - 3_600_000, now, 60)).toBe(now - 3_600_000)
+    expect(focusStart(0, now, 50)).toBe(now - 50 * 60_000)
   })
 })

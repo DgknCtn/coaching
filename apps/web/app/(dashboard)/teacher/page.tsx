@@ -27,6 +27,7 @@ import { StudentsTable, type DashboardRow } from './students-table'
 import { StudentUpdates, type StudentUpdate } from './student-updates'
 import { TodaySessions, type TodaySession } from './today-sessions'
 import { PinRequestsCard } from './pin-requests-card'
+import { NewLeadsCard } from './tanitim/new-leads-card'
 import { StaleOverdueBanner } from './stale-overdue-banner'
 
 export const metadata: Metadata = { title: 'Bugün' }
@@ -396,6 +397,7 @@ export default async function TeacherDashboard() {
       {/* ŞİFRE KURTARMA (133). E-postası olmayan öğrencinin PIN sıfırlama
           isteği uyarı değil, bekleyen iştir. Talep yoksa hiç yer kaplamaz. */}
       <PinRequestsCard />
+      <NewLeadsCard />
 
       {students.ok && rows.length > 0 && (
         <div className="grid grid-cols-1 items-start gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]">

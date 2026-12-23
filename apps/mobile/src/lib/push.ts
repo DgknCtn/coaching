@@ -19,6 +19,7 @@ export const PUSH_EVENTS = [
   { event: 'homework_submitted', role: 'teacher', label: 'Öğrenci ödev teslim ettiğinde' },
   { event: 'support_reply', role: 'teacher', label: 'Destek talebinize yanıt geldiğinde' },
   { event: 'payment_notice', role: 'teacher', label: 'Veli ödeme bildirdiğinde (çalışma alanı sahibi)' },
+  { event: 'lead_received', role: 'teacher', label: 'Tanıtım sayfanızdan ön görüşme isteği geldiğinde' },
   { event: 'session_reminder', role: 'teacher', label: 'Görüşmeden 1 saat önce' },
   { event: 'session_reminder', role: 'student', label: 'Dersten 1 saat önce' },
   { event: 'review_due', role: 'student', label: 'Hata Defteri tekrar günü (sabah)' },

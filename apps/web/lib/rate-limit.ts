@@ -54,6 +54,8 @@ export const RATE_LIMITS = {
   passwordReset: { max: 5, windowSeconds: 60 * 60 },
   /** Davet token'ı tahmine kapalı ama kabul denemesi yine de sınırlı. */
   inviteAccept: { max: 10, windowSeconds: 15 * 60 },
+  /** Koç sayfasındaki ön görüşme formu (203). Saatte 5 istek. */
+  coachLead: { max: 5, windowSeconds: 60 * 60 },
 } as const
 
 export type RateLimitAction = keyof typeof RATE_LIMITS

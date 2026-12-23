@@ -63,6 +63,13 @@ export async function GET(request: NextRequest) {
   // HER ÇALIŞMA KAYDA GEÇER (cron_runs, 122): yönetimdeki Sistem sekmesi
   // "son çalışma" ve sonucu buradan gösterir. Kayıt yazılamazsa iş yine
   // de sonucunu döner; kaydın kendisi işi bozmamalı.
+  // 180 günü geçen ön görüşme istekleri (203). İşlev henüz yoksa gecelik iş
+  // başarısız sayılmaz; başka hata kayda düşer.
+  const leads = await supabase.rpc('purge_coach_leads')
+  if (leads.error && leads.error.code !== 'PGRST202') {
+    console.error('[cron/purge-auth-events] ön görüşme istekleri silinemedi:', leads.error.message)
+  }
+
   const { error: logError } = await supabase.from('cron_runs').insert({
     job: 'purge-auth-events',
     started_at: startedAt,

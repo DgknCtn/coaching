@@ -219,6 +219,7 @@ export const teacherNavSections: NavSection[] = [
     label: 'İşletme',
     entries: [
       { href: '/teacher/finans', label: 'Finans', icon: Wallet },
+      { href: '/teacher/tanitim', label: 'Tanıtım sayfam', icon: Megaphone },
       { href: '/teacher/terms', label: 'Eğitim Dönemi', icon: CalendarDays },
     ],
   },
