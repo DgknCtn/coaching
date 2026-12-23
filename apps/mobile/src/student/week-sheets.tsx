@@ -11,6 +11,7 @@ import { ListRow } from '@/ui/list-row'
 import { Sheet } from '@/ui/sheet'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
+import { useLastShown } from '@/ui/use-last-shown'
 import { CheckCircle } from '@/ui/work-card'
 import { useChecklistItem, useDeleteOwnTask, useItemNote, useMoveCard, useMoveTask, useTaskDone, useTaskMinutes } from './haftam-queries'
 import { dayOptions } from './week-days'
@@ -18,13 +19,6 @@ import { ReturnedNote, taskDetail, useWeekWork, workDetail } from './week-work'
 
 // KARTIN AYRINTISI (docs/mobil-ux-plan.md §6.2): not, gün, soru sayısı, geri
 // al. Kartın üstünde bunların hiçbiri durmaz; kart yalnız bitirilir.
-
-/** Kapanırken içerik kaybolmasın: son gösterilen öğe sayfa inene kadar durur. */
-function useLastShown<T>(item: T | null): T | null {
-  const [last, setLast] = useState(item)
-  if (item && item !== last) setLast(item)
-  return item ?? last
-}
 
 /** "Günsüz": işin günü yok, haftanın içinde bir yerde yapılacak. */
 const NO_DAY = ''

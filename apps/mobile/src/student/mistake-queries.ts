@@ -65,7 +65,7 @@ export function useMistakeFormOptions() {
 
 function useMistakeMutation<V, R extends { error?: string }>(
   run: (ctx: svc.StudentCtx, v: V) => Promise<R>,
-  success?: string,
+  success?: string | ((v: V) => void),
   invalidate = true
 ) {
   const qc = useQueryClient()
@@ -77,9 +77,10 @@ function useMistakeMutation<V, R extends { error?: string }>(
       if (r.error) throw new Error(r.error)
       return r
     },
-    onSuccess: () => {
+    onSuccess: (_r, v) => {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-      if (success) toast.success(success)
+      if (typeof success === 'function') success(v)
+      else if (success) toast.success(success)
       if (invalidate) void qc.invalidateQueries({ queryKey: ['student'] })
     },
     onError: (e: Error) => {
@@ -123,8 +124,12 @@ export function useCreateMistake() {
 // Tekrar oturumunda her kartta değil, oturum bitince yenilenir (web ile aynı).
 export const useReviewMistake = () =>
   useMistakeMutation((_c, v: { id: string; result: 'knew' | 'missed' }) => svc.reviewMistake(supabase, v.id, v.result), undefined, false)
-export const useArchiveMistake = () =>
-  useMistakeMutation((c, id: string) => svc.setMistakeArchived(supabase, c, id, true), 'Arşive taşındı.')
+const useRestoreMistake = () => useMistakeMutation((c, id: string) => svc.setMistakeArchived(supabase, c, id, false), 'Geri alındı.')
+/** Arşivdeki kayıt defterde listelenmez: geri alma, bildirim görünürken yapılır. */
+export function useArchiveMistake() {
+  const restore = useRestoreMistake()
+  return useMistakeMutation((c, id: string) => svc.setMistakeArchived(supabase, c, id, true), (id: string) => toast.undo('Arşive taşındı.', () => restore.mutate(id)))
+}
 export const useDeleteMistake = () =>
   useMistakeMutation((c, id: string) => svc.deleteMistake(supabase, c, id), 'Kayıt silindi.')
 export const useLogQuestions = () =>
