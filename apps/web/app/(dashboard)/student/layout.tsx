@@ -35,7 +35,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
         activeWorkspaceId={workspaceId}
         defaultCollapsed={collapsed}
       />
-      <main className="flex-1 overflow-auto bg-canvas-warm dark:bg-background pt-14 md:pt-0">
+      <main className="flex-1 overflow-auto bg-canvas-warm [&_.rounded-lg.border.bg-card]:rounded-[20px] dark:bg-background pt-14 md:pt-0">
         <InstallHint />
         <PageSlot>{children}</PageSlot>
       </main>

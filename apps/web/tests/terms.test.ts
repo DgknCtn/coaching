@@ -7,7 +7,7 @@ import { REPO_ROOT } from './helpers/repo'
 
 // Bir ekranın tek adı olur (web-ux-plan §7.3). Eski ad ekranda, uyarıda ya da
 // yardım metninde kalırsa kullanıcı aynı şeyi iki ayrı şey sanır.
-const ESKI = /\bDashboard(?=['<\s,])|Koruma [Hh]avuz|Kaynak [Pp]lan|Akademik Akış|Öğretmen Hafıza|[Dd]urum bildirimi bekleyen/
+const ESKI = /\bDashboard(?=['<\s,])|Koruma [Hh]avuz|Kaynak [Pp]lan|Akademik [Aa]kış|Tekrar havuzu|Öğretmen Hafıza|[Dd]urum bildirimi bekleyen/
 const KOKLER = ['apps/web/app', 'apps/web/components', 'apps/web/lib', 'apps/mobile/src', 'packages/shared/src']
 
 const yorumsuz = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, '')).replace(/(^|[^:])\/\/.*$/gm, '$1')

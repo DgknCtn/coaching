@@ -27,7 +27,7 @@ const SALES = /satın|fiyat|₺|abonelik|yükselt|kart bilgisi/i
 test('bekleyen ödemede "Ödeme yaptım" bildirim gönderir', async () => {
   mockData = base
   await render(<ParentPayments />)
-  expect(screen.getByText('2 / 4 hizmet yapıldı.')).toBeTruthy()
+  expect(screen.getByText('2 / 4 ders yapıldı.')).toBeTruthy()
   await fireEvent.press(screen.getByRole('button', { name: 'Ödeme yaptım' }))
   await fireEvent.press(screen.getByRole('button', { name: 'Bildirimi gönder' }))
   expect(mockNotice).toHaveBeenCalledWith({ studentId: 's1', note: '' }, expect.anything())

@@ -1,3 +1,4 @@
+import { TERMS } from '@iz/shared/terms'
 import type { AndroidSymbol, SFSymbol } from 'expo-symbols'
 
 // HER ROLÜN EKRANLARI TEK YERDE (docs/mobil-ux-plan.md §10). Yerleşimler
@@ -66,7 +67,7 @@ export const DETAILS: Record<Panel, DetailDef[]> = {
     { name: 'odev-ver', title: 'Ödev ver', form: true },
     { name: 'ogrenci-erisim', title: 'Giriş bilgileri' },
     { name: 'kurulum', title: 'İlk hafta' },
-    { name: 'ogrenci-mufredat', title: 'Akademik akış' },
+    { name: 'ogrenci-mufredat', title: TERMS.topicFlow },
     { name: 'kitap-ata', title: 'Kitap ata' },
     { name: 'ai-ozet', title: 'Yapay zekâ özeti' },
     { name: 'kitaplar', title: 'Kitaplar' },
@@ -87,8 +88,8 @@ export const DETAILS: Record<Panel, DetailDef[]> = {
     { name: 'hata-tekrar', title: 'Tekrar' },
     { name: 'soru', title: 'Soru Takibim' },
     { name: 'kitap', title: 'Kitap' },
-    { name: 'mufredat', title: 'Konu akışım' },
-    { name: 'tekrar-havuzu', title: 'Tekrar' },
+    { name: 'mufredat', title: TERMS.myTopicFlow },
+    { name: 'tekrar-havuzu', title: TERMS.forgotten },
     { name: 'hesap', title: 'Hesap ve ayarlar' },
     { name: 'bildirimler', title: 'Bildirimler' },
     { name: 'hesabimi-sil', title: 'Hesabımı sil' },

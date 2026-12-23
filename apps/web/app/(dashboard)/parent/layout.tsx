@@ -33,7 +33,7 @@ export default async function ParentLayout({ children }: { children: React.React
           activeWorkspaceId={workspaceId}
         />
       </Suspense>
-      <main className="flex-1">
+      <main className="flex-1 [&_.rounded-lg.border.bg-card]:rounded-[20px]">
         <InstallHint />
         <PageSlot>{children}</PageSlot>
       </main>

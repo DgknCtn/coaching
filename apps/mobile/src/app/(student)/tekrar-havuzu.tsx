@@ -1,3 +1,4 @@
+import { TERMS } from '@iz/shared/terms'
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { router } from 'expo-router'
@@ -26,7 +27,7 @@ export default function ReviewPool() {
   const { c } = useTheme()
   const [scope, setScope] = useState<string | null>(null)
   const q = useProtectionPool(scope)
-  const fb = queryFallback(q, { what: 'Tekrar havuzu', sen: true })
+  const fb = queryFallback(q, { what: TERMS.forgotten, sen: true })
   const d = q.data
   const pool = d ? buildProtectionPool(d.rows, todayDateString()) : []
   const summary = d ? summarizePool(d.rows, pool) : null
@@ -37,7 +38,7 @@ export default function ReviewPool() {
       {fb ? (
         fb
       ) : !d || d.scopes.length === 0 ? (
-        <EmptyState icon={{ ios: 'checkmark.shield', android: 'verified_user' }} title="Henüz izlenen ders yok" description="Öğretmenin senin için bir konu planı kurduğunda bu liste çalışmaya başlar." />
+        <EmptyState icon={{ ios: 'checkmark.shield', android: 'verified_user' }} title="Unutulan konu yok" description="Öğretmenin konu sıranı kurunca bu liste çalışmaya başlar." />
       ) : (
         <View style={styles.block}>
           {d.scopes.length > 1 ? (
@@ -52,7 +53,7 @@ export default function ReviewPool() {
           {pool.length === 0 ? (
             <EmptyState
               icon={{ ios: 'checkmark.shield', android: 'verified_user' }}
-              title="Şu an tekrar bekleyen konu yok"
+              title="Unutulan konu yok"
               description="Ya bu derste henüz onaylanmış çalışman yok ya da bütün konularda açık çalışman var. İkisi de sorun değil."
             />
           ) : (

@@ -39,7 +39,7 @@ export default function StudentCurriculum() {
 
   return (
     <Screen>
-      {queryFallback(q, { what: 'Akademik akış' }) ?? (d && d.items.length > 0 ? (
+      {queryFallback(q, { what: 'Konu akışı' }) ?? (d && d.items.length > 0 ? (
         <View style={styles.block}>
           {d.scopes.length > 1 ? <Chips label="Ders" options={d.scopes.map(s => ({ value: s.id, label: s.name }))} value={d.activeScopeId} onChange={setScope} /> : null}
           <Text variant="small" tone="muted">

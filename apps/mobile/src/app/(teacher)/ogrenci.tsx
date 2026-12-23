@@ -1,3 +1,4 @@
+import { TERMS } from '@iz/shared/terms'
 import { useState } from 'react'
 import { Alert, Linking, StyleSheet, View } from 'react-native'
 import { router, useLocalSearchParams, type Href } from 'expo-router'
@@ -205,7 +206,7 @@ export default function StudentDetail() {
         <ListGroup>
           {go('Giriş bilgileri', '/ogrenci-erisim')}
           {go('Bilgileri düzenle', '/ogrenci-duzenle')}
-          {go('Akademik akış', '/ogrenci-mufredat')}
+          {go(TERMS.topicFlow, '/ogrenci-mufredat')}
           {go('Yapay zekâ özeti', '/ai-ozet')}
         </ListGroup>
         <ListGroup title="Web panelinde">

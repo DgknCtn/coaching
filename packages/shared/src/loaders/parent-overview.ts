@@ -171,7 +171,7 @@ export async function loadParentStudent(
   const batchSummary = allBatches.ok ? parentBatchSummary(allBatches.data as unknown as ParentBatchRow[]) : null
 
   // Ay sayaçları: iki sorgunun İKİSİ de gelmeli. Yalnız biri gelirse
-  // "2 / 5 hizmet yapıldı" cümlesi eksik veriyle kurulmuş olurdu.
+  // "2 / 5 ders yapıldı" cümlesi eksik veriyle kurulmuş olurdu.
   const monthCounts =
     counters.ok && sessions.ok
       ? {

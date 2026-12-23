@@ -294,7 +294,7 @@ export default async function ParentPage({
             {monthCounts !== null && sessions.ok && monthCounts.planned > 0 && (
               <Section
                 title={`${currentMonthLabel()} dersleri`}
-                description={`${monthCounts.done} / ${monthCounts.planned} hizmet yapıldı.`}
+                description={`${monthCounts.done} / ${monthCounts.planned} ders yapıldı.`}
                 variant="card"
                 contentClassName="p-4"
               >

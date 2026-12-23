@@ -106,6 +106,7 @@ export const ROL_DENETIMLI: readonly string[] = [
   'admin_set_partner_discount',
   'admin_save_curriculum_course',
   'admin_set_pricing',
+  'parent_teacher_contact',
   'set_book_page_curriculum',
   'set_section_curriculum',
   'set_topic_curriculum_links',

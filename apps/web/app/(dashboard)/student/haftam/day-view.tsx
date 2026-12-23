@@ -75,7 +75,7 @@ export function DayView({ view, day }: { view: HaftamView; day: HaftamDay }) {
         <DayWork key={c.key} card={c} days={view.days} today={view.today} />
       ))}
       {items.done.tasks.map(task)}
-      <div className="grid gap-3 pt-1 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
         <DayNote key={`n${day.date}`} date={day.date} note={day.dayNote} />
         <PersonalItems key={`p${day.date}`} date={day.date} items={day.personalItems} />
       </div>
@@ -163,7 +163,7 @@ function WorkOptions({ card, days, today, work }: { card: HaftamCard; days: Haft
       <summary className="touch-target -ml-1 inline-flex min-h-9 cursor-pointer list-none items-center rounded-md px-1 text-sm text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
         Ayrıntı
       </summary>
-      <div className="mt-2 grid gap-3 text-sm sm:grid-cols-2">
+      <div className="mt-2 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
         {left.length > 1 && (
           <div className="space-y-1.5">
             <label htmlFor={`${left[0].id}-kadar`}>Şuraya kadar bitirdim</label>
