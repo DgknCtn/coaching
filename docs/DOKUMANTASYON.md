@@ -917,3 +917,15 @@ Kaynak: web yenileme planı §8, mobil arayüz planı §4–§8. Migration yok.
 **Ben.** İz, en uzun iz, palamut, son 8 hafta ve tarihi açıklanmış sınava kalan gün. Hesap ayarları `/hesap` sayfasında.
 
 Akış: `apps/mobile/.maestro/student-week.yaml` (hiçbir şey kaydetmez).
+
+## U4 — Öğretmen ekranları (mobil)
+
+**Bugün.** Tek ana iş `teacherFocus` ile seçilir (`packages/shared/src/teacher-focus.ts`): onay bekleyenler → yaklaşan ders → geride kalan öğrenci → "Bugün her şey yolunda". "Kim nerede?" en çok 5 öğrenci gösterir; geride kalan üstte, nedeni yazılı. Öğrencisi olan öğretmende kurulum kartları listenin altındadır.
+
+**Onaylar.** Teslimler tek tek gelir: sağa onayla, sola geri gönder; aynı iki karar düğmelerde de var (`ui/swipe-card.tsx`, tekrar kartıyla ortak). Onayın sunucuda geri dönüşü olmadığından karar 5 sn bekletilir (`teacher/use-decisions.ts`); sıradaki karar, ekranın kapanması ya da uygulamanın arkaya gitmesi bekleyeni hemen gönderir. Kaydedilemezse kart geri gelir. Liste görünümü ve toplu onay sağ üstteki düğmede.
+
+**Öğrenci sayfası.** Haftanın izi, tek ana düğme "Ödev ver", yanında WhatsApp (numara `wa-link.ts` ile çözülür; anlaşılamazsa düğme çıkmaz). Seyrek işler "…" menüsünde.
+
+**Ödev ver.** Kitap → çalışma → gün. "Kaldığı yerden devam", kitabın son verilen yerinden sonrasını son ödevdeki sayı kadar önerir (`homework-continue.ts`). Kart haftaya, kayıt bittikten sonra uçar.
+
+Akış: `apps/mobile/.maestro/teacher-day.yaml` (hiçbir şey kaydetmez).

@@ -3,6 +3,7 @@ import { localDateString } from '../homework-status'
 import { dueFromNextSession, pickDefaultDue } from '../homework-defaults'
 import { defaultSubmissionDeadline, deriveMainContact, type ServiceLike } from '../service-structure'
 import { loadBookMap } from '../book-map'
+import { recentBooks } from '../homework-continue'
 
 // ÖDEV VER — mobil için varsayılanlar. Teslim tarihi kuralı web ödev
 // ekranıyla AYNI (pickDefaultDue): aktif haftanın kapanışı → sıradaki ders →
@@ -15,7 +16,7 @@ export async function loadHomeworkNew(
   now: Date = new Date()
 ) {
   const { workspaceId, studentId } = ctx
-  const [termRes, flowRes, servicesRes, nextSessionsRes, books] = await Promise.all([
+  const [termRes, flowRes, servicesRes, nextSessionsRes, books, recentRes] = await Promise.all([
     db.from('academic_terms').select('id, name').eq('workspace_id', workspaceId).eq('status', 'active').order('created_at', { ascending: false }).limit(1).maybeSingle(),
     db.from('weekly_flows').select('id, due_at').eq('student_id', studentId).eq('workspace_id', workspaceId).eq('status', 'active').maybeSingle(),
     db
@@ -33,6 +34,13 @@ export async function loadHomeworkNew(
       .order('current_planned_at')
       .limit(20),
     loadBookMap(db, { workspaceId, studentId }),
+    db
+      .from('homework_batches')
+      .select('id, homework_items(book_id)')
+      .eq('student_id', studentId)
+      .eq('workspace_id', workspaceId)
+      .order('created_at', { ascending: false })
+      .limit(20),
   ])
   for (const r of [termRes, flowRes, servicesRes]) if (r.error) throw r.error
 
@@ -70,9 +78,16 @@ export async function loadHomeworkNew(
     now,
     today: localDateString(now),
   })
+  // Yalnız sıralama ve öneri için; okunamazsa ödev yine verilebilir.
+  const recent = recentBooks(
+    ((recentRes.data ?? []) as { id: string; homework_items: { book_id: string | null }[] | null }[]).flatMap(b =>
+      (b.homework_items ?? []).map(i => ({ book_id: i.book_id, homework_batch_id: b.id }))
+    )
+  )
   return {
     term: (termRes.data as { id: string; name: string } | null) ?? null,
     books,
+    recent,
     defaultDueAt: picked.dueAt,
     defaultDueSource: picked.source,
   }

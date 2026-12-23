@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { useTeacher } from './use-teacher'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
+import { loadHaftamView } from '@iz/shared/loaders/haftam'
 import { loadPendingApprovals } from '@iz/shared/loaders/teacher-approvals'
 import { loadStudentBatches } from '@iz/shared/loaders/student-homework'
 import * as notes from '@iz/shared/services/teacher-notes'
@@ -26,8 +27,8 @@ export function useStudentDetail(studentId: string | undefined) {
     enabled: !!t && !!studentId,
     queryFn: async () => {
       const ws = t!.workspaceId
-      const [studentRes, weeklyRes, notesRes, approvals, homework] = await Promise.all([
-        supabase.from('students').select('id, full_name, exam_type, grade_level, status').eq('id', studentId!).eq('workspace_id', ws).maybeSingle(),
+      const [studentRes, weeklyRes, notesRes, approvals, homework, booksRes, week] = await Promise.all([
+        supabase.from('students').select('id, full_name, exam_type, grade_level, status, phone, guardian_phone').eq('id', studentId!).eq('workspace_id', ws).maybeSingle(),
         supabase.from('student_weekly_homework_summary_view').select('*').eq('student_id', studentId!).eq('workspace_id', ws).maybeSingle(),
         supabase
           .from('academic_notes')
@@ -38,14 +39,24 @@ export function useStudentDetail(studentId: string | undefined) {
           .limit(100),
         loadPendingApprovals(supabase, ws, studentId),
         loadStudentBatches(supabase, { workspaceId: ws, studentId: studentId! }),
+        supabase
+          .from('student_book_progress_view')
+          .select('book_id, book_title, subject, completion_percentage')
+          .eq('student_id', studentId!)
+          .eq('workspace_id', ws)
+          .order('book_title'),
+        // Haftanın izi öğrencinin gördüğüyle aynı; okunamazsa sayfa yine açılır.
+        loadHaftamView(supabase, { studentId: studentId!, workspaceId: ws }).catch(() => null),
       ])
       if (studentRes.error) throw studentRes.error
       return {
-        student: studentRes.data as { id: string; full_name: string; exam_type: string | null; grade_level: string | null; status: string } | null,
+        student: studentRes.data as { id: string; full_name: string; exam_type: string | null; grade_level: string | null; status: string; phone: string | null; guardian_phone: string | null } | null,
         weekly: (weeklyRes.data ?? null) as Record<string, number | null> | null,
         notes: ((notesRes.data ?? []) as { id: string; note_text: string; pinned: boolean; created_at: string }[]),
         approvals,
         homework,
+        books: (booksRes.data ?? []) as { book_id: string; book_title: string; subject: string | null; completion_percentage: number | null }[],
+        week,
       }
     },
     // Öğretmen notları cihaza kalıcı yazılmaz.

@@ -3,12 +3,14 @@ import { StyleSheet, View } from 'react-native'
 
 import { COUNTER_LABEL } from '@iz/shared/homework-status'
 import { GroupCard } from '@/teacher/approval-card'
+import { ApprovalDeck } from '@/teacher/approval-deck'
 import { useApprovals, usePendingCheckIns } from '@/teacher/approval-queries'
-import { MIN_TOUCH, space } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
-import { Chips } from '@/ui/chips'
 import { EmptyState } from '@/ui/empty-state'
+import { FilterRow } from '@/ui/filter-row'
+import { IconButton } from '@/ui/icon-button'
 import { PullToRefresh } from '@/ui/pull-to-refresh'
 import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -24,6 +26,7 @@ type Tab = 'approval' | 'overdue' | 'checkin'
 
 export default function Approvals() {
   const [tab, setTab] = useState<Tab>('approval')
+  const [asList, setAsList] = useState(false)
   const list = useApprovals(tab === 'overdue' ? 'overdue' : 'approval')
   const checkins = usePendingCheckIns()
   const q = tab === 'checkin' ? checkins : list
@@ -36,18 +39,27 @@ export default function Approvals() {
         contentContainerStyle={styles.content}
         refreshControl={<PullToRefresh onRefresh={() => q.refetch()} />}
       >
-        <Text variant="heading" accessibilityRole="header">
-          Onaylar
-        </Text>
-        <Chips
+        <View style={styles.head}>
+          <Text variant="heading" accessibilityRole="header" style={styles.flex}>
+            Onaylar
+          </Text>
+          {tab === 'approval' && list.data?.length ? (
+            <IconButton
+              icon={asList ? { ios: 'rectangle.stack', android: 'style' } : { ios: 'list.bullet', android: 'format_list_bulleted' }}
+              label={asList ? 'Tek tek göster' : 'Liste olarak göster'}
+              onPress={() => setAsList(!asList)}
+            />
+          ) : null}
+        </View>
+        <FilterRow
           label="Liste"
           options={[
             { value: 'approval', label: COUNTER_LABEL.pendingApproval },
             { value: 'overdue', label: COUNTER_LABEL.overdue },
-            { value: 'checkin', label: 'Durum bildirimi bekleyen' },
+            { value: 'checkin', label: 'Haber alınamayan' },
           ]}
           value={tab}
-          onChange={v => v && setTab(v)}
+          onChange={setTab}
         />
         {q.isError ? (
           <View style={styles.block}>
@@ -72,9 +84,12 @@ export default function Approvals() {
         ) : (list.data ?? []).length === 0 ? (
           <EmptyState
             icon={{ ios: 'checkmark.seal', android: 'verified' }}
+            mascot={tab === 'approval' ? 'cheer' : undefined}
             title={tab === 'approval' ? 'Onay bekleyen çalışma yok' : 'Geciken çalışma yok'}
             description={tab === 'approval' ? 'Öğrenciler teslim ettiğinde burada görünecek.' : 'Teslim tarihi geçmiş açık çalışma görünmüyor.'}
           />
+        ) : tab === 'approval' && !asList ? (
+          <ApprovalDeck groups={list.data!} />
         ) : (
           list.data!.map(g => <GroupCard key={g.key} group={g} mode={tab === 'overdue' ? 'overdue' : 'approval'} />)
         )}
@@ -84,11 +99,9 @@ export default function Approvals() {
 }
 
 const styles = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center' },
+  flex: { flex: 1 },
   content: { padding: space[5], gap: space[4] },
   block: { gap: space[2] },
   card: { padding: space[4], gap: space[2] },
-  head: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  item: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space[2], gap: space[2] },
-  row: { flexDirection: 'row', gap: space[2] },
-  flex: { flex: 1 },
 })

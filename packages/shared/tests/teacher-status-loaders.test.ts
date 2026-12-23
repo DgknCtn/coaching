@@ -79,7 +79,14 @@ describe('loadTeacherToday', () => {
       ['Yeni Geciken', 'geride'],
       ['Planı Olmayan', 'plan_yok'],
     ])
-    expect([d.approvalCount, d.approvalStudents]).toEqual([5, 1])
+    expect([d.approvalCount, d.approvals.map(a => a.name)]).toEqual([5, ['Teslim Eden']])
+  })
+
+  it('kim nerede: ilgi bekleyen üstte, nedeni ve haftanın yüzdesiyle; herkes listede', async () => {
+    const d = await loadTeacherToday(fakeDb({ teacher_student_operation_view: operation, homework_batches: batches }), 'w', NOW)
+    expect(d.roster.map(r => r.name)).toEqual(['Ağır Geciken', 'Yeni Geciken', 'Teslim Eden', 'Planı Olmayan', 'Az Geciken'])
+    expect(d.roster[3]).toMatchObject({ status: 'plan_yok', reason: 'Haftalık plan yok', percent: null })
+    expect(d.roster[4].reason).toBe('Yolunda')
   })
 })
 

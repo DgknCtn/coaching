@@ -7,12 +7,6 @@ tags: [p3, teacher, writes-data]
 - runFlow: teacher-login.yaml
 
 # Bugün → Ödev ver öğrenci seçimine açılır (3 dokunuş kuralı, §20 P3).
-# Hoş geldin ve kurulum kartları açıkken düğme ekranın altında kalır.
-# Ortalanır: iOS 26 cam sekme çubuğunun altındaki düğme de "görünür" sayılır,
-# dokunuş çubuğa gider.
-- scrollUntilVisible:
-    element: "Ödev ver"
-    centerElement: true
 - tapOn: "Ödev ver"
 - assertVisible: "Ödev için öğrenci seçin"
 # Seçme modundan çık (iOS'ta "back" karşılıksız; Vazgeç iki platformda da var).
@@ -63,7 +57,9 @@ tags: [p3, teacher, writes-data]
     element: "Maestro Deneme, .*"
     centerElement: true
 - tapOn: "Maestro Deneme, .*"
-- tapOn: "Düzenle"
+# Seyrek işler "…" menüsünde.
+- tapOn: "Diğer işlemler"
+- tapOn: "Bilgileri düzenle"
 - tapOn: "Sınıf"
 - inputText: "12. Sınıf"
 - hideKeyboard:
@@ -80,6 +76,9 @@ tags: [p3, teacher, writes-data]
     timeout: 8000
 
 # Arşivle → onay → listeden çıkar; arşiv görünümünden geri al, tekrar arşivle (temizlik).
+- tapOn: "Diğer işlemler"
+- scrollUntilVisible:
+    element: "Arşivle"
 - tapOn: "Arşivle"
 - runFlow:
     file: ortak/onayla.yaml
@@ -112,11 +111,17 @@ tags: [p3, teacher, writes-data]
     notVisible: "Öğrenci arşivden çıkarıldı."
     timeout: 8000
 # Temizlik: tekrar arşivle (sonraki çalıştırmada aktif listede kopya kalmasın).
-- tapOn: "Aktif \\(\\d+\\)"
+# Arşiv boşaldıysa liste kendiliğinden aktife döner, düğme görünmez.
+- tapOn:
+    text: "Aktif \\(\\d+\\)"
+    optional: true
 - scrollUntilVisible:
     element: "Maestro Deneme, .*"
     centerElement: true
 - tapOn: "Maestro Deneme, .*"
+- tapOn: "Diğer işlemler"
+- scrollUntilVisible:
+    element: "Arşivle"
 - tapOn: "Arşivle"
 - runFlow:
     file: ortak/onayla.yaml
