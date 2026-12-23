@@ -981,3 +981,11 @@ Kaynak: `web-ux-plan.md` §3–§6.
 - **Demo** üç adımlı görevle açılır: onayla, ödev ver, velinin gördüğünü gör. Serbest gezinti altta.
 - **İlk hafta**: ilk öğrenciyle eğitim dönemi açılır (`ensureFirstTerm`, yalnız hiç dönem yoksa) ve doğrudan ödev ekranına geçilir. Kitap orada seçilir (`first-book.tsx`), teslim günü 7 gün sonrası önerilir, hafta sorulmadan açılır. Yayımdan sonra `/teacher/ilk-hafta/<öğrenci>` girişi göndertir. Kurulum kartı üç adımdır; dönem ve kitap ayrı adım değildir.
 - **Değişmeyen**: kayıttan sonraki plan adımı (`/kurulum/odeme`) yerinde durur.
+
+## Ölçüm ve değerlendirme isteği (23.12.2026)
+
+Kaynak: `mobil-ux-plan.md` §12–§13.
+
+- **Sayaç**: mobil tanıtım denemesi web'in kimliksiz ucuna (`/api/m`, migration 158) `mobil-<rol>-basla|gec|bitti` yazar; yeni tablo yok. Özet yönetim › Pazarlama › "CTA tıklamaları". Geliştirme derlemesi yazmaz. Beyan: `app.config.ts`, `store/privacy-answers.md`, `/gizlilik`.
+- **Değerlendirme isteği** (`src/lib/store-review.ts`): öğretmende 10. onaydan, öğrencide 7 günlük izden sonra, cihaz başına bir kez, işletim sisteminin kendi penceresiyle.
+- 200 ve 201 numaralı migration'lar 23.12.2026'da canlıya uygulandı.

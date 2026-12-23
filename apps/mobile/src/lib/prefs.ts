@@ -10,6 +10,8 @@ const K = {
   setupHidden: 'pref.setupChecklistHidden.v1',
   tips: 'pref.tipsSeen.v1',
   dayDone: 'pref.dayDone.v1',
+  approvals: 'pref.approvals.v1',
+  reviewAsked: 'pref.reviewAsked.v1',
 }
 
 async function getBool(key: string) {
@@ -37,4 +39,9 @@ export const prefs = {
   /** "Gün bitti" en son hangi öğrencide, hangi gün gösterildi (günde bir kez). */
   dayDone: () => AsyncStorage.getItem(K.dayDone),
   setDayDone: (key: string) => AsyncStorage.setItem(K.dayDone, key),
+  /** Değerlendirme isteği (lib/store-review). */
+  approvals: async () => Number((await AsyncStorage.getItem(K.approvals)) ?? 0),
+  setApprovals: (n: number) => AsyncStorage.setItem(K.approvals, String(n)),
+  reviewAsked: () => getBool(K.reviewAsked),
+  setReviewAsked: (v: boolean) => setBool(K.reviewAsked, v),
 }

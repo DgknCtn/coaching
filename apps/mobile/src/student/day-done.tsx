@@ -4,6 +4,7 @@ import type { HaftamView } from '@iz/shared/loaders/haftam'
 import type { Streak } from '@iz/shared/streak'
 import { dayCount, dayItems, isTodayDone } from '@iz/shared/week-day'
 import { prefs } from '@/lib/prefs'
+import { askForReview, REVIEW_STREAK } from '@/lib/store-review'
 
 // GÜN BİTTİ (docs/mobil-ux-plan.md §6.2): günün son işi öğrencinin bir
 // dokunuşuyla bitince, günde bir kez. Açılışta zaten bitmiş gün kutlanmaz.
@@ -61,6 +62,7 @@ export function useDayDone(input: Input) {
     close: () => {
       setVisible(false)
       setText(null)
+      if ((latest.current.streak?.current ?? 0) >= REVIEW_STREAK) void askForReview()
     },
   }
 }

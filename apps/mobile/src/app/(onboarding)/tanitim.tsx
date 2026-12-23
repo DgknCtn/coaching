@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Pressable, Share, StyleSheet, View } from 'react-native'
 
 import { PARENT_STEPS } from '@/demo/parent'
 import { STUDENT_STEPS } from '@/demo/student'
 import { TEACHER_STEPS } from '@/demo/teacher'
+import { measureDemo } from '@/lib/measure'
 import { onboarding, useOnboardingRole } from '@/lib/onboarding'
 import { MIN_TOUCH, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
@@ -30,7 +31,11 @@ export default function Demo() {
   const { c } = useTheme()
   const { title, Body, free } = steps[i]
   const last = i === steps.length - 1
-  const finish = () => void onboarding.complete()
+  const finish = () => {
+    measureDemo(role, last && (done || free) ? 'bitti' : 'gec')
+    void onboarding.complete()
+  }
+  useEffect(() => measureDemo(role, 'basla'), [role])
 
   return (
     <Screen>

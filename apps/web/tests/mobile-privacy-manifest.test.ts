@@ -14,6 +14,12 @@ describe('mobil gizlilik bildirimi', () => {
     expect(config).not.toMatch(/NSPrivacyCollectedDataTypeTracking:\s*true/)
   })
 
+  it('kimliksiz sayaç beyan edilmiş ve kullanıcı bilgisi göndermiyor', () => {
+    expect(config).toContain('NSPrivacyCollectedDataTypeProductInteraction')
+    expect(readRepo('apps/mobile/src/lib/measure.ts')).not.toMatch(/auth: true|supabase|deviceId/)
+    expect(readRepo('apps/mobile/store/privacy-answers.md')).toContain('Product Interaction')
+  })
+
   it('Sentry kullanılıyorsa çökme ve tanı verisi beyan edilmiş, kimlikle bağlı değil', () => {
     if (!/Sentry\.init/.test(sentry)) return
     expect(config).toContain('NSPrivacyCollectedDataTypeCrashData')

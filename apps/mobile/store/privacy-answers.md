@@ -27,6 +27,7 @@
 |---|---|---|
 | Diagnostics | Crash Data | Sentry çökme raporu (kimlik yok, temizlenmiş) |
 | Diagnostics | Other Diagnostic Data | Oturum sağlığı (çökmesiz oturum oranı) |
+| Usage Data | Product Interaction | Tanıtım denemesi sayacı: başladı, geçti, bitirdi (kimlik yok; amaç *Analytics*) |
 
 Toplanmayanlar: konum, kişiler, tarama/arama geçmişi, sağlık, ödeme kartı,
 reklam verisi, hassas bilgi.
@@ -45,6 +46,8 @@ reklam verisi, hassas bilgi.
   (diğer: ders ödemeleri), Kimlikler (kullanıcı kimliği, cihaz/push
   kimliği), Uygulama bilgisi ve performansı (çökme kayıtları, tanı;
   kullanıcıya bağlı değil).
+- **Uygulama etkinliği (App interactions):** toplanıyor, kullanıcıya bağlı değil,
+  amaç *Analytics* (tanıtım denemesi sayacı).
 - **Çocuklar:** Uygulama 13 yaş altını hedeflemez; öğrenci hesabını öğretmen
   veli onayıyla açar (kayıt altına alınır). Play "Hedef kitle" bölümünde
   13–17 ve 18+ seçilir; Aile programına girilmez.

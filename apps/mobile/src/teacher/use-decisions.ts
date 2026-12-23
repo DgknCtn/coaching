@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
 import type { ApprovalGroup } from '@iz/shared/loaders/teacher-approvals'
 import { approveSelected, rejectSelected } from '@iz/shared/services/teacher-approvals'
+import { countApproval } from '@/lib/store-review'
 import { supabase } from '@/lib/supabase'
 import { toast } from '@/ui/toast'
 import { useTeacher } from './use-teacher'
@@ -48,9 +49,11 @@ export function useDecisions() {
     },
     // Liste yenilenene kadar gizli kalır; sonra bırakılır, çünkü geri
     // gönderilen çalışma aynı kimlikle yeniden teslim edilir.
-    onSuccess: async (_r, { group }) => {
+    onSuccess: async (_r, { group, approve }) => {
       await qc.invalidateQueries({ queryKey: ['teacher'] })
       mark(group, false)
+      // Bekleyen karar varken pencere açılmaz.
+      if (approve && !waiting.current) void countApproval()
     },
   })
 
