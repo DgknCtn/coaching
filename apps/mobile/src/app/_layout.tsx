@@ -88,6 +88,7 @@ function Screens({ signedIn, mfa, isAdmin, adminOpen, area, onboarded }: { signe
         </Stack.Protected>
         <Stack.Protected guard={!signedIn && !mfa && onboarded}>
           <Stack.Screen name="giris" />
+          <Stack.Screen name="kayit" options={{ ...header, headerShown: true, title: 'Hesap aç' }} />
           <Stack.Screen name="sifremi-unuttum" options={{ ...header, headerShown: true, title: 'Şifremi unuttum' }} />
         </Stack.Protected>
         <Stack.Protected guard={mfa}>

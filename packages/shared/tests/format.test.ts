@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatKurus, formatKurusShort, formatMoney, formatPercent } from '../src/format'
+import { formatKurus, formatKurusShort, formatMoney, formatPercent, possessive } from '../src/format'
 
 describe('yüzde', () => {
   it('işaret sayının önünde', () => {
@@ -27,4 +27,8 @@ describe('tutar', () => {
     expect(formatMoney(2_800_050)).toBe('28.000,50\u00a0₺')
     expect(formatMoney(0)).toBe('0\u00a0₺')
   })
+})
+
+it('adın tamlayan eki: ünlü uyumu ve kaynaştırma', () => {
+  expect(['Ada', 'Elif', 'Kerem', 'Umut', 'Gönül', 'Işıl', 'Ali'].map(possessive)).toEqual(['Ada’nın', 'Elif’in', 'Kerem’in', 'Umut’un', 'Gönül’ün', 'Işıl’ın', 'Ali’nin'])
 })

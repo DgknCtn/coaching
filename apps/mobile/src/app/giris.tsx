@@ -7,6 +7,7 @@ import { router } from 'expo-router'
 import { useAuth } from '@/auth/session'
 import { api } from '@/lib/api'
 import { useOnboardingRole } from '@/lib/onboarding'
+import { useSignupOpen } from '@/lib/remote-config'
 import { MIN_TOUCH, space } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
@@ -19,7 +20,8 @@ import { TextField } from '@/ui/text-field'
 // e-posta ve şifreyle girer. İki yol aynı formda karışmasın diye ekran
 // "Öğrenci / Veli" ve "Öğretmen" diye ayrılır; varsayılan tanıtımda
 // seçilen rol. Doğrulama, hız sınırı ve kilit mesajları sunucudaki ortak
-// çekirdekte (lib/auth/login-core.ts). Hesap oluşturma YOK (K-02).
+// çekirdekte (lib/auth/login-core.ts). Hesap açma yalnız sunucu
+// izin verirse (config.signup) ve yalnız öğretmene.
 // Davetle e-postayla açılmış eski öğrenci/veli hesapları e-posta
 // yolundan girmeye devam eder (öğretmen isterse PIN'e çevirir).
 
@@ -36,6 +38,7 @@ export default function Login() {
   const [pinReset, setPinReset] = useState<'closed' | 'open' | 'sent'>('closed')
   const [mode, setMode] = useState<'member' | 'teacher'>(role === 'teacher' ? 'teacher' : 'member')
   const member = mode === 'member'
+  const signupOpen = useSignupOpen()
   const looksLikeUsername = identifier.trim().length > 0 && !identifier.includes('@')
   // Klavye açılınca alanlar en üste gelir: "Giriş yap" klavyenin altında
   // kalıyordu.
@@ -147,6 +150,7 @@ export default function Login() {
               </Pressable>
             )}
           </View>
+          {!member && signupOpen ? <Button label="Hesabınız yok mu? Hesap açın" variant="ghost" onPress={() => router.push('/kayit')} /> : null}
         </>
       ) : pinReset === 'open' ? (
         <View style={styles.block}>

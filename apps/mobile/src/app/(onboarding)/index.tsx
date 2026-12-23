@@ -36,7 +36,8 @@ export default function Welcome() {
           <Animated.View style={[styles.mascot, moving]}>
             <Mascot pose="wave" height={220} />
           </Animated.View>
-          <Text variant="hero" accessibilityRole="header" style={styles.title}>
+          {/* Zaten 40 pt: en büyük yazı ayarında sözcük ortadan bölünmesin. */}
+          <Text variant="hero" accessibilityRole="header" maxFontSizeMultiplier={1.4} style={styles.title}>
             Çalışmanın izi kalsın.
           </Text>
         </View>

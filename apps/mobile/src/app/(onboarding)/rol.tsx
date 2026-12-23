@@ -15,7 +15,7 @@ export default function RoleSelect() {
   return (
     <Screen>
       <Text variant="heading" accessibilityRole="header" style={styles.header}>
-        İZ’i nasıl kullanacaksınız?
+        Rolünüzü seçin
       </Text>
       {ROLES.map(r => (
         <Card

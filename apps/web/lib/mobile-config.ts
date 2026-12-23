@@ -11,4 +11,7 @@ export const MOBILE_CONFIG = {
   maintenance: null as string | null,
 } as const
 
+/** Uygulamadan hesap açma. U6'ya (mağaza içi satın alma) kadar kapalı kalır. */
+export const mobileSignupOpen = () => process.env.MOBILE_SIGNUP === '1'
+
 export { versionAtLeast } from '@iz/shared/version'
