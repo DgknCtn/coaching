@@ -905,3 +905,15 @@ Kaynak: web yenileme planı §8, mobil arayüz planı §4–§8. Migration yok.
 **Bilinmeyen bağlantı.** Eski bildirim ya da eksik adres yönlendiricinin İngilizce sayfasını açıyordu; `app/+not-found.tsx` Türkçe söyler ve rolün ilk sekmesine döndürür.
 
 **Seri (`streak.ts`, K-U8).** Günde bir teslim yeter. Açık işi olmayan gün seriyi bozmaz ve sayıya eklenmez. Haftada ilk kaçan gün korunur, ikincisi seriyi bitirir. Bugün henüz teslim yoksa seri durur, bozulmuş sayılmaz. Web ve mobil aynı hesabı `loaders/student-progress.ts` üzerinden okur; palamut sayısı teslim edilen çalışma sayısıdır.
+
+## U3 — Öğrenci ekranları (mobil)
+
+**Haftam.** Haftanın izi üstte, altında yalnız seçili günün işleri. İş ayrıntısı, güne yerleştirme ve ekleme alt sayfalarda. Günün son işi bitince kutlama günde bir kez açılır (`student/day-done.tsx`); açık alt sayfa varken bekler. İnternet yokken biten işler giden kutusunda durur, sunucu reddederse ekrandan geri alınır.
+
+**Hata Defteri.** Fotoğraf ızgarası ve ders süzgeci; tekrar günü gelen hata varsa ekranın ana işi odur. Fotoğraf önbelleği depodaki yola bağlıdır (`cacheKey`), imzalı adres yenilenince fotoğraf yeniden indirilmez. Arşive taşıma bildirimden geri alınabilir.
+
+**Tekrar.** Kart çevrilir; cevap düğmeyle ya da kaydırarak verilir (sağa "Bildim", sola "Bilemedim"). Sıradaki kart sunucuyu beklemez: cevap önbellekte hemen işlenir, kaydedilemezse geri alınır ve kart sona döner. Cevap giden kutusuna konmaz, çünkü `record_mistake_review` yinelenince kutuyu bir kez daha artırır.
+
+**Ben.** İz, en uzun iz, palamut, son 8 hafta ve tarihi açıklanmış sınava kalan gün. Hesap ayarları `/hesap` sayfasında.
+
+Akış: `apps/mobile/.maestro/student-week.yaml` (hiçbir şey kaydetmez).

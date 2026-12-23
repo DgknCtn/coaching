@@ -1,0 +1,37 @@
+appId: ${APP_ID}
+name: student — Haftam, Hata Defteri, tekrar kartı, Ben (hiçbir şey kaydetmez)
+tags: [u3, student]
+---
+- runFlow: student-login.yaml
+- waitForAnimationToEnd
+- tapOn: "Hatalar.*"
+- extendedWaitUntil:
+    visible: "Hata Defterim"
+    timeout: 15000
+- runFlow:
+    when:
+      visible: "Tekrara başla"
+    commands:
+      - tapOn: "Tekrara başla"
+      - tapOn: "Cevabı göster"
+      - assertVisible: "Bilemedim"
+      - tapOn: "Soruya dön"
+      - assertVisible: "Cevabı göster"
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - back
+      - runFlow:
+          when:
+            platform: iOS
+          commands:
+            - tapOn:
+                point: "8%,11%"
+- waitForAnimationToEnd
+- tapOn: "Ben"
+- extendedWaitUntil:
+    visible: "Hesap ve ayarlar.*"
+    timeout: 15000
+- tapOn: "Hesap ve ayarlar.*"
+- assertVisible: "Biyometrik kilit.*"
