@@ -269,7 +269,9 @@ export default function PrivacyPage() {
       <p>
         Platform yalnızca çalışması için gereken çerezleri kullanır: oturum çerezi,
         aktif çalışma alanı tercihi ve arayüz tercihleri (tema, menü durumu). Reklam ya
-        da üçüncü taraf takip çerezi kullanılmaz.
+        da üçüncü taraf takip çerezi kullanılmaz. Tanıtım sayfalarında ve uygulamanın
+        tanıtım denemesinde hangi adımın kullanıldığı kimliksiz sayılır; bu sayım
+        kişiyle eşleştirilmez ve 180 gün sonra silinir.
       </p>
 
       <LegalHeading>Güvenlik</LegalHeading>

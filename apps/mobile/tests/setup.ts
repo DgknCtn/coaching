@@ -11,6 +11,7 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' },
   NotificationFeedbackType: { Success: 'success', Error: 'error' },
 }))
+jest.mock('expo-store-review', () => ({ hasAction: jest.fn(async () => true), requestReview: jest.fn(async () => undefined) }))
 jest.mock('expo-screen-capture', () => ({ usePreventScreenCapture: jest.fn() }))
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }))
 jest.mock('expo-symbols', () => ({ SymbolView: () => null }))
