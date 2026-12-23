@@ -45,7 +45,7 @@ export function studentDetailNeeds(tab: StudentDetailTab): StudentDetailNeeds {
   const overview = tab === null
   return {
     homeworkBatches: overview || tab === 'odevler',
-    pendingApprovalItems: tab === 'odevler',
+    pendingApprovalItems: overview || tab === 'odevler',
     parentsAndInvites: tab === 'veliler',
     overviewCounters: overview,
     weekOperation: overview || tab === 'odevler',

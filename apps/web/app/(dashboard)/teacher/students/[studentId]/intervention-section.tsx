@@ -79,6 +79,11 @@ export async function InterventionSection({
   const open = all.find((i) => i.status === 'open') ?? null
   const history = all.filter((i) => i.status === 'closed')
 
+  // Verisi olmayan kart çizilmez: yolunda giden ve geçmişte müdahalesi
+  // olmayan öğrencide "Müdahale başlat" bir öneri gibi durmasın.
+  const calm = current.status === 'yolunda' || (current.status === 'onay_bekliyor' && current.signals.length <= 1)
+  if (all.length === 0 && calm) return null
+
   const sessionChoices: SessionChoice[] = (sessions.ok ? sessions.data : []).map((s) => ({
     id: s.id as string,
     label: `${formatSessionLong((s.actual_at ?? s.current_planned_at ?? s.planned_at) as string)} · ${

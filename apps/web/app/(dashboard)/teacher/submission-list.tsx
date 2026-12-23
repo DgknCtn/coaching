@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState, useTransition } from 'react'
+import { useId, useRef, useState, useTransition, type KeyboardEvent } from 'react'
 import Link from 'next/link'
 import { Check, Loader2, Undo2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { overdueDays } from '@/lib/homework-status'
 import { formatRelativeTime } from '@/lib/student-attention'
 import { studiedDay, studiedDayLabel } from '@/lib/studied-day'
+import { isTypingTarget } from '@/lib/shortcuts'
 import { formatUnitCount } from '@/lib/unit-labels'
 import { Initial } from './student-updates'
 import { approveItemsAction, returnItemsAction } from './students/[studentId]/homework-actions'
@@ -32,13 +33,48 @@ export function SubmissionList({
   /** Sunucudan gelir: "2 gün önce" iki tarafta aynı yazılır. */
   now: number
 }) {
+  const list = useRef<HTMLUListElement>(null)
   return (
-    <ul className="divide-y">
+    <>
+    <ul ref={list} className="divide-y" onKeyDown={mode === 'approval' ? e => handleRowKey(e, list.current) : undefined}>
       {groups.map(group => (
         <Row key={group.key} group={group} mode={mode} showStudent={showStudent} now={now} />
       ))}
     </ul>
+      {mode === 'approval' && (
+        <p className="hidden border-t px-4 py-2 text-xs text-muted-foreground md:block">
+          Satırdayken <Key>O</Key> onaylar, <Key>R</Key> geri gönderir, <Key>↑</Key> <Key>↓</Key> satır değiştirir.
+        </p>
+      )}
+    </>
   )
+}
+
+function Key({ children }: { children: string }) {
+  return <kbd className="rounded border bg-muted px-1 font-mono text-foreground">{children}</kbd>
+}
+
+/** Onay satırında: ↑ ↓ satır değiştirir, O onaylar, R geri gönderme notunu açar. */
+function handleRowKey(e: KeyboardEvent, list: HTMLUListElement | null) {
+  const target = e.target as HTMLElement
+  if (!list || isTypingTarget(target) || e.ctrlKey || e.metaKey || e.altKey) return
+  const rows = [...list.children] as HTMLElement[]
+  const at = rows.findIndex(r => r.contains(target))
+  const button = (row: HTMLElement | undefined, name: 'approve' | 'return') => row?.querySelector<HTMLButtonElement>(`[data-row-action="${name}"]:not(:disabled)`)
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const next = button(rows[at + (e.key === 'ArrowDown' ? 1 : -1)], 'approve')
+    if (!next) return
+    e.preventDefault()
+    next.focus()
+    return
+  }
+  const action = ({ o: 'approve', r: 'return' } as const)[e.key.toLowerCase() as 'o' | 'r']
+  const hit = action && button(rows[at], action)
+  if (!hit) return
+  e.preventDefault()
+  // Onaylanan satır listeden düşer; odak kaybolmasın diye sıradakine geçer.
+  if (action === 'approve') (button(rows[at + 1], 'approve') ?? button(rows[at - 1], 'approve'))?.focus()
+  hit.click()
 }
 
 function Row({ group, mode, showStudent, now }: { group: ApprovalGroup; mode: 'approval' | 'overdue'; showStudent: boolean; now: number }) {
@@ -120,6 +156,7 @@ function Row({ group, mode, showStudent, now }: { group: ApprovalGroup; mode: 'a
         <div className="ml-auto flex gap-2 max-sm:w-full">
           <Button
             variant="secondary"
+            data-row-action="return"
             className="max-sm:h-11 max-sm:flex-1"
             disabled={isPending}
             aria-expanded={returning}
@@ -131,6 +168,7 @@ function Row({ group, mode, showStudent, now }: { group: ApprovalGroup; mode: 'a
           {!returning && (
             <Button
               variant="success"
+              data-row-action="approve"
               className="max-sm:h-11 max-sm:flex-1"
               disabled={isPending}
               aria-label={`Onayla: ${target}`}

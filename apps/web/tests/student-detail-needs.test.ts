@@ -12,7 +12,7 @@ const on = (n: StudentDetailNeeds) =>
 describe('öğrenci detayı: sekme → veri', () => {
   it('Genel Bakış', () => {
     expect(on(studentDetailNeeds(null))).toEqual(
-      ['bookMap', 'homeworkBatches', 'notes', 'overviewCounters', 'topicSignals', 'weekOperation'].sort()
+      ['bookMap', 'homeworkBatches', 'notes', 'overviewCounters', 'pendingApprovalItems', 'topicSignals', 'weekOperation'].sort()
     )
   })
 
@@ -43,7 +43,6 @@ describe('öğrenci detayı: sekme → veri', () => {
 
   it('ağır ve sekmeye özel veri Genel Bakış’ta çekilmez', () => {
     const n = studentDetailNeeds(null)
-    expect(n.pendingApprovalItems).toBe(false)
     expect(n.parentsAndInvites).toBe(false)
     expect(n.inventory).toBe(false)
   })

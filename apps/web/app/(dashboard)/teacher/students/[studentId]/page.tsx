@@ -4,7 +4,8 @@ import { studentLoginConfigured } from '@/lib/student-login'
 import { InterventionSection } from './intervention-section'
 import { singleResult } from '@/lib/data-result'
 import Link from 'next/link'
-import { compareHomeworkItems } from '@/lib/homework-status'
+import { APP_TIME_ZONE, compareHomeworkItems, todayDateString } from '@/lib/homework-status'
+import { loadWeekTrails } from '@iz/shared/loaders/week-trails'
 import { buildHomeworkDetail, type HomeworkDetailItem } from '@/lib/homework-detail'
 import {
   AcademicNotesPanel,
@@ -15,20 +16,11 @@ import { notFound, redirect } from 'next/navigation'
 import {
   Plus,
   BookOpen,
-  ClipboardList,
-  FileText,
-  Pencil,
-  CircleCheck,
   CircleAlert,
-  Hourglass,
-  UserRound,
-  History,
-  Crosshair,
-  StickyNote,
+  ClipboardList,
   ArrowRight,
 } from 'lucide-react'
 import { getTeacherContext } from '@/lib/workspace'
-import { formatRelativeTime } from '@/lib/student-attention'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { studentOverviewTabBySlug } from '@/components/nav-config'
@@ -38,8 +30,7 @@ import { deriveInviteStatus } from '@/lib/invite-status'
 import { loadAssignableBooks } from '@/lib/assignable-books'
 import { EmptyState } from '@/components/shared/empty-state'
 import { PageHeader } from '@/components/shared/page-header'
-import { MetricTiles } from '@/components/shared/metric-tiles'
-import { COUNTER_LABEL, OVERDUE_HINT } from '@/lib/homework-status'
+import { COUNTER_LABEL } from '@/lib/homework-status'
 import { APPROVAL_ITEM_SELECT, groupApprovals, type ApprovalItemRow } from '@iz/shared/loaders/teacher-approvals'
 import { SubmissionList } from '../../submission-list'
 import { Section } from '@/components/shared/section'
@@ -48,7 +39,6 @@ import { loadOpenWork } from '@/lib/open-homework'
 import { loadPlanMessage } from '@/lib/plan-message'
 import { loadHomeworkPlans } from '@/lib/homework-plan-load'
 import { planDisplayTitle, planResult } from '@/lib/homework-plan'
-import { ProtectionPoolCard, ResourcePlanCard } from '@/components/shared/r5-summary-cards'
 import { loadBookMap } from '@/lib/book-map'
 import {
   groupByScope,
@@ -64,7 +54,6 @@ import { buildProtectionPool } from '@/lib/protection-pool'
 import {
   buildAcademicTrail,
   buildWeeklyFocus,
-  summarizeAcademicFlowByScope,
   summarizeProtectionPool,
   summarizeResourcePlan,
   type FlowSummaryItem,
@@ -73,7 +62,6 @@ import {
 import { formatUnitCount } from '@/lib/unit-labels'
 import { calculateFlowPace, deliverySilence } from '@/lib/weekly-flow'
 import { ThisWeekCard, type ThisWeekView } from '@/components/shared/this-week-card'
-import { AcademicFlowCard } from '@/components/shared/academic-flow-card'
 import { studentDetailNeeds, type StudentDetailTab } from '@/lib/student-detail-needs'
 import { formatPercent } from '@/lib/format'
 
@@ -135,8 +123,6 @@ export default async function StudentDetailPage({
     { data: homeworkBatches },
     { data: pendingApprovalItems },
     { data: inviteRows },
-    { data: weeklySummary },
-    { data: pendingApprovalSummary },
     { data: overdueSummary },
     weekOperationRes,
     { data: lastSubmittedRows },
@@ -200,27 +186,6 @@ export default async function StudentDetailPage({
           .eq('workspace_id', workspaceId)
           .order('created_at', { ascending: false })
           .limit(10)
-      : skip,
-    need.overviewCounters
-      ? supabase
-          .from('student_weekly_homework_summary_view')
-          .select('*')
-          .eq('student_id', studentId)
-          .eq('workspace_id', workspaceId)
-          .maybeSingle()
-      : skip,
-    // "Onay Bekleyen" ve "Süresi Geçen" hafta penceresinden BAĞIMSIZ sayılır.
-    // weeklySummary yalnız bu haftaya düşen batch'leri görür; oysa yukarıdaki
-    // pendingApprovalItems listesi (ve /teacher/tasks) tüm haftaları kapsıyor.
-    // 017 bu düzeltmeyi dashboard'a uygulamıştı, bu sayfa atlanmıştı — sayaç
-    // "2" derken altındaki liste 5 satır gösterebiliyordu.
-    need.overviewCounters
-      ? supabase
-          .from('student_pending_approval_view')
-          .select('pending_approval_items')
-          .eq('student_id', studentId)
-          .eq('workspace_id', workspaceId)
-          .maybeSingle()
       : skip,
     need.overviewCounters
       ? supabase
@@ -361,8 +326,6 @@ export default async function StudentDetailPage({
     note_text: row.note_text,
   }))
 
-  const lastAcademicNote = academicNotes[0] ?? null
-  const pinnedNoteCount = academicNotes.filter(n => n.pinned).length
 
   // ============================================================
   // "BU HAFTA" (R7/02 §1)
@@ -469,7 +432,6 @@ export default async function StudentDetailPage({
 
   // R7/02 §2: TEK ders değil, YEDİSİ birden. Eski özet
   // (summarizeAcademicFlow) diğer dersleri yalnız sayıyordu.
-  const flowScopes = summarizeAcademicFlowByScope(flowItems)
 
   // MÜFREDAT BİRİKMESİ — §3'ün "hafif hesabı".
   //
@@ -603,13 +565,16 @@ export default async function StudentDetailPage({
     }),
   })
 
-  const weeklyFocus = buildWeeklyFocus({
+  // Onay bekleyen iş kendi bölümünde; burada kalan sinyallerin en önemlisi.
+  const attention = buildWeeklyFocus({
     studentId,
-    pendingApproval: pendingApprovalSummary?.pending_approval_items ?? 0,
+    pendingApproval: 0,
     overdue: overdueSummary?.overdue_items ?? 0,
     pool: poolSummary,
     resources: resourceSummary,
-  })
+  })[0]
+  const today = todayDateString(now)
+  const trail = tab ? null : ((await loadWeekTrails(supabase, workspaceId, now, studentId))?.get(studentId) ?? null)
 
   // ============================================================
   // Kaynak envanteri (R7 §4.4)
@@ -694,260 +659,52 @@ export default async function StudentDetailPage({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 p-6 md:p-8">
-      <PageHeader
-        // AD VE SINIF BURADA DEĞİL (067): çalışma masasının üst şeridinde,
-        // sekmelerle birlikte duruyor ve gezinme boyunca yerinde kalıyor.
-        // Burada kalan tek kimlik bilgisi İLETİŞİM — o şeride sığmayan ve
-        // yalnız bu ekranda işe yarayan kısım.
-        //
-        // Geri düğmesi kaldırıldı: "Genel Bakış" artık bir sekme, listeye
-        // dönüş yolu sol menüdeki "Öğrenciler".
-        title={tab ? tab.label : 'Genel Bakış'}
-        // İLETİŞİM VE EYLEMLER YALNIZ GENEL BAKIŞ'TA.
-        //
-        // Kitaplar / Ödevler / Durum / Veliler / Not ayrı rota değil, bu
-        // sayfanın `?sekme=` varyantları. Aşağıdaki özet blokları zaten
-        // `{!tab && ...}` ile korunuyordu ama başlık korunmuyordu: koç
-        // hangi panele geçerse geçsin "Genel Bakış" başlığını ve
-        // Düzenle / Rapor / Ödev Ver düğmelerini görmeye devam ediyordu.
-        // Bir panelin başında o panelle ilgisi olmayan üç düğme durması,
-        // hangisinin neye ait olduğunu okunamaz kılıyor.
-        subtitle={
-          tab
-            ? undefined
-            : [student.email, student.phone].filter(Boolean).join(' · ') || undefined
-        }
-        // Akış / Kaynak Planı / Koruma / Rapor üstteki sekme şeridinde;
-        // başlıkta yalnız bu ekranın kendi eylemleri kalıyor.
-        action={
-          tab ? undefined : (
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                render={<Link href={`/teacher/students/${studentId}/edit`} />}
-              >
-                <Pencil />
-                Düzenle
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                render={<Link href={`/teacher/students/${studentId}/report`} />}
-              >
-                <FileText />
-                Rapor
-              </Button>
-              <Button
-                size="sm"
-                render={<Link href={`/teacher/students/${studentId}/homework/new`} />}
-              >
-                <Plus />
-                Ödev Ver
-              </Button>
-            </div>
-          )
-        }
-      />
+      {/* Genel bakışta başlık yok: öğrencinin adı ve "Ödev ver" hemen üstteki
+          şeritte (layout). Panelde sekmenin adı yazılır. */}
+      {tab && <PageHeader title={tab.label} />}
 
-      {/* ÖZET YALNIZ GENEL BAKIŞ'TA (068): bir panel seçiliyken sayaçları,
-          nabız kartlarını ve akademik izi de çizmek, kullanıcıyı aradığı
-          panele ulaşmak için her seferinde aynı bloğun altına kaydırmaya
-          zorlardı. Panelin bağlamı zaten üstteki şeritte. */}
+      {/* GENEL BAKIŞ YALNIZ ÜÇ SORU CEVAPLAR (web-ux-plan §7.2): bu hafta
+          nasıl, dikkat isteyen ne, son ne oldu. Konu akışı, kitap planı ve
+          tekrar bekleyen konular "Akademik" başlığında; sayaç kutuları bu
+          haftanın kartını tekrar ediyordu. Verisi olmayan kart çizilmez.
+          ÖZEL NOTLARIN KENDİSİ BURADA YAZILMAZ: ekran paylaşılırken görünür. */}
       {!tab && (
         <>
-      {/* BU HAFTA — sayfanın BİRİNCİ ve en güçlü operasyon bloğu
-          (R7/02 §1). Belgenin tespiti: "Bu Hafta bilgisi ilk ve baskın
-          blok değil." Öğretmenin bir öğrenciye girerken ilk sorusu bu;
-          altındaki sayaç şeridi ve nabız kartları ikinci sırada. */}
-      <ThisWeekCard studentId={studentId} view={thisWeek} now={now} />
+          <ThisWeekCard studentId={studentId} view={thisWeek} now={now} trail={trail} today={today} />
 
-      {weeklySummary && (
-        <MetricTiles
-          className="xl:grid-cols-5"
-          metrics={[
-            {
-              label: COUNTER_LABEL.assigned,
-              value: weeklySummary.assigned_tests ?? 0,
-              icon: ClipboardList,
-            },
-            {
-              label: COUNTER_LABEL.completed,
-              value: weeklySummary.completed_tests ?? 0,
-              tone: 'success',
-              icon: CircleCheck,
-            },
-            {
-              label: COUNTER_LABEL.pending,
-              value: weeklySummary.pending_tests ?? 0,
-              tone: 'warning',
-              icon: UserRound,
-            },
-            // R6-10: sayaçlar Görevler'i BU ÖĞRENCİYE daraltarak açar.
-            // Global sayaçlar (dashboard) öğrenci parametresi taşımaz.
-            {
-              label: COUNTER_LABEL.pendingApproval,
-              value: pendingApprovalSummary?.pending_approval_items ?? 0,
-              tone: 'info',
-              icon: Hourglass,
-              href: `/teacher/tasks?filter=approval&student=${studentId}`,
-            },
-            {
-              label: COUNTER_LABEL.overdue,
-              value: overdueSummary?.overdue_items ?? 0,
-              tone: 'destructive',
-              icon: CircleAlert,
-              hint: OVERDUE_HINT,
-              href: `/teacher/tasks?filter=overdue&student=${studentId}`,
-            },
-          ]}
-        />
-      )}
+          {approvalGroups.length > 0 && (
+            <Section title="Onayınızı bekliyor" variant="card">
+              <SubmissionList groups={approvalGroups} showStudent={false} now={now.getTime()} />
+            </Section>
+          )}
 
-      {/* R5.5: üç sistemin nabzı. Mevcut R4 operasyon sayaçları
-          (yukarıda) AYRI KATMANDIR ve bu bloktan etkilenmez (OG-09). */}
-      {/* Akademik Akış artık AYRI ve GENİŞ bir blok: yedi ders iki
-          sütunda okunuyor (§2). Eski üçlü kart şeridinde tek dersin
-          "şu an / yaklaşan" ikilisine sıkışmıştı. */}
-      {/* AKADEMİK AKIŞ VE KAYNAK PLANI YAN YANA (R7/02 hedef ekran).
+          {attention && (
+            <Section title="Dikkat isteyen" variant="card">
+              <Link href={attention.href ?? `/teacher/students/${studentId}`} className="flex items-center justify-between gap-3 px-4 py-3 text-sm font-medium hover:bg-accent">
+                {attention.text}
+                <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              </Link>
+            </Section>
+          )}
 
-          İkisi aynı soruyu iki eksenden cevaplıyor: akış "müfredatta
-          neredeyiz", kaynak planı "hedeflenen süreye göre neredeyiz".
-          Alt alta dizildiklerinde öğretmen birini görmek için diğerini
-          kaydırıp geçmek zorundaydı; karşılaştırma tam da yan yana
-          okununca oluyor.
-
-          Dar ekranda tek sütuna iner — kartların ikisi de kendi içinde
-          zaten iki sütunlu. */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <AcademicFlowCard studentId={studentId} scopes={flowScopes} />
-        <ResourcePlanCard studentId={studentId} resources={resourceSummary} />
-      </div>
-
-      {/* KORUMA HAVUZU ALT SIRADA: yukarıdaki ikisi "bu hafta ne
-          yapmalı" sorusuna, havuz "neyi unutuyoruz" sorusuna bakıyor.
-          İkincisi daha yavaş bir sinyal. */}
-      <ProtectionPoolCard studentId={studentId} pool={poolSummary} />
-
-      {/* ÖĞRETMEN HAFIZASI — YALNIZ SİNYAL, İÇERİK YOK (R7/02 §4).
-
-          Burada eskiden notun METNİ duruyordu (`line-clamp-2` ile iki
-          satır). Belge bunu açıkça kaldırıyor: *"Genel Bakışta not
-          içeriği görünmez. Yalnız '3 not · 1 önemli not · son güncelleme
-          4 gün önce' gibi sinyal gösterilir. Notları aç bilinçli aksiyon
-          ister. Böylece Meet/Zoom ekran paylaşımı güvenli kalır."*
-
-          Öğretmen bir öğrenciyle ekran paylaşırken Genel Bakış'ı açmak
-          zorunda; o anda kendi özel notunun iki satırının ekranda
-          olması, notu yazarken yaptığı varsayımı bozuyordu.
-
-          Not yoksa BURASI HİÇ GÖRÜNMEZ — sistem uyarı veya görev
-          üretmez (R6-07 kabul #49 ile aynı ilke). */}
-      {academicNotes.length > 0 && (
-        <Link
-          href={`/teacher/students/${studentId}?sekme=not`}
-          className="flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 transition-colors hover:bg-accent"
-        >
-          <div className="flex items-center gap-2">
-            <StickyNote className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            <p className="text-sm">
-              <span className="font-medium">Öğretmen Hafızası</span>
-              <span className="text-muted-foreground">
-                {' · '}
-                {academicNotes.length} not
-                {pinnedNoteCount > 0 && ` · ${pinnedNoteCount} önemli not`}
-                {lastAcademicNote &&
-                  ` · son güncelleme ${formatRelativeTime(lastAcademicNote.created_at)}`}
-              </span>
-            </p>
-          </div>
-          <span className="shrink-0 text-xs text-muted-foreground">Notları aç →</span>
-        </Link>
-      )}
-
-      {/* Son Akademik İz + Bu Hafta Odak.
-          İkisi de mevcut veriden türer: iz notlar ve ödevlerden, odak ise
-          onay bekleyen / süresi geçen / havuz / plan sinyallerinden. Hiçbir
-          sinyal yoksa ilgili blok HİÇ GÖSTERİLMEZ — sistem görev uydurmaz
-          (R6-07 kabul #49 ile aynı ilke). */}
-      {(academicTrail.length > 0 || weeklyFocus.length > 0) && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           {academicTrail.length > 0 && (
-            <section className="rounded-xl border bg-card p-4">
-              <div className="mb-3 flex items-start gap-2.5">
-                <span
-                  aria-hidden
-                  className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
-                >
-                  <History className="size-3.5" />
-                </span>
-                <div>
-                  <h2 className="text-sm font-medium">Son Akademik İz</h2>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Son çalışmalar ve akademik notlar
-                  </p>
-                </div>
-              </div>
-
-              <ol className="space-y-3">
+            <Section title="Son hareketler" variant="card">
+              <ol className="divide-y">
                 {academicTrail.map(entry => (
-                  <li key={entry.id} className="flex gap-3">
-                    <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary/60" />
-                    <div className="min-w-0">
-                      <p className="text-sm">{entry.text}</p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {new Date(entry.date).toLocaleDateString('tr-TR', {
-                          day: 'numeric',
-                          month: 'long',
-                        })}
-                        {entry.detail ? ` · ${entry.detail}` : ''}
-                      </p>
-                    </div>
+                  <li key={entry.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 py-3">
+                    <p className="text-sm">
+                      {entry.text}
+                      {entry.detail && <span className="text-muted-foreground">{` · ${entry.detail}`}</span>}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {entry.kind === 'homework' && 'teslim '}
+                      {new Date(entry.date).toLocaleDateString('tr-TR', { timeZone: APP_TIME_ZONE, day: 'numeric', month: 'long' })}
+                    </p>
                   </li>
                 ))}
               </ol>
-            </section>
+            </Section>
           )}
-
-          {weeklyFocus.length > 0 && (
-            <section className="rounded-xl border bg-card p-4">
-              <div className="mb-3 flex items-start gap-2.5">
-                <span
-                  aria-hidden
-                  className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
-                >
-                  <Crosshair className="size-3.5" />
-                </span>
-                <div>
-                  <h2 className="text-sm font-medium">Bu Hafta Odak</h2>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Mevcut sinyallerden çıkan başlıklar
-                  </p>
-                </div>
-              </div>
-
-              <ul className="space-y-2">
-                {weeklyFocus.map(item => (
-                  <li key={item.id}>
-                    {item.href ? (
-                      <Link
-                        href={item.href}
-                        className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted"
-                      >
-                        <span className="min-w-0 truncate">{item.text}</span>
-                        <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" />
-                      </Link>
-                    ) : (
-                      <span className="block px-2 py-1.5 text-sm">{item.text}</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </div>
-      )}
-
         </>
       )}
 

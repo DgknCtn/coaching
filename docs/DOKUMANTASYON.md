@@ -934,7 +934,7 @@ Akış: `apps/mobile/.maestro/teacher-day.yaml` (hiçbir şey kaydetmez).
 
 **Karşılama ve deneme.** Slaytlar kalktı. "Başla" → rol → dokunarak deneme (`src/demo/`): sabit örnek veri, en çok üç adım, "Geç" hep görünür. Deneme kodu ağa ve veritabanına erişmez (`tests/tanitim.test.tsx` korur). Öğrenci ve veli hesap açmaz; öğretmenine hazır mesaj gönderebilir.
 
-**İlk hafta** (`/kurulum`). Öğrencisi olmayan öğretmenin Bugün'ündeki tek iş: öğrenci (ad + sınav) → kitap → ödev → "ilk haftası hazır". Adım kaydedilmez, veriden bulunur; yarıda bırakan kaldığı yerden sürer. Kitaplar önce öğretmenin havuzundan, sonra ortak kütüphaneden önerilir (`services/book-library.ts`); kütüphane kitabı seçilince havuza kopyalanır. PIN, veli onayı gerektirdiği için kendiliğinden üretilmez; "Giriş bilgilerini gönder" onayı alıp üretir. Plandaki üç soru eklenmedi: sınav zaten öğrenciyle soruluyor, diğer ikisinin cevabı U6'daki plan ekranına kadar hiçbir şeyi değiştirmiyor.
+**İlk hafta** (`/kurulum`). Öğrencisi olmayan öğretmenin Bugün'ündeki tek iş: öğrenci (ad + sınav) → kitap → ödev → "ilk haftası hazır". Adım kaydedilmez, veriden bulunur; yarıda bırakan kaldığı yerden sürer. Kitaplar önce öğretmenin havuzundan, sonra ortak kütüphaneden önerilir (`services/book-library.ts`); kütüphane kitabı seçilince havuza kopyalanır. PIN, veli onayı gerektirdiği için kendiliğinden üretilmez; "Giriş bilgilerini gönder" onayı alıp üretir. Plandaki üç soru eklenmedi: sınav zaten öğrenciyle soruluyor, diğer ikisinin cevabı U6'daki plan ekranına kadar hiçbir şeyi değiştirmiyor. Hiç dönem yoksa öğretim yılı (`ensureFirstTerm`), öğrencinin hiç haftası yoksa teslim gününe kadar süren hafta (`ensureFirstWeek`) kendiliğinden açılır: açık hafta olmadan öğrencinin Haftam ekranı boştur. Ders planı yoksa teslim günü bir hafta sonrası önerilir.
 
 **Uygulamadan hesap açma kapalıdır.** `/kayit` ekranı ve `POST /api/mobile/auth/register` hazır; sunucuda `MOBILE_SIGNUP=1` verilmedikçe uç 404 döner, uygulama bağlantıyı göstermez. Mağaza içi satın alma (U6) bitmeden açmayın. Kayıt kuralı web formuyla ortaktır (`lib/auth/register-core.ts`).
 
@@ -943,3 +943,12 @@ Akış: `apps/mobile/.maestro/teacher-day.yaml` (hiçbir şey kaydetmez).
 **Veliye açık not** (`200_parent_notes.sql`). Özel akademik nottan ayrı tablodur: öğretmen yazar ve siler, veli okur, öğrenci görmez. Migration uygulanana kadar bölüm iki tarafta da görünmez.
 
 Akış: `apps/mobile/.maestro/welcome-demo.yaml` (hesap gerektirmez).
+
+## W4 — Öğretmen "Bugün" ve öğrenci sayfası (web)
+
+- **Bugün** (`teacher/page.tsx`): en çok bir uyarı (`lib/today-notice.ts`: deneme bitiyor → kota → kurulum → eski gecikmeler), yerinde onay, bugünün dersleri, "Kim nerede?". Onay satırında klavye: ↑ ↓ satır değiştirir, O onaylar, R geri gönderir (`submission-list.tsx`).
+- **Haftanın izi** tek sorguda okunur (`packages/shared/src/loaders/week-trails.ts`); öğrenci sayfası aynı yükleyiciyi tek öğrenci için kullanır.
+- **Öğrenci sayfası dört başlık**: Hafta, Kitaplar, Akademik, Notlar ve dersler. Alt satır seçili başlığın ekranlarını gösterir (`studentTabs`, `components/nav-config.ts`). Rotalar değişmedi. Düzenle ve Rapor başlıktaki "…" menüsünde.
+- **Genel bakış** üç soru cevaplar: bu hafta nasıl, dikkat isteyen ne, son ne oldu. Verisi olmayan kart çizilmez; müdahale bölümü durum gerektirmiyorsa ve kayıt yoksa görünmez.
+- **Ödev verme**: üstte tek satır (kitap, kalan, kaldığı yer; `nextUnit`, `packages/shared/src/book-map.ts`). Kopyalama ve şablon "Hızlı doldur" altında.
+- **Google Takvim** bağlantısı koparsa Ders & Görüşmeler ekranı da uyarır.

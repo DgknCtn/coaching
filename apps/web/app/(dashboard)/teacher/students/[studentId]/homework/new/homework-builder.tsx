@@ -9,12 +9,6 @@ import {
   Trash2,
   Send,
   CalendarDays,
-  BookOpen,
-  CircleCheck,
-  UserRound,
-  Hourglass,
-  CircleAlert,
-  CircleDashed,
   ChevronDown,
   ChevronUp,
   Info,
@@ -48,10 +42,10 @@ import {
 import { BookMapGrid } from '@/components/shared/book-map-grid'
 import { BulkActionPanel } from '@/components/shared/bulk-action-panel'
 import type { BookMapBook } from '@/lib/book-map'
-import { isSelectableState, formatSelectedUnits } from '@/lib/book-map'
+import { isSelectableState, formatSelectedUnits, nextUnit } from '@/lib/book-map'
 import { buildShareText } from '@/lib/share-text'
 import { resolveBasketItems, toHomeworkItems, type BasketUnit } from '@/lib/weekly-plan'
-import { COUNTER_LABEL, localDateString, todayDateString } from '@/lib/homework-status'
+import { localDateString, todayDateString } from '@/lib/homework-status'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -59,10 +53,7 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { NativeSelect } from '@/components/ui/native-select'
 import { bookLevelLabel } from '@/lib/book-taxonomy'
-import { MetricTiles } from '@/components/shared/metric-tiles'
-import { TempoStrip } from '@/components/shared/tempo-strip'
 import { formatUnitCount, unitLabel } from '@/lib/unit-labels'
-import { ProgressSummary } from '@/components/shared/progress-summary'
 import { cn } from '@/lib/utils'
 import { planSummary, type AcademicTask } from '@/lib/academic-tasks'
 import { publishDraftTasksAction } from '../../dersler/actions'
@@ -309,30 +300,7 @@ export function HomeworkBuilder({
 
   const activeBook = books.find(b => b.bookId === activeBookId) ?? books[0]
 
-  // Aktif kitabın metrikleri — hepsi mevcut harita verisinden sayılır, ek istek yok.
-  const activeMetrics = useMemo(() => {
-    if (!activeBook) return null
-    let completed = 0
-    let assigned = 0
-    let pendingApproval = 0
-    let overdue = 0
-    for (const section of activeBook.sections) {
-      for (const test of section.tests) {
-        if (test.state === 'completed') completed++
-        else if (test.state === 'pending_approval') pendingApproval++
-        else if (test.state === 'overdue') overdue++
-        else if (test.state === 'assigned' || test.state === 'returned') assigned++
-      }
-    }
-    return {
-      total: activeBook.totalTests,
-      completed,
-      assigned,
-      pendingApproval,
-      overdue,
-      remaining: Math.max(0, activeBook.totalTests - completed),
-    }
-  }, [activeBook])
+  const resume = useMemo(() => (activeBook ? nextUnit(activeBook) : null), [activeBook])
 
   // Haftalık planda hatırlatılacak video görevleri. Kitap veya bölüm
   // seviyesindeki video kaynağı, öğrenci-kitap tercihine göre mesaja
@@ -906,63 +874,9 @@ export function HomeworkBuilder({
           hazırlayabilmesi. */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-4">
-          {activeMetrics && (
-            <MetricTiles
-              metrics={[
-                {
-                  label: `Toplam ${unitLabel(activeBook?.trackingMode)}`,
-                  value: activeMetrics.total,
-                  icon: BookOpen,
-                },
-                {
-                  label: COUNTER_LABEL.completed,
-                  value: activeMetrics.completed,
-                  tone: 'success',
-                  icon: CircleCheck,
-                },
-                {
-                  label: COUNTER_LABEL.pending,
-                  value: activeMetrics.assigned,
-                  tone: 'warning',
-                  icon: UserRound,
-                },
-                {
-                  label: COUNTER_LABEL.pendingApproval,
-                  value: activeMetrics.pendingApproval,
-                  tone: 'info',
-                  icon: Hourglass,
-                },
-                {
-                  label: COUNTER_LABEL.overdue,
-                  value: activeMetrics.overdue,
-                  tone: 'destructive',
-                  icon: CircleAlert,
-                },
-                { label: 'Kalan', value: activeMetrics.remaining, icon: CircleDashed },
-              ]}
-            />
-          )}
-
-          {activeBook && (
-            <>
-              <TempoStrip
-                startDate={activeBook.startDate}
-                targetEndDate={activeBook.targetEndDate}
-                totalUnits={activeBook.totalTests}
-                completedUnits={activeBook.completedTests}
-                trackingMode={activeBook.trackingMode}
-              />
-              <ProgressSummary
-                trackingMode={activeBook.trackingMode}
-                startDate={activeBook.startDate}
-                targetEndDate={activeBook.targetEndDate}
-                totalUnits={activeBook.totalTests}
-                completedUnits={activeBook.completedTests}
-                label={`${activeBook.title} ilerlemesi`}
-              />
-            </>
-          )}
-
+          {/* TEK SATIR (web-ux-plan C9): kitap, kalan, kaldığı yer. Sayaç
+              kutuları ve tempo kitabın kendi sayfasında; burada iş seçmek. */}
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <BookPicker
             studentId={studentId}
             activeBooks={books.map(b => ({ bookId: b.bookId, title: b.title }))}
@@ -972,6 +886,15 @@ export function HomeworkBuilder({
             poolBooks={poolBooks}
             scopes={scopes}
           />
+            {activeBook && (
+              <p className="pb-2 text-sm text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  {formatUnitCount(Math.max(0, activeBook.totalTests - activeBook.completedTests), activeBook.trackingMode)} kaldı
+                </span>
+                {resume && ` · Sırada: ${resume.sectionTitle}, ${unitLabel(activeBook.trackingMode)} ${resume.number}`}
+              </p>
+            )}
+          </div>
 
           {/* Harita — masaüstü. Dar ekranda gizlenir (R3 v2 "Mobil karar"). */}
           <div className="hidden space-y-3 lg:block">
@@ -1322,11 +1245,18 @@ export function HomeworkBuilder({
                 </div>
 
                 <div className="shrink-0 space-y-3 overflow-y-auto border-t px-4 py-3">
-                  {/* Faz 2a (PRD 10.4): önceki planı kopyala — görevler taslak,
-                      kitaplarda aynı miktarın devamı sepete. */}
-                  <PlanCopyControl studentId={studentId} plans={plans} books={books} onAddUnits={addToBasket} />
-                  {/* Faz 2d (PRD 10.3): ödev şablonları — yalnız taslak görev üretir. */}
-                  <TemplateControl studentId={studentId} templates={templates} draftTasks={draftTasks} />
+                  {/* HIZLI DOLDUR: önceki planı kopyala (görevler taslak, kitaplarda
+                      aynı miktarın devamı sepete) ve ödev şablonları. */}
+                  <details className="group rounded-md border">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-medium max-sm:min-h-11 [&::-webkit-details-marker]:hidden">
+                      Hızlı doldur
+                      <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+                    </summary>
+                    <div className="space-y-3 border-t p-3">
+                      <PlanCopyControl studentId={studentId} plans={plans} books={books} onAddUnits={addToBasket} />
+                      <TemplateControl studentId={studentId} templates={templates} draftTasks={draftTasks} />
+                    </div>
+                  </details>
                   {/* MİNİ 05/06 — HEDEF PLAN ve BAŞLIK. Numaralı ön ek sistemden
                       (yalnız yeni ve ayrı plan yayımlanınca artar), açıklama
                       öğretmenden. Sıra başlıktaki rakamdan hesaplanmaz. */}

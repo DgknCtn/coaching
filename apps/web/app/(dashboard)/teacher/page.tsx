@@ -1,7 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ArrowUpRight, Bell, CalendarDays, Clock, FileText, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { getTeacherContext } from '@/lib/workspace'
+import { loadPendingApprovals } from '@iz/shared/loaders/teacher-approvals'
+import { loadWeekTrails } from '@iz/shared/loaders/week-trails'
+import { STATUS_ORDER } from '@iz/shared/student-status'
 import { loadStudentWorkloads, workloadOf } from '@iz/shared/loaders/student-workload'
 import { noticeSignal, STATUS_THRESHOLDS } from '@/lib/student-status'
 import { silentDaysFromRow, statusFromOperationRow, type OperationStatusRow } from '@/lib/operation-status'
@@ -13,14 +16,16 @@ import { OnboardingChecklist } from '@/components/shared/onboarding-checklist'
 import { CloseWorkspaceLink } from './close-workspace-link'
 import { TrialBanner } from '@/components/shared/trial-banner'
 import { QuotaNotice } from '@/components/shared/quota-notice'
-import { MetricTiles } from '@/components/shared/metric-tiles'
 import { Section } from '@/components/shared/section'
 import { SectionUnavailable } from '@/components/shared/section-unavailable'
 import { countResult, listResult, singleResult } from '@/lib/data-result'
-import type { MetricTile } from '@/components/shared/metric-tiles'
+import { evaluateQuota, trialDaysLeft } from '@/lib/plans'
+import { pickTodayNotice } from '@/lib/today-notice'
+import { GiveHomeworkMenu } from './give-homework-menu'
+import { SubmissionList } from './submission-list'
 import { StudentsTable, type DashboardRow } from './students-table'
 import { StudentUpdates, type StudentUpdate } from './student-updates'
-import { FollowUpList, type FollowUpStudent } from './follow-up-list'
+import { TodaySessions, type TodaySession } from './today-sessions'
 import { PinRequestsCard } from './pin-requests-card'
 import { StaleOverdueBanner } from './stale-overdue-banner'
 
@@ -42,6 +47,8 @@ type StudentRow = OperationStatusRow & {
   // 103 · HAREKET SİNYALLERİ (R8 §15-§16)
   last_real_work_at: string | null
 }
+
+const todayFormatter = new Intl.DateTimeFormat('tr-TR', { timeZone: APP_TIME_ZONE, day: 'numeric', month: 'long', weekday: 'long' })
 
 const shortDateFormatter = new Intl.DateTimeFormat('tr-TR', {
   timeZone: APP_TIME_ZONE,
@@ -86,13 +93,8 @@ function formatContactMoment(at: Date, now: Date): string {
   return `${shortDateFormatter.format(at)} ${time}`
 }
 
-/** "5 saat kaldı" / "2 gün kaldı" — §6'nın operasyonel bağlamı. */
-function formatTimeLeft(ms: number): string {
-  if (ms <= 0) return 'zamanı geldi'
-  const hours = Math.floor(ms / 3_600_000)
-  if (hours < 24) return `${Math.max(1, hours)} saat kaldı`
-  return `${Math.floor(hours / 24)} gün kaldı`
-}
+/** Bugün'de en çok bu kadar teslim durur; gerisi Onaylar'da. */
+const APPROVAL_ROWS = 5
 
 export default async function TeacherDashboard() {
   const { supabase, workspaceId, activeTerm, profile, usage } = await getTeacherContext()
@@ -166,7 +168,7 @@ export default async function TeacherDashboard() {
   const hasLicense = usage?.licenseStatus === 'active'
 
   const now = new Date()
-  const [studentsRes, upcomingRes, dayNotesRes, staleRes, workloads] = await Promise.all([
+  const [studentsRes, upcomingRes, dayNotesRes, staleRes, workloads, approvals, trails] = await Promise.all([
     supabase
       .from('teacher_student_operation_view')
       .select('*')
@@ -177,7 +179,7 @@ export default async function TeacherDashboard() {
     // takvimle aşağıda eleniyor — sabit bir +03:00 varsaymamak için.
     supabase
       .from('service_sessions')
-      .select('id, planned_at, current_planned_at, status, student_services(kind), students!inner(status)')
+      .select('id, planned_at, current_planned_at, status, student_id, student_services(kind), students!inner(status, full_name)')
       .eq('workspace_id', workspaceId)
       // M1.0-01 §1.1: arşivli öğrencinin oturumları yaklaşan temaslarda görünmez.
       .eq('students.status', 'active')
@@ -201,6 +203,9 @@ export default async function TeacherDashboard() {
     supabase.from('student_overdue_homework_view').select('stale_overdue_items').eq('workspace_id', workspaceId),
     // VERİLEN İŞ: durum, geciken sayıya değil verilen işe oranla bakar.
     loadStudentWorkloads(supabase, workspaceId, now),
+    // Onaylar düşerse bölüm "alınamadı" der, sayfanın kalanı açılır.
+    loadPendingApprovals(supabase, workspaceId).catch(() => null),
+    loadWeekTrails(supabase, workspaceId, now),
   ])
 
   // PRD · B01 — hata ve boşluk ayrı. Bu sayfada ÖĞRENCİ LİSTESİ her şeyin
@@ -214,19 +219,21 @@ export default async function TeacherDashboard() {
 
   const today = todayDateString(now)
 
-  // Bugünkü temaslar: sorgu düştüyse `null` — "Bugün yok" DEĞİL.
-  const todaySessions = upcoming.ok
-    ? upcoming.data.filter((s) => {
-        const at = (s.current_planned_at ?? s.planned_at) as string | null
-        return at !== null && localDateString(new Date(at)) === today
-      })
+  // Bugünün dersleri: sorgu düştüyse `null`, "bugün yok" DEĞİL.
+  const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v)
+  const todayList: TodaySession[] | null = upcoming.ok
+    ? upcoming.data
+        .map((s) => ({
+          id: s.id as string,
+          at: (s.current_planned_at ?? s.planned_at) as string | null,
+          kind: one(s.student_services)?.kind === 'kocluk' ? 'Koçluk' : 'Ders',
+          studentId: s.student_id as string,
+          studentName: one(s.students)?.full_name ?? 'İsimsiz öğrenci',
+        }))
+        .filter((s) => s.at !== null && localDateString(new Date(s.at)) === today)
+        .sort((a, b) => a.at!.localeCompare(b.at!))
+        .map(({ at, ...s }) => ({ ...s, time: formatSessionClock(new Date(at!)) }))
     : null
-  const todayLessons = (todaySessions ?? []).filter(
-    (s) =>
-      (Array.isArray(s.student_services) ? s.student_services[0] : s.student_services)
-        ?.kind === 'ders'
-  ).length
-  const todayCoaching = (todaySessions?.length ?? 0) - todayLessons
 
   // Aşağıdaki hesaplar boş diziyle de çalışsın diye `[]`; ama ekrana
   // hiçbiri `students.ok` kontrol edilmeden çizilmiyor.
@@ -240,28 +247,10 @@ export default async function TeacherDashboard() {
     return { ...s, computed: statusFromOperationRow(s, work, now), silentDays: silentDaysFromRow(s, work) }
   })
 
-  // SIRALAMA: next_contact_at ASC (§6). Alfabetik sıralama KALDIRILDI —
-  // "Bugünkü görüşmeler en üstte; ardından yarın ve sonraki günler
-  // gelir. Temassız öğrenciler listenin sonunda kalır."
-  rows.sort((a, b) => {
-    const ta = a.next_contact_at ? new Date(a.next_contact_at).getTime() : Infinity
-    const tb = b.next_contact_at ? new Date(b.next_contact_at).getTime() : Infinity
-    if (ta !== tb) return ta - tb
-    // Temassızlar arasında en azından sabit bir sıra kalsın.
-    return (a.student_full_name ?? '').localeCompare(b.student_full_name ?? '', 'tr')
-  })
-
-  // Üst kartlar — §4'ün "yayılımı göster" kuralı: tek sayı yerine
-  // çalışma + kaç öğrenciyi etkilediği birlikte.
-  const submittedWork = rows.reduce((n, s) => n + Number(s.approval_pending_count ?? 0), 0)
-  const submittedStudents = rows.filter((s) => Number(s.approval_pending_count ?? 0) > 0).length
-  const overdueWork = rows.reduce((n, s) => n + Number(s.overdue_work_count ?? 0), 0)
-  const overdueStudents = rows.filter((s) => Number(s.overdue_work_count ?? 0) > 0).length
   const staleOverdue = ((staleRes.data ?? []) as { stale_overdue_items: number | null }[]).reduce(
     (n, r) => n + Number(r.stale_overdue_items ?? 0),
     0
   )
-  const checkInWaiting = rows.filter((s) => s.status_update_due_at !== null).length
 
   const firstName = profile.full_name.split(' ')[0]
 
@@ -295,19 +284,20 @@ export default async function TeacherDashboard() {
       weeklySubmitted: Number(s.weekly_submitted ?? 0),
       weeklyPercent: Number(s.weekly_submitted_percent ?? 0),
 
-      approvalPending: Number(s.approval_pending_count ?? 0),
+      trail: trails?.get(s.student_id) ?? null,
 
       noticeLabel: notice.label,
       noticeKind: notice.kind,
 
       contactLabel: contactAt ? formatContactMoment(contactAt, now) : null,
-      contactLeft: contactAt ? formatTimeLeft(contactAt.getTime() - now.getTime()) : null,
       contactKindLabel: contactAt
         ? s.next_contact_kind === 'kocluk'
           ? 'Koçluk'
           : 'Ders'
         : null,
       contactIsToday: contactAt !== null && localDateString(contactAt) === today,
+
+      silent: s.silentDays !== null && s.silentDays >= STATUS_THRESHOLDS.silentWorkDays,
 
       status: s.computed.status,
       // B02 · NEDEN: durum motorunun ürettiği hazır Türkçe gerekçeler.
@@ -354,175 +344,98 @@ export default async function TeacherDashboard() {
   // Sessizlik durum rozetiyle AYNI hesaptan gelir (silentDaysFromRow):
   // teslimi onay bekleyen öğrenci hareketsiz değildir, sıra öğretmendedir.
   // ============================================================
-  const followUps: FollowUpStudent[] = rows
-    .filter((s) => s.silentDays !== null && s.silentDays >= STATUS_THRESHOLDS.silentWorkDays)
-    .sort((a, b) => (b.silentDays ?? 0) - (a.silentDays ?? 0))
-    .map((s) => ({
-      id: s.student_id,
-      name: s.student_full_name ?? 'İsimsiz öğrenci',
-      silenceLabel: `${s.silentDays} gündür çalışma hareketi yok`,
-      // Öğretmenin temas etmeden önce bilmesi gereken üç şey (§17B).
-      facts: [
-        s.last_real_work_at
-          ? `Son teslim: ${shortDateFormatter.format(new Date(s.last_real_work_at))}`
-          : 'Son teslim: yok',
-        Number(s.weekly_planned_units ?? 0) > 0 ? 'Haftalık plan: var' : 'Haftalık plan: yapılmadı',
-        s.last_academic_note_at
-          ? `Son akademik not: ${shortDateFormatter.format(new Date(s.last_academic_note_at))}`
-          : 'Son akademik not: yok',
-      ],
-    }))
+  const setup = {
+    hasTerm: !!activeTerm,
+    hasBook: bookCount.ok && bookCount.data > 0,
+    hasStudent: rows.length > 0,
+    hasMemberLogin: memberCount.ok && memberCount.data > 0,
+    hasHomework: homeworkCount.ok && homeworkCount.data > 0,
+  }
+  // GİRDİLERDEN BİRİ BİLİNMİYORSA kurulum kartı hiç çizilmez (PRD · B01):
+  // eksik veriyle, kitabı olan öğretmene "ilk kitabınızı ekleyin" derdi.
+  const setupKnown = bookCount.ok && homeworkCount.ok && memberCount.ok && students.ok
+  const notice = pickTodayNotice({
+    trialDaysLeft: hasLicense ? null : trialDaysLeft(usage?.trialEndsAt ?? null),
+    quota: usage ? evaluateQuota(usage).isNearLimit : false,
+    setup: setupKnown && Object.values(setup).some((done) => !done),
+    staleOverdue: students.ok ? staleOverdue : 0,
+  })
+
+  const approvalWork = (approvals ?? []).reduce((n, g) => n + g.count, 0)
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'tr')
+  const roster = [...tableRows].sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || byName(a, b))
 
   return (
     <div className="max-w-6xl space-y-8 p-6 md:p-8">
       <PageHeader
         title={`Merhaba, ${firstName}`}
-        subtitle={activeTerm ? `${activeTerm.name} dönemi aktif` : 'Henüz aktif dönem yok'}
+        subtitle={todayFormatter.format(now)}
         action={
-          <Button size="sm" render={<Link href="/teacher/students/new" />}>
-            <Plus />
-            Öğrenci Ekle
-          </Button>
+          rows.length > 0 ? (
+            <GiveHomeworkMenu students={[...tableRows].sort(byName).map(({ id, name }) => ({ id, name }))} />
+          ) : (
+            <Button size="sm" render={<Link href="/teacher/students/new" />}>
+              <Plus />
+              Öğrenci ekle
+            </Button>
+          )
         }
       />
 
-      {/* Deneme şeridi kurulum adımlarının ÜSTÜNDE: süre dolduğunda
-          çalışma alanı kapanıyor (057), yani bu diğer her şeyden daha
-          zaman duyarlı. Abonelik kurulduysa hiç görünmez. */}
-      <TrialBanner
-        trialEndsAt={usage?.trialEndsAt ?? null}
-        hasLicense={hasLicense}
-      />
+      {/* AYNI ANDA EN ÇOK BİR UYARI (web-ux-plan §7.1); sıra lib/today-notice'te. */}
+      {notice === 'trial' && <TrialBanner trialEndsAt={usage?.trialEndsAt ?? null} hasLicense={hasLicense} />}
+      {notice === 'quota' && usage && <QuotaNotice usage={usage} />}
+      {notice === 'setup' && <OnboardingChecklist state={setup} firstStudentId={rows[0]?.student_id ?? null} />}
+      {notice === 'stale' && <StaleOverdueBanner count={staleOverdue} />}
 
-      {/* Kurulum adımları tek bir kartta toplandı: önceden yalnız "dönem
-          yok" uyarısı vardı ve kullanıcı sonraki iki adımı (kitap, öğrenci)
-          kendi başına keşfetmek zorundaydı. Üçü de tamamlanınca kart
-          tamamen kaybolur.
-
-          GİRDİLERDEN BİRİ BİLİNMİYORSA KART HİÇ ÇİZİLMEZ (PRD · B01).
-          Eksik veriyle çizilen kart, kitap ve öğrenci eklemiş bir
-          öğretmene "ilk öğrencinizi ekleyin" diyordu. Yardımcı bir kartın
-          bir gün görünmemesi, yanlış yönlendirmesinden iyidir. */}
-      {bookCount.ok && homeworkCount.ok && memberCount.ok && students.ok && (
-        <OnboardingChecklist
-          state={{
-            hasTerm: !!activeTerm,
-            hasBook: bookCount.data > 0,
-            hasStudent: rows.length > 0,
-            hasMemberLogin: memberCount.data > 0,
-            hasHomework: homeworkCount.data > 0,
-          }}
-          firstStudentId={rows[0]?.student_id ?? null}
-        />
-      )}
-
-      {/* "YANLIŞLIKLA AÇTIM" (138): yalnız alan TAMAMEN boşken. Kayıt
-          ekranını kendi girişi sanan öğrencinin çıkış yolu; kural
-          (sahip, 14 gün, boş alan) veritabanında. */}
+      {/* YANLIŞLIKLA AÇILAN ALANI KAPATMA (134): boş panelde, öğretmen
+          ekranını kendi girişi sanan öğrencinin çıkış yolu. */}
       {bookCount.ok && homeworkCount.ok && students.ok &&
         bookCount.data === 0 && homeworkCount.data === 0 && rows.length === 0 && (
           <CloseWorkspaceLink />
         )}
 
-      {usage && <QuotaNotice usage={usage} />}
-
-      {/* 143: PIN'ini unutan öğrenci/veli giriş ekranından istek bırakır. */}
+      {/* ŞİFRE KURTARMA (133). E-postası olmayan öğrencinin PIN sıfırlama
+          isteği uyarı değil, bekleyen iştir. Talep yoksa hiç yer kaplamaz. */}
       <PinRequestsCard />
 
-      {/* §4'ün dört kartı. "Bu hafta tamamlanan" KALDIRILDI: belge
-          "öğrenci bazında anlamlı olmadığı için toplam kart gereksiz"
-          diyor. Kalan üçü tek sayı yerine YAYILIMI gösteriyor —
-          "27 çalışma · 4 öğrenci" bir sayıdan fazlasını söyler.
+      {students.ok && rows.length > 0 && (
+        <div className="grid grid-cols-1 items-start gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <Section
+            title={approvalWork > 0 ? `${approvalWork} çalışma onayınızı bekliyor` : 'Onay bekleyenler'}
+            variant="card"
+            action={
+              approvals && approvals.length > APPROVAL_ROWS ? (
+                <Button variant="link" size="sm" render={<Link href="/teacher/tasks?filter=approval" />}>
+                  Hepsini gör
+                </Button>
+              ) : undefined
+            }
+          >
+            {approvals === null ? (
+              <div className="p-4">
+                <SectionUnavailable title="Teslimler şu an alınamadı" retryHref="/teacher" />
+              </div>
+            ) : approvals.length > 0 ? (
+              <SubmissionList groups={approvals.slice(0, APPROVAL_ROWS)} now={now.getTime()} />
+            ) : (
+              <p className="px-4 py-6 text-sm text-muted-foreground">Bekleyen teslim yok. Öğrenci çalışma gönderince burada görünür.</p>
+            )}
+          </Section>
 
-          VERİ GELMEDİYSE "—", ASLA 0 (PRD · B01, §26: "Hata verilen
-          sorgu hiçbir yerde gerçek sıfır gibi sunulmaz"). "Süresi Geçen:
-          0" öğretmene "gecikme yok" der; bilmiyorsak bunu söyleyemeyiz. */}
-      <MetricTiles
-        className="xl:grid-cols-4"
-        metrics={[
-          ...(students.ok
-            ? ([
-                {
-                  label: 'Öğrenciden Teslim Edilen',
-                  value: submittedWork,
-                  icon: FileText,
-                  hint: `${submittedStudents} öğrenci · kontrol bekliyor`,
-                  href: '/teacher/tasks?filter=approval',
-                },
-                {
-                  label: 'Süresi Geçen',
-                  value: overdueWork,
-                  // OVERDUE_HINT ("Beklenenler içinde") burada KULLANILMIYOR:
-                  // o ipucu, yanında "Bekleyen" sayacı dururken gecikenlerin
-                  // onun alt kümesi olduğunu anlatmak için vardı. Bu şeritte
-                  // öyle bir komşu yok; ipucu bağlamsız kalıp kafa karıştırırdı.
-                  // 179: yalnız son 30 gün; daha eskisi aşağıdaki şeritte.
-                  hint: `${overdueStudents} öğrenci · son 30 gün`,
-                  href: '/teacher/tasks?filter=overdue',
-                  icon: Clock,
-                  tone: overdueWork > 0 ? 'destructive' : 'default',
-                },
-                {
-                  label: 'Durum Bildirimi Bekleyen',
-                  value: checkInWaiting,
-                  hint: 'öğrenci · beklenen bildirimi geciken',
-                  href: '/teacher/tasks?filter=checkin',
-                  icon: Bell,
-                  tone: checkInWaiting > 0 ? 'warning' : 'default',
-                },
-              ] satisfies MetricTile[])
-            : ([
-                // Bağlantılar KORUNUYOR: görev ekranı kendi sorgusunu
-                // yapıyor, oradan gerçek sayıya ulaşılabilir.
-                { label: 'Öğrenciden Teslim Edilen', value: '—', icon: FileText, hint: 'şu an alınamadı', href: '/teacher/tasks?filter=approval' },
-                { label: 'Süresi Geçen', value: '—', icon: Clock, hint: 'şu an alınamadı', href: '/teacher/tasks?filter=overdue' },
-                { label: 'Durum Bildirimi Bekleyen', value: '—', icon: Bell, hint: 'şu an alınamadı', href: '/teacher/tasks?filter=checkin' },
-              ] satisfies MetricTile[])),
-          {
-            // HEDEFİ YOK ve bu bilinçli: belge bu kartı "sıradaki
-            // ders/koçluk listesi"ne bağlamak istiyor ama öyle bir ekran
-            // yok. Kırık bir bağlantı koymaktansa bağlantısız bırakmak
-            // doğru — aşağıdaki tablo zaten sıradaki temasa göre sıralı
-            // ve bugünküler en üstte.
-            label: 'Yaklaşan Temaslar',
-            // Sorgu düştüyse "Bugün yok" DENMEZ: öğretmen o gün
-            // görüşmesini unutabilir.
-            value:
-              todaySessions === null
-                ? '—'
-                : todaySessions.length === 0
-                  ? 'Bugün yok'
-                  : `Bugün ${todaySessions.length}`,
-            icon: CalendarDays,
-            hint:
-              todaySessions === null
-                ? 'şu an alınamadı'
-                : todaySessions.length > 0
-                  ? `${todayLessons} ders · ${todayCoaching} koçluk`
-                  : undefined,
-          },
-        ]}
-      />
-
-      {students.ok && <StaleOverdueBanner count={staleOverdue} />}
+          <Section title="Bugünün dersleri" variant="card">
+            <TodaySessions sessions={todayList} />
+          </Section>
+        </div>
+      )}
 
       <Section
-        title="Öğrenci Takibi"
-        description={
-          students.ok && rows.length
-            ? `Toplam ${rows.length} öğrenci · sonraki temas tarihine göre sıralanır.`
-            : undefined
-        }
+        title="Kim nerede?"
+        description={students.ok && rows.length > 0 ? `${rows.length} öğrenci, önce ilgi bekleyenler.` : undefined}
         variant="card"
-        action={
-          <Button variant="ghost" size="sm" render={<Link href="/teacher/students" />}>
-            Tümünü gör
-            <ArrowUpRight />
-          </Button>
-        }
       >
         {students.ok ? (
-          <StudentsTable rows={tableRows} />
+          <StudentsTable rows={roster} today={today} trailsKnown={trails !== null} />
         ) : (
           <div className="p-4">
             <SectionUnavailable
@@ -534,26 +447,17 @@ export default async function TeacherDashboard() {
         )}
       </Section>
 
-      {/* ============================================================
-          HAFTAM'IN ÖĞRETMENE ÜRETTİĞİ İKİ AKIŞ (R8 §17)
-
-          İkisi de EK OPERASYON YARATMADAN doluyor: öğrenci Haftam'da
-          kendi işini yaparken bu veriler kendiliğinden oluşuyor.
-          Öğretmen için ayrı bir rapor doldurma adımı YOK (§20).
-          ============================================================ */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {/* Not yoksa bölüm çizilmez; sorgu düştüyse sessizce kaybolmaz. */}
+      {(!dayNotes.ok || updates.length > 0) && (
         <Section
-          title="Öğrenci Güncellemeleri"
+          title="Öğrenci güncellemeleri"
           description={
-            dayNotes.ok && students.ok && updates.some((u) => !u.seen)
-              ? `Öğrencilerin kendi yazdığı gün notları · ${updates.filter((u) => !u.seen).length} yeni`
+            updates.some((u) => !u.seen)
+              ? `Öğrencilerin kendi yazdığı gün notları, ${updates.filter((u) => !u.seen).length} yeni.`
               : 'Öğrencilerin kendi yazdığı gün notları.'
           }
           variant="card"
         >
-          {/* Güncellemeler öğrenci ADIYLA gösteriliyor ve isimler öğrenci
-              listesinden geliyor; o da düştüyse notlar isimsiz kalırdı
-              (ve filtre hepsini elerdi — "yeni güncelleme yok" gibi). */}
           {dayNotes.ok && students.ok ? (
             <StudentUpdates updates={updates} />
           ) : (
@@ -562,27 +466,7 @@ export default async function TeacherDashboard() {
             </div>
           )}
         </Section>
-
-        <Section
-          title="Takip Gerekenler"
-          description={
-            students.ok && followUps.length > 0
-              ? `${followUps.length} öğrenci · uzun süredir gerçek akademik hareket yok`
-              : 'Uzun süredir gerçek akademik hareket göstermeyen öğrenciler.'
-          }
-          variant="card"
-        >
-          {/* Boş takip listesi "herkes çalışıyor" demek. Öğrenci listesi
-              gelmediyse bunu söyleyemeyiz. */}
-          {students.ok ? (
-            <FollowUpList students={followUps} />
-          ) : (
-            <div className="p-4">
-              <SectionUnavailable retryHref="/teacher" />
-            </div>
-          )}
-        </Section>
-      </div>
+      )}
     </div>
   )
 }

@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { MoreHorizontal, Users } from 'lucide-react'
+import { toast } from 'sonner'
+import type { TrailDay } from '@iz/shared/week-trail'
 import { type NoticeKind, type StudentStatus } from '@/lib/student-status'
 import { StudentStatusBadge } from '@/components/shared/student-status-badge'
 import { Button } from '@/components/ui/button'
@@ -16,7 +18,11 @@ import {
 import { DataTable, type Column } from '@/components/shared/data-table'
 import { SearchInput } from '@/components/shared/search-input'
 import { SegmentedField } from '@/components/shared/segmented-field'
+import { ProgressRing, type RingTone } from '@/components/shared/progress-ring'
+import { WeekTrail } from '@/components/shared/week-trail'
+import { buildFollowUpMessage } from '@/lib/share-text'
 import { cn } from '@/lib/utils'
+import { Initial } from './student-updates'
 import { formatPercent } from '@/lib/format'
 
 /**
@@ -43,17 +49,19 @@ export interface DashboardRow {
   weeklySubmitted: number
   weeklyPercent: number
 
-  approvalPending: number
+  /** Haftanın yedi günü; bu haftaya değen iş yoksa null. */
+  trail: TrailDay[] | null
 
   noticeLabel: string
   noticeKind: NoticeKind
 
   /** Sunucuda biçimlendirilmiş: "Bugün 20:00" / "Cuma 18:00". */
   contactLabel: string | null
-  /** "5 saat kaldı" — contactLabel ile birlikte anlamlı. */
-  contactLeft: string | null
   contactKindLabel: string | null
   contactIsToday: boolean
+
+  /** Uzun süredir çalışma hareketi yok: hazır mesaj satır menüsünde. */
+  silent: boolean
 
   status: StudentStatus
   /** Durumun gerekçeleri (computeStudentStatus.signals); yolunda ise boş. */
@@ -75,7 +83,16 @@ const FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
  * belirleyen operasyon ekranı"; tek tıkla durum değiştiren bir menü,
  * öğretmenin öğrenciyi açmadan karar vermesini teşvik ederdi.
  */
-function RowMenu({ studentId, studentName }: { studentId: string; studentName: string }) {
+async function copyFollowUp(name: string) {
+  try {
+    await navigator.clipboard.writeText(buildFollowUpMessage(name))
+    toast.success('Mesaj kopyalandı. WhatsApp grubundan gönderebilirsiniz.')
+  } catch {
+    toast.error('Kopyalanamadı. Metni elle yazmanız gerekebilir.')
+  }
+}
+
+function RowMenu({ studentId, studentName, silent }: { studentId: string; studentName: string; silent: boolean }) {
   const base = `/teacher/students/${studentId}`
   const links = [
     { href: `${base}/homework/new`, label: 'Ödev Ver' },
@@ -110,6 +127,7 @@ function RowMenu({ studentId, studentName }: { studentId: string; studentName: s
             {link.label}
           </DropdownMenuItem>
         ))}
+        {silent && <DropdownMenuItem onClick={() => void copyFollowUp(studentName)}>Hatırlatma mesajını kopyala</DropdownMenuItem>}
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -120,7 +138,20 @@ function parseFilter(value: string | null): StatusFilter {
   return FILTER_OPTIONS.some((o) => o.value === value) ? (value as StatusFilter) : 'hepsi'
 }
 
-export function StudentsTable({ rows }: { rows: DashboardRow[] }) {
+/** Halka durumun rengini taşır; anlam "Neden burada" sütununda yazılı. */
+const RING_TONE: Partial<Record<StudentStatus, RingTone>> = { mudahale: 'destructive', geride: 'warning', takip_et: 'warning' }
+
+export function StudentsTable({
+  rows,
+  today,
+  trailsKnown = true,
+}: {
+  rows: DashboardRow[]
+  /** Sunucudaki bugün (YYYY-AA-GG): iz iki tarafta aynı çizilir. */
+  today: string
+  /** İz sorgusu düştüyse false: "bu hafta iş yok" denmez. */
+  trailsKnown?: boolean
+}) {
   // B12 · ARAMA VE FİLTRE URL'DE. Öğrenci detayından geri dönüldüğünde
   // öğretmen süzdüğü listeyi kaybetmiyor. `replace` kullanılıyor: her
   // harf geçmişe yeni bir adım eklemesin.
@@ -168,140 +199,90 @@ export function StudentsTable({ rows }: { rows: DashboardRow[] }) {
       key: 'student',
       header: 'Öğrenci',
       render: (s) => (
-        <div>
-          <p className="font-medium">{s.name}</p>
-          {s.meta && <p className="mt-0.5 text-xs text-muted-foreground">{s.meta}</p>}
-          {/* B09 · DAR EKRANDA BİLGİ KAYBOLMAZ. Onay ve Bildirim sütunları
-              sm/md altında gizleniyor; aynı bilgi burada, yalnız o
-              genişliklerde görünüyor. */}
-          {s.approvalPending > 0 && (
-            <p className="mt-0.5 text-xs font-medium sm:hidden">{s.approvalPending} onay bekliyor</p>
-          )}
-          {s.noticeKind !== 'none' && (
-            <p
-              className={cn(
-                'mt-0.5 text-xs md:hidden',
-                s.noticeKind === 'check_in_late'
-                  ? 'font-medium text-warning-foreground'
-                  : 'text-muted-foreground'
+        <div className="flex items-center gap-3">
+          <Initial name={s.name} />
+          <div className="min-w-0">
+            <p className="font-medium">{s.name}</p>
+            {s.meta && <p className="mt-0.5 text-xs text-muted-foreground">{s.meta}</p>}
+            {(s.noticeKind === 'check_in_late' || s.noticeKind === 'note') && (
+              <p className={cn('mt-0.5 text-xs', s.noticeKind === 'check_in_late' ? 'font-medium text-warning-foreground' : 'text-muted-foreground')}>
+                {s.noticeLabel}
+              </p>
+            )}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Neden burada',
+      render: (s) => (
+        <div className="space-y-1">
+          <StudentStatusBadge status={s.status} />
+          {/* B02: rozetin NEDENİ satırda görünür. İlki yazılır, kalanı
+              sayıyla belirtilir; tamamı title ve ekran okuyucuda. */}
+          {s.signals.length > (s.status === 'plan_yok' ? 1 : 0) && (
+            <p className="max-w-72 text-xs whitespace-normal text-muted-foreground" title={s.signals.join(' · ')}>
+              {s.signals[0]}
+              {s.signals.length > 1 && (
+                <>
+                  <span aria-hidden="true"> +{s.signals.length - 1}</span>
+                  <span className="sr-only">. {s.signals.slice(1).join('. ')}</span>
+                </>
               )}
-            >
-              {s.noticeLabel}
             </p>
           )}
         </div>
       ),
     },
     {
-      key: 'submitted',
-      header: 'Teslim',
-      align: 'center',
-      render: (s) => {
-        if (s.weeklyTotal === 0) return <span className="text-muted-foreground">—</span>
-        // Renk yalnız orandan: hepsi teslim edildiyse yeşil. Eksik oran renk
-        // almaz, haftanın ilk günü herkes %0'dır; uyarıyı durum rozeti verir.
-        const done = s.weeklySubmitted >= s.weeklyTotal
-        const rest = done ? undefined : 'opacity-70' // yeşilin soluğu okunmuyor
-        return (
-          <span className={cn('tabular-nums', done && 'text-success-foreground')}>
-            {s.weeklySubmitted}
-            <span className={rest}>/{s.weeklyTotal}</span>
-            <span className={cn('ml-1.5 text-xs', rest)}>{formatPercent(s.weeklyPercent)}</span>
-          </span>
-        )
-      },
-    },
-    {
-      key: 'approval',
-      header: 'Onay',
-      align: 'center',
-      hideBelow: 'sm',
+      key: 'trail',
+      header: 'Haftanın izi',
+      hideBelow: 'lg',
       render: (s) =>
-        s.approvalPending > 0 ? (
-          <span className="font-medium tabular-nums">{s.approvalPending}</span>
-        ) : (
-          <span className="text-muted-foreground">—</span>
-        ),
-    },
-    {
-      key: 'notice',
-      header: 'Bildirim / Not',
-      hideBelow: 'md',
-      render: (s) => (
-        // NOT İÇERİĞİ BURAYA HİÇ GELMİYOR — sunucu yalnız sinyal
-        // gönderiyor (§8, ekran paylaşımı gerekçesi).
-        <span
-          className={cn(
-            'text-sm',
-            s.noticeKind === 'check_in_late' && 'font-medium text-warning-foreground',
-            s.noticeKind === 'none' && 'text-muted-foreground'
-          )}
-        >
-          {s.noticeKind === 'check_in_done' && '✓ '}
-          {s.noticeLabel}
-        </span>
-      ),
+        s.trail ? <WeekTrail days={s.trail} today={today} size="sm" /> : <span className="text-sm text-muted-foreground">{trailsKnown ? 'Bu hafta iş yok' : '—'}</span>,
     },
     {
       key: 'contact',
-      header: 'Sonraki Temas',
+      header: 'Sonraki ders',
+      hideBelow: 'sm',
       render: (s) =>
         s.contactLabel === null ? (
           <span className="text-sm text-muted-foreground">Planlanmadı</span>
         ) : (
           <div className="text-sm">
-            <p className={cn(s.contactIsToday && 'font-medium')}>
-              {/* BUGÜN yalnız küçük bir etiketle vurgulanır; satır yoğun
-                  renge boyanmaz (§6, §10.7). */}
-              {s.contactIsToday && (
-                <span className="mr-1.5 rounded border border-warning-border bg-warning-subtle px-1 py-0.5 text-xs font-medium tracking-wide text-warning-foreground">
-                  BUGÜN
-                </span>
-              )}
-              {s.contactLabel}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {s.contactKindLabel}
-              {s.contactLeft && ` · ${s.contactLeft}`}
-            </p>
+            <p className={cn(s.contactIsToday && 'font-semibold')}>{s.contactLabel}</p>
+            <p className="text-xs text-muted-foreground">{s.contactKindLabel}</p>
           </div>
         ),
     },
     {
-      key: 'status',
-      header: 'Durum',
+      key: 'submitted',
+      header: 'Hafta',
+      hideBelow: 'sm',
       align: 'right',
-      render: (s) => (
-        <div className="flex flex-col items-end gap-0.5">
-          <StudentStatusBadge status={s.status} />
-          {/* B02: rozetin NEDENİ satırda görünür. İlki yazılır, kalanı
-              sayıyla belirtilir; tamamı title ve ekran okuyucuda. */}
-          {s.signals.length > 0 && (
-            // TEK SATIR (İnceleme raporu F2): uzun gerekçe ("Temasa 24
-            // saatten az kaldı ve belirgin geride") iki satıra kırılıp
-            // satır yüksekliğini bozuyordu. Metin kesilir, "+N" her zaman
-            // görünür; tamamı title ve ekran okuyucuda.
-            <span className="flex max-w-80 items-baseline justify-end gap-1 text-xs text-muted-foreground" title={s.signals.join(' · ')}>
-              <span className="min-w-0 truncate">{s.signals[0]}</span>
-              {s.signals.length > 1 && (
-                <>
-                  <span aria-hidden className="shrink-0 tabular-nums">
-                    +{s.signals.length - 1}
-                  </span>
-                  <span className="sr-only">, {s.signals.slice(1).join(', ')}</span>
-                </>
-              )}
+      render: (s) => {
+        if (s.weeklyTotal === 0) return <span className="text-muted-foreground">—</span>
+        const done = s.weeklySubmitted >= s.weeklyTotal
+        return (
+          <span className="flex items-center justify-end gap-2">
+            <span className={cn('text-xs tabular-nums max-sm:hidden', done ? 'text-success-foreground' : 'text-muted-foreground')}>
+              {s.weeklySubmitted}/{s.weeklyTotal}
             </span>
-          )}
-        </div>
-      ),
+            <ProgressRing value={s.weeklyPercent} tone={done ? 'success' : (RING_TONE[s.status] ?? 'success')} />
+            <span className="sr-only">
+              Bu hafta {s.weeklyTotal} çalışmanın {s.weeklySubmitted} tanesi teslim edildi, {formatPercent(s.weeklyPercent)}
+            </span>
+          </span>
+        )
+      },
     },
     {
       key: 'menu',
       header: <span className="sr-only">İşlemler</span>,
       align: 'right',
       className: 'w-10',
-      render: (s) => <RowMenu studentId={s.id} studentName={s.name} />,
+      render: (s) => <RowMenu studentId={s.id} studentName={s.name} silent={s.silent} />,
     },
   ]
 

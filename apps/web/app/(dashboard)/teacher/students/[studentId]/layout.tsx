@@ -2,10 +2,13 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import { Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { getTeacherContext } from '@/lib/workspace'
 import { BRAND } from '@/lib/brand'
 import { todayDateString } from '@/lib/homework-status'
 import { licenseBadgeProps } from '@/lib/plans'
+import { StudentMenu } from './student-menu'
 import { StudentTabs } from './student-tabs'
 import { StudentHeaderBadges } from './student-header-badges'
 import { StudentTagPicker } from './student-tag-picker'
@@ -170,6 +173,14 @@ export default async function StudentWorkbenchLayout({
             licenseHref="/teacher/ayarlar"
             {...licenseBadgeProps(usage ?? null)}
           />
+          {/* ANA EYLEM TEK (web-ux-plan §7.2): her öğrenci ekranında aynı yerde. */}
+          <div className="flex shrink-0 items-center gap-2 self-center print:hidden">
+            <Button size="sm" render={<Link href={`/teacher/students/${studentId}/homework/new`} />}>
+              <Plus />
+              Ödev ver
+            </Button>
+            <StudentMenu studentId={studentId} name={student.full_name} />
+          </div>
         </div>
         {profileLine.length > 0 && (
           // Yalnız öğretmen görür (198); yazdırılan raporda yer almaz.

@@ -1,6 +1,10 @@
+import Link from 'next/link'
 import type { Metadata } from 'next'
 import { CalendarCheck, CalendarClock, Clock, RotateCcw } from 'lucide-react'
 import { getTeacherContext } from '@/lib/workspace'
+import { ownConnection } from '@/lib/calendar/core'
+import { AlertBanner } from '@/components/shared/alert-banner'
+import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/shared/page-header'
 import { MetricTiles } from '@/components/shared/metric-tiles'
 import { WeekSessions, type SessionMoney } from '@/components/sessions/week-sessions'
@@ -64,7 +68,7 @@ export default async function WeeklySessionsPage({
   const now = new Date()
   const currentWeek = isoWeekKey(now)
   const week = isValidWeekKey(hafta) ? hafta : currentWeek
-  const { supabase, workspaceId, role } = await getTeacherContext()
+  const { supabase, workspaceId, role, profile } = await getTeacherContext()
 
   const allPendingMode = gorunum === 'tum-telafiler'
 
@@ -206,6 +210,8 @@ export default async function WeeklySessionsPage({
 
   // 157: hiçbir öğrenciye güvenle bağlanamayan Calendar etkinlikleri —
   // öğretmen burada bir kez öğrenci + hizmet seçer.
+  const calendar = calendarConfigured() ? await ownConnection({ supabase, workspaceId, profileId: profile.id }) : null
+  const calendarLost = calendar && calendar.status !== 'active' ? calendar : null
   const inbox = !allPendingMode && calendarConfigured() ? await loadUnmatchedInbox(supabase, workspaceId) : null
 
   const tabs: LinkTab[] = [
@@ -225,6 +231,25 @@ export default async function WeeklySessionsPage({
       />
 
       <LinkTabs tabs={tabs} activeKey={allPendingMode ? 'tum-telafiler' : 'hafta'} ariaLabel="Görünüm seçimi" />
+
+      {/* C11: kopuk bağlantı yalnız Ayarlar'da görünüyordu; dersler sessizce
+          eskiyordu. Uyarı, etkisinin görüldüğü ekranda durur. */}
+      {calendarLost && (
+        <AlertBanner
+          tone="warning"
+          title="Google Takvim bağlantısı koptu"
+          description={
+            calendarLost.last_synced_at
+              ? `Son eşitleme ${new Date(calendarLost.last_synced_at).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long' })}. O günden sonraki takvim değişiklikleri burada görünmez.`
+              : 'Takvimdeki değişiklikler burada görünmez.'
+          }
+          action={
+            <Button size="sm" variant="outline" render={<Link href="/teacher/ayarlar" />}>
+              Yeniden bağla
+            </Button>
+          }
+        />
+      )}
 
       {inbox && <CalendarInbox events={inbox.events} students={inbox.students} />}
 
