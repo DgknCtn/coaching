@@ -883,3 +883,25 @@ Kaynak: web yenileme planı §2.0, §7.5, C4, O1–O3, O7, V1, V2, G1, G2. Migra
 **Panel açılışında baştan çizme (React #418).** Üç panelde açılışların yaklaşık dörtte birinde sunucudan gelen sayfa atılıp tarayıcıda yeniden çiziliyordu. Hata ekranının (`error.tsx`) dosyası sayfadan geç inince Next 15'in içindeki React, `<main>` öğesindeki yerini kaybediyor. Düzenler artık sayfayı `PageSlot` içinde çizer: aynı koşulda eski sürümde 45 açılışın 12'si, yenisinde 45'te 0. Yanında `error.tsx` olan her düzen `<PageSlot>{children}</PageSlot>` kullanır; `tests/layout-hydration.test.ts` bunu korur. Next 16'ya geçilince silinebilir.
 
 **Çerçeveli düğme.** `buttonVariants({ variant: 'outline' })` bağlantılarda çerçevesiz çiziliyordu (21 yer); kenar rengi artık tabanda değil, her türün kendi sınıfında. `ProgressBar`'ın `label`'ı zorunludur: adsız çubuk ekran okuyucuda yalnız sayı okur.
+
+---
+
+## W1 + U2 — Ortak tasarım sistemi (web ve mobil)
+
+Kaynak: web yenileme planı §8, mobil arayüz planı §4–§8. Migration yok.
+
+**Tek kaynak (`packages/shared/src/design-tokens.ts`).** Renk, yazı ölçeği, köşe, gölge ve hareket süreleri burada. Web `app/globals.css` değişkenleriyle, mobil `src/theme/tokens.ts` ile okur; eşliği `brand-tokens.test.ts` ve `mobile-tokens-parity.test.ts` ölçer. `brand` ve `trail` çizim rengidir, üstüne ya da zemine metin yazılmaz: kontrastı yetmez. Ders renkleri yalnız ince şerit ve grafik içindir, ders adı her zaman yazılır.
+
+**Zemin.** Tanıtım, giriş ve öğrenci ekranları krem; öğretmen, veli ve yönetim nötr. Mobilde bunu `SurfaceTone` belirler, ekranlar zemin rengi seçmez.
+
+**Yazı.** Başlıklar Bricolage Grotesque, metin Inter; mobilde derlemeye gömülü. Satır yüksekliği "İ"nin noktasını sığdırmak zorunda: iOS taşan kısmı keser (`design-tokens.test.ts`). Yazı kutusunda `inputText` kullanılır, satır yüksekliği verilmez.
+
+**Ortak parçalar.** Haftanın izi (`week-trail`), sincap, iş kartı, odak kartı, gün bitti kutlaması. Mobilde ayrıca: `ListGroup` + `ListRow` (ayar ve bağlantı listeleri; kart içinde kart yok), `Metrics` (sayaçlar), `PeriodNav` (önceki/sonraki ay, hafta), `CountField` (soru sayısı), `IconButton`. Hepsi geliştirme derlemesinde `iz://dev-ui` ekranında, iki zeminde görülür.
+
+**%200 yazı.** Yan yana duran öğeler büyük yazıda alt alta geçer (`useLargeText`, `ActionRow`, `Metrics`). Yüzde genişlikli kutularda `key={String(large)}` gerekir: yazı boyu uygulama açıkken değişince Yoga eski genişliği tutuyor.
+
+**Android sistem pencereleri.** Düğmeler Material'ın camgöbeğinde çıkıyordu; `plugins/with-android-accent` tema vurgu rengini marka rengine çeker. Yerel (native) ayar olduğu için yeni derleme ister, uzaktan güncelleme yetmez.
+
+**Bilinmeyen bağlantı.** Eski bildirim ya da eksik adres yönlendiricinin İngilizce sayfasını açıyordu; `app/+not-found.tsx` Türkçe söyler ve rolün ilk sekmesine döndürür.
+
+**Seri (`streak.ts`, K-U8).** Günde bir teslim yeter. Açık işi olmayan gün seriyi bozmaz ve sayıya eklenmez. Haftada ilk kaçan gün korunur, ikincisi seriyi bitirir. Bugün henüz teslim yoksa seri durur, bozulmuş sayılmaz. Web ve mobil aynı hesabı `loaders/student-progress.ts` üzerinden okur; palamut sayısı teslim edilen çalışma sayısıdır.
