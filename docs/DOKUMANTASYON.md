@@ -989,3 +989,12 @@ Kaynak: `mobil-ux-plan.md` §12–§13.
 - **Sayaç**: mobil tanıtım denemesi web'in kimliksiz ucuna (`/api/m`, migration 158) `mobil-<rol>-basla|gec|bitti` yazar; yeni tablo yok. Özet yönetim › Pazarlama › "CTA tıklamaları". Geliştirme derlemesi yazmaz. Beyan: `app.config.ts`, `store/privacy-answers.md`, `/gizlilik`.
 - **Değerlendirme isteği** (`src/lib/store-review.ts`): öğretmende 10. onaydan, öğrencide 7 günlük izden sonra, cihaz başına bir kez, işletim sisteminin kendi penceresiyle.
 - 200 ve 201 numaralı migration'lar 23.12.2026'da canlıya uygulandı.
+
+## U7: ana ekran widget'ı ve seçenekli simge (23.12.2026)
+
+- **Widget "Bugünün izi"** (`expo-widgets`; iOS küçük ve orta, Android 2×2): gün adı, biten/toplam çalışma, seri ve haftanın noktaları. Ana ekranı herkes görebildiği için ad, ders ve kitap yazılmaz. Metin `packages/shared/src/student-widget.ts` içinde hazırlanır, `apps/mobile/src/widgets/today.{ios,android}.tsx` yalnız çizer.
+- **Yenilenme:** Haftam verisi her değiştiğinde yazılır (`src/widgets/sync.ts`). iOS haftanın kalan günlerini kendi gece yarısında gösterir. Android'de zaman çizelgesi yoktur: uygulama açılana kadar son gün ve son tema kalır; gün adı bu yüzden yazılıdır.
+- **Çıkış:** `clearQueryCache` widget'ı da boşaltır; düğmeyle çıkış ve sunucunun kapattığı oturum aynı yoldan geçer.
+- **Simge:** Krem (varsayılan), Gece, Şeftali. Hesap ekranında seçilir (`src/features/icon-picker.tsx`); adlar `app.config.ts` ile aynı olmalıdır.
+- İkisi de yerel modüldür, **yeni derleme ister**. iOS mağaza derlemesinde widget uzantısı için ayrı kimlik ve App Group gerekir (Apple hesabı gelince).
+- Deneme: `iz://dev-ui?s=widget` (geliştirme derlemesi, panele girilmişken).
