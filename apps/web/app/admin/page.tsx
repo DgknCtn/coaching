@@ -12,7 +12,6 @@ import {
   CreditCard,
   GraduationCap,
   HeartHandshake,
-  LifeBuoy,
   TrendingUp,
   Users,
   Wallet,
@@ -20,7 +19,7 @@ import {
 import { PageHeader } from '@/components/shared/page-header'
 import { Section } from '@/components/shared/section'
 import { SectionUnavailable } from '@/components/shared/section-unavailable'
-import { KpiCard } from '@/components/admin/kpi-card'
+import { KpiCard, KpiGroup } from '@/components/admin/kpi-card'
 import { TrendChart } from '@/components/admin/charts/trend-chart'
 import { WindowPicker, parseWindow } from '@/components/admin/window-picker'
 import { createClient } from '@/lib/supabase/server'
@@ -50,6 +49,19 @@ export const dynamic = 'force-dynamic'
 // Mahremiyet: öğrenci ve veli yalnız sayı (124). Her bölüm kendi
 // sorgusundan beslenir; biri düşerse yalnız o bölüm "alınamadı" der.
 // ============================================================
+
+type Trend = readonly [title: string, key: 'active_users' | 'new_workspaces' | 'homework_published' | 'submissions' | 'approvals' | 'sessions_done', kind: 'line' | 'bar']
+// İki ana soru açıkta: geliyorlar mı, çalışıyorlar mı. Gerisi istenince.
+const MAIN_TRENDS: readonly Trend[] = [
+  ['Günlük aktif kullanıcı', 'active_users', 'line'],
+  ['Öğrenci teslimi', 'submissions', 'line'],
+]
+const OTHER_TRENDS: readonly Trend[] = [
+  ['Verilen ödev', 'homework_published', 'bar'],
+  ['Öğretmen onayı', 'approvals', 'line'],
+  ['Yeni çalışma alanı', 'new_workspaces', 'bar'],
+  ['Yapılan görüşme', 'sessions_done', 'bar'],
+]
 
 export default async function AdminOverview({
   searchParams,
@@ -117,7 +129,7 @@ export default async function AdminOverview({
     ...adminInbox(sources, Date.now()).map((i) => ({
       ...i,
       href:
-        i.ticketId ? `/admin/talepler?talep=${i.ticketId}#talep-${i.ticketId}`
+        i.ticketId ? `/admin/talepler?talep=${i.ticketId}`
         : i.workspaceId ? `/admin/calisma-alanlari/${i.workspaceId}`
         : `/admin/${i.target}`,
     })),
@@ -126,6 +138,19 @@ export default async function AdminOverview({
 
   const windowLabel = days === 365 ? 'son 1 yıl' : `son ${days} gün`
 
+  const trendCards = (list: readonly Trend[]) =>
+    list.map(([title, key, kind]) => (
+      <div key={key} className="rounded-lg border bg-card p-4">
+        <p className="mb-2 flex items-baseline justify-between gap-2 text-sm font-medium">
+          {title}
+          <span className="text-xs font-normal tabular-nums text-muted-foreground">
+            toplam {current.reduce((s, d) => s + Number(d[key]), 0).toLocaleString('tr-TR')}
+          </span>
+        </p>
+        <TrendChart title={title} data={points(key)} kind={kind} />
+      </div>
+    ))
+
   return (
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -133,124 +158,99 @@ export default async function AdminOverview({
         <WindowPicker basePath="/admin" value={days} />
       </div>
 
-      <Section
-        title="Yapılacaklar"
-        description={todo.length > 0 ? 'En acil üstte; satır ilgili sayfayı açar.' : undefined}
-        variant="card"
-      >
-        {missing.length > 0 && (
-          <p role="status" className="border-b px-4 py-3 text-sm text-warning-foreground">
-            {missing.join(', ')} alınamadı; liste eksik olabilir.{' '}
-            <Link href="/admin" className="underline underline-offset-4">
-              Yeniden dene
-            </Link>
-          </p>
-        )}
-        {todo.length === 0 ? (
-          missing.length === 0 && <EmptyState icon={CircleCheck} title="Bekleyen iş yok" description="Yanıt, ödeme, bitiş ya da silme bekleyen kayıt yok." />
-        ) : (
-          <TodoList items={todo} />
-        )}
-      </Section>
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-6">
+          <Section
+            title="Yapılacaklar"
+            description={todo.length > 0 ? 'En acil üstte; satır ilgili sayfayı açar.' : undefined}
+            variant="card"
+          >
+            {missing.length > 0 && (
+              <p role="status" className="border-b px-4 py-3 text-sm text-warning-foreground">
+                {missing.join(', ')} alınamadı; liste eksik olabilir.{' '}
+                <Link href="/admin" className="underline underline-offset-4">
+                  Yeniden dene
+                </Link>
+              </p>
+            )}
+            {todo.length === 0 ? (
+              missing.length === 0 && <EmptyState compact icon={CircleCheck} title="Bekleyen iş yok" description="Yanıt, ödeme, bitiş ya da silme bekleyen kayıt yok." />
+            ) : (
+              <TodoList items={todo} />
+            )}
+          </Section>
 
-      {/* KİM — kullanıcılar */}
-      <Section title="Kullanıcılar" description="Aktif: son 7 günde giriş yapan (öğrencide ayrıca teslim eden)">
-        {counts ? (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <KpiCard
-              label="Öğretmen"
-              value={counts.teachers}
-              hint={`${counts.active_teachers_7d} aktif · 30 günde ${counts.active_teachers_30d}`}
-              icon={GraduationCap}
-              href="/admin/kullanicilar"
-            />
-            <KpiCard
-              label="Öğrenci"
-              value={counts.students}
-              hint={`${counts.students_with_account} hesaplı · ${counts.active_students_7d} aktif`}
-              icon={Users}
-            />
-            <KpiCard
-              label="Veli"
-              value={counts.parents}
-              hint={`${counts.active_parents_7d} aktif · 30 günde ${counts.active_parents_30d}`}
-              icon={HeartHandshake}
-            />
-            <KpiCard
-              label="Günlük aktif kullanıcı"
-              value={current.at(-1)?.active_users ?? 0}
-              hint={`bugün · ${windowLabel}`}
-              trend={series('active_users').slice(-days)}
-              change={change('active_users')}
-              icon={TrendingUp}
-            />
-          </div>
-        ) : (
-          <SectionUnavailable title="Kullanıcı sayıları alınamadı" retryHref="/admin" />
-        )}
-      </Section>
+        <div className="space-y-6">
+          {/* KİM — kullanıcılar */}
+          <Section title="Kullanıcılar">
+            {counts ? (
+              <KpiGroup columns={2}>
+                <KpiCard
+                  label="Öğretmen"
+                  value={counts.teachers}
+                  hint={`${counts.active_teachers_7d} aktif · 30 günde ${counts.active_teachers_30d}`}
+                  icon={GraduationCap}
+                  href="/admin/kullanicilar"
+                />
+                <KpiCard
+                  label="Öğrenci"
+                  value={counts.students}
+                  hint={`${counts.students_with_account} hesaplı · ${counts.active_students_7d} aktif`}
+                  icon={Users}
+                />
+                <KpiCard
+                  label="Veli"
+                  value={counts.parents}
+                  hint={`${counts.active_parents_7d} aktif · 30 günde ${counts.active_parents_30d}`}
+                  icon={HeartHandshake}
+                />
+                <KpiCard
+                  label="Bugün aktif"
+                  value={current.at(-1)?.active_users ?? 0}
+                  hint={`değişim: ${windowLabel}`}
+                  change={change('active_users')}
+                  icon={TrendingUp}
+                />
+              </KpiGroup>
+            ) : (
+              <SectionUnavailable title="Kullanıcı sayıları alınamadı" retryHref="/admin" />
+            )}
+          </Section>
 
-      {/* PARA — planlar ve tahsilat */}
-      <Section title="Müşteriler ve gelir">
-        {overview ? (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <KpiCard label="Çalışma alanı" value={overview.total_workspaces} hint={counts ? `${counts.new_workspaces_30d} yeni (30 gün)` : undefined} icon={Building2} href="/admin/musteriler" />
-            <KpiCard label="Aktif deneme" value={trials} icon={Clock} href="/admin/musteriler?plan=trial" />
-            <KpiCard label="Aktif plan" value={licensed} hint={`Deneme → plan ${conversion}`} icon={CreditCard} href="/admin/musteriler?plan=licensed" />
-            <KpiCard
-              label={`Tahsilat (${windowLabel})`}
-              value={formatKurusShort(current.reduce((s, d) => s + Number(d.revenue_kurus), 0))}
-              hint={`toplam ${formatKurusShort(overview.revenue_kurus)}`}
-              trend={series('revenue_kurus').slice(-days)}
-              change={change('revenue_kurus')}
-              icon={Wallet}
-              href="/admin/gelir"
-            />
-            <KpiCard
-              label="Bekleyen ödeme"
-              value={formatKurusShort(overview.pending_kurus)}
-              icon={Wallet}
-              tone={overview.pending_kurus > 0 ? 'warning' : 'default'}
-              href="/admin/gelir"
-            />
-            <KpiCard
-              label="Açık talep"
-              value={overview.open_tickets}
-              icon={LifeBuoy}
-              tone={overview.open_tickets > 0 ? 'warning' : 'default'}
-              href="/admin/talepler"
-            />
-          </div>
-        ) : (
-          <SectionUnavailable title="Özet alınamadı" retryHref="/admin" />
-        )}
-      </Section>
+          {/* PARA — planlar ve tahsilat */}
+          <Section title="Müşteriler ve gelir">
+            {overview ? (
+              <KpiGroup columns={2}>
+                <KpiCard label="Çalışma alanı" value={overview.total_workspaces} hint={counts ? `${counts.new_workspaces_30d} yeni (30 gün)` : undefined} icon={Building2} href="/admin/musteriler" />
+                <KpiCard label="Aktif deneme" value={trials} icon={Clock} href="/admin/musteriler?plan=trial" />
+                <KpiCard label="Aktif plan" value={licensed} hint={`Deneme → plan ${conversion}`} icon={CreditCard} href="/admin/musteriler?plan=licensed" />
+                <KpiCard
+                  label="Tahsilat"
+                  value={formatKurusShort(current.reduce((s, d) => s + Number(d.revenue_kurus), 0))}
+                  hint={`${windowLabel} · toplam ${formatKurusShort(overview.revenue_kurus)}`}
+                  change={change('revenue_kurus')}
+                  icon={Wallet}
+                  href="/admin/gelir"
+                />
+              </KpiGroup>
+            ) : (
+              <SectionUnavailable title="Özet alınamadı" retryHref="/admin" />
+            )}
+          </Section>
+        </div>
+      </div>
 
       {/* NE OLUYOR — günlük eğilimler (küçük katlar: her ölçü kendi grafiği) */}
       <Section title="Kullanım eğilimi" description={`${windowLabel}, günlük`}>
         {seriesR.ok ? (
+          <>
           <div className="grid gap-4 lg:grid-cols-2">
-            {(
-              [
-                ['Günlük aktif kullanıcı', 'active_users', 'line'],
-                ['Yeni çalışma alanı', 'new_workspaces', 'bar'],
-                ['Verilen ödev', 'homework_published', 'bar'],
-                ['Öğrenci teslimi', 'submissions', 'line'],
-                ['Öğretmen onayı', 'approvals', 'line'],
-                ['Yapılan görüşme', 'sessions_done', 'bar'],
-              ] as const
-            ).map(([title, key, kind]) => (
-              <div key={key} className="rounded-lg border bg-card p-4">
-                <p className="mb-2 flex items-baseline justify-between gap-2 text-sm font-medium">
-                  {title}
-                  <span className="text-xs font-normal tabular-nums text-muted-foreground">
-                    toplam {current.reduce((s, d) => s + Number(d[key]), 0).toLocaleString('tr-TR')}
-                  </span>
-                </p>
-                <TrendChart title={title} data={points(key)} kind={kind} />
-              </div>
-            ))}
+            {trendCards(MAIN_TRENDS)}
           </div>
+          <details className="mt-3">
+            <summary className="w-fit cursor-pointer rounded-md px-1 py-2 text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">Diğer eğilimler ({OTHER_TRENDS.length})</summary>
+            <div className="mt-3 grid gap-4 lg:grid-cols-2">{trendCards(OTHER_TRENDS)}</div>
+          </details>
+          </>
         ) : (
           <SectionUnavailable title="Eğilim verisi alınamadı" retryHref="/admin" />
         )}
@@ -259,7 +259,7 @@ export default async function AdminOverview({
       {/* SAĞLIK — kısa özet; ayrıntı Sistem sekmesinde */}
       <Section title="Sistem sağlığı" action={<Link href="/admin/sistem" className="text-sm underline-offset-4 hover:underline">Ayrıntı</Link>}>
         {system ? (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <KpiGroup columns={4}>
             <KpiCard label="Veritabanı" value={formatBytes(system.db_bytes)} />
             <KpiCard
               label="Saklama temizliği"
@@ -286,7 +286,7 @@ export default async function AdminOverview({
               upIsGood={false}
               href="/admin/guvenlik"
             />
-          </div>
+          </KpiGroup>
         ) : (
           <SectionUnavailable title="Sistem durumu alınamadı" retryHref="/admin" />
         )}

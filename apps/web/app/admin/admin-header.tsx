@@ -46,7 +46,7 @@ export function AdminHeader({ email }: { email: string | null }) {
         <Link href="/admin" className="flex shrink-0 items-center gap-2.5" aria-label={`${BRAND.name} Yönetim — Genel Bakış`}>
           <BrandMark size={28} />
           <span className="text-sm font-semibold tracking-tight">{BRAND.name}</span>
-          <span title={email ?? undefined} className="hidden items-center gap-1 rounded-md border bg-muted/60 px-1.5 py-0.5 text-xs font-medium text-muted-foreground sm:inline-flex">
+          <span title={email ?? undefined} className="hidden items-center gap-1 rounded-md border bg-muted/60 px-1.5 py-0.5 text-xs font-medium text-muted-foreground sm:inline-flex lg:max-xl:hidden">
             <ShieldCheck className="size-3" aria-hidden />
             Yönetim
           </span>
@@ -157,7 +157,7 @@ export function AdminHeader({ email }: { email: string | null }) {
 function SectionButton({ section, active }: { section: AdminNavSection; active: boolean }) {
   const Icon = section.icon
   const base = cn(
-    'flex h-9 items-center gap-1.5 rounded-md px-3 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    'flex h-9 items-center gap-1.5 rounded-md px-3 text-sm whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
     active ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
   )
 

@@ -34,6 +34,7 @@ interface DataTableProps<T> {
   rowHref?: (row: T) => string
   rowLabel?: (row: T) => string
   empty?: {
+    compact?: boolean
     icon: LucideIcon
     title: string
     description?: string
@@ -70,6 +71,8 @@ export function DataTable<T>({
         title={empty.title}
         description={empty.description}
         action={empty.action}
+        compact={empty.compact}
+        className={empty.compact ? 'rounded-lg border bg-card' : undefined}
       />
     )
   }

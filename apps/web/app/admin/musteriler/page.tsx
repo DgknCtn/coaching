@@ -2,7 +2,7 @@ import type { WorkspaceRow } from '@iz/shared/admin/types'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Building2 } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Section } from '@/components/shared/section'
 import { Badge } from '@/components/ui/badge'
 import { DataTable, type Column } from '@/components/shared/data-table'
 import { PageHeader } from '@/components/shared/page-header'
@@ -14,6 +14,7 @@ import { auditActionLabel } from '@/lib/audit'
 import { SectionUnavailable } from '@/components/shared/section-unavailable'
 import { CUSTOMER_VIEWS, customerView } from '@/lib/admin/customer-view'
 import { cn } from '@/lib/utils'
+import { AutoSubmitForm } from '@/components/admin/auto-submit-form'
 import { workspaceFlags } from '@/lib/admin/workspace-flags'
 
 export const metadata: Metadata = { title: 'Müşteriler' }
@@ -115,8 +116,6 @@ export default async function AdminCustomers({
 
   // Partner kolonu boşken tabloyu seyreltiyordu: hiçbir kayıtta partner
   // yoksa kolon hiç çizilmiyor.
-  const hasPartner = rows.some((r) => r.partner_code)
-
   const viewHref = (v: string | null) => {
     const p = new URLSearchParams()
     for (const [k, val] of Object.entries({ q, durum: statusFilter, plan: planFilter, partner: partnerFilter, gorunum: v })) if (val) p.set(k, val)
@@ -127,14 +126,19 @@ export default async function AdminCustomers({
   const columns: Column<WorkspaceRow>[] = [
     {
       key: 'workspace',
-      header: 'Çalışma Alanı',
+      header: 'Müşteri',
       // Etiketler kurala dayalı ve yazılı (lib/admin/workspace-flags);
       // renk yalnız tarama hızı için, anlamı metin taşıyor.
       render: (r) => {
         const flags = workspaceFlags(r)
         return (
-          <div className="min-w-0">
+          <div className="min-w-0 whitespace-normal">
             <span className="font-medium">{r.workspace_name}</span>
+            <p className="text-xs whitespace-normal text-muted-foreground">
+              {r.owner_name ?? r.owner_email ?? '—'}
+              {r.owner_name && r.owner_email && <span className="hidden md:inline"> · {r.owner_email}</span>}
+              {r.partner_code && ` · partner ${r.partner_code}`}
+            </p>
             {flags.length > 0 && (
               <ul className="mt-1 flex flex-wrap gap-1">
                 {flags.map((f) => (
@@ -151,21 +155,9 @@ export default async function AdminCustomers({
       },
     },
     {
-      key: 'owner',
-      header: 'Sahip',
-      hideBelow: 'md',
-      render: (r) => (
-        <div className="min-w-0">
-          <p className="truncate">{r.owner_name ?? '—'}</p>
-          {r.owner_email && (
-            <p className="truncate text-xs text-muted-foreground">{r.owner_email}</p>
-          )}
-        </div>
-      ),
-    },
-    {
       key: 'students',
       header: 'Öğrenci',
+      hideBelow: 'sm',
       align: 'right',
       render: (r) => (
         <span className="tabular-nums">
@@ -177,25 +169,8 @@ export default async function AdminCustomers({
       ),
     },
     {
-      key: 'plan',
-      header: 'Plan',
-      hideBelow: 'lg',
-      render: (r) => {
-        if (r.plan === 'trial') return <span className="text-muted-foreground">Deneme</span>
-        if (r.license_student_count != null) {
-          return (
-            <span className="tabular-nums">
-              {r.license_student_count} öğrenci
-              {r.license_months != null && ` · ${r.license_months} ay`}
-            </span>
-          )
-        }
-        return <span className="text-muted-foreground">—</span>
-      },
-    },
-    {
       key: 'status',
-      header: 'Durum',
+      header: 'Plan',
       render: (r) => {
         // Çalışma alanı askıya alınmış/arşivlenmişse plan bilgisi
         // ikincil: önce erişim durumu söylenmeli.
@@ -203,7 +178,17 @@ export default async function AdminCustomers({
           return <Badge variant="destructive">{workspaceStatusLabel(r.status)}</Badge>
         }
         if (r.plan === 'trial') return <Badge variant="info">Deneme</Badge>
-        if (r.plan === 'licensed') return <Badge variant="success">Plan aktif</Badge>
+        if (r.plan === 'licensed')
+          return (
+            <div>
+              <Badge variant="success">Plan aktif</Badge>
+              {r.license_student_count != null && (
+                <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+                  {r.license_student_count} öğrenci{r.license_months != null && ` · ${r.license_months} ay`}
+                </p>
+              )}
+            </div>
+          )
         return <Badge variant="neutral">{planLabel(r.plan)}</Badge>
       },
     },
@@ -265,6 +250,7 @@ export default async function AdminCustomers({
     {
       key: 'revenue',
       header: 'Tahsilat',
+      hideBelow: 'md',
       align: 'right',
       render: (r) => (
         <div className="tabular-nums">
@@ -279,20 +265,6 @@ export default async function AdminCustomers({
     },
   ]
 
-  if (hasPartner) {
-    columns.push({
-      key: 'partner',
-      header: 'Partner',
-      hideBelow: 'lg',
-      render: (r) =>
-        r.partner_code ? (
-          <code className="text-xs">{r.partner_code}</code>
-        ) : (
-          <span className="text-muted-foreground">—</span>
-        ),
-    })
-  }
-
   return (
     <div className="space-y-8">
       {/* BAŞLIK (067): üç yönetim sayfasının hiçbirinde h1 yoktu. Sekme
@@ -305,16 +277,7 @@ export default async function AdminCustomers({
         className="mb-8"
       />
 
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Çalışma Alanları</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {/* Arama ve filtreler sunucu tarafında: tek GET formu,
-              JavaScript gerektirmiyor ve adres çubuğunda paylaşılabilir
-              bir sonuç bırakıyor. Seçim değişince form kendiliğinden
-              gönderilmiyor — "Uygula" düğmesi, üç filtreyi tek istekte
-              birleştirmeyi mümkün kılıyor. */}
+      <div>
           <nav aria-label="Hazır görünümler" className="mb-4 flex flex-wrap gap-2">
             {[{ value: null, label: 'Tümü' }, ...CUSTOMER_VIEWS].map((v) => {
               const active = v.value === view
@@ -335,7 +298,7 @@ export default async function AdminCustomers({
               )
             })}
           </nav>
-          <form method="get" className="mb-4 flex flex-wrap items-end gap-2">
+          <AutoSubmitForm className="mb-4 flex flex-wrap items-center gap-2">
             {view && <input type="hidden" name="gorunum" value={view} />}
             <input
               type="search"
@@ -360,13 +323,9 @@ export default async function AdminCustomers({
               options={PARTNER_OPTIONS}
             />
 
-            <button
-              type="submit"
-              className="h-9 rounded-md border border-input bg-card px-3 text-sm font-medium transition-colors hover:bg-muted"
-            >
-              Uygula
+            <button type="submit" className="sr-only">
+              Ara
             </button>
-
             {filtered && (
               <Link
                 href="/admin/musteriler"
@@ -375,7 +334,7 @@ export default async function AdminCustomers({
                 Temizle
               </Link>
             )}
-          </form>
+          </AutoSubmitForm>
 
           {!workspacesRes.error && all.length >= LIMIT && (
             <p className="mb-3 text-sm text-muted-foreground">İlk {LIMIT} çalışma alanı listeleniyor. Aradığınızı görmüyorsanız arama ya da filtre kullanın.</p>
@@ -383,6 +342,7 @@ export default async function AdminCustomers({
           {workspacesRes.error ? (
             <SectionUnavailable title="Müşteri listesi alınamadı" retryHref="/admin/musteriler" />
           ) : (
+          <div className="overflow-hidden rounded-lg border bg-card">
           <DataTable
             columns={columns}
             rows={rows}
@@ -399,25 +359,21 @@ export default async function AdminCustomers({
                   : 'Henüz çalışma alanı oluşturulmamış.',
             }}
           />
+          </div>
           )}
-        </CardContent>
-      </Card>
+      </div>
 
       {/* SON AKTİVİTELER: audit_events zaten yazılıyordu ama hiçbir
           yönetim ekranı okumuyordu. Akış yalnız çalışma alanı adını,
           eylemi ve zamanı gösterir — eylemin ayrıntısı (detail) hiç
           okunmuyor. */}
       {activity.length > 0 && (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Son aktiviteler</CardTitle>
-          </CardHeader>
-          <CardContent>
+        <Section title="Son hareketler" variant="card">
             <ul className="divide-y">
               {activity.map((a) => (
                 <li
                   key={a.id}
-                  className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm"
+                  className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 py-2.5 text-sm"
                 >
                   <span className="min-w-0">
                     <Link
@@ -434,8 +390,7 @@ export default async function AdminCustomers({
                 </li>
               ))}
             </ul>
-          </CardContent>
-        </Card>
+        </Section>
       )}
     </div>
   )

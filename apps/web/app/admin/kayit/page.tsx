@@ -119,7 +119,7 @@ export default async function AdminActionLog({
             <SectionUnavailable title="Yönetim kaydı alınamadı" retryHref="/admin/kayit" />
           </div>
         ) : rows.length === 0 ? (
-          <EmptyState
+          <EmptyState compact
             icon={ScrollText}
             title="Henüz işlem yok"
             description="Müşteri detayı, Gelir, Partnerler ve Kütüphane sekmelerinden yapılan işlemler burada görünür."

@@ -4,7 +4,7 @@ import { Handshake, Wallet } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/shared/page-header'
 import { Section } from '@/components/shared/section'
-import { StatCard } from '@/components/shared/stat-card'
+import { KpiCard, KpiGroup } from '@/components/admin/kpi-card'
 import { DataTable, type Column } from '@/components/shared/data-table'
 import { createClient } from '@/lib/supabase/server'
 import { formatKurus } from '@/lib/billing/pricing'
@@ -182,19 +182,19 @@ export default async function AdminPartnersPage() {
           arasına sıkışmış bir uyarı şerididir. Bu ekranın açılma sebebi
           neredeyse her zaman bu rakam. Sıfırken kart yine çizilir — "borç
           yok" da bir cevap ve kartın kaybolması onu belirsiz bırakırdı. */}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <StatCard
+      <KpiGroup columns={3} className="mb-8">
+        <KpiCard
           icon={Wallet}
           label="Ödenmemiş hakediş"
           value={formatKurus(totalUnpaid)}
-          subValue={owedTo > 0 ? `· ${owedTo} partner` : undefined}
+          hint={owedTo > 0 ? `${owedTo} partner` : undefined}
         />
-        <StatCard icon={Handshake} label="Partner" value={rows.length} />
-        <StatCard
+        <KpiCard icon={Handshake} label="Partner" value={rows.length} />
+        <KpiCard
           label="Ödeyen çalışma alanı"
           value={rows.reduce((s, r) => s + Number(r.paying_count ?? 0), 0)}
         />
-      </div>
+      </KpiGroup>
 
       <Section variant="card">
         <DataTable

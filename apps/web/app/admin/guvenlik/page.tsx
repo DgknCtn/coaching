@@ -7,14 +7,13 @@ import { Section } from '@/components/shared/section'
 import { SectionUnavailable } from '@/components/shared/section-unavailable'
 import { EmptyState } from '@/components/shared/empty-state'
 import { DataTable, type Column } from '@/components/shared/data-table'
-import { MetricTiles, type MetricTile } from '@/components/shared/metric-tiles'
 import { createClient } from '@/lib/supabase/server'
 import { authEventLabel } from '@/lib/auth-audit'
 import { formatRelativeTr } from '@/lib/format'
 import { eventTone, shortUserAgent, locationLabel } from '@/lib/auth-event-display'
 import { SecurityFilters } from './security-filters'
 import Link from 'next/link'
-import { KpiCard } from '@/components/admin/kpi-card'
+import { KpiCard, KpiGroup } from '@/components/admin/kpi-card'
 import { TrendChart } from '@/components/admin/charts/trend-chart'
 import { dayLabel, type DayRow, type SystemStatus } from '@/lib/admin/types'
 
@@ -123,12 +122,12 @@ export default async function AdminSecurityPage({
   const total = events[0]?.toplam ?? 0
   const pageCount = Math.max(Math.ceil(total / PAGE_SIZE), 1)
 
-  const tiles: MetricTile[] = [
-    { label: 'Başarılı giriş (24s)', value: summary?.basarili ?? 0, icon: ShieldCheck, tone: 'success' },
-    { label: 'Başarısız deneme (24s)', value: summary?.basarisiz ?? 0, icon: ShieldX, tone: summary?.basarisiz ? 'warning' : 'default' },
-    { label: 'Engellenen (24s)', value: summary?.engellenen ?? 0, icon: ShieldAlert, tone: summary?.engellenen ? 'destructive' : 'default' },
-    { label: 'Farklı hesap (24s)', value: summary?.farkli_hesap ?? 0, icon: Users },
-    { label: 'Farklı kaynak (24s)', value: summary?.farkli_kaynak ?? 0, icon: Globe },
+  const tiles: React.ComponentProps<typeof KpiCard>[] = [
+    { label: 'Başarılı giriş', value: summary?.basarili ?? 0, icon: ShieldCheck },
+    { label: 'Başarısız deneme', value: summary?.basarisiz ?? 0, icon: ShieldX, tone: summary?.basarisiz ? 'warning' : 'default' },
+    { label: 'Engellenen', value: summary?.engellenen ?? 0, icon: ShieldAlert, tone: summary?.engellenen ? 'destructive' : 'default' },
+    { label: 'Farklı hesap', value: summary?.farkli_hesap ?? 0, icon: Users },
+    { label: 'Farklı kaynak', value: summary?.farkli_kaynak ?? 0, icon: Globe },
   ]
 
   const columns: Column<AuthEventRow>[] = [
@@ -196,7 +195,15 @@ export default async function AdminSecurityPage({
         subtitle="Giriş hareketleri, kaynak adresler ve şüpheli denemeler."
       />
 
-      {summaryRes.error ? <SectionUnavailable title="Son 24 saatin özeti alınamadı" retryHref="/admin/guvenlik" /> : <MetricTiles metrics={tiles} />}
+      {summaryRes.error ? <SectionUnavailable title="Son 24 saatin özeti alınamadı" retryHref="/admin/guvenlik" /> : (
+        <Section title="Son 24 saat">
+          <KpiGroup columns={5}>
+            {tiles.map((t) => (
+              <KpiCard key={t.label} {...t} />
+            ))}
+          </KpiGroup>
+        </Section>
+      )}
 
       {/* SAKLAMA SÜRESİ GÖRÜNÜR: 90 günü geçmiş ama hâlâ adres taşıyan
           satır varsa temizlik çalışmamış demektir. Sessizce birikmesi,
@@ -219,9 +226,95 @@ export default async function AdminSecurityPage({
         </div>
       )}
 
+      <Section
+        title="Şüpheli hareket"
+        description="Son 7 günde birden çok hesaba dokunan ya da başarısız deneme üreten kaynaklar."
+      >
+        {suspiciousRes.error ? (
+          <div className="p-4">
+            <SectionUnavailable title="Şüpheli hareketler alınamadı" retryHref="/admin/guvenlik" />
+          </div>
+        ) : suspicious.length === 0 ? (
+          <EmptyState
+            compact
+            className="rounded-lg border bg-card"
+            icon={ShieldCheck}
+            title="Şüpheli hareket yok"
+            description="Son 7 günde birden çok hesaba yüklenen ya da başarısız deneme üreten bir kaynak görülmedi."
+          />
+        ) : (
+          <DataTable
+            columns={suspiciousColumns}
+            rows={suspicious}
+            rowKey={(r) => r.ip_hash}
+          />
+        )}
+      </Section>
+
+      <Section title="Giriş kayıtları" description={eventsRes.error ? undefined : `${total} kayıt`}>
+        <SecurityFilters selectedType={eventType} search={q ?? ''} />
+
+        {eventsRes.error ? (
+          <SectionUnavailable title="Giriş kayıtları alınamadı" retryHref="/admin/guvenlik" />
+        ) : (
+        <DataTable
+          columns={columns}
+          rows={events}
+          rowKey={(r) => r.id}
+          empty={{
+            compact: true,
+            icon: ShieldCheck,
+            title: 'Kayıt yok',
+            description:
+              q || eventType
+                ? 'Bu filtreye uyan bir hareket bulunamadı.'
+                : 'Henüz giriş hareketi kaydedilmedi.',
+          }}
+        />
+        )}
+
+        {pageCount > 1 && (
+          <Pagination page={page} pageCount={pageCount} tur={eventType} q={q ?? ''} />
+        )}
+      </Section>
+
+      <Section
+        title="Şu an aktif"
+        description="Son 12 saatte giriş yapmış ve çıkış yapmamış kullanıcılar."
+      >
+        {/* BU BİR YAKLAŞIKLIK VE BUNU SÖYLÜYORUZ.
+            Kesin cevap Supabase'in auth.sessions tablosunda; oraya okuma
+            yetkisi verilmediği için burada auth_events'ten türetiliyor.
+            Sekmeyi kapatan ama çıkış yapmayan kullanıcı bir süre listede
+            kalır. Yaklaşık olduğunu söyleyen bir ekran, kesin olduğunu
+            ima eden yanlış bir ekrandan iyidir. */}
+        {activeRes.error ? (
+          <div className="p-4">
+            <SectionUnavailable title="Açık oturumlar alınamadı" retryHref="/admin/guvenlik" />
+          </div>
+        ) : active.length === 0 ? (
+          <EmptyState
+            compact
+            className="rounded-lg border bg-card"
+            icon={Radio}
+            title="Aktif kullanıcı yok"
+            description="Son 12 saatte açık kalmış bir oturum görünmüyor."
+          />
+        ) : (
+          <>
+            <DataTable columns={activeColumns} rows={active} rowKey={(r) => r.profile_id} />
+            <p className="pt-3 text-xs text-muted-foreground">
+              Bu liste giriş/çıkış kayıtlarından türetiliyor: sekmesini kapatan ama çıkış
+              yapmayan kullanıcı bir süre daha görünür. Oturumun sunucuda gerçekten açık
+              olup olmadığı burada ölçülmüyor.
+            </p>
+          </>
+        )}
+      </Section>
+
       <Section title="Son 30 gün" description="Günlük giriş denemeleri; saklama ve kilit durumu">
         <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <KpiGroup columns={2}>
             <KpiCard
               label="Saklama temizliği"
               value={lastPurge ? formatRelativeTr(lastPurge.started_at) : system ? 'hiç çalışmadı' : '—'}
@@ -241,7 +334,7 @@ export default async function AdminSecurityPage({
               hint="çok sayıda hatalı PIN denemesi"
               tone={system && system.pin_locked > 0 ? 'warning' : 'default'}
             />
-          </div>
+          </KpiGroup>
           {series ? (
             <div className="grid gap-4 lg:grid-cols-2">
               {(
@@ -309,87 +402,6 @@ export default async function AdminSecurityPage({
               ))}
             </tbody>
           </table>
-        )}
-      </Section>
-
-      <Section
-        title="Şu an aktif"
-        description="Son 12 saatte giriş yapmış ve çıkış yapmamış kullanıcılar."
-      >
-        {/* BU BİR YAKLAŞIKLIK VE BUNU SÖYLÜYORUZ.
-            Kesin cevap Supabase'in auth.sessions tablosunda; oraya okuma
-            yetkisi verilmediği için burada auth_events'ten türetiliyor.
-            Sekmeyi kapatan ama çıkış yapmayan kullanıcı bir süre listede
-            kalır. Yaklaşık olduğunu söyleyen bir ekran, kesin olduğunu
-            ima eden yanlış bir ekrandan iyidir. */}
-        {activeRes.error ? (
-          <div className="p-4">
-            <SectionUnavailable title="Açık oturumlar alınamadı" retryHref="/admin/guvenlik" />
-          </div>
-        ) : active.length === 0 ? (
-          <EmptyState
-            icon={Radio}
-            title="Aktif kullanıcı yok"
-            description="Son 12 saatte açık kalmış bir oturum görünmüyor."
-          />
-        ) : (
-          <>
-            <DataTable columns={activeColumns} rows={active} rowKey={(r) => r.profile_id} />
-            <p className="pt-3 text-xs text-muted-foreground">
-              Bu liste giriş/çıkış kayıtlarından türetiliyor: sekmesini kapatan ama çıkış
-              yapmayan kullanıcı bir süre daha görünür. Oturumun sunucuda gerçekten açık
-              olup olmadığı burada ölçülmüyor.
-            </p>
-          </>
-        )}
-      </Section>
-
-      <Section
-        title="Şüpheli hareket"
-        description="Son 7 günde birden çok hesaba dokunan ya da başarısız deneme üreten kaynaklar."
-      >
-        {suspiciousRes.error ? (
-          <div className="p-4">
-            <SectionUnavailable title="Şüpheli hareketler alınamadı" retryHref="/admin/guvenlik" />
-          </div>
-        ) : suspicious.length === 0 ? (
-          <EmptyState
-            icon={ShieldCheck}
-            title="Şüpheli hareket yok"
-            description="Son 7 günde birden çok hesaba yüklenen ya da başarısız deneme üreten bir kaynak görülmedi."
-          />
-        ) : (
-          <DataTable
-            columns={suspiciousColumns}
-            rows={suspicious}
-            rowKey={(r) => r.ip_hash}
-          />
-        )}
-      </Section>
-
-      <Section title="Giriş kayıtları" description={eventsRes.error ? undefined : `${total} kayıt`}>
-        <SecurityFilters selectedType={eventType} search={q ?? ''} />
-
-        {eventsRes.error ? (
-          <SectionUnavailable title="Giriş kayıtları alınamadı" retryHref="/admin/guvenlik" />
-        ) : (
-        <DataTable
-          columns={columns}
-          rows={events}
-          rowKey={(r) => r.id}
-          empty={{
-            icon: ShieldCheck,
-            title: 'Kayıt yok',
-            description:
-              q || eventType
-                ? 'Bu filtreye uyan bir hareket bulunamadı.'
-                : 'Henüz giriş hareketi kaydedilmedi.',
-          }}
-        />
-        )}
-
-        {pageCount > 1 && (
-          <Pagination page={page} pageCount={pageCount} tur={eventType} q={q ?? ''} />
         )}
       </Section>
     </div>

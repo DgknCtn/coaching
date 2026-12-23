@@ -1008,3 +1008,12 @@ Kaynak: `mobil-ux-plan.md` §12–§13.
 - **Müşteriler:** hazır görünümler (`lib/admin/customer-view.ts`). **Kullanıcılar:** silme listesi yalnız istenince gelir; öğrenci/veli aranamadığı için "son açılan 200 hesap" yolu korunmalı.
 - **Pazarlama:** ham anahtarlar `lib/admin/counter-labels.ts` ile adlandırılır; uygulama denemesi ayrı tablo.
 - Yeni migration yok. Tek hesap ve tek öğrenci silme talebi hâlâ panelden yürütülemiyor.
+
+### Görünüm ve düzen (23.12.2026)
+
+- **Sayılar tek şeritte:** `KpiGroup` içinde `KpiCard`; tek tek kutu yok. Telefonda ikişerli. Uyarı, etiketin yanındaki noktayla gösterilir.
+- **Genel Bakış:** solda yapılacaklar, sağda sayılar; iki ana grafik açık, diğer dördü "Diğer eğilimler" altında.
+- **Destek:** solda liste, sağda yazışma (`/admin/talepler?talep=<id>`); telefonda önce liste.
+- **Müşteri sayfası:** üstte durum şeridi ve günlük işlemler; askıya alma ve silme sayfanın sonunda (`ActionsPanel part="danger"`).
+- **Müşteriler:** süzgeç seçilince uygulanır (`AutoSubmitForm`). Bölüm içi boş hâl `EmptyState compact`.
+- Düzen kuralları `tests/admin-ui.test.ts` ile korunur.

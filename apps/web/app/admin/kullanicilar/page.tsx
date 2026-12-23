@@ -7,7 +7,7 @@ import { Section } from '@/components/shared/section'
 import { SectionUnavailable } from '@/components/shared/section-unavailable'
 import { DataTable, type Column } from '@/components/shared/data-table'
 import { Badge } from '@/components/ui/badge'
-import { KpiCard } from '@/components/admin/kpi-card'
+import { KpiCard, KpiGroup } from '@/components/admin/kpi-card'
 import { WindowPicker, parseWindow } from '@/components/admin/window-picker'
 import { createClient } from '@/lib/supabase/server'
 import { listResult } from '@/lib/data-result'
@@ -150,7 +150,7 @@ export default async function AdminUsers({
 
       <Section title="Sayılar" description="Aktif: son 7 / 30 günde giriş yapan (öğrencide ayrıca teslim eden)">
         {counts ? (
-          <div className="grid gap-3 sm:grid-cols-3">
+          <KpiGroup columns={3}>
             <KpiCard
               label="Öğretmen"
               value={counts.teachers}
@@ -169,7 +169,7 @@ export default async function AdminUsers({
               hint={`${counts.active_parents_7d} aktif (7 gün) · ${counts.active_parents_30d} (30 gün)`}
               icon={HeartHandshake}
             />
-          </div>
+          </KpiGroup>
         ) : (
           <SectionUnavailable title="Kullanıcı sayıları alınamadı" retryHref="/admin/kullanicilar" />
         )}

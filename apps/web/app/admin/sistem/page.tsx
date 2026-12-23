@@ -4,7 +4,7 @@ import { PageHeader } from '@/components/shared/page-header'
 import { Section } from '@/components/shared/section'
 import { SectionUnavailable } from '@/components/shared/section-unavailable'
 import { Badge } from '@/components/ui/badge'
-import { KpiCard } from '@/components/admin/kpi-card'
+import { KpiCard, KpiGroup } from '@/components/admin/kpi-card'
 import { createClient } from '@/lib/supabase/server'
 import { formatDateTr, formatRelativeTr } from '@/lib/format'
 import { formatBytes, type SystemStatus } from '@/lib/admin/types'
@@ -59,7 +59,7 @@ export default async function AdminSystem() {
       />
 
       <Section title="Durum">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiGroup columns={4}>
           <KpiCard
             label="Sağlık kontrolü"
             value={health ? (health.status === 'ok' ? 'Çalışıyor' : 'Sorunlu') : 'Yanıt yok'}
@@ -97,7 +97,7 @@ export default async function AdminSystem() {
             hint="tutulan sayaç; sürekli artıyorsa temizlik çalışmıyor"
             icon={HardDrive}
           />
-        </div>
+        </KpiGroup>
       </Section>
 
       <Section

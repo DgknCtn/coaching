@@ -2,7 +2,6 @@ import type { AdminActionRow, WorkspaceDetail as Detail } from '@iz/shared/admin
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/shared/page-header'
 import { createClient } from '@/lib/supabase/server'
@@ -12,7 +11,7 @@ import { formatDateTr, formatRelativeTr, formatPercent } from '@/lib/format'
 import { auditActionLabel } from '@/lib/audit'
 import { Section } from '@/components/shared/section'
 import { SectionUnavailable } from '@/components/shared/section-unavailable'
-import { KpiCard } from '@/components/admin/kpi-card'
+import { KpiCard, KpiGroup } from '@/components/admin/kpi-card'
 import { TrendChart } from '@/components/admin/charts/trend-chart'
 import { WindowPicker, parseWindow } from '@/components/admin/window-picker'
 import { dayLabel, type WorkspaceActivity } from '@/lib/admin/types'
@@ -97,6 +96,18 @@ export default async function AdminWorkspaceDetail({
 
   const left = daysLeft(w.plan === 'trial' ? w.trial_ends_at : (detail.license?.ends_at ?? null))
 
+  const panel = {
+    workspaceId: w.id,
+    workspaceName: w.name,
+    plan: w.plan,
+    status: w.status,
+    trialEndsAt: w.trial_ends_at,
+    studentLimit: w.student_limit,
+    activeStudents: w.active_students,
+    licenseEndsAt: detail.license?.ends_at ?? null,
+    licenseStudentCount: detail.license?.student_count ?? null,
+  }
+
   const statusBadge =
     w.status !== 'active' ? (
       <Badge variant="destructive">{workspaceStatusLabel(w.status)}</Badge>
@@ -115,203 +126,110 @@ export default async function AdminWorkspaceDetail({
         subtitle={detail.owner.name ?? detail.owner.email ?? undefined}
         backHref="/admin/musteriler"
         badges={statusBadge}
+        action={<ActionsPanel part="daily" {...panel} />}
       />
 
-      {/* İŞLEMLER (128): her biri gerekçe ister ve yönetim kaydına yazılır. */}
-      <Section
-        title="İşlemler"
-        description="Her işlem gerekçe ister ve değiştirilemez yönetim kaydına yazılır."
-        className="mb-6"
-        action={
-          <Link href="/admin/kayit" className="text-sm underline-offset-4 hover:underline">
-            Yönetim kaydı
-          </Link>
-        }
-      >
-        <ActionsPanel
-          workspaceId={w.id}
-          workspaceName={w.name}
-          plan={w.plan}
-          status={w.status}
-          trialEndsAt={w.trial_ends_at}
-          studentLimit={w.student_limit}
-          activeStudents={w.active_students}
-          licenseEndsAt={detail.license?.ends_at ?? null}
-          licenseStudentCount={detail.license?.student_count ?? null}
+      {/* TEK BAKIŞTA: plan, doluluk, para, son hareket. */}
+      <KpiGroup columns={5} className="mb-8">
+        <KpiCard
+          label={w.plan === 'trial' && !detail.license ? 'Deneme bitişi' : 'Plan bitişi'}
+          value={left === null ? '—' : left <= 0 ? 'Doldu' : `${left} gün`}
+          hint={
+            detail.license
+              ? `${formatDateTr(detail.license.ends_at)} · ${detail.license.student_count} öğrenci hakkı`
+              : w.plan === 'trial'
+                ? formatDateTr(w.trial_ends_at)
+                : 'aktif plan yok'
+          }
+          tone={left === null ? 'default' : left <= 3 ? 'destructive' : left <= 14 ? 'warning' : 'default'}
         />
-        {adminActions && adminActions.length > 0 && (
-          <ul className="mt-4 divide-y rounded-lg border bg-card text-sm">
-            {adminActions.map((a) => (
-              <li key={a.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 py-2">
-                <span className="min-w-0">
-                  <span className="font-medium">{adminActionLabel(a.action)}</span>{' '}
-                  <span className="text-muted-foreground">· {a.reason}</span>
-                </span>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {a.actor_name ?? '—'} · {formatRelativeTr(a.created_at)}
-                </span>
-              </li>
-            ))}
-          </ul>
+        <KpiCard
+          label="Öğrenci"
+          value={w.student_limit != null ? `${w.active_students} / ${w.student_limit}` : w.active_students}
+          hint={w.student_limit != null && w.active_students >= w.student_limit ? 'limit dolu' : undefined}
+          tone={w.student_limit != null && w.active_students >= w.student_limit ? 'warning' : 'default'}
+        />
+        <KpiCard label="Son hareket" value={formatRelativeTr(w.last_activity_at)} />
+        <KpiCard
+          label="Tahsilat"
+          value={formatKurusShort(detail.totals.paid_kurus)}
+          hint={detail.totals.pending_kurus > 0 ? `${formatKurusShort(detail.totals.pending_kurus)} bekliyor` : undefined}
+          tone={detail.totals.pending_kurus > 0 ? 'warning' : 'default'}
+        />
+        <KpiCard
+          label="Açık talep"
+          value={detail.totals.open_tickets}
+          href={detail.totals.open_tickets > 0 ? '/admin/talepler' : undefined}
+          tone={detail.totals.open_tickets > 0 ? 'warning' : 'default'}
+        />
+      </KpiGroup>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+        <Section title="Hesap" variant="card">
+          <dl className="divide-y text-sm">
+            <Row label="Sahip" value={detail.owner.name ?? '—'} />
+            <Row label="E-posta" value={detail.owner.email ?? '—'} />
+            <Row label="Hesap tipi" value={WORKSPACE_TYPE_LABEL[w.type] ?? w.type} />
+            <Row label="Kayıt" value={formatDateTr(w.created_at)} />
+            {detail.license && <Row label="Plan başlangıcı" value={formatDateTr(detail.license.starts_at)} />}
+            <Row label="Partner" value={detail.partner ? `${detail.partner.name} (${detail.partner.code})` : 'Yok'} />
+          </dl>
+        </Section>
+        <Section title="Ödemeler" variant="card">
+        {detail.orders.length === 0 ? (
+          <p className="px-4 py-3 text-sm text-muted-foreground">Henüz sipariş yok.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-left text-xs text-muted-foreground">
+                  <th className="px-4 py-2 font-medium">Tarih</th>
+                  <th className="px-4 py-2 font-medium">Plan</th>
+                  <th className="px-4 py-2 font-medium">Tutar</th>
+                  <th className="px-4 py-2 font-medium">Durum</th>
+                </tr>
+              </thead>
+              <tbody>
+                {detail.orders.map((o) => (
+                  <tr key={o.id} className="border-b last:border-0">
+                    <td className="px-4 py-2 tabular-nums">{formatDateTr(o.created_at)}</td>
+                    <td className="px-4 py-2">
+                      {o.student_count} öğrenci · {o.months} ay
+                    </td>
+                    <td className="px-4 py-2 tabular-nums">{formatKurus(o.gross_kurus)}</td>
+                    <td className="px-4 py-2">{orderBadge(o.status)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-      </Section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Genel bakış</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <Field label="Sahip" value={detail.owner.name ?? '—'} />
-              <Field label="E-posta" value={detail.owner.email ?? '—'} />
-              <Field label="Hesap tipi" value={WORKSPACE_TYPE_LABEL[w.type] ?? w.type} />
-              <Field label="Kayıt" value={formatDateTr(w.created_at)} />
-              <Field
-                label="Öğrenci"
-                value={
-                  w.student_limit != null
-                    ? `${w.active_students} / ${w.student_limit}`
-                    : String(w.active_students)
-                }
-              />
-              <Field label="Son aktivite" value={formatRelativeTr(w.last_activity_at)} />
-            </dl>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Plan</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {detail.license ? (
-              <dl className="grid gap-4 sm:grid-cols-2">
-                <Field label="Öğrenci hakkı" value={String(detail.license.student_count)} />
-                <Field label="Başlangıç" value={formatDateTr(detail.license.starts_at)} />
-                <Field label="Bitiş" value={formatDateTr(detail.license.ends_at)} />
-                <Field
-                  label="Kalan"
-                  value={left === null ? '—' : left <= 0 ? 'Doldu' : `${left} gün`}
-                />
-              </dl>
-            ) : w.plan === 'trial' ? (
-              <dl className="grid gap-4 sm:grid-cols-2">
-                <Field label="Durum" value="Deneme sürüyor" />
-                <Field label="Deneme bitişi" value={formatDateTr(w.trial_ends_at)} />
-                <Field
-                  label="Kalan"
-                  value={left === null ? '—' : left <= 0 ? 'Doldu' : `${left} gün`}
-                />
-              </dl>
-            ) : (
-              <p className="text-sm text-muted-foreground">Aktif plan yok.</p>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Ödemeler</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="mb-4 grid gap-4 sm:grid-cols-2">
-              <Field label="Toplam tahsilat" value={formatKurusShort(detail.totals.paid_kurus)} />
-              <Field
-                label="Bekleyen"
-                value={
-                  detail.totals.pending_kurus > 0
-                    ? formatKurusShort(detail.totals.pending_kurus)
-                    : '—'
-                }
-              />
-            </dl>
-
-            {detail.orders.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Henüz sipariş yok.</p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b text-left text-xs text-muted-foreground">
-                      <th className="pb-2 font-medium">Tarih</th>
-                      <th className="pb-2 font-medium">Plan</th>
-                      <th className="pb-2 font-medium">Tutar</th>
-                      <th className="pb-2 font-medium">Durum</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detail.orders.map((o) => (
-                      <tr key={o.id} className="border-b last:border-0">
-                        <td className="py-2 tabular-nums">{formatDateTr(o.created_at)}</td>
-                        <td className="py-2">
-                          {o.student_count} öğrenci · {o.months} ay
-                        </td>
-                        <td className="py-2 tabular-nums">{formatKurus(o.gross_kurus)}</td>
-                        <td className="py-2">{orderBadge(o.status)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            {/* BAŞARISIZ ÖDEMELER: nedeni (billing_orders.failure_reason)
-                önceden hiçbir ekranda görünmüyordu. */}
-            {activity && activity.failed_orders.length > 0 && (
-              <div className="mt-4 border-t pt-3">
-                <p className="mb-2 text-xs uppercase tracking-wide text-muted-foreground">
-                  Başarısız ödemeler
-                </p>
-                <ul className="space-y-1.5 text-sm">
-                  {activity.failed_orders.map((o) => (
-                    <li key={o.at} className="flex flex-wrap justify-between gap-x-3">
-                      <span>
-                        <span className="tabular-nums">{formatKurus(o.kurus)}</span>{' '}
-                        <span className="text-muted-foreground">
-                          · {o.reason ?? 'neden kaydedilmemiş'}
-                        </span>
-                      </span>
-                      <span className="text-xs tabular-nums text-muted-foreground">
-                        {formatDateTr(o.at)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Destek ve partner</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <dt className="text-xs uppercase tracking-wide text-muted-foreground">
-                  Açık talep
-                </dt>
-                <dd className="mt-1.5 text-sm">
-                  {detail.totals.open_tickets > 0 ? (
-                    <Link href="/admin/talepler" className="underline underline-offset-2">
-                      {detail.totals.open_tickets} açık talep
-                    </Link>
-                  ) : (
-                    'Yok'
-                  )}
-                </dd>
-              </div>
-              <Field
-                label="Partner"
-                value={
-                  detail.partner ? `${detail.partner.name} (${detail.partner.code})` : 'Yok'
-                }
-              />
-            </dl>
-          </CardContent>
-        </Card>
+        {/* BAŞARISIZ ÖDEMELER: nedeni (billing_orders.failure_reason)
+            önceden hiçbir ekranda görünmüyordu. */}
+        {activity && activity.failed_orders.length > 0 && (
+          <div className="border-t px-4 py-3">
+            <p className="mb-2 text-xs uppercase tracking-wide text-muted-foreground">
+              Başarısız ödemeler
+            </p>
+            <ul className="space-y-1.5 text-sm">
+              {activity.failed_orders.map((o) => (
+                <li key={o.at} className="flex flex-wrap justify-between gap-x-3">
+                  <span>
+                    <span className="tabular-nums">{formatKurus(o.kurus)}</span>{' '}
+                    <span className="text-muted-foreground">
+                      · {o.reason ?? 'neden kaydedilmemiş'}
+                    </span>
+                  </span>
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {formatDateTr(o.at)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        </Section>
       </div>
 
       <div className="mt-10 space-y-8">
@@ -326,7 +244,7 @@ export default async function AdminWorkspaceDetail({
               title="Kişiler"
               description="Öğrenci ve veli yalnız sayı olarak görünür. Aktif: son 7 günde teslim eden."
             >
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <KpiGroup columns={4}>
                 <KpiCard
                   label="Öğrenci"
                   value={activity.counts.students}
@@ -347,10 +265,13 @@ export default async function AdminWorkspaceDetail({
                   value={activity.counts.open_interventions}
                   tone={activity.counts.open_interventions > 0 ? 'warning' : 'default'}
                 />
-              </div>
+              </KpiGroup>
             </Section>
 
             <Section title="Ödev akışı" description={`${windowLabel}, günlük`}>
+              {activity.daily.every((d) => Number(d.published) + Number(d.submitted) + Number(d.approved) === 0) ? (
+                <p className="rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">Bu dönemde ödev verilmemiş, teslim ya da onay yok.</p>
+              ) : (
               <div className="grid gap-4 lg:grid-cols-3">
                 {(
                   [
@@ -375,6 +296,7 @@ export default async function AdminWorkspaceDetail({
                   </div>
                 ))}
               </div>
+              )}
             </Section>
 
             <Section title="Öğretmenler" variant="card">
@@ -439,15 +361,52 @@ export default async function AdminWorkspaceDetail({
           <SectionUnavailable title="Kullanım verisi alınamadı" retryHref={selfHref} />
         )}
       </div>
+
+      <Section
+        title="Hesabı kapatma"
+        description="Erişimi keser ya da veriyi siler. Gerekçe ve çalışma alanının adı istenir."
+        className="mt-10"
+        variant="card"
+        contentClassName="border-destructive-border p-4"
+      >
+        <ActionsPanel part="danger" {...panel} />
+      </Section>
+
+      {adminActions && adminActions.length > 0 && (
+        <Section
+          title="Yapılan yönetim işlemleri"
+          description="Değiştirilemez kayıt"
+          className="mt-8"
+          action={
+            <Link href="/admin/kayit" className="text-sm underline-offset-4 hover:underline">
+              Bütün kayıt
+            </Link>
+          }
+        >
+            <ul className="divide-y rounded-lg border bg-card text-sm">
+              {adminActions.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 py-2">
+                  <span className="min-w-0">
+                    <span className="font-medium">{adminActionLabel(a.action)}</span>{' '}
+                    <span className="text-muted-foreground">· {a.reason}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {a.actor_name ?? '—'} · {formatRelativeTr(a.created_at)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+        </Section>
+      )}
     </div>
   )
 }
 
-function Field({ label, value }: { label: string; value: string }) {
+function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <dt className="text-xs uppercase tracking-wide text-muted-foreground">{label}</dt>
-      <dd className="mt-1.5 text-sm">{value}</dd>
+    <div className="flex items-baseline justify-between gap-4 px-4 py-2.5">
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-right break-words">{value}</dd>
     </div>
   )
 }

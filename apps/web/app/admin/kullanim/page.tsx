@@ -154,7 +154,7 @@ export default async function AdminUsage({
         {!pilotR.ok ? (
           <SectionUnavailable title="Pilot metrikleri alınamadı" retryHref="/admin/kullanim" />
         ) : pilotRows.length === 0 ? (
-          <EmptyState icon={Activity} title="Öğrencisi olan çalışma alanı yok" />
+          <EmptyState compact className="rounded-lg border bg-card" icon={Activity} title="Öğrencisi olan çalışma alanı yok" />
         ) : (
           <div className="overflow-hidden rounded-lg border bg-card">
             <DataTable columns={pilotColumns} rows={pilotRows} rowKey={(r) => r.workspace_id} />
@@ -172,7 +172,7 @@ export default async function AdminUsage({
             <SectionUnavailable title="Kullanım verisi alınamadı" retryHref="/admin/kullanim" />
           </div>
         ) : usage.length === 0 ? (
-          <EmptyState icon={Activity} title="Bu aralıkta kayıtlı eylem yok" />
+          <EmptyState compact className="rounded-lg border bg-card" icon={Activity} title="Bu aralıkta kayıtlı eylem yok" />
         ) : (
           <table className="w-full text-sm">
             <caption className="sr-only">Özellik kullanımı, {windowLabel}</caption>
@@ -212,18 +212,18 @@ export default async function AdminUsage({
       </Section>
 
       {usageR.ok && unused.length > 0 && (
-        <Section
-          title="Bu aralıkta hiç kullanılmayanlar"
-          description="Kaydı tutulan ama hiçbir alanda görülmeyen eylemler."
-        >
-          <ul className="flex flex-wrap gap-1.5 text-sm">
+        <details>
+          <summary className="w-fit cursor-pointer rounded-md px-1 py-2 text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+            Bu aralıkta hiç kullanılmayan eylemler ({unused.length})
+          </summary>
+          <ul className="mt-2 flex flex-wrap gap-1.5 text-sm">
             {unused.map((label) => (
               <li key={label} className="rounded-md border px-2 py-0.5 text-muted-foreground">
                 {label}
               </li>
             ))}
           </ul>
-        </Section>
+        </details>
       )}
 
       <Section
@@ -233,7 +233,7 @@ export default async function AdminUsage({
         {!trialR.ok ? (
           <SectionUnavailable title="Deneme listesi alınamadı" retryHref="/admin/kullanim" />
         ) : followups.length === 0 ? (
-          <EmptyState icon={Rocket} title="Takip gerektiren deneme yok" />
+          <EmptyState compact className="rounded-lg border bg-card" icon={Rocket} title="Takip gerektiren deneme yok" />
         ) : (
           <ul className="divide-y overflow-hidden rounded-lg border bg-card">
             {followups.map((f) => {
@@ -267,7 +267,7 @@ export default async function AdminUsage({
         {!funnelR.ok ? (
           <SectionUnavailable title="Aktivasyon verisi alınamadı" retryHref="/admin/kullanim" />
         ) : funnelRows.length === 0 ? (
-          <EmptyState icon={Rocket} title="Bu aralıkta açılan çalışma alanı yok" />
+          <EmptyState compact className="rounded-lg border bg-card" icon={Rocket} title="Bu aralıkta açılan çalışma alanı yok" />
         ) : (
           <div className="space-y-6">
             <ActivationFunnel rows={funnelRows} />
