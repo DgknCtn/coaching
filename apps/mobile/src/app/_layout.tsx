@@ -13,7 +13,7 @@ import { openRoute } from '@/lib/open-route'
 import { routeFromAction, routeFromNotification } from '@/lib/push'
 import { QueryProvider } from '@/lib/query'
 import { useBadgeSync } from '@/features/inbox'
-import { useTheme } from '@/theme/tokens'
+import { SurfaceTone, useTheme } from '@/theme/tokens'
 import { ToastHost } from '@/ui/toast'
 import { adminPanelOpen, useAdminMode } from '@/lib/admin-mode'
 import { ErrorScreen } from '@/features/error-screen'
@@ -31,7 +31,6 @@ void SplashScreen.preventAutoHideAsync()
 // RLS korur.
 function RootNavigator() {
   const { state } = useAuth()
-  const { scheme, c } = useTheme()
   const onboarded = useOnboarded()
   const adminModeOn = useAdminMode()
 
@@ -52,13 +51,6 @@ function RootNavigator() {
     const route = routeFromAction(last.actionIdentifier) ?? routeFromNotification(last.notification.request.content.data)
     if (route) openRoute(route, area)
   }, [area, last])
-  // Gezinmenin kendi zemini de temadan: verilmezse koyu temada geçiş
-  // anında beyaz parlıyor.
-  const navTheme = useMemo(() => {
-    const base = scheme === 'dark' ? DarkTheme : DefaultTheme
-    return { ...base, colors: { ...base.colors, primary: c.primary, background: c.background, card: c.card, text: c.foreground, border: c.border } }
-  }, [scheme, c])
-  const header = useHeaderOptions()
   if (!ready) return null
 
   const signedIn = state.status === 'signedIn'
@@ -68,6 +60,24 @@ function RootNavigator() {
   // "Yönetici paneli"ne geçince (lib/admin-mode). İki bölüm aynı anda açık
   // kalmaz: yönlendirici girişte rastgele birini seçmesin.
   const adminOpen = adminPanelOpen(isAdmin, area, adminModeOn)
+  const warm = area === 'student' || (!signedIn && !mfa)
+
+  return (
+    <SurfaceTone value={warm ? 'warm' : 'neutral'}>
+      <Screens signedIn={signedIn} mfa={mfa} isAdmin={isAdmin} adminOpen={adminOpen} area={area} onboarded={!!onboarded} />
+    </SurfaceTone>
+  )
+}
+
+function Screens({ signedIn, mfa, isAdmin, adminOpen, area, onboarded }: { signedIn: boolean; mfa: boolean; isAdmin: boolean; adminOpen: boolean; area: string | null; onboarded: boolean }) {
+  const { scheme, c } = useTheme()
+  // Gezinmenin kendi zemini de temadan: verilmezse koyu temada geçiş
+  // anında beyaz parlıyor.
+  const navTheme = useMemo(() => {
+    const base = scheme === 'dark' ? DarkTheme : DefaultTheme
+    return { ...base, colors: { ...base.colors, primary: c.primary, background: c.background, card: c.card, text: c.foreground, border: c.border } }
+  }, [scheme, c])
+  const header = useHeaderOptions()
 
   return (
     <ThemeProvider value={navTheme}>
@@ -76,7 +86,7 @@ function RootNavigator() {
         <Stack.Protected guard={!signedIn && !mfa && !onboarded}>
           <Stack.Screen name="(onboarding)" />
         </Stack.Protected>
-        <Stack.Protected guard={!signedIn && !mfa && !!onboarded}>
+        <Stack.Protected guard={!signedIn && !mfa && onboarded}>
           <Stack.Screen name="giris" />
           <Stack.Screen name="sifremi-unuttum" options={{ ...header, headerShown: true, title: 'Şifremi unuttum' }} />
         </Stack.Protected>

@@ -8,8 +8,10 @@ import { todayDateString } from '@iz/shared/homework-status'
 import { REASON_LABEL } from '@iz/shared/mistakes/reasons'
 import { isDue } from '@iz/shared/mistakes/srs'
 import { useMistakes, useReviewMistake } from '@/student/mistake-queries'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { radius, space } from '@/theme/tokens'
+import { ActionItem, ActionRow } from '@/ui/action-row'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { EmptyState } from '@/ui/empty-state'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -19,7 +21,6 @@ import { queryFallback } from '@/ui/query-fallback'
 // bilgi) → "Cevabı göster" → "Bildim / Bilemedim". Kutu ve sonraki tekrar
 // yalnız record_mistake_review ile değişir.
 export default function Review() {
-  const { c } = useTheme()
   const q = useMistakes()
   const review = useReviewMistake()
   const qc = useQueryClient()
@@ -76,9 +77,9 @@ export default function Review() {
       <Text variant="small" tone="muted" accessibilityLiveRegion="polite">
         {i + 1} / {queue.length}
       </Text>
-      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+      <Card style={styles.card}>
         {m.questionPhotoUrl ? <Image source={{ uri: m.questionPhotoUrl }} style={styles.photo} contentFit="contain" accessibilityLabel="Soru fotoğrafı" /> : null}
-        <Text variant="lead" style={{ fontWeight: '600' }}>
+        <Text variant="title">
           {m.subject}
           {m.topic ? ` · ${m.topic}` : ''}
         </Text>
@@ -95,16 +96,16 @@ export default function Review() {
             {m.teacher_note ? <Text variant="small" tone="muted">Öğretmenin notu: {m.teacher_note}</Text> : null}
           </View>
         ) : null}
-      </View>
+      </Card>
       {shown ? (
-        <View style={styles.row}>
-          <View style={styles.flex}>
+        <ActionRow>
+          <ActionItem>
             <Button label="Bilemedim" variant="secondary" loading={review.isPending} onPress={() => answer('missed')} />
-          </View>
-          <View style={styles.flex}>
+          </ActionItem>
+          <ActionItem>
             <Button label="Bildim" loading={review.isPending} onPress={() => answer('knew')} />
-          </View>
-        </View>
+          </ActionItem>
+        </ActionRow>
       ) : (
         <Button label="Cevabı göster" variant="secondary" onPress={() => setShown(true)} />
       )}
@@ -113,7 +114,7 @@ export default function Review() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[2] },
+  card: { padding: space[4], gap: space[2] },
   block: { gap: space[2], marginTop: space[2] },
   row: { flexDirection: 'row', gap: space[3] },
   flex: { flex: 1 },

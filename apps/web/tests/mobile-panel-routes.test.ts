@@ -48,6 +48,6 @@ describe('mobil rol ekranları', () => {
     expect(all.length).toBeGreaterThan(100)
     const code = (p: string) => readFileSync(p, 'utf8').replace(/^\s*(\/\/|\*|\/\*).*$/gm, '')
     const own = all.filter(p => /BackLink|‹ ?\p{L}/u.test(code(p))).map(p => relative(SRC, p))
-    expect(own.sort()).toEqual(['app/(onboarding)/tanitim.tsx', 'app/dev-ui.tsx'])
+    expect(own.sort()).toEqual([])
   })
 })

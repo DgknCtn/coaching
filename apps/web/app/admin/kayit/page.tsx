@@ -110,7 +110,7 @@ export default async function AdminActionLog({
       <PageHeader
         title="Yönetim kaydı"
         subtitle="Panelden yapılan işlemler: kim, ne, nerede, neden. Kayıt değiştirilemez ve silinemez."
-        className="mb-0"
+        className="mb-8"
       />
 
       <Section title={rows ? `${total} işlem` : undefined} variant="card">

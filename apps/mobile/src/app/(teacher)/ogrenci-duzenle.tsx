@@ -184,5 +184,5 @@ function StudentForm({ id, initial }: { id?: string; initial: Form }) {
 
 const styles = StyleSheet.create({
   block: { gap: space[2] },
-  toggle: { minHeight: MIN_TOUCH, justifyContent: 'center', borderWidth: 1, borderRadius: radius.lg, paddingHorizontal: space[3] },
+  toggle: { minHeight: MIN_TOUCH, justifyContent: 'center', borderWidth: 1, borderRadius: radius.chip, paddingHorizontal: space[3] },
 })

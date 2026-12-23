@@ -79,7 +79,7 @@ export default function Login() {
   return (
     <Screen scrollRef={scroll}>
       <View style={styles.header}>
-        <Text variant="display" tone="primary">
+        <Text variant="hero" tone="primary">
           İZ
         </Text>
         <Text variant="heading" accessibilityRole="header">

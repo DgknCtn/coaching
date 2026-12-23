@@ -46,7 +46,7 @@ export function Select<T extends string>({
             key={o.value}
             title={o.label}
             subtitle={o.description}
-            chevron={false}
+            arrow={null}
             trailing={o.value === value ? <Icon name={{ ios: 'checkmark', android: 'check' }} size={18} color="primary" label="Seçili" /> : undefined}
             onPress={() => {
               onChange(o.value)
@@ -62,5 +62,5 @@ export function Select<T extends string>({
 const styles = StyleSheet.create({
   wrap: { gap: space[2] },
   flex: { flex: 1 },
-  field: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[2], borderWidth: 1, borderRadius: radius.lg, paddingHorizontal: space[3] },
+  field: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[2], borderWidth: 1, borderRadius: radius.xl, borderCurve: 'continuous', paddingHorizontal: space[3] },
 })

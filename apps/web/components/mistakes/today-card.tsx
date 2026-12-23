@@ -43,7 +43,7 @@ export function TodayCard({ stats, targets }: { stats: Stats; targets: StudyTarg
             {stats.week.map((d, i) => (
               <li key={d.day} className="rounded-md bg-muted/50 py-1">
                 <span className="block text-sm font-medium tabular-nums">{d.count}</span>
-                <span className="block text-[10px] text-muted-foreground">{weekday(d.day, i)}</span>
+                <span className="block text-xs text-muted-foreground">{weekday(d.day, i)}</span>
               </li>
             ))}
           </ol>
@@ -93,7 +93,7 @@ function Mini({ k, v }: { k: string; v: string }) {
   return (
     <div className="rounded-md bg-muted/50 py-1.5">
       <dd className="text-sm font-semibold tabular-nums">{v}</dd>
-      <dt className="text-[10px] text-muted-foreground">{k}</dt>
+      <dt className="text-xs text-muted-foreground">{k}</dt>
     </div>
   )
 }

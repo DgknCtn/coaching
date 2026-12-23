@@ -5,7 +5,7 @@ import { NativeTabs } from 'expo-router/native-tabs'
 import * as Haptics from 'expo-haptics'
 
 import { TABS, type Panel } from '@/features/panel-routes'
-import { useTheme } from '@/theme/tokens'
+import { type, useTheme } from '@/theme/tokens'
 import { InTabs } from '@/ui/screen'
 
 // ROL BAZLI ALT SEKMELER (docs/mobil-ux-plan.md §10): işletim sisteminin
@@ -36,6 +36,7 @@ const LABEL_MAX_SCALE = 1.15
 export function RoleTabs({ panel }: { panel: Panel }) {
   const { c } = useTheme()
   const { fontScale } = useWindowDimensions()
+  const { fontFamily } = type.tab
   const fontSize = 12 * Math.min(1, LABEL_MAX_SCALE / fontScale)
   // iOS çubuğu sistemin camıdır: seçili renk dışında renk verilmez, yoksa
   // içeriğe göre açılıp koyulaşan yazı okunmaz olur. Android'de renklerin
@@ -46,7 +47,7 @@ export function RoleTabs({ panel }: { panel: Panel }) {
       ? ({
           backgroundColor: c.card,
           iconColor: { default: c.mutedForeground, selected: c.primary },
-          labelStyle: { default: { color: c.mutedForeground, fontSize }, selected: { color: c.primary, fontSize } },
+          labelStyle: { default: { color: c.mutedForeground, fontSize, fontFamily }, selected: { color: c.primary, fontSize, fontFamily } },
           indicatorColor: c.muted,
           rippleColor: c.muted,
           labelVisibilityMode: 'labeled',

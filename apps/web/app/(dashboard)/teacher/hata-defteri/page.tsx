@@ -45,7 +45,7 @@ export default async function MistakeOverviewPage({ searchParams }: { searchPara
   if (mistakesRes.error || reviewsRes.error || logsRes.error) {
     return (
       <div className="mx-auto max-w-5xl space-y-6 p-6 md:p-8">
-        <PageHeader title="Soru & Hata Takibi" className="mb-0" />
+        <PageHeader title="Soru & Hata Takibi" className="mb-6" />
         <ModuleUnavailable />
       </div>
     )
@@ -79,7 +79,7 @@ export default async function MistakeOverviewPage({ searchParams }: { searchPara
       <PageHeader
         title="Soru & Hata Takibi"
         subtitle="Öğrencilerin hata defteri ve soru çözümü tek tabloda. Bu kayıtlar öğrencinin beyanıdır; ödev onayını etkilemez."
-        className="mb-0"
+        className="mb-6"
       />
       <MetricRow
         className="grid-cols-2 md:grid-cols-4"

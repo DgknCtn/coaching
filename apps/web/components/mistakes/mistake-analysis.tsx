@@ -66,7 +66,7 @@ export function MistakeAnalysis({ data, today, audience }: { data: MistakeData; 
                   <div className="w-full rounded-sm bg-primary" style={{ height: d.total ? `${(d.knew / d.total) * 100}%` : 0 }} />
                 </div>
               </div>
-              <span className="text-[10px] tabular-nums text-muted-foreground">{Number(d.day.slice(8))}</span>
+              <span className="text-xs tabular-nums text-muted-foreground">{Number(d.day.slice(8))}</span>
             </div>
           ))}
         </div>

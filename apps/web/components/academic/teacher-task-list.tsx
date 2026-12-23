@@ -85,7 +85,7 @@ export function TeacherTaskList({
         {tasks.map((t) => {
           const finished = t.status === 'done' || t.status === 'closed'
           return (
-            <li key={t.id} className={cn('flex items-center justify-between gap-3 py-2', finished && 'opacity-60')}>
+            <li key={t.id} className={cn('flex items-center justify-between gap-3 py-2', finished && 'text-muted-foreground')}>
               <div className="min-w-0">
                 <p className={cn('truncate', finished && 'line-through')}>
                   {showCourse && <span className="text-muted-foreground">{t.scopeName} — </span>}

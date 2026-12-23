@@ -1,13 +1,14 @@
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { formatDateTimeTr } from '@iz/shared/format'
 import { useCalendarStatus, useConnectCalendar, useDisconnectCalendar, useSyncCalendar } from './calendar-queries'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
+import { ActionItem, ActionRow } from '@/ui/action-row'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { Text } from '@/ui/text'
 
 /** Ayarlar › Google Takvim. Yapılandırılmamışsa hiç çizilmez (web ile aynı). */
 export function CalendarCard() {
-  const { c } = useTheme()
   const q = useCalendarStatus()
   const connect = useConnectCalendar()
   const sync = useSyncCalendar()
@@ -16,7 +17,7 @@ export function CalendarCard() {
   const conn = q.data.connection
 
   return (
-    <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+    <Card style={styles.card}>
       <Text style={{ fontWeight: '600' }} accessibilityRole="header">
         Google Takvim
       </Text>
@@ -31,14 +32,14 @@ export function CalendarCard() {
               {conn.lastError}
             </Text>
           ) : null}
-          <View style={styles.row}>
-            <View style={styles.flex}>
+          <ActionRow>
+            <ActionItem>
               <Button label="Şimdi eşitle" variant="secondary" loading={sync.isPending} onPress={() => sync.mutate(null)} />
-            </View>
-            <View style={styles.flex}>
+            </ActionItem>
+            <ActionItem>
               <Button label="Bağlantıyı kaldır" variant="ghost" loading={disconnect.isPending} onPress={() => disconnect.mutate(null)} />
-            </View>
-          </View>
+            </ActionItem>
+          </ActionRow>
           <Text variant="caption" tone="muted">
             Takvim seçimi ve etkinlik eşleştirme web&apos;deki Ayarlar ekranında.
           </Text>
@@ -51,12 +52,12 @@ export function CalendarCard() {
           <Button label="Google Takvimi bağla" loading={connect.isPending} onPress={() => connect.mutate(null)} />
         </>
       )}
-    </View>
+    </Card>
   )
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[3] },
+  card: { padding: space[4], gap: space[3] },
   row: { flexDirection: 'row', gap: space[2] },
   flex: { flex: 1 },
 })

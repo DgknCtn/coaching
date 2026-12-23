@@ -5,10 +5,16 @@ import type { StudentBatch } from '@iz/shared/loaders/student-homework'
 // HAFTAM AÇIK ÖDEVİ GİZLEMEZ (web-ux-plan O1): 19 sayfası teslim bekleyen
 // öğrenciye "açık bir çalışma haftan yok" deniyordu.
 
-const mocks = vi.hoisted(() => ({ view: null as unknown, batches: [] as unknown[], activeFlowId: null as string | null }))
+const mocks = vi.hoisted(() => ({ view: null as unknown, batches: [] as unknown[], activeFlowId: null as string | null, streak: null as { current: number; longest: number } | null }))
 vi.mock('@/app/(dashboard)/student/haftam/actions', () => ({}))
 vi.mock('@/lib/workspace', () => ({ getStudentContext: async () => ({ supabase: {}, student: { id: 's1' }, workspaceId: 'w1' }) }))
 vi.mock('@iz/shared/loaders/haftam', () => ({ loadHaftamView: async () => mocks.view }))
+vi.mock('@iz/shared/loaders/student-progress', () => ({
+  loadStudentProgress: async () => {
+    if (!mocks.streak) throw new Error('okunamadı')
+    return { streak: mocks.streak, acorns: 40, deliveredToday: false, weeks: [] }
+  },
+}))
 vi.mock('@iz/shared/focus', () => ({ loadFocusSummary: async () => ({ available: false, minutes: 0 }) }))
 vi.mock('@/app/(dashboard)/student/haftam/haftam-client', () => ({ HaftamClient: () => 'HAFTA PANOSU' }))
 vi.mock('@iz/shared/loaders/student-homework', async original => ({
@@ -42,9 +48,18 @@ async function page() {
   return renderToStaticMarkup(await HaftamPage())
 }
 
-beforeEach(() => Object.assign(mocks, { view: null, batches: [], activeFlowId: null }))
+beforeEach(() => Object.assign(mocks, { view: null, batches: [], activeFlowId: null, streak: null }))
 
 describe('Haftam', () => {
+  it('seri başlıkta; okunamazsa sayfa yine açılır, "0 gün" denmez', async () => {
+    Object.assign(mocks, { view: {}, streak: { current: 6, longest: 9 } })
+    expect(await page()).toContain('6 günlük iz')
+    mocks.streak = null
+    const out = await page()
+    expect(out).toContain('HAFTA PANOSU')
+    expect(out).not.toContain('günlük iz')
+  })
+
   it('hafta açılmamış ama ödev varsa ödevi gösterir', async () => {
     mocks.batches = [batch('a', null)]
     const out = await page()
@@ -59,6 +74,7 @@ describe('Haftam', () => {
     const out = await page()
     expect(out).toContain('Şu an açık bir çalışma haftan yok')
     expect(out).not.toContain('Haftaya bağlı olmayan ödevler')
+    expect(decodeURIComponent(out)).toContain('/brand/mascot-')
   })
 
   it('hafta açıkken haftanın dışındakiler panonun altında durur, haftanınkiler tekrar edilmez', async () => {

@@ -211,7 +211,7 @@ export function SessionsClient({
 
           {/* ---------------- Kompakt oturum özeti (T04-04) ---------------- */}
           <MetricTiles
-            className="sm:grid-cols-1 xl:grid-cols-1 max-w-xs"
+            className="max-w-xs grid-cols-1 sm:grid-cols-1 md:grid-cols-1 lg:grid-cols-1 xl:grid-cols-1"
             metrics={[
               {
                 label: 'Oturumlar',
@@ -288,6 +288,7 @@ export function SessionsClient({
         title="Hizmet Yapısı"
         description="Bu öğrenciyle çalışma düzeni."
         variant="card"
+        contentClassName="p-4"
         action={
           <Button size="sm" variant="outline" onClick={() => setStructureOpen(true)}>
             <Settings2 className="size-4" />
@@ -393,6 +394,7 @@ export function SessionsClient({
           title="Sezon Özeti"
           description="Aktif eğitim döneminde gerçekleşen hizmetlerin toplamı."
           variant="card"
+          contentClassName="p-4"
         >
           <MetricTiles
             className={season.accruedKurus !== null ? 'xl:grid-cols-4' : 'xl:grid-cols-2'}

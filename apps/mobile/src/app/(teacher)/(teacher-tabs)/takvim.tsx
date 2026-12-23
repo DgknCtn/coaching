@@ -9,9 +9,11 @@ import type { WeekSession } from '@iz/shared/services/teacher-sessions'
 import { useDeleteAdhoc, useMoveFlowDue, useReschedule, useSessionOutcome, useWeekSessions, type FlowDueProposal } from '@/teacher/session-queries'
 import { isoToWall, wallToIso } from '@/teacher/when'
 import { WhenPicker } from '@/teacher/when-picker'
-import { MIN_TOUCH, radius, space, useTheme, type Palette } from '@/theme/tokens'
+import { space, useTheme, type Palette } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { EmptyState } from '@/ui/empty-state'
+import { PeriodNav } from '@/ui/period-nav'
 import { PullToRefresh } from '@/ui/pull-to-refresh'
 import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -97,7 +99,7 @@ function SessionRow({ s }: { s: WeekSession }) {
     outcome.mutate({ studentId: s.studentId, sessionId: s.id, status, reason: r }, { onSuccess: () => { setOpen(false); setCancelling(false) } })
 
   return (
-    <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+    <Card style={styles.card}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(o => !o)} style={styles.row}>
         <Text style={{ fontWeight: '600', fontVariant: ['tabular-nums'] }}>{clock(s.at)}</Text>
         <View style={styles.flex}>
@@ -117,26 +119,26 @@ function SessionRow({ s }: { s: WeekSession }) {
           <View style={styles.block}>
             <WhenPicker day={day} time={time} onDay={setDay} onTime={setTime} back={0} />
             <TextField label="Not (isteğe bağlı)" value={planNote} onChangeText={setPlanNote} maxLength={500} />
-            <View style={styles.row}>
-              <View style={styles.flex}>
+            <ActionRow>
+              <ActionItem>
                 <Button label="Vazgeç" variant="ghost" onPress={() => setMoving(false)} />
-              </View>
-              <View style={styles.flex}>
+              </ActionItem>
+              <ActionItem>
                 <Button label="Kaydet" disabled={!newIso} loading={reschedule.isPending} onPress={saveMove} />
-              </View>
-            </View>
+              </ActionItem>
+            </ActionRow>
           </View>
         ) : cancelling ? (
           <View style={styles.block}>
             <TextField label="İptal nedeni (isteğe bağlı)" value={reason} onChangeText={setReason} maxLength={300} />
-            <View style={styles.row}>
-              <View style={styles.flex}>
+            <ActionRow>
+              <ActionItem>
                 <Button label="Vazgeç" variant="ghost" onPress={() => setCancelling(false)} />
-              </View>
-              <View style={styles.flex}>
+              </ActionItem>
+              <ActionItem>
                 <Button label="İptal et" variant="secondary" loading={outcome.isPending} onPress={() => set('iptal', reason || undefined)} />
-              </View>
-            </View>
+              </ActionItem>
+            </ActionRow>
           </View>
         ) : (
           <ActionRow>
@@ -153,20 +155,20 @@ function SessionRow({ s }: { s: WeekSession }) {
         )
       ) : null}
       {open && !moving && !cancelling && (canMove || canDelete) ? (
-        <View style={styles.row}>
+        <ActionRow>
           {canMove ? (
-            <View style={styles.flex}>
+            <ActionItem>
               <Button label="Tarihi değiştir" variant="ghost" onPress={startMove} />
-            </View>
+            </ActionItem>
           ) : null}
           {canDelete ? (
-            <View style={styles.flex}>
+            <ActionItem>
               <Button label="Sil" variant="ghost" loading={removeAdhoc.isPending} onPress={confirmDelete} />
-            </View>
+            </ActionItem>
           ) : null}
-        </View>
+        </ActionRow>
       ) : null}
-    </View>
+    </Card>
   )
 }
 
@@ -189,15 +191,7 @@ export default function Calendar() {
           Görüşmeler
         </Text>
         <Button label="Ders ekle" variant="secondary" onPress={() => router.push('/ders-ekle')} />
-        <View style={styles.row}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Önceki hafta" onPress={() => setWeek(w => shiftWeek(w, -1))} style={styles.nav} hitSlop={8}>
-            <Text tone="primary" variant="lead">‹</Text>
-          </Pressable>
-          <Text style={[styles.flex, { textAlign: 'center', fontWeight: '600' }]}>{weekLabel(week)}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Sonraki hafta" onPress={() => setWeek(w => shiftWeek(w, 1))} style={styles.nav} hitSlop={8}>
-            <Text tone="primary" variant="lead">›</Text>
-          </Pressable>
-        </View>
+        <PeriodNav unit="hafta" label={weekLabel(week)} onShift={by => setWeek(w => shiftWeek(w, by))} />
         {q.isError ? (
           <View style={styles.block}>
             <EmptyState icon={{ ios: 'wifi.exclamationmark', android: 'wifi_off' }} title="Görüşmeler yüklenemedi" description="İnternet bağlantınızı kontrol edip tekrar deneyin." />
@@ -227,8 +221,7 @@ export default function Calendar() {
 const styles = StyleSheet.create({
   content: { padding: space[5], gap: space[3] },
   block: { gap: space[2] },
-  card: { borderWidth: 1, borderRadius: radius.lg, padding: space[3], gap: space[2] },
+  card: { padding: space[3], gap: space[2] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   flex: { flex: 1 },
-  nav: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
 })

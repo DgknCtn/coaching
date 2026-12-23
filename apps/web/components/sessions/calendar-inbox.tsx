@@ -137,7 +137,7 @@ export function CalendarInbox({ events, students }: { events: InboxEvent[]; stud
                     {student && services.length === 0 && (
                       <span className="text-xs text-destructive">Birebir hizmeti yok</span>
                     )}
-                    {suggested && <span className="text-[10px] text-muted-foreground">başlıktan öneri</span>}
+                    {suggested && <span className="text-xs text-muted-foreground">başlıktan öneri</span>}
                     <Button size="xs" disabled={isPending || !canMatch} onClick={() => apply(e, false, true)}>
                       {busyId === e.linkId ? <Loader2 className="animate-spin" /> : null}
                       {e.recurring ? 'Seriyi eşle' : 'Eşle'}

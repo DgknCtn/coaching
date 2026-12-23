@@ -77,7 +77,7 @@ export default async function AdminTicketsPage() {
               ? `${open.length} açık talep · ${stale} tanesi 2 günden uzun süredir yanıtsız`
               : `${open.length} açık talep`
         }
-        className="mb-0"
+        className="mb-8"
       />
 
       {metrics && metrics.tickets > 0 && (

@@ -114,7 +114,7 @@ export function SidebarStudentSwitch({
           </span>
           <span className="min-w-0">
             <span className="block truncate text-sm font-medium text-sidebar-accent-foreground">{active.fullName}</span>
-            <span className="block truncate text-[11px] text-sidebar-foreground/55">{subtitle || 'Genel Bakış'}</span>
+            <span className="block truncate text-xs text-sidebar-foreground/65">{subtitle || 'Genel Bakış'}</span>
           </span>
         </Link>
         <button
@@ -126,7 +126,7 @@ export function SidebarStudentSwitch({
           title="Başka öğrenciye geç (Ctrl/Cmd+K ile de)"
           className={cn(
             'mr-1 flex size-8 shrink-0 items-center justify-center rounded-md transition-colors',
-            open ? 'bg-sidebar-border text-sidebar-foreground' : 'text-sidebar-foreground/60 hover:bg-sidebar-border hover:text-sidebar-foreground'
+            open ? 'bg-sidebar-border text-sidebar-foreground' : 'text-sidebar-foreground/65 hover:bg-sidebar-border hover:text-sidebar-foreground'
           )}
         >
           <ChevronsUpDown className="size-4" aria-hidden />
@@ -134,10 +134,10 @@ export function SidebarStudentSwitch({
       </div>
 
       {open && (
-        <div className="absolute inset-x-0 z-50 mt-1 overflow-hidden rounded-lg border border-sidebar-border bg-sidebar-accent shadow-xl shadow-black/40">
+        <div className="absolute inset-x-0 z-50 mt-1 overflow-hidden rounded-lg border border-sidebar-border bg-sidebar-accent shadow-xl shadow-black/10 dark:shadow-black/40">
           {students.length > 8 && (
             <label className="flex items-center gap-2 border-b border-sidebar-border px-2.5 py-2">
-              <Search className="size-3.5 shrink-0 text-sidebar-foreground/50" aria-hidden />
+              <Search className="size-3.5 shrink-0 text-sidebar-foreground/65" aria-hidden />
               <input
                 autoFocus
                 value={query}
@@ -147,12 +147,12 @@ export function SidebarStudentSwitch({
                 }}
                 placeholder="Öğrenci ara"
                 aria-label="Öğrenci ara"
-                className="w-full bg-transparent text-sm text-sidebar-foreground outline-none placeholder:text-sidebar-foreground/40"
+                className="w-full bg-transparent text-sm text-sidebar-foreground outline-none placeholder:text-sidebar-foreground/65"
               />
             </label>
           )}
           <ul role="listbox" aria-label="Öğrenciler" className="thin-scrollbar max-h-72 overflow-y-auto py-1">
-            {filtered.length === 0 && <li className="px-3 py-2 text-xs text-sidebar-foreground/50">Eşleşen öğrenci yok</li>}
+            {filtered.length === 0 && <li className="px-3 py-2 text-xs text-sidebar-foreground/65">Eşleşen öğrenci yok</li>}
             {filtered.map(s => {
               const isActive = s.id === activeStudentId
               const sub = [s.gradeLevel, s.examType].filter(Boolean).join(' · ')
@@ -168,7 +168,7 @@ export function SidebarStudentSwitch({
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate">{s.fullName}</span>
-                      {sub && <span className="block truncate text-[11px] text-sidebar-foreground/50">{sub}</span>}
+                      {sub && <span className="block truncate text-xs text-sidebar-foreground/65">{sub}</span>}
                     </span>
                     {isActive && <Check className="size-3.5 shrink-0 text-sidebar-primary" aria-hidden />}
                   </button>

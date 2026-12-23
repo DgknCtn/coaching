@@ -201,6 +201,7 @@ export default async function StudentPage() {
         <div className="rounded-lg border bg-card">
           <EmptyState
             icon={ClipboardList}
+            mascot="hold"
             title="Henüz ödevin yok"
             description="Öğretmenin sana ödev verdiğinde burada görünecek."
           />

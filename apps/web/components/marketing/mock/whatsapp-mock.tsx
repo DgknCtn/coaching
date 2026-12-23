@@ -38,14 +38,14 @@ export function WhatsappMock() {
   return (
     <PhoneFrame label="WhatsApp'a hazır mesajlar: ödev mesajı ve ders hatırlatması">
       <div className="space-y-2 bg-muted/40 px-3 pb-4 pt-1">
-        <p className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+        <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <MessageCircle className="size-3.5" />
           Hazır mesajlar
         </p>
         {[homework, reminder].map((text, i) => (
           <div key={i} className="rounded-lg rounded-tr-sm bg-success-subtle px-3 py-2 shadow-sm">
-            <p className="whitespace-pre-line text-[10px] leading-snug text-foreground">{text}</p>
-            <p className="mt-1 flex items-center justify-end gap-1 text-[9px] text-muted-foreground">
+            <p className="whitespace-pre-line text-xs leading-snug text-foreground">{text}</p>
+            <p className="mt-1 flex items-center justify-end gap-1 text-xs text-muted-foreground">
               <Copy className="size-2.5" />
               Kopyala · WhatsApp’ta aç
             </p>

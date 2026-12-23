@@ -215,7 +215,7 @@ export function ProtectionPoolClient({ studentId, scopes, activeScopeId, rows }:
                           {r.topicName}
                         </button>
                         {r.bookTitles.length > 0 && (
-                          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
                             {r.bookTitles.join(' · ')}
                           </p>
                         )}
@@ -233,7 +233,7 @@ export function ProtectionPoolClient({ studentId, scopes, activeScopeId, rows }:
                       <td className="px-3 py-2">
                         <span
                           className={cn(
-                            'inline-flex rounded-md border px-1.5 py-0.5 text-[11px]',
+                            'inline-flex rounded-md border px-1.5 py-0.5 text-xs',
                             PRIORITY_STYLE[r.priority]
                           )}
                         >
@@ -298,7 +298,7 @@ export function ProtectionPoolClient({ studentId, scopes, activeScopeId, rows }:
                     <Plus className="size-4" />
                     Bu konu için çalışma ver
                   </Link>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Tekrar kararını sistem değil siz verirsiniz. Havuz yalnızca uzun
                     aralıkları görünür kılar.
                   </p>

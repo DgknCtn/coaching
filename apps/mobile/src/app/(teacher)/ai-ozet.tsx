@@ -5,8 +5,9 @@ import * as WebBrowser from 'expo-web-browser'
 
 import { SITE_URL } from '@/lib/env'
 import { useAcceptAiConsent, useAiConsent, useAiSummary } from '@/teacher/ai-queries'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
@@ -19,7 +20,6 @@ import { queryFallback } from '@/ui/query-fallback'
 const KIND = { coach: 'Koç için haftalık özet', parent: 'Veli mesajı taslağı' } as const
 
 export default function AiSummary() {
-  const { c } = useTheme()
   const { id } = useLocalSearchParams<{ id: string }>()
   const consent = useAiConsent()
   const accept = useAcceptAiConsent()
@@ -46,7 +46,7 @@ export default function AiSummary() {
 
       {queryFallback(consent, { what: 'Yapay zekâ izni' })}
       {consent.data === false ? (
-        <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+        <Card style={styles.card}>
           <Text variant="small">
             Özet oluşturduğunuzda öğrencinin son haftasına ait sayılar (ödev, teslim, onay, durum bildirimi), sınav türü, sınıf düzeyi ve kitap adları{' '}
             <Text variant="small" style={{ fontWeight: '600' }}>
@@ -56,7 +56,7 @@ export default function AiSummary() {
           </Text>
           <Button label="Gizlilik Politikası" variant="ghost" onPress={() => void WebBrowser.openBrowserAsync(`${SITE_URL}/gizlilik`)} />
           <Button label="Anladım, onaylıyorum" loading={accept.isPending} onPress={() => accept.mutate()} />
-        </View>
+        </Card>
       ) : consent.data ? (
         <>
           <View style={styles.row}>
@@ -86,7 +86,7 @@ export default function AiSummary() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[3] },
+  card: { padding: space[4], gap: space[3] },
   row: { flexDirection: 'row', gap: space[2] },
   flex: { flex: 1 },
 })

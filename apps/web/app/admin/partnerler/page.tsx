@@ -165,7 +165,7 @@ export default async function AdminPartnersPage() {
         title="Partnerler"
         subtitle="Atıf kodları, getirilen çalışma alanları ve hakediş takibi"
         action={<NewPartnerDialog />}
-        className="mb-0"
+        className="mb-8"
       />
 
       {/* ÖDENECEK TUTAR EN ÜSTTE: önceden tablonun içinde, başlıkla satırlar

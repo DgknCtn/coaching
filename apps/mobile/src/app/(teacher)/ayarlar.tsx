@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { StyleSheet, Switch, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { svc, supabase, useSettings, useSettingsOp } from '@/teacher/settings-queries'
 import { useTeacher } from '@/teacher/use-teacher'
 import { CalendarCard } from '@/teacher/calendar-card'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { Screen } from '@/ui/screen'
+import { Switch } from '@/ui/switch'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
 import { queryFallback } from '@/ui/query-fallback'
@@ -14,7 +16,6 @@ import { queryFallback } from '@/ui/query-fallback'
 // AYARLAR — web /teacher/ayarlar ile aynı servis. Çalışma alanı adını yalnız
 // sahip değiştirir. Abonelik bilgisi mobilde yok (Apple 3.1.1).
 export default function Settings() {
-  const { c } = useTheme()
   const t = useTeacher()
   const q = useSettings()
   const [fullName, setFullName] = useState('')
@@ -36,12 +37,12 @@ export default function Settings() {
   const password = useSettingsOp((_ctx, v: { c: string; p: string; p2: string }) => svc.changePassword(supabase, v.c, v.p, v.p2), 'Şifreniz değiştirildi.')
 
   const section = (title: string, children: React.ReactNode) => (
-    <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+    <Card style={styles.card}>
       <Text style={{ fontWeight: '600' }} accessibilityRole="header">
         {title}
       </Text>
       {children}
-    </View>
+    </Card>
   )
 
   return (
@@ -68,7 +69,6 @@ export default function Settings() {
                 accessibilityLabel="E-posta bildirimleri"
                 value={q.data.emailNotifications}
                 onValueChange={v => notif.mutate(v)}
-                trackColor={{ true: c.primary }}
               />
             </View>
           )}
@@ -106,7 +106,7 @@ export default function Settings() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[3] },
+  card: { padding: space[4], gap: space[3] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   flex: { flex: 1 },
 })

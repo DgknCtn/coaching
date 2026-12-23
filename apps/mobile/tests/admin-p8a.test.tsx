@@ -87,7 +87,7 @@ describe('yönetici paneli ekranı', () => {
     await render(<AdminPanel />)
     expect(screen.getByText('2 açık destek talebi bekliyor')).toBeTruthy()
     expect(screen.getByLabelText('Dönüşüm: %60')).toBeTruthy()
-    expect(screen.getByLabelText(/Gelir \(toplam\): 12\.345 ₺/)).toBeTruthy()
+    expect(screen.getByLabelText(/Gelir \(toplam\): 12\.345\s₺/)).toBeTruthy()
     expect(screen.getByLabelText(/Öğrenci: 28, 7 günde aktif 9/)).toBeTruthy()
   })
 })

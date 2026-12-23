@@ -104,12 +104,21 @@ export function formatPercent(value: number): string {
   return percentTr.format(value / 100)
 }
 
+// ₺ işareti sayıya bölünmez boşlukla bağlı: dar sütunda tek başına alt satıra
+// düşüyordu ("4.000,00" altında "₺").
+const LIRA = '\u00a0₺'
+
 /** Kuruşu kullanıcıya gösterilecek biçime çevirir: 49900 -> "499,00 ₺". */
 export function formatKurus(kurus: number): string {
-  return `${(kurus / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`
+  return `${(kurus / 100).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${LIRA}`
 }
 
 /** Ondalıksız kısa biçim (kartlar, büyük tutarlar): 1234500 -> "12.345 ₺". */
 export function formatKurusShort(kurus: number): string {
-  return `${Math.round(kurus / 100).toLocaleString('tr-TR')} ₺`
+  return `${Math.round(kurus / 100).toLocaleString('tr-TR')}${LIRA}`
+}
+
+/** Tam liraysa kuruşsuz ("1.600 ₺"), değilse kuruşlu. */
+export function formatMoney(kurus: number): string {
+  return kurus % 100 === 0 ? formatKurusShort(kurus) : formatKurus(kurus)
 }

@@ -42,7 +42,7 @@ export function FeatureDetailSection({ category, index }: { category: FeatureCat
                 <h3 className="text-base font-semibold">
                   {f.title}
                   {f.status === 'beta' && (
-                    <span className="ml-2 rounded-full border border-info-border bg-info-subtle px-2 py-0.5 align-middle text-[10px] font-medium text-info-foreground">
+                    <span className="ml-2 rounded-full border border-info-border bg-info-subtle px-2 py-0.5 align-middle text-xs font-medium text-info-foreground">
                       Beta
                     </span>
                   )}

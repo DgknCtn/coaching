@@ -1,13 +1,16 @@
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { router, type Href } from 'expo-router'
-import { SymbolView, type SymbolViewProps } from 'expo-symbols'
+import type { SymbolViewProps } from 'expo-symbols'
 
 import { useAuth } from '@/auth/session'
 import { adminMode } from '@/lib/admin-mode'
 import { confirmBiometric } from '@/features/biometric-lock'
 import { useTeacher } from '@/teacher/use-teacher'
 import { WebOnlyHeader, WebOnlyLink } from '@/features/web-only'
-import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
+import { Icon } from '@/ui/icon'
+import { ListGroup } from '@/ui/list-group'
+import { ListRow } from '@/ui/list-row'
 import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { Text } from '@/ui/text'
 
@@ -26,7 +29,6 @@ const ITEMS: Item[] = [
 ]
 
 export default function More() {
-  const { c } = useTheme()
   const t = useTeacher()
   const { state } = useAuth()
   const isAdmin = state.status === 'signedIn' && !!state.isAdmin
@@ -36,57 +38,39 @@ export default function More() {
         <Text variant="heading" accessibilityRole="header">
           Daha
         </Text>
-        {ITEMS.filter(i => !i.ownerOnly || t?.role === 'owner').map(i => (
-          <Pressable
-            key={i.title}
-            accessibilityRole="link"
-            accessibilityLabel={`${i.title}. ${i.body}`}
-            onPress={() => router.push(i.href)}
-            style={({ pressed }) => [styles.item, { backgroundColor: c.card, borderColor: c.border, opacity: pressed ? 0.85 : 1 }]}
-          >
-            <SymbolView name={i.icon} size={24} tintColor={c.primary} />
-            <View style={styles.flex}>
-              <Text style={{ fontWeight: '600' }}>{i.title}</Text>
-              <Text variant="small" tone="muted">
-                {i.body}
-              </Text>
-            </View>
-            <Text tone="muted">›</Text>
-          </Pressable>
-        ))}
+        <ListGroup>
+          {ITEMS.filter(i => !i.ownerOnly || t?.role === 'owner').map(i => (
+            <ListRow key={i.title} role="link" title={i.title} subtitle={i.body} leading={<Icon name={i.icon} size={24} color="primary" />} onPress={() => router.push(i.href)} />
+          ))}
+        </ListGroup>
         {isAdmin ? (
           // Yalnız platform yöneticisi görür (sunucu: is_platform_admin, aal2).
           // Geçiş biyometrik onay ister (plan §8).
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Yönetici paneli. Platformun durumu, müşteriler ve sistem"
-            onPress={() => void confirmBiometric('Yönetici paneline geç').then(ok => ok && adminMode.enter())}
-            style={({ pressed }) => [styles.item, { backgroundColor: c.card, borderColor: c.primary, opacity: pressed ? 0.85 : 1 }]}
-          >
-            <SymbolView name={{ ios: 'gauge.with.dots.needle.33percent', android: 'monitoring' }} size={24} tintColor={c.primary} />
-            <View style={styles.flex}>
-              <Text style={{ fontWeight: '600' }}>Yönetici paneli</Text>
-              <Text variant="small" tone="muted">
-                Platformun durumu, müşteriler ve sistem
-              </Text>
-            </View>
-            <Text tone="muted">›</Text>
-          </Pressable>
+          <ListGroup>
+            <ListRow
+              title="Yönetici paneli"
+              subtitle="Platformun durumu, müşteriler ve sistem"
+              leading={<Icon name={{ ios: 'gauge.with.dots.needle.33percent', android: 'monitoring' }} size={24} color="primary" />}
+              onPress={() => void confirmBiometric('Yönetici paneline geç').then(ok => ok && adminMode.enter())}
+            />
+          </ListGroup>
         ) : null}
         {/* F5 → v1.1: ağır editörler web panelinde (features/web-only.tsx). */}
         <WebOnlyHeader />
-        <WebOnlyLink
-          title="Kitap yapısı ve eşleme"
-          body="Bölümler, sayfa aralıkları, müfredat eşlemesi ve kitap yedeği"
-          path="/teacher/books"
-          icon={{ ios: 'text.book.closed', android: 'menu_book' }}
-        />
-        <WebOnlyLink
-          title="Müfredat şablonları"
-          body="Konu listeleri ve resmî müfredat bağları"
-          path="/teacher/curriculum"
-          icon={{ ios: 'list.bullet.indent', android: 'format_list_bulleted' }}
-        />
+        <ListGroup>
+          <WebOnlyLink
+            title="Kitap yapısı ve eşleme"
+            body="Bölümler, sayfa aralıkları, müfredat eşlemesi ve kitap yedeği"
+            path="/teacher/books"
+            icon={{ ios: 'text.book.closed', android: 'menu_book' }}
+          />
+          <WebOnlyLink
+            title="Müfredat şablonları"
+            body="Konu listeleri ve resmî müfredat bağları"
+            path="/teacher/curriculum"
+            icon={{ ios: 'list.bullet.indent', android: 'format_list_bulleted' }}
+          />
+        </ListGroup>
       </ScreenScroll>
     </ScreenRoot>
   )
@@ -94,6 +78,4 @@ export default function More() {
 
 const styles = StyleSheet.create({
   content: { padding: space[5], gap: space[3] },
-  item: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[3], borderWidth: 1, borderRadius: radius.xl, padding: space[4] },
-  flex: { flex: 1, gap: 2 },
 })

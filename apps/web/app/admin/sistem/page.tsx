@@ -55,7 +55,7 @@ export default async function AdminSystem() {
       <PageHeader
         title="Sistem"
         subtitle="Sağlık, veritabanı, zamanlanmış işler ve yedekler"
-        className="mb-0"
+        className="mb-8"
       />
 
       <Section title="Durum">

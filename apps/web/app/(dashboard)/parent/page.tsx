@@ -188,6 +188,7 @@ export default async function ParentPage({
         <Section variant="card">
           <EmptyState
             icon={Users}
+            mascot="wave"
             title="Bağlı öğrenci yok"
             description="Öğretmeninizden davet bekleniyor."
           />
@@ -356,6 +357,7 @@ export default async function ParentPage({
                 title={`${currentMonthLabel()} dersleri`}
                 description={`${monthCounts.done} / ${monthCounts.planned} hizmet yapıldı.`}
                 variant="card"
+                contentClassName="p-4"
               >
                 {paymentLabel && (
                   <div className="mb-3 flex flex-wrap items-center gap-3">

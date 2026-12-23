@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase'
 import { useCalendarStatus } from '@/teacher/calendar-queries'
 import { useTeacher } from '@/teacher/use-teacher'
 import { space } from '@/theme/tokens'
+import { useTone } from '@/i18n/tone'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
 import { Icon } from '@/ui/icon'
@@ -30,6 +31,7 @@ function usePref(read: () => Promise<boolean>) {
 
 export function WelcomeCard({ name, body }: { name: string | null; body: string }) {
   const [seen, setSeen] = usePref(prefs.welcomeSeen)
+  const greeting = useTone()('Hoş geldiniz', 'Hoş geldin')
   if (seen !== false) return null
   const close = () => {
     setSeen(true)
@@ -38,7 +40,7 @@ export function WelcomeCard({ name, body }: { name: string | null; body: string 
   return (
     <Card accessibilityLiveRegion="polite">
       <Text variant="title" accessibilityRole="header">
-        {name ? `Hoş geldin, ${name}` : 'Hoş geldin'}
+        {name ? `${greeting}, ${name}` : greeting}
       </Text>
       <Text tone="muted">{body}</Text>
       <Button label="Başlayalım" variant="secondary" onPress={close} />
@@ -93,14 +95,16 @@ export function SetupChecklist() {
     void prefs.setSetupHidden(true)
   }
   return (
-    <Card>
-      <View style={styles.head}>
-        <Text style={styles.flex} accessibilityRole="header">
-          <Text style={{ fontWeight: '600' }}>Kurulum</Text> · {done}/{steps.length}
-        </Text>
-        <Button label="Gizle" variant="ghost" onPress={hide} />
+    <Card padded={false}>
+      <View style={styles.setup}>
+        <View style={styles.head}>
+          <Text variant="title" style={styles.flex} accessibilityRole="header">
+            Kurulum {done}/{steps.length}
+          </Text>
+          <Button label="Gizle" variant="ghost" onPress={hide} />
+        </View>
+        <ProgressBar value={done / steps.length} label="Kurulum ilerlemesi" />
       </View>
-      <ProgressBar value={done / steps.length} label="Kurulum ilerlemesi" />
       {steps.map(s => (
         <ListRow
           key={s.key}
@@ -155,6 +159,7 @@ export function StudentTips() {
 }
 
 const styles = StyleSheet.create({
+  setup: { paddingTop: space[2], paddingHorizontal: space[4], paddingBottom: space[2], gap: space[2] },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   flex: { flex: 1 },
 })

@@ -17,7 +17,7 @@ export function ParentMock() {
     <PhoneFrame label="Veli paneli: bu haftanın onaylı çalışmaları, geciken iş ve kitap ilerlemesi">
       <div className="space-y-3 px-4 pb-5">
         <div>
-          <p className="text-[11px] text-muted-foreground">Veli paneli</p>
+          <p className="text-xs text-muted-foreground">Veli paneli</p>
           <div className="mt-0.5 flex items-center justify-between gap-2">
             <p className="text-base font-semibold tracking-tight">Ayşe Y.</p>
             <StudentStatusBadge status="yolunda" />
@@ -25,14 +25,14 @@ export function ParentMock() {
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-lg border bg-card p-2">
-            <p className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <p className="flex items-center gap-1 text-xs text-muted-foreground">
               <CheckCircle2 className="size-3 text-success-foreground" />
               Öğretmen onaylı
             </p>
             <p className="mt-1 text-lg font-semibold tabular-nums">7/8</p>
           </div>
           <div className="rounded-lg border bg-card p-2">
-            <p className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <p className="flex items-center gap-1 text-xs text-muted-foreground">
               <AlertTriangle className="size-3 text-destructive-foreground" />
               Geciken
             </p>
@@ -40,11 +40,11 @@ export function ParentMock() {
           </div>
         </div>
         <div>
-          <p className="text-[11px] font-medium text-muted-foreground">Kitap ilerlemesi</p>
+          <p className="text-xs font-medium text-muted-foreground">Kitap ilerlemesi</p>
           <ul className="mt-2 space-y-2">
             {BOOKS.map(b => (
               <li key={b.title}>
-                <div className="flex justify-between text-[11px]">
+                <div className="flex justify-between text-xs">
                   <span>{b.title}</span>
                   <span className="tabular-nums text-muted-foreground">{formatPercent(b.pct)}</span>
                 </div>

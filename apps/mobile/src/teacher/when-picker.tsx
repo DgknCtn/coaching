@@ -59,5 +59,5 @@ export function WhenPicker({
 const styles = StyleSheet.create({
   wrap: { gap: space[2] },
   days: { gap: space[2] },
-  day: { minWidth: MIN_TOUCH + 8, minHeight: MIN_TOUCH + 8, borderWidth: 1, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2] },
+  day: { minWidth: MIN_TOUCH + 8, minHeight: MIN_TOUCH + 8, borderWidth: 1, borderRadius: radius.chip, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[2] },
 })

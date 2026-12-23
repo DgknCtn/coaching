@@ -16,12 +16,12 @@ import type { LedgerPayment } from '@/lib/finance-ledger'
 import { formatIsoDayDate } from '@/lib/service-structure'
 import {
   buildParentSummary,
-  formatMoney,
   openLineAmount,
   openTotalLabel,
   parentSummaryText,
   type SummaryAccrual,
 } from '@/lib/parent-account-summary'
+import { formatMoney } from '@/lib/format'
 
 // VELİ HESAP ÖZETİ — İz V2 R09.
 //

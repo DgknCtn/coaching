@@ -1,9 +1,10 @@
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useAuth } from '@/auth/session'
 import { supabase } from '@/lib/supabase'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
+import { Card } from '@/ui/card'
 import { Chips } from '@/ui/chips'
 import { Text } from '@/ui/text'
 import { toast } from '@/ui/toast'
@@ -17,7 +18,6 @@ const ENDS = [6, 7, 8, 9, 10]
 const hh = (h: number) => `${String(h).padStart(2, '0')}:00`
 
 export function QuietHours() {
-  const { c } = useTheme()
   const { state } = useAuth()
   const qc = useQueryClient()
   const profileId = state.status === 'signedIn' ? state.profile.id : null
@@ -57,7 +57,7 @@ export function QuietHours() {
   const w = q.data ?? QUIET_DEFAULT
 
   return (
-    <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+    <Card style={styles.card}>
       <Text style={{ fontWeight: '600' }} accessibilityRole="header">
         Sessiz saat
       </Text>
@@ -76,8 +76,8 @@ export function QuietHours() {
         value={String(w.end)}
         onChange={v => v && save.mutate({ start: w.start, end: Number(v) })}
       />
-    </View>
+    </Card>
   )
 }
 
-const styles = StyleSheet.create({ card: { borderWidth: 1, borderRadius: radius.lg, padding: space[4], gap: space[3] } })
+const styles = StyleSheet.create({ card: { padding: space[4], gap: space[3] } })

@@ -105,15 +105,15 @@ describe('R09 · Veli Hesap Özeti', () => {
     expect(s.openUnits).toBe(2)
 
     const text = parentSummaryText('Taha', s, '2026-10-31')
-    expect(text).toContain('1) 13 Ekim 2026 Salı · 1 ders · Ödenen 400 ₺ / Açık 1.200 ₺')
-    expect(text).toContain('Toplam · 2 ders — 2.800 ₺')
+    expect(text).toContain('1) 13 Ekim 2026 Salı · 1 ders · Ödenen 400\u00a0₺ / Açık 1.200\u00a0₺')
+    expect(text).toContain('Toplam · 2 ders — 2.800\u00a0₺')
     expect(text).toContain('Son tahsilatlar')
   })
 
   it('ödeme yoksa tüm dersler açık; toplam · 3 ders', () => {
     const s = buildParentSummary(accruals, [])
     expect(s.openLines).toHaveLength(3)
-    expect(parentSummaryText('Taha', s, '2026-10-31')).toContain('Toplam · 3 ders — 4.800 ₺')
+    expect(parentSummaryText('Taha', s, '2026-10-31')).toContain('Toplam · 3 ders — 4.800\u00a0₺')
   })
 })
 

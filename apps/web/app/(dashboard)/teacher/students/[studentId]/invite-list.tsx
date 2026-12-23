@@ -79,7 +79,7 @@ export function InviteList({
                   <p className="text-sm">
                     {invite.role === 'student' ? 'Öğrenci' : 'Veli'}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     {invite.invitedEmail ?? 'E-postaya kilitli değil'}
                   </p>
                 </td>
@@ -93,7 +93,7 @@ export function InviteList({
                   <Badge variant={STATUS_VARIANT[status]}>
                     {INVITE_STATUS_LABEL[status]}
                   </Badge>
-                  <p className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">
+                  <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
                     {status === 'active'
                       ? inviteTimeLeftLabel(invite.expiresAt)
                       : status === 'accepted' && invite.acceptedAt

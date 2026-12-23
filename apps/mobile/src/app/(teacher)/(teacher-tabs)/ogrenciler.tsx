@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { FlashList } from '@shopify/flash-list'
 import { router, useLocalSearchParams, useNavigation } from 'expo-router'
 
@@ -8,8 +8,9 @@ import { STATUS_LABEL, type StudentStatus } from '@iz/shared/student-status'
 import type { TeacherStudentRow } from '@iz/shared/loaders/teacher-students'
 import { filterStudents, type StudentView } from '@/teacher/student-filter'
 import { useRestoreStudent, useTeacherStudents } from '@/teacher/student-queries'
-import { MIN_TOUCH, radius, space, useTheme, type Palette } from '@/theme/tokens'
+import { MIN_TOUCH, space, useTheme, type Palette } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { Chips } from '@/ui/chips'
 import { EmptyState } from '@/ui/empty-state'
 import { PullToRefresh } from '@/ui/pull-to-refresh'
@@ -49,7 +50,9 @@ export default function Students() {
   const restore = useRestoreStudent()
   const [search, setSearch] = useState('')
   const [tag, setTag] = useState<string | null>(null)
-  const [view, setView] = useState<StudentView>('active')
+  const [chosen, setView] = useState<StudentView>('active')
+  // Arşiv boşalınca seçici de kalkar; öğretmen boş arşivde kalmasın.
+  const view = q.data?.archived.length === 0 ? 'active' : chosen
   const [status, setStatus] = useState<StudentStatus | null>(null)
   const [exam, setExam] = useState<string | null>(null)
   const f = useMemo(() => filterStudents(q.data, { search, tag, status, exam, view }), [q.data, search, tag, status, exam, view])
@@ -99,7 +102,7 @@ export default function Students() {
       {fb ? (
         fb
       ) : view === 'archived' ? (
-    <EmptyState icon={{ ios: 'archivebox', android: 'inventory_2' }} title={search ? 'Eşleşen öğrenci yok' : 'Arşiv boş'} description="Arşivlenen öğrenciler burada listelenir." />
+    <EmptyState icon={{ ios: 'archivebox', android: 'inventory_2' }} title="Eşleşen öğrenci yok" description="Aramayı değiştirin." />
   ) : (
     <EmptyState
       icon={{ ios: 'person.2', android: 'group' }}
@@ -154,11 +157,11 @@ const Gap = () => <View style={{ height: space[3] }} />
 function StudentRow({ r, onPress }: { r: TeacherStudentRow; onPress: () => void }) {
   const { c } = useTheme()
   return (
-    <Pressable
+    <Card
       accessibilityRole="link"
       accessibilityLabel={`${r.student_full_name}, ${STATUS_LABEL[r.status]}`}
       onPress={onPress}
-      style={({ pressed }) => [styles.card, { backgroundColor: c.card, borderColor: c.border, opacity: pressed ? 0.85 : 1 }]}
+      style={styles.card}
     >
       <View style={styles.head}>
         <View style={styles.flex}>
@@ -176,14 +179,13 @@ function StudentRow({ r, onPress }: { r: TeacherStudentRow; onPress: () => void 
         {r.overdue ? ` · ${r.overdue} geciken` : ''}
         {r.completion !== null ? ` · %${r.completion} ilerleme` : ''}
       </Text>
-    </Pressable>
+    </Card>
   )
 }
 
 function ArchivedRow({ a, busy, onRestore }: { a: { id: string; fullName: string; detail: string; archivedAt: string | null }; busy: boolean; onRestore: () => void }) {
-  const { c } = useTheme()
   return (
-    <View style={[styles.card, styles.head, { backgroundColor: c.card, borderColor: c.border }]}>
+    <Card style={[styles.card, styles.head]}>
       <View style={styles.flex}>
         <Text style={{ fontWeight: '600' }}>{a.fullName}</Text>
         <Text variant="small" tone="muted">
@@ -191,14 +193,14 @@ function ArchivedRow({ a, busy, onRestore }: { a: { id: string; fullName: string
         </Text>
       </View>
       <Button label="Geri al" variant="secondary" accessibilityLabel={`${a.fullName} arşivden çıkar`} loading={busy} onPress={onRestore} />
-    </View>
+    </Card>
   )
 }
 
 const styles = StyleSheet.create({
   content: { padding: space[5] },
   header: { gap: space[3], paddingBottom: space[3] },
-  card: { minHeight: MIN_TOUCH, borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[1] },
+  card: { minHeight: MIN_TOUCH, padding: space[4], gap: space[1] },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: space[2] },
   flex: { flex: 1 },
 })

@@ -73,7 +73,7 @@ export function SectionTitle({
         </span>
 
         {(meta || outOfScope) && (
-          <span className="block truncate text-[10px] text-muted-foreground">
+          <span className="block truncate text-xs text-muted-foreground">
             {[meta, outOfScope ? 'Plan dışı' : null].filter(Boolean).join(' · ')}
           </span>
         )}

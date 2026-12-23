@@ -1,4 +1,4 @@
-import { formatKurus, formatKurusShort } from '@/lib/billing/pricing'
+import { formatMoney } from '@/lib/format'
 import {
   ACCRUAL_KIND_LABEL,
   allocatePayments,
@@ -59,11 +59,6 @@ export interface ParentSummary {
 }
 
 const LESSON_KINDS: AccrualKind[] = ['ders', 'ek_ders']
-
-/** Tam liraysa kuruşsuz ("1.600 ₺"), değilse kuruşlu. */
-export function formatMoney(kurus: number): string {
-  return kurus % 100 === 0 ? formatKurusShort(kurus) : formatKurus(kurus)
-}
 
 function accrualLabel(a: SummaryAccrual): string {
   if (LESSON_KINDS.includes(a.kind)) {

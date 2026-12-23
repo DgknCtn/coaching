@@ -106,7 +106,7 @@ function ScopeRow({
         {delta && (
           <span
             className={cn(
-              'shrink-0 rounded border px-1.5 py-0.5 text-[11px]',
+              'shrink-0 rounded border px-1.5 py-0.5 text-xs',
               behind
                 ? 'border-warning-border bg-warning-subtle text-warning-foreground'
                 : 'border-border text-muted-foreground'

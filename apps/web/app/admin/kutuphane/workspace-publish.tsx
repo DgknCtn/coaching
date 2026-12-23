@@ -111,6 +111,7 @@ export function WorkspacePublish({
       title="Koç havuzundan yayınla"
       description="Bir koçun havuzundaki kitapları seçerek kütüphaneye yayınlayın. Koçun kitabı yerinde kalır; kütüphaneye ayrı bir kopya girer ve tüm koçlar oradan seçip ekleyebilir."
       variant="card"
+      contentClassName="p-4"
     >
       <div className="space-y-4">
         <div className="space-y-1.5">

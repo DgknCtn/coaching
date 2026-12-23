@@ -8,8 +8,11 @@ import { organizeStudentHomework } from '@iz/shared/loaders/student-homework'
 import { openWebPanel } from '@/features/web-only'
 import { GroupCard } from '@/teacher/approval-card'
 import { useAddNote, useArchiveStudent, useDeleteNote, usePinNote, useRestoreStudent, useStudentDetail } from '@/teacher/student-queries'
+import { ActionItem, ActionRow } from '@/ui/action-row'
+import { Card } from '@/ui/card'
+import { Metrics } from '@/ui/metrics'
 import { toast } from '@/ui/toast'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
 import { BatchRow } from '@/ui/batch-row'
 import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
@@ -24,7 +27,6 @@ import { queryFallback } from '@/ui/query-fallback'
 type Tab = 'genel' | 'onay' | 'odev' | 'not'
 
 export default function StudentDetail() {
-  const { c } = useTheme()
   const { id } = useLocalSearchParams<{ id: string }>()
   const q = useStudentDetail(id)
   const [tab, setTab] = useState<Tab>('genel')
@@ -70,22 +72,22 @@ export default function StudentDetail() {
         {d.student.full_name}
       </Text>
       <Text tone="muted">{[d.student.exam_type, d.student.grade_level].filter(Boolean).join(' · ')}</Text>
-      <View style={styles.row}>
-        <View style={styles.flex}>
+      <ActionRow>
+        <ActionItem>
           <Button label="Ödev ver" onPress={() => router.push({ pathname: '/odev-ver', params: { id } })} />
-        </View>
-        <View style={styles.flex}>
+        </ActionItem>
+        <ActionItem>
           <Button label="Giriş bilgileri" variant="secondary" onPress={() => router.push({ pathname: '/ogrenci-erisim', params: { id } })} />
-        </View>
-      </View>
-      <View style={styles.row}>
-        <View style={styles.flex}>
+        </ActionItem>
+      </ActionRow>
+      <ActionRow>
+        <ActionItem>
           <Button label="Düzenle" variant="ghost" onPress={() => router.push({ pathname: '/ogrenci-duzenle', params: { id } })} />
-        </View>
-        <View style={styles.flex}>
+        </ActionItem>
+        <ActionItem>
           <Button label="Arşivle" variant="ghost" loading={archive.isPending} onPress={() => confirmArchive(d.student?.full_name ?? 'Öğrenci')} />
-        </View>
-      </View>
+        </ActionItem>
+      </ActionRow>
       <Chips
         label="Bölüm"
         options={[
@@ -99,26 +101,19 @@ export default function StudentDetail() {
       />
 
       {tab === 'genel' ? (
-        <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+        <Card style={styles.card}>
           <Text style={{ fontWeight: '600' }}>Bu hafta</Text>
           {d.weekly ? (
-            <View style={styles.metrics}>
-              {(
+            <Metrics
+              items={(
                 [
                   ['assigned', 'assigned_tests'],
                   ['completed', 'completed_tests'],
                   ['pendingApproval', 'pending_approval_tests'],
                   ['overdue', 'overdue_tests'],
                 ] as const
-              ).map(([k, col]) => (
-                <View key={k} style={[styles.metric, { borderColor: c.border }]}>
-                  <Text variant="title">{Number(d.weekly![col] ?? 0)}</Text>
-                  <Text variant="caption" tone="muted">
-                    {counterLabel(k, 'teacher')}
-                  </Text>
-                </View>
-              ))}
-            </View>
+              ).map(([k, col]) => ({ label: counterLabel(k, 'teacher'), value: Number(d.weekly![col] ?? 0) }))}
+            />
           ) : (
             <Text variant="small" tone="muted">Bu hafta için çalışma yok.</Text>
           )}
@@ -129,7 +124,7 @@ export default function StudentDetail() {
           {/* F5 → v1.1: hedefler ve zaman tüneli web panelinde açılır. */}
           <Button label="Hedefler (web) ↗" variant="ghost" onPress={() => void openWebPanel(`/teacher/students/${id}/goals`)} />
           <Button label="Zaman tüneli (web) ↗" variant="ghost" onPress={() => void openWebPanel(`/teacher/students/${id}/zaman-tuneli`)} />
-        </View>
+        </Card>
       ) : null}
 
       {tab === 'onay'
@@ -143,9 +138,9 @@ export default function StudentDetail() {
           ? <Text tone="muted">Aktif ödev yok.</Text>
           : sections.flatMap(s =>
               s.items.map(b => (
-                <View key={b.id} style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+                <Card key={b.id} style={styles.card}>
                   <BatchRow batch={b} />
-                </View>
+                </Card>
               ))
             )
         : null}
@@ -158,17 +153,17 @@ export default function StudentDetail() {
           ) : null}
           <Text variant="caption" tone="muted">Akademik notlar veliye gösterilmez.</Text>
           {[...d.notes].sort((a, b) => Number(b.pinned) - Number(a.pinned)).map(n => (
-            <View key={n.id} style={[styles.card, { backgroundColor: c.card, borderColor: n.pinned ? c.primary : c.border }]}>
+            <Card key={n.id} outline={n.pinned ? 'primary' : undefined} style={styles.card}>
               <Text>{n.note_text}</Text>
               <Text variant="caption" tone="muted">
                 {formatDateTr(n.created_at)}
                 {n.pinned ? ' · sabitlendi' : ''}
               </Text>
-              <View style={styles.row}>
-                <View style={styles.flex}>
+              <ActionRow>
+                <ActionItem>
                   <Button label={n.pinned ? 'Sabitlemeyi kaldır' : 'Sabitle'} variant="ghost" onPress={() => pin.mutate({ id: n.id, pinned: !n.pinned })} />
-                </View>
-                <View style={styles.flex}>
+                </ActionItem>
+                <ActionItem>
                   <Button
                     label="Sil"
                     variant="ghost"
@@ -179,9 +174,9 @@ export default function StudentDetail() {
                       ])
                     }
                   />
-                </View>
-              </View>
-            </View>
+                </ActionItem>
+              </ActionRow>
+            </Card>
           ))}
         </View>
       ) : null}
@@ -193,7 +188,5 @@ const styles = StyleSheet.create({
   block: { gap: space[2] },
   row: { flexDirection: 'row', gap: space[2] },
   flex: { flex: 1 },
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[2] },
-  metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  metric: { flexBasis: '45%', flexGrow: 1, borderWidth: 1, borderRadius: radius.lg, padding: space[2] },
+  card: { padding: space[4], gap: space[2] },
 })

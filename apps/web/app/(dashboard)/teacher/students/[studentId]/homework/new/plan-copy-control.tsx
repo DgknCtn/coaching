@@ -84,7 +84,7 @@ export function PlanCopyControl({
           Kopyala
         </Button>
       </div>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Görevler aynen gelir; kitaplarda aynı miktarın devamı seçilir. Yayımlamadan önce düzenleyebilirsiniz.
       </p>
     </div>

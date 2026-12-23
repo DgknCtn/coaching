@@ -56,7 +56,7 @@ export default async function BulkTopicMappingPage({ params }: { params: Promise
   return (
     <div className="mx-auto max-w-4xl p-6">
       <div className="mb-6 flex items-center gap-2">
-        <Button variant="ghost" size="icon-sm" render={<Link href={`/teacher/books/${bookId}/edit`} />}>
+        <Button variant="ghost" size="icon-sm" render={<Link href={`/teacher/books/${bookId}/edit`} aria-label="Geri" />}>
           <ArrowLeft className="size-4" />
         </Button>
         <div>

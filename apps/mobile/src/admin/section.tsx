@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { StyleSheet, View } from 'react-native'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { StyleSheet } from 'react-native'
+import { space } from '@/theme/tokens'
+import { Card } from '@/ui/card'
 import { PullToRefresh } from '@/ui/pull-to-refresh'
 import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -17,8 +18,11 @@ export function AdminScreen({ onRefresh, children }: { onRefresh: () => Promise<
 }
 
 export function AdminCard({ children, danger }: { children: ReactNode; danger?: boolean }) {
-  const { c } = useTheme()
-  return <View style={[styles.card, { backgroundColor: c.card, borderColor: danger ? c.destructive : c.border }]}>{children}</View>
+  return (
+    <Card outline={danger ? 'destructive' : undefined} style={styles.card}>
+      {children}
+    </Card>
+  )
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
@@ -27,6 +31,6 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   content: { padding: space[5], gap: space[3] },
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[1] },
+  card: { padding: space[4], gap: space[1] },
   section: { fontWeight: '600', marginTop: space[2] },
 })

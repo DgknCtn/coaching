@@ -147,18 +147,18 @@ export function DayColumn({
         <p className={cn('text-sm font-semibold', isSunday && 'text-destructive')}>
           {shortDate(day.date)} {WEEKDAY_SHORT_LABEL[day.weekday as Weekday]}
         </p>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {day.planned + tasks.length} çalışma · {openCount} kaldı
         </p>
       </div>
 
       {/* 1) ÖĞRETMENİN VERDİĞİ ÇALIŞMALAR */}
       <section className="space-y-2">
-        <h3 className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+        <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           Öğretmeninin verdikleri
         </h3>
         {day.cards.length === 0 && tasks.length === 0 ? (
-          <p className="rounded-md border border-dashed px-2 py-3 text-center text-[11px] text-muted-foreground">
+          <p className="rounded-md border border-dashed px-2 py-3 text-center text-xs text-muted-foreground">
             Bu güne çalışma koymadın
           </p>
         ) : (
@@ -171,7 +171,7 @@ export function DayColumn({
             {day.cards.map(card => <WorkCard key={card.key} card={card} days={days} />)}
             {/* Tamamlanan görev günden kaybolmaz: altta, soluk (§8). */}
             {tasks.some(t => t.status === 'done') && (
-              <p className="pt-1 text-[11px] text-muted-foreground">Tamamlananlar</p>
+              <p className="pt-1 text-xs text-muted-foreground">Tamamlananlar</p>
             )}
             {tasks
               .filter(t => t.status === 'done')
@@ -184,7 +184,7 @@ export function DayColumn({
 
       {/* 2) GÜNÜN AKADEMİK NOTU */}
       <section className="mt-4 space-y-2">
-        <h3 className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+        <h3 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
           <NotebookPen className="size-3" />
           Gün Notu
         </h3>
@@ -195,7 +195,7 @@ export function DayColumn({
           Kilit ikonu bir süs değil: öğrencinin buraya yazarken
           gizliliğinden emin olması, alanın çalışmasının ön şartı. */}
       <section className="mt-4 space-y-2">
-        <h3 className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+        <h3 className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
           <Lock className="size-3" />
           Kişisel Ajanda
         </h3>

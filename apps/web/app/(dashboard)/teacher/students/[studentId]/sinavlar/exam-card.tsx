@@ -101,7 +101,7 @@ export function ExamCard({
             )}
           >
             <span className="text-lg font-semibold tabular-nums">{d}</span>
-            <span className="mt-0.5 text-[10px] font-medium uppercase text-muted-foreground">
+            <span className="mt-0.5 text-xs font-medium uppercase text-muted-foreground">
               {MONTHS[m - 1]} {String(y).slice(2)}
             </span>
           </span>

@@ -198,7 +198,7 @@ export function CalendarCard({
             </div>
           )}
 
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Calendar&apos;daki dersin saati geçse de İz onu kendiliğinden &quot;Yapıldı&quot; saymaz; sonucu siz
             girersiniz. Google uygulaması doğrulanana kadar bağlantı 7 günde bir yenilenmelidir.
           </p>

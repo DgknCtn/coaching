@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { router } from 'expo-router'
 import { FlashList } from '@shopify/flash-list'
 
@@ -7,7 +7,8 @@ import type { WorkspaceRow } from '@iz/shared/admin/types'
 import { formatDateTr } from '@iz/shared/format'
 import { useAdminWorkspaces } from '@/admin/queries'
 import { PLAN_LABEL, STATUS_LABEL, label } from '@/admin/labels'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
+import { Card } from '@/ui/card'
 import { Chips } from '@/ui/chips'
 import { PullToRefresh } from '@/ui/pull-to-refresh'
 import { ScreenRoot } from '@/ui/screen'
@@ -18,7 +19,6 @@ import { queryFallback } from '@/ui/query-fallback'
 // MÜŞTERİLER (P8b) — web /admin/musteriler'in cep hâli: arama, durum
 // süzgeci, satıra dokununca çalışma alanı detayı ve işlemleri.
 export default function AdminCustomers() {
-  const { c } = useTheme()
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<string | null>(null)
   const q = useAdminWorkspaces(search, status)
@@ -28,11 +28,12 @@ export default function AdminCustomers() {
     const ends = w.plan === 'trial' ? w.trial_ends_at : w.license_ends_at
     const flagged = w.status !== 'active'
     return (
-      <Pressable
+      <Card
         accessibilityRole="link"
         accessibilityLabel={`${w.workspace_name}, ${label(PLAN_LABEL, w.plan)}, ${label(STATUS_LABEL, w.status)}`}
         onPress={() => router.push({ pathname: '/yonetim/calisma-alani', params: { id: w.workspace_id } })}
-        style={({ pressed }) => [styles.card, { backgroundColor: c.card, borderColor: flagged ? c.destructive : c.border, opacity: pressed ? 0.85 : 1 }]}
+        outline={flagged ? 'destructive' : undefined}
+        style={styles.card}
       >
         <View style={styles.head}>
           <Text style={[styles.flex, { fontWeight: '600' }]} numberOfLines={1}>
@@ -52,7 +53,7 @@ export default function AdminCustomers() {
           {ends ? ` · bitiş ${formatDateTr(ends)}` : ''}
           {w.teacher_last_login_at ? ` · son giriş ${formatDateTr(w.teacher_last_login_at)}` : ''}
         </Text>
-      </Pressable>
+      </Card>
     )
   }
 
@@ -95,7 +96,7 @@ export default function AdminCustomers() {
 const styles = StyleSheet.create({
   content: { padding: space[5] },
   header: { gap: space[3], marginBottom: space[3] },
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[1] },
+  card: { padding: space[4], gap: space[1] },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   flex: { flex: 1 },
 })

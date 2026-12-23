@@ -1,0 +1,18 @@
+appId: ${APP_ID}
+name: ortak — sistem penceresindeki düğme (tek başına çalıştırılmaz)
+---
+# iOS'ta pencerenin altındaki ekran da ağaçta durur, aynı adlı ikinci düğme
+# penceredir. Android'de yalnız pencere vardır ve düğme büyük harfle yazılır.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "${DUGME}"
+          index: 1
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: "${DUGME}"
+- waitForAnimationToEnd

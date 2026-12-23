@@ -119,7 +119,7 @@ export function TrendChart({
                 y={y(t)}
                 textAnchor="end"
                 dominantBaseline="middle"
-                className="fill-muted-foreground text-[10px] tabular-nums"
+                className="fill-muted-foreground text-xs tabular-nums"
               >
                 {format(t)}
               </text>
@@ -177,7 +177,7 @@ export function TrendChart({
               x={x(i)}
               y={HEIGHT - 6}
               textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}
-              className="fill-muted-foreground text-[10px]"
+              className="fill-muted-foreground text-xs"
             >
               {data[i]?.label}
             </text>

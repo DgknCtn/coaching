@@ -31,7 +31,7 @@ const RING_TONE: Record<RingTone, string> = {
 }
 
 const SIZE: Record<'sm' | 'md' | 'lg', { box: string; text: string; stroke: number }> = {
-  sm: { box: 'size-11', text: 'text-[10px]', stroke: 4 },
+  sm: { box: 'size-11', text: 'text-xs', stroke: 4 },
   md: { box: 'size-20', text: 'text-base', stroke: 5 },
   lg: { box: 'size-28', text: 'text-xl', stroke: 6 },
 }

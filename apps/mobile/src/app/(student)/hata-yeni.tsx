@@ -9,6 +9,7 @@ import { useCreateMistake, useMistakeFormOptions } from '@/student/mistake-queri
 import { discardLocal, pickAndPrepare, PhotoError, type Uploaded } from '@/student/photo'
 import { useStudent } from '@/student/use-student'
 import { radius, space, useTheme } from '@/theme/tokens'
+import { ActionItem, ActionRow } from '@/ui/action-row'
 import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
 import { Screen } from '@/ui/screen'
@@ -148,14 +149,14 @@ export default function NewMistake() {
       ) : uploading === slot ? (
         <ActivityIndicator color={c.primary} accessibilityLabel="Fotoğraf yükleniyor" />
       ) : (
-        <View style={styles.row}>
-          <View style={styles.flex}>
+        <ActionRow>
+          <ActionItem>
             <Button label="Fotoğraf çek" variant="secondary" onPress={() => void addPhoto(slot, 'camera')} />
-          </View>
-          <View style={styles.flex}>
+          </ActionItem>
+          <ActionItem>
             <Button label="Galeriden seç" variant="secondary" onPress={() => void addPhoto(slot, 'library')} />
-          </View>
-        </View>
+          </ActionItem>
+        </ActionRow>
       )}
     </View>
   )

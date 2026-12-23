@@ -53,7 +53,7 @@ export default async function MistakeNotebookPage({ searchParams }: { searchPara
             </div>
           )
         }
-        className="mb-0"
+        className="mb-6"
       />
       {!data ? (
         <ModuleUnavailable />

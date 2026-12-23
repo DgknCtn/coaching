@@ -51,7 +51,7 @@ export default async function AdminCompliance() {
       <PageHeader
         title="Uyum"
         subtitle="Silme talepleri ve kişisel veri saklama kuralları"
-        className="mb-0"
+        className="mb-8"
       />
 
       <Section

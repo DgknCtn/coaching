@@ -10,11 +10,9 @@ export default function NewStudentPage() {
   return (
     <div className="p-6 max-w-xl mx-auto">
       <div className="flex items-center gap-2 mb-6">
-        <Link href="/teacher/students">
-          <Button variant="ghost" size="icon-sm">
-            <ArrowLeft className="size-4" />
-          </Button>
-        </Link>
+        <Button variant="ghost" size="icon-sm" render={<Link href="/teacher/students" aria-label="Geri" />}>
+          <ArrowLeft className="size-4" />
+        </Button>
         <h1 className="text-xl font-semibold">Yeni Öğrenci</h1>
       </div>
       <StudentForm />

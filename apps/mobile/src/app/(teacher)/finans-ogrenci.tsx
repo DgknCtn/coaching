@@ -5,10 +5,12 @@ import { useLocalSearchParams } from 'expo-router'
 import { PAYMENT_METHOD_LABEL, PAYMENT_METHODS, parseLiraToKurus, type PaymentMethod } from '@iz/shared/finance'
 import { ACCRUAL_KIND_LABEL, monthLabel } from '@iz/shared/finance-ledger'
 import { formatDateTr } from '@iz/shared/format'
+import { formatMoney } from '@iz/shared/format'
 import { todayDateString } from '@iz/shared/homework-status'
-import { formatTl, useAddPayment, useDeleteNotice, useStudentFinance } from '@/teacher/finance-queries'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { useAddPayment, useDeleteNotice, useStudentFinance } from '@/teacher/finance-queries'
+import { space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { Chips } from '@/ui/chips'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -51,19 +53,19 @@ export default function StudentFinance() {
           <Text variant="heading" accessibilityRole="header">
             {d.fullName}
           </Text>
-          <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+          <Card style={styles.card}>
             <Text variant="caption" tone="muted">
               Güncel bakiye
             </Text>
             <Text variant="title" style={{ fontVariant: ['tabular-nums'], color: d.summary.currentBalanceKurus > 0 ? c.destructive : c.success }}>
-              {d.summary.currentBalanceKurus < 0 ? `${formatTl(-d.summary.currentBalanceKurus)} alacaklı` : formatTl(d.summary.currentBalanceKurus)}
+              {d.summary.currentBalanceKurus < 0 ? `${formatMoney(-d.summary.currentBalanceKurus)} alacaklı` : formatMoney(d.summary.currentBalanceKurus)}
             </Text>
             <Text variant="small" tone="muted">
-              {monthLabel(month)}: tahakkuk {formatTl(d.summary.periodAccruedKurus)} · tahsil {formatTl(d.summary.periodCollectedKurus)}
+              {monthLabel(month)}: tahakkuk {formatMoney(d.summary.periodAccruedKurus)} · tahsil {formatMoney(d.summary.periodCollectedKurus)}
             </Text>
-          </View>
+          </Card>
 
-          <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+          <Card style={styles.card}>
             <Text style={{ fontWeight: '600' }} accessibilityRole="header">
               Tahsilat ekle
             </Text>
@@ -89,7 +91,7 @@ export default function StudentFinance() {
             <Text variant="caption" tone="muted">
               Tahsilat en eski açık borçtan başlayarak kapatır.
             </Text>
-          </View>
+          </Card>
 
           {d.notices.length ? (
             <View style={styles.block}>
@@ -97,7 +99,7 @@ export default function StudentFinance() {
                 Veli ödeme bildirimleri
               </Text>
               {d.notices.map(n => (
-                <View key={n.id} style={[styles.card, styles.row, { backgroundColor: c.card, borderColor: c.border }]}>
+                <Card key={n.id} style={[styles.card, styles.row]}>
                   <View style={styles.flex}>
                     <Text>{monthLabel(n.monthStart.slice(0, 7))}</Text>
                     <Text variant="caption" tone="muted">
@@ -106,7 +108,7 @@ export default function StudentFinance() {
                     </Text>
                   </View>
                   <Button label="Sil" variant="ghost" onPress={() => del.mutate(n.id)} />
-                </View>
+                </Card>
               ))}
               <Text variant="caption" tone="muted">
                 Bildirim para kaydı değildir; ödeme geldiyse yukarıdan tahsilat olarak girin.
@@ -129,7 +131,7 @@ export default function StudentFinance() {
                 </Text>
                 <Text variant="small" style={{ fontVariant: ['tabular-nums'], color: m.sign < 0 ? c.success : c.foreground }}>
                   {m.sign < 0 ? '−' : ''}
-                  {formatTl(m.kurus)}
+                  {formatMoney(m.kurus)}
                 </Text>
               </View>
             ))}
@@ -141,7 +143,7 @@ export default function StudentFinance() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: radius.lg, padding: space[3], gap: space[2] },
+  card: { padding: space[3], gap: space[2] },
   block: { gap: space[2] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   line: { borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: space[2] },

@@ -102,7 +102,7 @@ function FollowUpRow({ student }: { student: FollowUpStudent }) {
           {student.facts.map(fact => (
             <li
               key={fact}
-              className="rounded-md border bg-muted/40 px-1.5 py-0.5 text-[11px] text-muted-foreground"
+              className="rounded-md border bg-muted/40 px-1.5 py-0.5 text-xs text-muted-foreground"
             >
               {fact}
             </li>

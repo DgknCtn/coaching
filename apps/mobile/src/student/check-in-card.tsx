@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
+import { MIN_TOUCH, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
 import { useSubmitCheckIn } from './homework-queries'
@@ -19,7 +20,7 @@ export function CheckInCard({ checkInId }: { checkInId: string }) {
   const [message, setMessage] = useState('')
   const send = useSubmitCheckIn()
   return (
-    <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+    <Card style={styles.card}>
       <Text style={{ fontWeight: '600' }}>Durum bildirimi</Text>
       <Text variant="small" tone="muted">
         Öğretmenin nasıl gittiğini merak ediyor. Kısaca anlat.
@@ -51,12 +52,12 @@ export function CheckInCard({ checkInId }: { checkInId: string }) {
         multiline
       />
       <Button label="Gönder" loading={send.isPending} onPress={() => send.mutate({ id: checkInId, mood, message })} />
-    </View>
+    </Card>
   )
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[3] },
+  card: { padding: space[4], gap: space[3] },
   moods: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   mood: { minHeight: MIN_TOUCH, justifyContent: 'center', borderWidth: 1, borderRadius: 999, paddingHorizontal: space[4] },
 })

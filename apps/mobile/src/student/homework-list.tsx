@@ -8,9 +8,11 @@ import { formatUnitCount } from '@iz/shared/unit-labels'
 import { describeItem, describeItems, pendingUpTo, workCards, type WorkCard } from '@iz/shared/work-cards'
 import { upToLabel } from '@iz/shared/work-summary'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
+import { useLargeText } from '@/ui/action-row'
 import { Badge } from '@/ui/badge'
 import { Button } from '@/ui/button'
-import { Icon } from '@/ui/icon'
+import { Card } from '@/ui/card'
+import { Arrow, Icon } from '@/ui/icon'
 import { Select } from '@/ui/select'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
@@ -32,15 +34,15 @@ const STATE_TONE = {
 } as const
 
 export function BatchCard({ batch }: { batch: StudentBatch }) {
-  const { c } = useTheme()
   const state = deriveBatchState({ dueDate: batch.due_date, items: batch.homework_items ?? [] })
   const queued = usePendingWorkIds(useStudent().data?.studentId)
+  const large = useLargeText()
 
   return (
-    <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
-      <View style={styles.head}>
-        <View style={styles.flex}>
-          <Text variant="lead" style={{ fontWeight: '600' }}>
+    <Card style={styles.card}>
+      <View style={[styles.head, large && styles.headLarge]}>
+        <View style={large ? undefined : styles.flex}>
+          <Text variant="title">
             {batch.title}
           </Text>
           {batch.due_date ? (
@@ -55,7 +57,7 @@ export function BatchCard({ batch }: { batch: StudentBatch }) {
       {workCards(batch, { queued }).map(card => (
         <WorkBlock key={card.key} card={card} />
       ))}
-    </View>
+    </Card>
   )
 }
 
@@ -252,9 +254,10 @@ export function PastDebt({ children, count }: { children: React.ReactNode; count
         style={[styles.pastHead, { borderColor: c.border }]}
       >
         <Text style={{ fontWeight: '600', flexShrink: 1 }}>Geçmiş haftalardan kalanlar</Text>
-        <Text tone="muted">
-          {count} açık {open ? '▲' : '▼'}
-        </Text>
+        <View style={styles.pastCount}>
+          <Text tone="muted">{count} açık</Text>
+          <Arrow to={open ? 'up' : 'down'} />
+        </View>
       </Pressable>
       {open ? children : null}
     </View>
@@ -264,8 +267,9 @@ export function PastDebt({ children, count }: { children: React.ReactNode; count
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   list: { gap: space[3] },
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[4] },
+  card: { padding: space[4], gap: space[4] },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
+  headLarge: { flexDirection: 'column', gap: space[2] },
   block: { gap: space[3], borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space[4] },
   names: { gap: space[1] },
   note: { borderRadius: radius.md, padding: space[3], gap: space[1] },
@@ -274,4 +278,5 @@ const styles = StyleSheet.create({
   link: { minHeight: MIN_TOUCH, justifyContent: 'center' },
   item: { flexDirection: 'row', alignItems: 'center', gap: space[3], borderTopWidth: StyleSheet.hairlineWidth },
   pastHead: { minHeight: MIN_TOUCH, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[3], borderTopWidth: 1, paddingTop: space[3] },
+  pastCount: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
 })

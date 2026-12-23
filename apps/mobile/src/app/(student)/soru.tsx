@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { todayDateString } from '@iz/shared/homework-status'
 import { examTagsFor, formatNet, net, penaltyDivisor, type ExamTag } from '@iz/shared/mistakes/net'
@@ -7,9 +7,10 @@ import { questionDays } from '@iz/shared/mistakes/analytics'
 import { todayStats } from '@iz/shared/mistakes/today'
 import { useDeleteQuestionLog, useLogQuestions, useMistakeFormOptions, useMistakes } from '@/student/mistake-queries'
 import { useStudent } from '@/student/use-student'
-import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { Chips } from '@/ui/chips'
+import { CountField } from '@/ui/count-field'
 import { Screen } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
@@ -18,34 +19,6 @@ import { toast } from '@/ui/toast'
 // SORU TAKİBİM — web /student/soru ile aynı hesap (@iz/shared/mistakes):
 // günlük çözülen soru, net ve doğruluk.
 const OTHER = '__diger__'
-
-function Counter({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
-  const { c } = useTheme()
-  const btn = (delta: number, sign: string) => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${label} ${delta > 0 ? 'artır' : 'azalt'}`}
-      onPress={() => onChange(Math.min(1000, Math.max(0, value + delta)))}
-      style={[styles.step, { borderColor: c.border }]}
-    >
-      <Text variant="lead">{sign}</Text>
-    </Pressable>
-  )
-  return (
-    <View style={styles.counter}>
-      <Text variant="small" tone="muted">
-        {label}
-      </Text>
-      <View style={styles.counterRow}>
-        {btn(-1, '−')}
-        <Text variant="title" accessibilityLabel={`${label} ${value}`} style={styles.count}>
-          {value}
-        </Text>
-        {btn(1, '+')}
-      </View>
-    </View>
-  )
-}
 
 export default function QuestionLog() {
   const student = useStudent().data
@@ -128,9 +101,9 @@ export default function QuestionLog() {
       <TextField label="Kaynak (isteğe bağlı)" value={sourceText} onChangeText={setSourceText} maxLength={160} placeholder="ör. Deneme 4" />
 
       <View style={styles.counters}>
-        <Counter label="Doğru" value={counts.correct} onChange={v => setCounts(c => ({ ...c, correct: v }))} />
-        <Counter label="Yanlış" value={counts.wrong} onChange={v => setCounts(c => ({ ...c, wrong: v }))} />
-        <Counter label="Boş" value={counts.blank} onChange={v => setCounts(c => ({ ...c, blank: v }))} />
+        <CountField label="Doğru" value={counts.correct} onChange={v => setCounts(c => ({ ...c, correct: v }))} />
+        <CountField label="Yanlış" value={counts.wrong} onChange={v => setCounts(c => ({ ...c, wrong: v }))} />
+        <CountField label="Boş" value={counts.blank} onChange={v => setCounts(c => ({ ...c, blank: v }))} />
       </View>
       <Text tone="muted" accessibilityLiveRegion="polite">
         {total} soru · net {formatNet(liveNet)}
@@ -172,10 +145,6 @@ export default function QuestionLog() {
 const styles = StyleSheet.create({
   metrics: { gap: space[1] },
   counters: { flexDirection: 'row', gap: space[2] },
-  counter: { flex: 1, gap: space[1], alignItems: 'center' },
-  counterRow: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
-  step: { width: MIN_TOUCH, height: MIN_TOUCH, borderWidth: 1, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
-  count: { minWidth: 36, textAlign: 'center', fontVariant: ['tabular-nums'] },
   block: { gap: space[2] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   flex: { flex: 1 },

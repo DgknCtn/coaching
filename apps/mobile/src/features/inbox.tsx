@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { AppState, Pressable, StyleSheet, View } from 'react-native'
+import { AppState, StyleSheet, View } from 'react-native'
 import * as Notifications from 'expo-notifications'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -8,8 +8,9 @@ import { useAuth } from '@/auth/session'
 import { openRoute } from '@/lib/open-route'
 import { routeFromNotification } from '@/lib/push'
 import { supabase } from '@/lib/supabase'
-import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
+import { MIN_TOUCH, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { Text } from '@/ui/text'
 import { toast } from '@/ui/toast'
 import { useTone } from '@/i18n/tone'
@@ -99,7 +100,7 @@ export function InboxSection() {
         <Text variant="title" accessibilityRole="header" style={styles.flex}>
           Gelen bildirimler{unread ? ` (${unread})` : ''}
         </Text>
-        {unread ? <Button label="Tümünü okundu yap" variant="ghost" loading={mark.isPending} onPress={() => mark.mutate(undefined)} /> : null}
+        {unread ? <Button label="Okundu yap" accessibilityLabel="Tümünü okundu yap" variant="ghost" loading={mark.isPending} onPress={() => mark.mutate(undefined)} /> : null}
       </View>
       {q.isPending ? (
         <Text tone="muted">Yükleniyor…</Text>
@@ -109,12 +110,13 @@ export function InboxSection() {
         <Text tone="muted">Henüz bildirim yok. Son 30 günün bildirimleri burada görünür.</Text>
       ) : (
         items.map(i => (
-          <Pressable
+          <Card
             key={i.id}
             accessibilityRole="button"
             accessibilityLabel={`${i.read_at ? '' : 'Okunmadı. '}${i.title}. ${i.body}`}
             onPress={() => open(i)}
-            style={[styles.item, { borderColor: i.read_at ? c.border : c.primary, backgroundColor: i.read_at ? c.card : c.muted }]}
+            outline={i.read_at ? undefined : 'primary'}
+            style={styles.item}
           >
             <View style={styles.flex}>
               <Text style={{ fontWeight: i.read_at ? '400' : '700' }}>{i.title}</Text>
@@ -126,7 +128,7 @@ export function InboxSection() {
               </Text>
             </View>
             {!i.read_at ? <View accessibilityElementsHidden style={[styles.dot, { backgroundColor: c.primary }]} /> : null}
-          </Pressable>
+          </Card>
         ))
       )}
     </View>
@@ -137,6 +139,6 @@ const styles = StyleSheet.create({
   block: { gap: space[2] },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   flex: { flex: 1 },
-  item: { minHeight: MIN_TOUCH, borderWidth: 1, borderRadius: radius.lg, padding: space[3], flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  item: { minHeight: MIN_TOUCH, padding: space[3], flexDirection: 'row', alignItems: 'center', gap: space[2] },
   dot: { width: 10, height: 10, borderRadius: 5 },
 })

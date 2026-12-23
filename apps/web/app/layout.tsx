@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { BRAND, siteUrl } from '@/lib/brand'
 import { ThemeProvider } from '@/components/shared/theme-provider'
-import { Inter } from 'next/font/google'
+import { Bricolage_Grotesque, Inter } from 'next/font/google'
 import { Toaster } from '@/components/ui/sonner'
 import { WebAnalytics } from '@/components/shared/web-analytics'
 import './globals.css'
@@ -10,6 +10,13 @@ import './globals.css'
 const inter = Inter({
   subsets: ['latin', 'latin-ext'],
   variable: '--font-inter',
+  display: 'swap',
+})
+
+// Başlık yazısı (K-W7), mobil ile aynı aile.
+const bricolage = Bricolage_Grotesque({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--font-bricolage',
   display: 'swap',
 })
 
@@ -99,7 +106,7 @@ export default function RootLayout({
     // suppressHydrationWarning: next-themes tema sınıfını hidrasyondan ÖNCE
     // <html>'e yazar; React'in sunucu/istemci karşılaştırması aksi halde
     // burada uyarı verir. Yalnız bu etiketi kapsar.
-    <html lang="tr" className={`${inter.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="tr" className={`${inter.variable} ${bricolage.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="min-h-full flex flex-col font-sans">
         <ThemeProvider>
           {children}

@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native'
+import { Alert, Pressable, StyleSheet } from 'react-native'
 import * as Application from 'expo-application'
 import * as WebBrowser from 'expo-web-browser'
 import { router } from 'expo-router'
@@ -10,9 +10,13 @@ import { SITE_URL } from '@/lib/env'
 import { outbox } from '@/lib/outbox-store'
 import { unreadCount, useInbox } from '@/features/inbox'
 import { prefs } from '@/lib/prefs'
-import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
+import { MIN_TOUCH, space } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Icon } from '@/ui/icon'
+import { ListGroup } from '@/ui/list-group'
+import { ListRow } from '@/ui/list-row'
 import { Screen } from '@/ui/screen'
+import { Switch } from '@/ui/switch'
 import { Text } from '@/ui/text'
 import { toast } from '@/ui/toast'
 import { useTone } from '@/i18n/tone'
@@ -25,7 +29,6 @@ const ROLE_LABEL = { teacher: 'Öğretmen', student: 'Öğrenci', parent: 'Veli'
 
 export function AccountScreen() {
   const { state, signOut, switchWorkspace } = useAuth()
-  const { c } = useTheme()
   const [bioAvailable, setBioAvailable] = useState(false)
   const [bioOn, setBioOn] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -43,6 +46,12 @@ export function AccountScreen() {
   // Sahip çalışma alanı silme talebini Daha › Hesap ve veri'den açar.
   const canSelfDelete = state.access.kind === 'ok' && !state.access.roles.includes('owner')
 
+  async function replayTour(role: 'student' | 'teacher') {
+    await (role === 'student' ? prefs.setTipsSeen(false) : prefs.setSetupHidden(false))
+    await prefs.setWelcomeSeen(false)
+    toast.success(role === 'student' ? 'İpuçları Haftam\'da tekrar gösterilecek.' : 'Kurulum listesi Bugün\'de tekrar gösterilecek.')
+  }
+
   async function toggleBiometric(next: boolean) {
     // Açarken önce bir kez doğrulanır: kilidi kuran gerçekten cihaz sahibi.
     if (next && !(await confirmBiometric('Biyometrik kilidi açmak için doğrulayın'))) return
@@ -50,17 +59,7 @@ export function AccountScreen() {
     setBioOn(next)
   }
 
-  const link = (label: string, path: string) => (
-    <Pressable
-      key={path}
-      accessibilityRole="link"
-      onPress={() => void WebBrowser.openBrowserAsync(`${SITE_URL}${path}`)}
-      style={[styles.row, { borderColor: c.border }]}
-    >
-      <Text>{label}</Text>
-      <Text tone="muted">›</Text>
-    </Pressable>
-  )
+  const legal = (label: string, path: string) => <ListRow role="link" title={label} arrow="out" onPress={() => void WebBrowser.openBrowserAsync(`${SITE_URL}${path}`)} />
 
   return (
     <Screen>
@@ -72,10 +71,7 @@ export function AccountScreen() {
       {state.workspaces.length > 1 ? (
         // Birden çok çalışma alanı (iki koçla çalışan öğrenci, iki kurumda öğretmen).
         // Değişince önbellek boşaltılır; başka alanın verisi ekranda kalmaz.
-        <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
-          <Text variant="small" tone="muted" style={styles.section}>
-            ÇALIŞMA ALANI
-          </Text>
+        <ListGroup title="Çalışma alanı">
           {state.workspaces.map(w => {
             const active = state.access.kind === 'ok' && state.access.workspaceId === w.id
             return (
@@ -89,81 +85,49 @@ export function AccountScreen() {
                   await switchWorkspace(w.id)
                   setBusy(false)
                 }}
-                style={[styles.row, { borderColor: c.border }]}
+                style={styles.row}
               >
                 <Text style={[styles.flex, active && { fontWeight: '700' }]}>{w.name}</Text>
-                {active ? <Text tone="primary">✓</Text> : null}
+                {active ? <Icon name={{ ios: 'checkmark', android: 'check' }} size={18} color="primary" /> : null}
               </Pressable>
             )
           })}
-        </View>
+        </ListGroup>
       ) : null}
 
-      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
-        <Text variant="small" tone="muted" style={styles.section}>
-          GÜVENLİK
-        </Text>
-        <View style={[styles.row, { borderColor: c.border }]}>
-          <View style={styles.flex}>
-            <Text>Biyometrik kilit</Text>
-            <Text variant="small" tone="muted">
-              {bioAvailable ? 'Uygulamayı açarken Face ID ya da parmak izi istenir.' : 'Bu cihazda biyometrik doğrulama kurulu değil.'}
-            </Text>
-          </View>
-          <Switch
-            accessibilityLabel="Biyometrik kilit"
-            value={bioOn}
-            disabled={!bioAvailable}
-            onValueChange={v => void toggleBiometric(v)}
-            trackColor={{ true: c.primary }}
+      {area ? (
+        <ListGroup>
+          <ListRow
+            role="link"
+            title={unread ? `Bildirimler (${unread} yeni)` : 'Bildirimler'}
+            subtitle={t('Gelen bildirimler ve hangi durumlarda bildirim alacağınız.', 'Gelen bildirimler ve hangi durumlarda bildirim alacağın.')}
+            onPress={() => router.push('/bildirimler' as never)}
           />
-        </View>
-        {canSelfDelete ? (
-          <Pressable accessibilityRole="link" onPress={() => router.push('/hesabimi-sil' as never)} style={[styles.row, { borderColor: c.border }]}>
-            <View style={styles.flex}>
-              <Text style={{ color: c.destructive }}>Hesabımı sil</Text>
-              <Text variant="small" tone="muted">
-                {t('Hesabınızın ve verinizin silinmesini talep edin.', 'Hesabının ve verinin silinmesini talep et.')}
-              </Text>
-            </View>
-            <Text tone="muted">›</Text>
-          </Pressable>
-        ) : null}
-        {area ? (
-          <Pressable accessibilityRole="link" onPress={() => router.push('/bildirimler' as never)} style={[styles.row, { borderColor: c.border }]}>
-            <View style={styles.flex}>
-              <Text>{unread ? `Bildirimler (${unread} yeni)` : 'Bildirimler'}</Text>
-              <Text variant="small" tone="muted">
-                {t('Gelen bildirimler ve hangi durumlarda bildirim alacağınız.', 'Gelen bildirimler ve hangi durumlarda bildirim alacağın.')}
-              </Text>
-            </View>
-            <Text tone="muted">›</Text>
-          </Pressable>
-        ) : null}
-      </View>
-
-      {area === 'student' || area === 'teacher' ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={async () => {
-            await (area === 'student' ? prefs.setTipsSeen(false) : prefs.setSetupHidden(false))
-            await prefs.setWelcomeSeen(false)
-            toast.success(area === 'student' ? 'İpuçları Haftam\'da tekrar gösterilecek.' : 'Kurulum listesi Bugün\'de tekrar gösterilecek.')
-          }}
-          style={[styles.card, styles.row, { backgroundColor: c.card, borderColor: c.border }]}
-        >
-          <Text>{area === 'student' ? 'İpuçlarını tekrar göster' : 'Kurulum listesini tekrar göster'}</Text>
-          <Text tone="muted">›</Text>
-        </Pressable>
+          {area === 'parent' ? null : <ListRow title={area === 'student' ? 'İpuçlarını tekrar göster' : 'Kurulum listesini tekrar göster'} arrow={null} onPress={() => void replayTour(area)} />}
+        </ListGroup>
       ) : null}
 
-      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
-        <Text variant="small" tone="muted" style={styles.section}>
-          HUKUKİ
-        </Text>
-        {link('Gizlilik ve KVKK Aydınlatma Metni', '/gizlilik')}
-        {link('Kullanım Koşulları', '/kosullar')}
-      </View>
+      <ListGroup title="Güvenlik">
+        <ListRow
+          title="Biyometrik kilit"
+          subtitle={bioAvailable ? 'Uygulamayı açarken Face ID ya da parmak izi istenir.' : 'Bu cihazda biyometrik doğrulama kurulu değil.'}
+          trailing={<Switch accessibilityLabel="Biyometrik kilit" value={bioOn} disabled={!bioAvailable} onValueChange={v => void toggleBiometric(v)} />}
+        />
+        {canSelfDelete ? (
+          <ListRow
+            role="link"
+            tone="destructive"
+            title="Hesabımı sil"
+            subtitle={t('Hesabınızın ve verinizin silinmesini talep edin.', 'Hesabının ve verinin silinmesini talep et.')}
+            onPress={() => router.push('/hesabimi-sil' as never)}
+          />
+        ) : null}
+      </ListGroup>
+
+      <ListGroup title="Hukuki">
+        {legal('Gizlilik ve KVKK Aydınlatma Metni', '/gizlilik')}
+        {legal('Kullanım Koşulları', '/kosullar')}
+      </ListGroup>
 
       <Button
         label="Çıkış yap"
@@ -195,16 +159,7 @@ export function AccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: radius.xl, paddingHorizontal: space[4], paddingVertical: space[2] },
-  section: { letterSpacing: 0.8, paddingTop: space[2] },
-  row: {
-    minHeight: MIN_TOUCH,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space[3],
-    paddingVertical: space[2],
-  },
-  flex: { flex: 1, gap: space[1] },
+  row: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[2], paddingHorizontal: space[4] },
+  flex: { flex: 1 },
   center: { textAlign: 'center' },
 })

@@ -119,7 +119,7 @@ export function HomeworkBatchRow({
                 {book.sections.map(section => (
                   <li
                     key={section.title}
-                    className="flex items-start justify-between gap-2 text-[11px] text-muted-foreground"
+                    className="flex items-start justify-between gap-2 text-xs text-muted-foreground"
                   >
                     <span className="truncate">{section.title}</span>
                     <span className="shrink-0 tabular-nums">→ {section.units}</span>

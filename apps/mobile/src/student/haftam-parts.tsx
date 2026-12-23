@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { SymbolView } from 'expo-symbols'
 
 import type { HaftamCard, HaftamDay } from '@iz/shared/haftam'
 import type { AcademicTask } from '@iz/shared/academic-tasks'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
+import { Icon } from '@/ui/icon'
 import { Text } from '@/ui/text'
 import { TextField } from '@/ui/text-field'
 import { courseKey } from '@iz/shared/academic-paste'
@@ -48,7 +49,7 @@ function Check({ on, disabled, onPress, label }: { on: boolean; disabled?: boole
       hitSlop={8}
       style={[styles.check, { borderColor: on ? c.success : c.border, backgroundColor: on ? c.success : 'transparent', opacity: disabled ? 0.6 : 1 }]}
     >
-      {on ? <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={16} tintColor="#FFFFFF" /> : null}
+      {on ? <Icon name={{ ios: 'checkmark', android: 'check' }} size={16} color="primaryForeground" /> : null}
     </Pressable>
   )
 }
@@ -69,7 +70,7 @@ export function WorkCard({ card, days, currentDate }: { card: HaftamCard; days: 
   const label = `${card.bookTitle} ${card.unitLabel}`.trim()
 
   return (
-    <View style={[styles.card, { borderColor: c.border, backgroundColor: submitted ? c.muted : c.card }]}>
+    <Card style={[styles.card, submitted && { backgroundColor: c.muted, boxShadow: undefined }]}>
       <View style={styles.row}>
         <Check
           on={submitted}
@@ -152,7 +153,7 @@ export function WorkCard({ card, days, currentDate }: { card: HaftamCard; days: 
           ) : null}
         </View>
       ) : null}
-    </View>
+    </Card>
   )
 }
 
@@ -166,7 +167,7 @@ export function TaskRow({ task }: { task: AcademicTask }) {
   const isDone = task.status === 'done'
   const own = task.createdByRole === 'student'
   return (
-    <View style={[styles.card, { borderColor: c.border, backgroundColor: c.card }]}>
+    <Card style={styles.card}>
       <View style={styles.row}>
         {task.kind === 'gorev' ? (
           <Check on={isDone} disabled={done.isPending} label={`${task.title} tamamlandı`} onPress={() => done.mutate({ id: task.id, done: !isDone })} />
@@ -181,7 +182,7 @@ export function TaskRow({ task }: { task: AcademicTask }) {
         </View>
         {own && !task.tracked ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`${task.title} sil`} hitSlop={8} onPress={() => remove.mutate(task.id)}>
-            <SymbolView name={{ ios: 'trash', android: 'delete' }} size={16} tintColor={c.mutedForeground} />
+            <Icon name={{ ios: 'trash', android: 'delete' }} size={16} color="mutedForeground" />
           </Pressable>
         ) : null}
       </View>
@@ -215,7 +216,7 @@ export function TaskRow({ task }: { task: AcademicTask }) {
           />
         </View>
       ) : null}
-    </View>
+    </Card>
   )
 }
 
@@ -323,7 +324,7 @@ export function PersonalItems({ date, items }: { date: string; items: HaftamDay[
           <Check on={p.done} label={p.title} onPress={() => toggle.mutate({ id: p.id, done: !p.done })} />
           <Text style={[styles.flex, p.done && { textDecorationLine: 'line-through', color: c.mutedForeground }]}>{p.title}</Text>
           <Pressable accessibilityRole="button" accessibilityLabel={`${p.title} sil`} hitSlop={8} onPress={() => remove.mutate(p.id)}>
-            <SymbolView name={{ ios: 'xmark', android: 'close' }} size={16} tintColor={c.mutedForeground} />
+            <Icon name={{ ios: 'xmark', android: 'close' }} size={16} color="mutedForeground" />
           </Pressable>
         </View>
       ))}
@@ -348,12 +349,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
   block: { gap: space[2] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  card: { borderWidth: 1, borderRadius: radius.lg, padding: space[3], gap: space[2] },
+  card: { padding: space[3], gap: space[2] },
   check: { width: 28, height: 28, borderRadius: 8, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   banner: { borderWidth: 1, borderRadius: radius.md, padding: space[2], gap: 2 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: space[2] },
   dayPicker: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   indent: { paddingLeft: space[6] },
   minutes: { width: 110 },
-  dayChip: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space[3], alignItems: 'center', justifyContent: 'center' },
+  dayChip: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, borderWidth: 1, borderRadius: radius.chip, paddingHorizontal: space[3], alignItems: 'center', justifyContent: 'center' },
 })

@@ -47,5 +47,5 @@ export function Chips<T extends string>({
 const styles = StyleSheet.create({
   wrap: { gap: space[2] },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  chip: { minHeight: MIN_TOUCH, justifyContent: 'center', borderWidth: 1, borderRadius: radius.lg, paddingHorizontal: space[3] },
+  chip: { minHeight: MIN_TOUCH, justifyContent: 'center', borderWidth: 1, borderRadius: radius.chip, paddingHorizontal: space[3] },
 })

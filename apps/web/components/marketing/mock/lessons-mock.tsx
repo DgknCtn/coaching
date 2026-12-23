@@ -86,7 +86,7 @@ export function LessonsMock() {
           </li>
         ))}
       </ul>
-      <p className="border-t bg-muted/30 px-4 py-2 text-[11px] text-muted-foreground">
+      <p className="border-t bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
         Saati geçen ders kendiliğinden &quot;Yapıldı&quot; sayılmaz; sonucu siz seçersiniz.
       </p>
     </BrowserWindow>

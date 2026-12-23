@@ -156,7 +156,7 @@ export function LibraryPicker({ books }: { books: LibraryBook[] }) {
                   {book.publisher && (
                     <p className="mt-0.5 truncate text-xs text-muted-foreground">{book.publisher}</p>
                   )}
-                  <p className="mt-1 truncate text-[11px] text-muted-foreground">
+                  <p className="mt-1 truncate text-xs text-muted-foreground">
                     {[
                       book.subject,
                       book.level_exam || book.exam_type,

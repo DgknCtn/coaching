@@ -46,10 +46,10 @@ export function TopBar({
 
   return (
     <div className="z-20 flex h-12 items-center justify-end gap-2 border-b bg-background/95 px-3 backdrop-blur md:sticky md:top-0 md:h-14 md:px-6 print:hidden">
-      {/* MOBİLDE YATAY KAYDIRMA: üç rozet + tema düğmesi dar ekrana
-          sığmıyor. Sıkıştırıp okunmaz hâle getirmektense kaydırılabilir
-          bırakmak, en azından hepsini okunur tutuyor. */}
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* MOBİLDE YATAY KAYDIRMA: üç rozet dar ekrana sığmazsa kaydırılır.
+          Sağa yaslama `justify-end` ile DEĞİL: o zaman taşan kısım solda
+          kalıyor ve kaydırarak da ulaşılamıyor (390 px'te LGS kesikti). */}
+      <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [&>:first-child]:ml-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {/* Yer tutucu: sayılar istemcide gelene kadar bar aynı yükseklikte
             kalır, içerik zıplamaz. */}
         {!now ? (

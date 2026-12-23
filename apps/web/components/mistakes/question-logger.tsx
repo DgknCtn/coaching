@@ -170,7 +170,7 @@ export function LogRow({ log: l, onRemove, disabled }: { log: QuestionLogView; o
     <li className="flex items-center gap-3 px-3 py-2 text-sm">
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">
-          <span className="mr-1.5 rounded bg-muted px-1 py-0.5 text-[10px] font-semibold text-muted-foreground">{l.exam_tag}</span>
+          <span className="mr-1.5 rounded bg-muted px-1 py-0.5 text-xs font-semibold text-muted-foreground">{l.exam_tag}</span>
           {l.subject}
           {l.topic_text ? ` · ${l.topic_text}` : ''}
         </p>

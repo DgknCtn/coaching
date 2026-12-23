@@ -33,7 +33,7 @@ function Cell({ k, v, sub }: { k: string; v: string; sub?: string }) {
     <div className="flex flex-col px-2 py-3">
       <dt className="order-1 text-xs text-muted-foreground">{k}</dt>
       <dd className="text-lg font-semibold tabular-nums">{v}</dd>
-      {sub && <dd className="order-2 text-[11px] text-muted-foreground">{sub}</dd>}
+      {sub && <dd className="order-2 text-xs text-muted-foreground">{sub}</dd>}
     </div>
   )
 }

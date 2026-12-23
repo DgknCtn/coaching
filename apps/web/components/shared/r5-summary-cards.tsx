@@ -253,7 +253,7 @@ function Tile({
       >
         {value}
       </dd>
-      <dt className="text-[11px] text-muted-foreground">{label}</dt>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
     </div>
   )
 }

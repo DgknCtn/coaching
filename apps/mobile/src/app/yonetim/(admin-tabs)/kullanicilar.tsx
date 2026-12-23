@@ -5,7 +5,8 @@ import { FlashList } from '@shopify/flash-list'
 import type { AdminAccountRow } from '@iz/shared/admin/types'
 import { formatDateTr } from '@iz/shared/format'
 import { useAdminUsers } from '@/admin/queries'
-import { radius, space, useTheme } from '@/theme/tokens'
+import { space } from '@/theme/tokens'
+import { Card } from '@/ui/card'
 import { PullToRefresh } from '@/ui/pull-to-refresh'
 import { ScreenRoot } from '@/ui/screen'
 import { Text } from '@/ui/text'
@@ -18,7 +19,6 @@ import { queryFallback } from '@/ui/query-fallback'
 const ROLE: Record<string, string> = { owner: 'Sahip', teacher: 'Öğretmen', assistant: 'Asistan', student: 'Öğrenci', parent: 'Veli' }
 
 export default function AdminUsers() {
-  const { c } = useTheme()
   const [search, setSearch] = useState('')
   const q = useAdminUsers(search)
   const fb = queryFallback(q, { what: 'Kullanıcılar' })
@@ -28,7 +28,7 @@ export default function AdminUsers() {
     if (u.is_platform_admin) tags.unshift('Yönetici')
     if (u.is_partner) tags.push('Partner')
     return (
-      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]} accessible accessibilityLabel={`${u.full_name ?? 'Adsız'}, ${tags.join(', ') || 'rol yok'}`}>
+      <Card style={styles.card} accessible accessibilityLabel={`${u.full_name ?? 'Adsız'}, ${tags.join(', ') || 'rol yok'}`}>
         <Text style={{ fontWeight: '600' }} numberOfLines={1}>
           {u.full_name ?? 'Adsız'}
         </Text>
@@ -39,7 +39,7 @@ export default function AdminUsers() {
           {tags.join(' · ') || 'Rol yok'}
           {u.owned_workspaces ? ` · ${u.owned_workspaces} alan` : ''} · son giriş {u.last_sign_in_at ? formatDateTr(u.last_sign_in_at) : 'yok'}
         </Text>
-      </View>
+      </Card>
     )
   }
 
@@ -71,5 +71,5 @@ export default function AdminUsers() {
 const styles = StyleSheet.create({
   content: { padding: space[5] },
   header: { gap: space[3], marginBottom: space[3] },
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[1] },
+  card: { padding: space[4], gap: space[1] },
 })

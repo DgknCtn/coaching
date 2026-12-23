@@ -62,22 +62,104 @@ export type Scheme = keyof typeof colors
 export type Palette = { [K in keyof (typeof colors)['light']]: string }
 export type Tone = 'destructive' | 'success' | 'warning' | 'info'
 
+// MARKA RENKLERİ (web-ux-plan §8, mobil-ux-plan §4.1). Web'de aynı adlarla
+// CSS değişkeni (globals.css); eşlik ve kontrast testleri ikisini bağlar.
+// Düğme ve metin rengi `primary` olarak kalır.
+export const brandColors = {
+  light: {
+    /** Halka ve grafik. Üstüne ya da zemine metin yazılmaz. */
+    brand: '#EC6528',
+    /** İzin çizgisi. Krem zeminde `brand` 2,85 kalıyor; bu 3,07. */
+    trail: '#E36126',
+    /** İzin üstündeki onay işareti. */
+    trailCheck: '#FFFFFF',
+    /** İzin gelecek kısmı (süs; durum yazıyla da söylenir). */
+    trailRest: '#E2D3C5',
+    brandSurface: '#FBDCC9',
+    brandSurfaceForeground: '#6E3A1D',
+    /** Tanıtım, giriş ve öğrenci zemini; üstündeki kart ve ayırıcı. */
+    canvasWarm: '#F6EFE8',
+    cardWarm: '#FFFFFF',
+    borderWarm: '#EFEAE4',
+    mutedWarm: '#F1E9E0',
+    /** Odak kartı ve kutlama. */
+    celebrate: '#B8430F',
+    celebrateForeground: '#FFFFFF',
+  },
+  dark: {
+    brand: '#F0834E',
+    trail: '#F0834E',
+    trailCheck: '#14100D',
+    trailRest: '#3B332C',
+    brandSurface: '#3A2015',
+    brandSurfaceForeground: '#F3C9B0',
+    canvasWarm: '#14100D',
+    cardWarm: '#211A15',
+    borderWarm: '#332A23',
+    mutedWarm: '#2A221C',
+    celebrate: '#8A300A',
+    celebrateForeground: '#FFFFFF',
+  },
+} as const
+
+export type BrandPalette = { [K in keyof (typeof brandColors)['light']]: string }
+
+// DERS RENKLERİ: 8 ton ve bir nötr, sıra sabit. Renk körlüğü ayrımı komşu
+// çiftlerde ölçüldü (ΔE ≥ 10). Yalnız yan şerit ve grafik için; metin rengi
+// değildir. Hangi ders hangi ton: subject-tone.ts.
+export const subjectColors = {
+  light: {
+    blue: '#257DE0',
+    orange: '#EC6528',
+    aqua: '#00B894',
+    yellow: '#F2A600',
+    magenta: '#EE7FAC',
+    green: '#008A17',
+    violet: '#6A4CE2',
+    red: '#EC4647',
+    neutral: '#8A8F99',
+  },
+  dark: {
+    blue: '#338CED',
+    orange: '#E76624',
+    aqua: '#00A888',
+    yellow: '#D28E05',
+    magenta: '#E24D8B',
+    green: '#0AAC23',
+    violet: '#9887EF',
+    red: '#EB6263',
+    neutral: '#7C8089',
+  },
+} as const
+
+export type SubjectTone = keyof (typeof subjectColors)['light']
+
 /** 4'lük ızgara. */
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32 } as const
 
-/** Web'in --radius-* değerleri (rem × 16); `sheet` alt sayfanın üst köşeleri. */
-export const radius = { sm: 4, md: 6, lg: 8, xl: 12, sheet: 20, full: 999 } as const
+/**
+ * sm–xl web'in --radius-* değerleri (rem × 16). Mobilde yüzeyin ölçüsü adından
+ * bellidir: kart 20, düğme 16, çip 14, alt sayfa 28 (mobil-ux-plan §4.1).
+ */
+export const radius = { sm: 4, md: 6, lg: 8, xl: 12, chip: 14, button: 16, card: 20, sheet: 28, full: 999 } as const
 
+/** Kart gölgesi iki katmanlı ve sıcak; koyu temada gölge yerine açık yüzey. */
+export const shadows = {
+  card: '0 1px 2px rgba(90, 58, 32, 0.08), 0 6px 18px rgba(90, 58, 32, 0.05)',
+  raised: '0 2px 6px rgba(58, 32, 16, 0.10), 0 10px 28px rgba(58, 32, 16, 0.12)',
+} as const
+
+export const fonts = { heading: 'Bricolage Grotesque', text: 'Inter' } as const
+
+/** Ekranda en çok 1 `heading` ve 3 yazı boyutu (mobil-ux-plan §4.2). */
 export const type = {
-  caption: { fontSize: 12, lineHeight: 16 },
-  footnote: { fontSize: 13, lineHeight: 18 },
-  small: { fontSize: 14, lineHeight: 20 },
-  callout: { fontSize: 15, lineHeight: 22 },
-  body: { fontSize: 16, lineHeight: 24 },
-  lead: { fontSize: 18, lineHeight: 26 },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: '600' as const },
-  heading: { fontSize: 28, lineHeight: 34, fontWeight: '700' as const },
-  display: { fontSize: 34, lineHeight: 40, fontWeight: '700' as const },
+  tab: { fontFamily: fonts.text, fontSize: 11, lineHeight: 14 },
+  caption: { fontFamily: fonts.text, fontSize: 13, lineHeight: 18 },
+  small: { fontFamily: fonts.text, fontSize: 14, lineHeight: 20 },
+  body: { fontFamily: fonts.text, fontSize: 16, lineHeight: 24 },
+  title: { fontFamily: fonts.heading, fontSize: 18, lineHeight: 24, fontWeight: '600' as const },
+  heading: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 32, fontWeight: '700' as const },
+  hero: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 46, fontWeight: '700' as const },
 } as const
 
 /** Hareket süreleri (ms). "Hareketi azalt" açıkken yalnız opaklık, `fast`. */

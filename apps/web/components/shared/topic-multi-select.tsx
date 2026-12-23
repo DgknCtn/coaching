@@ -229,7 +229,7 @@ export function TopicMultiSelect({
                     <button
                       type="button"
                       onClick={() => setShowOther(true)}
-                      className="flex w-full items-center gap-1 border-t px-3 py-1.5 text-left text-[11px] font-medium text-muted-foreground hover:bg-muted"
+                      className="flex w-full items-center gap-1 border-t px-3 py-1.5 text-left text-xs font-medium text-muted-foreground hover:bg-muted"
                     >
                       <ChevronRight className="size-3" />
                       Diğer kapsamlar ({otherCount} konu)
@@ -264,7 +264,7 @@ function TopicGroup({
 }) {
   return (
     <div>
-      <p className="sticky top-0 bg-muted px-3 py-1 text-[11px] font-medium text-muted-foreground">
+      <p className="sticky top-0 bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
         {scopeName}
       </p>
       {list.map(topic => {

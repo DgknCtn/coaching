@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { formatDateTr } from '@/lib/format'
 
 const schema = z.object({
   name: z.string().min(2, 'En az 2 karakter'),
@@ -88,7 +89,7 @@ export function TermsClient({ terms }: { terms: Term[] }) {
               />
             </CardContent>
           ) : (
-          <CardContent className="flex items-center justify-between py-4">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-medium">{term.name}</span>
@@ -98,7 +99,7 @@ export function TermsClient({ terms }: { terms: Term[] }) {
               </div>
               {(term.start_date || term.end_date) && (
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  {term.start_date ?? '?'} — {term.end_date ?? '?'}
+                  {term.start_date ? formatDateTr(term.start_date) : '?'} – {term.end_date ? formatDateTr(term.end_date) : '?'}
                 </p>
               )}
             </div>
@@ -121,9 +122,6 @@ export function TermsClient({ terms }: { terms: Term[] }) {
                   {isPending && actionId === term.id ? <Loader2 className="size-3 animate-spin" /> : <CheckCircle className="size-3" />}
                   Aktif Yap
                 </Button>
-              )}
-              {term.status === 'active' && (
-                <Badge variant="default" className="text-xs">Aktif Dönem</Badge>
               )}
               {term.status !== 'archived' && term.status !== 'active' && (
                 <Button

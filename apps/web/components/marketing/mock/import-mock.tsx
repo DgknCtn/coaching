@@ -23,7 +23,7 @@ export function ImportMock() {
       label="İçindekiler metni yapıştırılınca bölüm, alt bölüm ve test aralıklarının önizlemesi"
     >
       <div className="grid items-center gap-3 p-4 @lg:grid-cols-[1fr_auto_1fr]">
-        <pre className="overflow-hidden rounded-lg border bg-muted/40 p-3 font-mono text-[11px] leading-relaxed text-muted-foreground">
+        <pre className="overflow-hidden rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-relaxed text-muted-foreground">
           {DEMO_OUTLINE}
         </pre>
         <ArrowRight className="mx-auto size-5 rotate-90 text-primary @lg:rotate-0" />
@@ -44,7 +44,7 @@ export function ImportMock() {
               </ul>
             </div>
           ))}
-          <p className="text-[11px] font-medium text-primary">Önizleme: {parsed.totalTests} test oluşturulacak</p>
+          <p className="text-xs font-medium text-primary">Önizleme: {parsed.totalTests} test oluşturulacak</p>
         </div>
       </div>
     </BrowserWindow>

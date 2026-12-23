@@ -25,11 +25,9 @@ export default async function NewBookPage() {
   return (
     <div className="p-6 max-w-2xl mx-auto">
       <div className="flex items-center gap-2 mb-6">
-        <Link href="/teacher/books">
-          <Button variant="ghost" size="icon-sm">
-            <ArrowLeft className="size-4" />
-          </Button>
-        </Link>
+        <Button variant="ghost" size="icon-sm" render={<Link href="/teacher/books" aria-label="Geri" />}>
+          <ArrowLeft className="size-4" />
+        </Button>
         <h1 className="text-xl font-semibold">Yeni Kitap</h1>
       </div>
       <BookForm terms={terms ?? []} defaultTermId={activeTerm?.id ?? ''} />

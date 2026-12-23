@@ -170,6 +170,7 @@ export default async function BooksPage({ searchParams }: PageProps) {
               birincil eylem odur; elle ekleme ikinci sırada durur. */}
           <EmptyState
             icon={Library}
+            mascot="search"
             title="Kitap havuzu boş"
             description="Hazır kaynakları kütüphaneden seçerek başlayabilir ya da kendi kitabınızı elle ekleyebilirsiniz."
             action={{ label: 'Kütüphaneden ekle', href: '/teacher/books/library' }}

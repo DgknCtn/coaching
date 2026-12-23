@@ -1,13 +1,16 @@
 import { useState } from 'react'
-import { StyleSheet, Switch, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 
 import { FLOW_STATUS_LABEL, flowItemKey, type FlowStatus } from '@iz/shared/curriculum-flow'
 import { useAssignTemplate, useCurriculumTemplates, useSetPassed, useTeacherCurriculum } from '@/teacher/plan-queries'
-import { radius, space, useTheme, type Palette } from '@/theme/tokens'
+import { space, useTheme, type Palette } from '@/theme/tokens'
 import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
 import { Chips } from '@/ui/chips'
+import { ListGroup } from '@/ui/list-group'
 import { Screen } from '@/ui/screen'
+import { Switch } from '@/ui/switch'
 import { Text } from '@/ui/text'
 import { queryFallback } from '@/ui/query-fallback'
 
@@ -42,15 +45,18 @@ export default function StudentCurriculum() {
           <Text variant="small" tone="muted">
             {d.items.filter(i => i.passed).length} / {d.items.length} konu geçildi
           </Text>
-          <View style={[styles.list, { borderColor: c.border, backgroundColor: c.card }]}>
+          <ListGroup>
             {d.items.map((item, i) => {
               const status = d.statuses.get(flowItemKey(item, i)) ?? 'later'
               return (
-                <View key={item.id ?? i} style={[styles.row, { borderColor: c.border }]}>
+                <View key={item.id ?? i} style={styles.row}>
                   <View style={styles.flex}>
                     <Text>{item.name}</Text>
-                    <Text variant="caption" style={{ color: c[TONE[status]], fontWeight: '600' }}>
-                      {FLOW_STATUS_LABEL[status]} · {fmt(item.startDate)} – {fmt(item.endDate)}
+                    <Text variant="caption" tone="muted">
+                      <Text variant="caption" style={{ color: c[TONE[status]], fontWeight: '600' }}>
+                        {FLOW_STATUS_LABEL[status]}
+                      </Text>
+                      {` · ${fmt(item.startDate)}–${fmt(item.endDate)}`}
                     </Text>
                   </View>
                   <Switch
@@ -65,13 +71,13 @@ export default function StudentCurriculum() {
                 </View>
               )
             })}
-          </View>
+          </ListGroup>
         </View>
       ) : (
         <Text tone="muted">Bu öğrenci için henüz bir akış yok.</Text>
       ))}
 
-      <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
+      <Card style={styles.card}>
         <Text style={{ fontWeight: '600' }} accessibilityRole="header">
           Şablondan akış kur
         </Text>
@@ -93,15 +99,14 @@ export default function StudentCurriculum() {
             <Button label="Akışı kur" disabled={!template} loading={assign.isPending} onPress={() => template && assign.mutate({ studentId: id!, templateId: template })} />
           </>
         )}
-      </View>
+      </Card>
     </Screen>
   )
 }
 
 const styles = StyleSheet.create({
   block: { gap: space[2] },
-  list: { borderWidth: 1, borderRadius: radius.lg, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[3], borderBottomWidth: StyleSheet.hairlineWidth },
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: space[4], gap: space[3] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[2], paddingHorizontal: space[4] },
+  card: { padding: space[4], gap: space[3] },
   flex: { flex: 1, gap: 2 },
 })

@@ -110,7 +110,7 @@ export function TemplateControl({
           </Button>
         </div>
       ) : (
-        <p className="text-[11px] text-muted-foreground">Henüz şablon yok. Sepetteki görevleri şablon olarak kaydedin.</p>
+        <p className="text-xs text-muted-foreground">Henüz şablon yok. Sepetteki görevleri şablon olarak kaydedin.</p>
       )}
 
       {saving ? (
@@ -145,7 +145,7 @@ export function TemplateControl({
           Sepetteki {draftTasks.length} görevi şablon olarak kaydet
         </Button>
       )}
-      <p className="text-[11px] text-muted-foreground">Şablon yalnız görevleri tutar; kitap çalışmaları her hafta haritadan seçilir.</p>
+      <p className="text-xs text-muted-foreground">Şablon yalnız görevleri tutar; kitap çalışmaları her hafta haritadan seçilir.</p>
     </div>
   )
 }

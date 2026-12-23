@@ -111,10 +111,10 @@ export function BulkMapper({
           return (
             <li key={row.id} className={cn('grid grid-cols-1 gap-3 px-4 py-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]', dirty && 'bg-primary/5')}>
               <div className="min-w-0">
-                {row.parentTitle && <p className="truncate text-[11px] text-muted-foreground">{row.parentTitle}</p>}
+                {row.parentTitle && <p className="truncate text-xs text-muted-foreground">{row.parentTitle}</p>}
                 <p className="text-sm font-medium">{row.title}</p>
                 {saved.length > 0 && (
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     Kayıtlı: {saved.map(id => topicById.get(id)?.name ?? 'Konu').join(', ')}
                   </p>
                 )}
@@ -163,7 +163,7 @@ export function BulkMapper({
                     Tamam
                   </Button>
                 )}
-                {dirty && <Badge variant="info" className="text-[10px]">Kaydedilecek</Badge>}
+                {dirty && <Badge variant="info" className="text-xs">Kaydedilecek</Badge>}
               </div>
             </li>
           )

@@ -410,6 +410,8 @@ function PhotoField({
         capture="environment"
         className="sr-only"
         tabIndex={-1}
+        // Üstteki düğme açıyor; ekran okuyucuya adsız ikinci bir alan gösterme.
+        aria-hidden
         onChange={e => {
           const f = e.target.files?.[0]
           e.target.value = ''

@@ -136,7 +136,7 @@ export function PlanActionsDialog({
                   Kaydet
                 </Button>
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Aynı plan devam eder: numara artmaz, kalemler ve tamamlamalar korunur.
               </p>
             </div>
@@ -163,7 +163,7 @@ export function PlanActionsDialog({
               </Button>
             </div>
             {plan.legacyTitle && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Eski başlık: {plan.legacyTitle}. Açıklama kaydedilirse başlık yeni biçime geçer.
               </p>
             )}

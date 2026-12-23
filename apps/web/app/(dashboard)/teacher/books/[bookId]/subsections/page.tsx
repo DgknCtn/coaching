@@ -211,7 +211,7 @@ export default async function BookSubsectionsPage({
                   <h2 className="font-medium">
                     {String(index + 1).padStart(2, '0')}. {section.title}
                   </h2>
-                  <span className="text-[11px] tabular-nums text-muted-foreground">
+                  <span className="text-xs tabular-nums text-muted-foreground">
                     {section.subsections.length > 0
                       ? `${section.subsections.length} alt bölüm`
                       : `${section.testCount} test`}

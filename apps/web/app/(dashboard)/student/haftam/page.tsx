@@ -6,6 +6,8 @@ import { Section } from '@/components/shared/section'
 import { getStudentContext } from '@/lib/workspace'
 import { loadHaftamView } from '@iz/shared/loaders/haftam'
 import { homeworkOutsideWeek, loadStudentBatches } from '@iz/shared/loaders/student-homework'
+import { loadStudentProgress } from '@iz/shared/loaders/student-progress'
+import { streakText } from '@iz/shared/streak'
 import { loadFocusSummary } from '@iz/shared/focus'
 import { HomeworkList } from '../homework-list'
 import { FocusTimer } from './focus-timer'
@@ -48,15 +50,18 @@ export default async function HaftamPage() {
   // Hesapların hiçbiri burada değil: görünüm mobil ile ortak yükleyiciden
   // (@iz/shared/loaders/haftam). Sorgu hatası fırlatılır ve sayfa hata
   // sınırına (student/error.tsx) düşer (B01).
-  const [view, homework, focus] = await Promise.all([
+  const [view, homework, focus, progress] = await Promise.all([
     loadHaftamView(supabase, { studentId: student.id, workspaceId }),
     loadStudentBatches(supabase, { studentId: student.id, workspaceId }),
     // Odak süresi (183): tablo yoksa ya da okunamazsa zamanlayıcı gizlenir.
     loadFocusSummary(supabase, student.id, new Date(Date.now() - 7 * 86_400_000)),
+    // Seri süs bilgisidir: okunamazsa sayfa onsuz açılır.
+    loadStudentProgress(supabase, { studentId: student.id, workspaceId }).catch(() => null),
   ])
 
   // HAFTA AÇILMADAN VERİLEN ÖDEV DE BURADA (web-ux-plan O1): 19 sayfası
   // teslim bekleyen öğrenciye "çalışma haftan yok" denmez.
+  const trail = progress && streakText(progress.streak)
   const outside = homeworkOutsideWeek(homework.batches, homework.activeFlowId)
   const outsideSection = outside.length > 0 && (
     <Section title="Haftaya bağlı olmayan ödevler">
@@ -79,6 +84,7 @@ export default async function HaftamPage() {
           <div className="rounded-lg border bg-card">
             <EmptyState
               icon={Waypoints}
+              mascot="sleep"
               title="Şu an açık bir çalışma haftan yok"
               description="Öğretmenin yeni bir çalışma haftası açtığında bu haftanın yükü ve son teslimi burada görünecek."
             />
@@ -96,13 +102,9 @@ export default async function HaftamPage() {
       <PageHeader
         title="Haftam"
         subtitle="Bu haftanın yükü, kendi planın ve resmi son teslimin."
-        // ÇALIŞMA SERİSİ (§6.9): yalnız seri varken. "0 gün" yazmak
-        // cezalandırıcı olurdu; seri yoksa hiçbir şey görünmez.
         badges={
-          view.streakDays ? (
-            <span className="rounded-full border border-success-border bg-success-subtle px-2 py-0.5 text-xs font-medium text-success-foreground">
-              {view.streakDays} gün üst üste teslim
-            </span>
+          trail ? (
+            <span className="rounded-full border border-success-border bg-success-subtle px-2 py-0.5 text-xs font-medium text-success-foreground">{trail}</span>
           ) : undefined
         }
       />
