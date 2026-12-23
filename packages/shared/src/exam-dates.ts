@@ -19,6 +19,8 @@
 // olan kullanıcı da aynı geri sayımı görsün.
 // ============================================================
 
+import { localDateString } from './homework-status'
+
 export interface ExamDefinition {
   id: 'lgs' | 'yks'
   label: string
@@ -163,4 +165,22 @@ export function humanCountdown(c: Countdown, withMinutes = false): string {
   if (c.days >= 2 && !(withMinutes && c.days <= 7)) return `${c.days} gün`
   if (c.days >= 1) return `${c.days} gün ${c.hours} sa`
   return withMinutes || c.hours < 6 ? `${c.hours} sa ${c.minutes} dk` : `${c.hours} sa`
+}
+
+/**
+ * Öğrencinin sınavına kalan TAKVİM GÜNÜ; tarih açıklanmadıysa null.
+ *
+ * Tahmin burada hiç gösterilmez: öğretmenin rozetinde "~" işaretini
+ * açıklayan ipucu var, öğrencinin telefonunda yok. Saat sayılmaz; sınavdan
+ * önceki akşam "0 gün" yazmak yanlış olurdu.
+ */
+export function knownExamCountdown(examType: string | null | undefined, now: Date = new Date()): { label: string; days: number } | null {
+  const id = examType === 'LGS' ? 'lgs' : examType === 'YKS' || examType === 'TYT' || examType === 'AYT' ? 'yks' : null
+  if (!id) return null
+  // Günün başından bakılır: sınav sabahı da "bugün" (0) görünsün.
+  const today = localDateString(now)
+  const exam = nextExam(id, new Date(`${today}T00:00:00+03:00`))
+  if (exam.estimated) return null
+  const day = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86_400_000
+  return { label: exam.label, days: day(localDateString(exam.date)) - day(today) }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { nextExam, countdown, formatCountdown } from '@/lib/exam-dates'
+import { nextExam, countdown, formatCountdown, knownExamCountdown } from '../src/exam-dates'
 
 describe('nextExam', () => {
   it('bu yılın sınavı geçmişse ertesi yıla geçer', () => {
@@ -95,7 +95,7 @@ describe('formatCountdown', () => {
 describe('humanCountdown', () => {
   const c = (days: number, hours: number, minutes = 0) => ({ days, hours, minutes, passed: false })
   it('uzak tarih yalnız gün, son günlerde saat ve dakika', async () => {
-    const { humanCountdown } = await import('@/lib/exam-dates')
+    const { humanCountdown } = await import('../src/exam-dates')
     expect(humanCountdown(c(184, 16, 42))).toBe('184 gün')
     expect(humanCountdown(c(1, 6))).toBe('1 gün 6 sa')
     expect(humanCountdown(c(0, 5, 20))).toBe('5 sa 20 dk')
@@ -103,5 +103,29 @@ describe('humanCountdown', () => {
     expect(humanCountdown(c(5, 3, 10), true)).toBe('5 gün 3 sa')
     expect(humanCountdown(c(20, 3, 10), true)).toBe('20 gün')
     expect(humanCountdown({ days: 0, hours: 0, minutes: 0, passed: true })).toBe('doldu')
+  })
+})
+
+// Öğrencinin "Ben" sekmesi: yalnız AÇIKLANMIŞ tarih gösterilir (mobil-ux-plan §6.2).
+describe('knownExamCountdown', () => {
+  it('sınav türüne göre kalan takvim günü', () => {
+    const now = new Date('2026-12-23T20:00:00+03:00')
+    expect(knownExamCountdown('LGS', now)).toEqual({ label: 'LGS', days: 172 })
+    expect(knownExamCountdown('TYT', now)).toEqual({ label: 'YKS', days: 178 })
+    expect(knownExamCountdown('YKS', now)?.days).toBe(178)
+  })
+
+  it('gün sayısı saate göre değil takvime göre: sınavdan önceki akşam 1', () => {
+    expect(knownExamCountdown('LGS', new Date('2027-06-12T22:00:00+03:00'))?.days).toBe(1)
+    expect(knownExamCountdown('LGS', new Date('2027-06-13T08:00:00+03:00'))?.days).toBe(0)
+  })
+
+  it('tarih açıklanmadıysa tahmin göstermez', () => {
+    expect(knownExamCountdown('LGS', new Date('2027-09-01T10:00:00+03:00'))).toBeNull()
+  })
+
+  it('merkezi sınavı olmayan öğrencide yok', () => {
+    expect(knownExamCountdown('KPSS')).toBeNull()
+    expect(knownExamCountdown(null)).toBeNull()
   })
 })
