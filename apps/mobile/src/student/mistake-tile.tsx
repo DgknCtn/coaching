@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
   wide: { aspectRatio: 16 / 10 },
   noPhoto: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[2], padding: space[3] },
   center: { textAlign: 'center' },
-  badge: { position: 'absolute', top: space[2], right: space[2], flexDirection: 'row', alignItems: 'center', gap: space[1], borderRadius: radius.full, paddingHorizontal: space[2], paddingVertical: 3 },
+  badge: { position: 'absolute', bottom: space[2], right: space[2], flexDirection: 'row', alignItems: 'center', gap: space[1], borderRadius: radius.full, paddingHorizontal: space[2], paddingVertical: 3 },
   caption: { flexDirection: 'row', gap: space[2], padding: space[3] },
   stripe: { width: 5, borderRadius: radius.full },
   flex: { flex: 1 },

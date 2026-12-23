@@ -2,6 +2,8 @@ import { StyleSheet, View } from 'react-native'
 import { space } from '@/theme/tokens'
 import { Button } from './button'
 import { Icon, type IconName } from './icon'
+import type { MascotPose } from '@iz/shared/mascot'
+import { Mascot } from './mascot'
 import { Text } from './text'
 
 export function EmptyState({
@@ -9,17 +11,20 @@ export function EmptyState({
   title,
   description,
   action,
+  mascot,
 }: {
   icon: IconName
   title: string
   description: string
   /** Boş durumdan çıkış eylemi (§4.5): "Öğrenci ekle" gibi. */
   action?: { label: string; onPress: () => void }
+  /** İlk kullanım boşluğu: simge yerine sincap. */
+  mascot?: MascotPose
 }) {
   return (
     <View style={styles.wrap}>
       <View style={styles.inner} accessible accessibilityLabel={`${title}. ${description}`}>
-        <Icon name={icon} size={40} color="mutedForeground" />
+        {mascot ? <Mascot pose={mascot} height={140} /> : <Icon name={icon} size={40} color="mutedForeground" />}
         <Text variant="title" style={styles.center}>
           {title}
         </Text>

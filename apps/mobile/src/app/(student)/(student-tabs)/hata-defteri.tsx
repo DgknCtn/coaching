@@ -102,6 +102,7 @@ export default function MistakeNotebook() {
   ) : (
     <EmptyState
       icon={{ ios: 'camera', android: 'photo_camera' }}
+      mascot="wave"
       title="Henüz kayıt yok"
       description="Yapamadığın sorunun fotoğrafını çek; unutmadan önce karşına yeniden çıkaralım."
       action={{ label: 'Hata ekle', onPress: addMistake }}

@@ -1,9 +1,11 @@
+import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
 
 import { todayDateString } from '@iz/shared/homework-status'
-import { loadMistakeData, loadMistakeFormOptions } from '@iz/shared/mistakes/load'
+import { loadMistakeData, loadMistakeFormOptions, type MistakeView } from '@iz/shared/mistakes/load'
 import { mistakeInputSchema, type MistakeInput, type QuestionLogInput } from '@iz/shared/mistakes/schema'
+import { applyReview, type ReviewResult } from '@iz/shared/mistakes/srs'
 import { firstIssue } from '@iz/shared/validation'
 import * as svc from '@iz/shared/services/student-mistakes'
 import { supabase } from '@/lib/supabase'
@@ -15,6 +17,8 @@ import { useStudent } from './use-student'
 // Hata Defteri verisi ve işlemleri web ile AYNI paylaşılan koddan
 // (@iz/shared/mistakes, services/student-mistakes). Fotoğraf adresleri kısa
 // süreli imzalı; bu yüzden sorgu diske yazılmaz (meta.persist = false).
+
+type MistakeData = NonNullable<Awaited<ReturnType<typeof loadMistakeData>>>
 
 export function useMistakes() {
   const ctx = useStudent().data
@@ -122,8 +126,50 @@ export function useCreateMistake() {
   })
 }
 // Tekrar oturumunda her kartta değil, oturum bitince yenilenir (web ile aynı).
-export const useReviewMistake = () =>
-  useMistakeMutation((_c, v: { id: string; result: 'knew' | 'missed' }) => svc.reviewMistake(supabase, v.id, v.result), undefined, false)
+/**
+ * Tekrar cevabı: önbellekte hemen işlenir, sunucu beklenmez. Giden kutusuna
+ * konmaz, çünkü tekrar gönderilen cevap kutuyu bir kez daha artırır; bağlantı
+ * yoksa hemen hata döner. Defter ve Haftam oturum kapanınca yenilenir.
+ */
+export function useReviewMistake() {
+  const qc = useQueryClient()
+  const ctx = useStudent().data
+  const open = useRef(false)
+  useEffect(() => {
+    open.current = true
+    return () => {
+      open.current = false
+      void qc.invalidateQueries({ queryKey: ['student'] })
+    }
+  }, [qc])
+  const key = ['student', 'mistakes', ctx?.studentId]
+  const patch = (id: string, change: (m: MistakeView) => MistakeView) =>
+    qc.setQueryData<MistakeData>(key, d => d && { ...d, mistakes: d.mistakes.map(m => (m.id === id ? change(m) : m)) })
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: async (v: { id: string; result: ReviewResult }) => {
+      const r = await svc.reviewMistake(supabase, v.id, v.result)
+      if (r.error) throw new Error(r.error)
+      return r
+    },
+    onMutate: v => {
+      const before = qc.getQueryData<MistakeData>(key)?.mistakes.find(m => m.id === v.id)
+      patch(v.id, m => {
+        const next = applyReview({ box: m.box, status: m.status, nextReviewOn: m.next_review_on }, v.result, todayDateString())
+        return { ...m, box: next.box, status: next.status, next_review_on: next.nextReviewOn }
+      })
+      return before
+    },
+    onError: (e: Error, v, before) => {
+      if (before) patch(v.id, () => before)
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      toast.error(e.message)
+    },
+    onSettled: () => {
+      if (!open.current) void qc.invalidateQueries({ queryKey: ['student'] })
+    },
+  })
+}
 const useRestoreMistake = () => useMistakeMutation((c, id: string) => svc.setMistakeArchived(supabase, c, id, false), 'Geri alındı.')
 /** Arşivdeki kayıt defterde listelenmez: geri alma, bildirim görünürken yapılır. */
 export function useArchiveMistake() {

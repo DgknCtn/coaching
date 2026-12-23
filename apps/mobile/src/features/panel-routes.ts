@@ -30,7 +30,7 @@ export const TABS: Record<Panel, TabDef[]> = {
     { name: 'odevler', title: 'Ödevler', icon: { ios: 'checklist', iosSelected: 'checklist', android: 'checklist' } },
     { name: 'hata-defteri', title: 'Hatalar', icon: { ios: 'camera', iosSelected: 'camera.fill', android: 'photo_camera' } },
     { name: 'kitaplarim', title: 'Kitaplarım', icon: { ios: 'books.vertical', iosSelected: 'books.vertical.fill', android: 'menu_book' } },
-    { name: 'profil', title: 'Profil', icon: { ios: 'person.crop.circle', iosSelected: 'person.crop.circle.fill', android: 'account_circle' } },
+    { name: 'profil', title: 'Ben', icon: { ios: 'person.crop.circle', iosSelected: 'person.crop.circle.fill', android: 'account_circle' } },
   ],
   parent: [
     { name: 'ozet', title: 'Özet', icon: { ios: 'chart.bar', iosSelected: 'chart.bar.fill', android: 'insights' } },
@@ -88,6 +88,7 @@ export const DETAILS: Record<Panel, DetailDef[]> = {
     { name: 'kitap', title: 'Kitap' },
     { name: 'mufredat', title: 'Akademik Akışım' },
     { name: 'tekrar-havuzu', title: 'Tekrar' },
+    { name: 'hesap', title: 'Hesap ve ayarlar' },
     { name: 'bildirimler', title: 'Bildirimler' },
     { name: 'hesabimi-sil', title: 'Hesabımı sil' },
   ],

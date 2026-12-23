@@ -1,122 +1,87 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { router } from 'expo-router'
-import { Image } from 'expo-image'
-import { useQueryClient } from '@tanstack/react-query'
 
 import { todayDateString } from '@iz/shared/homework-status'
-import { REASON_LABEL } from '@iz/shared/mistakes/reasons'
-import { isDue } from '@iz/shared/mistakes/srs'
+import type { MistakeView } from '@iz/shared/mistakes/load'
+import { isDue, type ReviewResult } from '@iz/shared/mistakes/srs'
 import { useMistakes, useReviewMistake } from '@/student/mistake-queries'
-import { radius, space } from '@/theme/tokens'
-import { ActionItem, ActionRow } from '@/ui/action-row'
+import { ReviewCard } from '@/student/review-card'
+import { space } from '@/theme/tokens'
 import { Button } from '@/ui/button'
-import { Card } from '@/ui/card'
-import { EmptyState } from '@/ui/empty-state'
-import { Screen } from '@/ui/screen'
-import { Text } from '@/ui/text'
+import { Mascot } from '@/ui/mascot'
 import { queryFallback } from '@/ui/query-fallback'
+import { Screen, ScreenRoot } from '@/ui/screen'
+import { Text } from '@/ui/text'
 
-// TEKRAR OTURUMU — web review-session ile aynı akış: soru (fotoğraf ve
-// bilgi) → "Cevabı göster" → "Bildim / Bilemedim". Kutu ve sonraki tekrar
-// yalnız record_mistake_review ile değişir.
+// TEKRAR OTURUMU (docs/mobil-ux-plan.md §6.2): kart çevrilir, "Bildim" ya da
+// "Bilemedim". Kutu ve sonraki tekrar yalnız record_mistake_review ile değişir.
 export default function Review() {
   const q = useMistakes()
   const review = useReviewMistake()
-  const qc = useQueryClient()
-  const today = todayDateString()
   // Oturumun listesi başta sabitlenir; cevaplar listeyi kaydırmaz.
-  const loaded = q.dataUpdatedAt !== 0
-  const queue = useMemo(
-    () => (q.data?.mistakes ?? []).filter(m => isDue({ status: m.status as 'review', nextReviewOn: m.next_review_on }, today)),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [loaded]
-  )
+  const [queue, setQueue] = useState<MistakeView[] | null>(null)
   const [i, setI] = useState(0)
-  const [shown, setShown] = useState(false)
   const [score, setScore] = useState({ knew: 0, missed: 0 })
-  const m = queue[i]
-
-  // Oturum nasıl kapanırsa kapansın (geri düğmesi, kenardan kaydırma, "Deftere
-  // dön") defter ve Haftam yenilenir.
-  useEffect(() => () => void qc.invalidateQueries({ queryKey: ['student'] }), [qc])
-
-  function answer(result: 'knew' | 'missed') {
-    if (!m) return
-    review.mutate(
-      { id: m.id, result },
-      {
-        onSuccess: () => {
-          setScore(s => ({ ...s, [result]: s[result] + 1 }))
-          setShown(false)
-          setI(n => n + 1)
-        },
-      }
-    )
+  if (!queue && q.data) {
+    const today = todayDateString()
+    setQueue(q.data.mistakes.filter(m => isDue({ status: m.status, nextReviewOn: m.next_review_on }, today)))
   }
 
-  const fb = queryFallback(q, { what: 'Tekrar kartların', sen: true })
-  if (fb) return <Screen center>{fb}</Screen>
+  function answer(m: MistakeView, result: ReviewResult) {
+    const count = (n: 1 | -1) => setScore(s => ({ ...s, [result]: s[result] + n }))
+    count(1)
+    setI(n => n + 1)
+    // Kaydedilemeyen kart sona döner; bildirimi sorgu gösterir.
+    review.mutateAsync({ id: m.id, result }).catch(() => {
+      count(-1)
+      setQueue(list => list && [...list, m])
+    })
+  }
 
+  if (!queue) return <Screen center>{queryFallback(q, { what: 'Tekrar kartların', sen: true })}</Screen>
+
+  const m = queue[i]
   if (!m) {
-    const done = score.knew + score.missed
+    const done = score.knew + score.missed > 0
     return (
       <Screen center>
-        <EmptyState
-          icon={{ ios: 'checkmark.seal', android: 'verified' }}
-          title={done > 0 ? 'Bugünkü tekrar bitti' : 'Bugün tekrar edilecek hata yok'}
-          description={done > 0 ? `${score.knew} bildin, ${score.missed} tekrar karşına çıkacak.` : 'Yeni bir hata eklediğinde ilk tekrarı aynı gün.'}
-        />
+        <View style={styles.end} accessible accessibilityLiveRegion="polite">
+          <Mascot pose={done ? 'cheer' : 'wave'} height={140} />
+          <Text variant="title" style={styles.center}>
+            {done ? 'Bugünkü tekrar bitti' : 'Bugün tekrar edilecek hata yok'}
+          </Text>
+          <Text tone="muted" style={styles.center}>
+            {done ? result(score) : 'Yeni bir hata eklediğinde ilk tekrarı aynı gün.'}
+          </Text>
+        </View>
         <Button label="Deftere dön" onPress={() => router.back()} />
       </Screen>
     )
   }
 
   return (
-    <Screen>
-      <Text variant="small" tone="muted" accessibilityLiveRegion="polite">
-        {i + 1} / {queue.length}
-      </Text>
-      <Card style={styles.card}>
-        {m.questionPhotoUrl ? <Image source={{ uri: m.questionPhotoUrl }} style={styles.photo} contentFit="contain" accessibilityLabel="Soru fotoğrafı" /> : null}
-        <Text variant="title">
-          {m.subject}
-          {m.topic ? ` · ${m.topic}` : ''}
-        </Text>
-        <Text variant="small" tone="muted">
-          {[m.source, m.page_ref, REASON_LABEL[m.reason]].filter(Boolean).join(' · ')}
-        </Text>
-        {shown ? (
-          <View style={styles.block}>
-            <Text>
-              Doğru cevap: <Text style={{ fontWeight: '700' }}>{m.correct_answer ?? '—'}</Text>
-            </Text>
-            {m.solutionPhotoUrl ? <Image source={{ uri: m.solutionPhotoUrl }} style={styles.photo} contentFit="contain" accessibilityLabel="Çözüm fotoğrafı" /> : null}
-            {m.solution_note ? <Text variant="small">{m.solution_note}</Text> : null}
-            {m.teacher_note ? <Text variant="small" tone="muted">Öğretmenin notu: {m.teacher_note}</Text> : null}
-          </View>
-        ) : null}
-      </Card>
-      {shown ? (
-        <ActionRow>
-          <ActionItem>
-            <Button label="Bilemedim" variant="secondary" loading={review.isPending} onPress={() => answer('missed')} />
-          </ActionItem>
-          <ActionItem>
-            <Button label="Bildim" loading={review.isPending} onPress={() => answer('knew')} />
-          </ActionItem>
-        </ActionRow>
-      ) : (
-        <Button label="Cevabı göster" variant="secondary" onPress={() => setShown(true)} />
-      )}
-    </Screen>
+    <ScreenRoot>
+      <ReviewCard
+        key={i}
+        mistake={m}
+        progress={
+          <Text variant="small" tone="muted" accessibilityLiveRegion="polite">
+            {i + 1} / {queue.length}
+          </Text>
+        }
+        onAnswer={r => answer(m, r)}
+      />
+    </ScreenRoot>
   )
 }
 
+function result({ knew, missed }: { knew: number; missed: number }) {
+  if (missed === 0) return `${knew} bildin. Hepsi daha seyrek karşına çıkacak.`
+  return knew === 0 ? `${missed} hata yarın yeniden karşına çıkacak.` : `${knew} bildin, ${missed} tanesi yarın yeniden karşına çıkacak.`
+}
+
 const styles = StyleSheet.create({
-  card: { padding: space[4], gap: space[2] },
-  block: { gap: space[2], marginTop: space[2] },
-  row: { flexDirection: 'row', gap: space[3] },
-  flex: { flex: 1 },
-  photo: { width: '100%', aspectRatio: 4 / 3, borderRadius: radius.lg },
+  end: { alignItems: 'center', gap: space[3], paddingBottom: space[4] },
+  center: { textAlign: 'center' },
 })
