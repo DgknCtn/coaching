@@ -8,6 +8,7 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import { cacheStore } from './cache-store'
 import { CACHE_VERSION } from './cache-version'
 import { supabase } from './supabase'
+import { clearWidget } from '@/widgets/sync'
 
 // VERİ KATMANI (docs/mobile-plan.md §7.1).
 //
@@ -34,6 +35,8 @@ onlineManager.setEventListener(setOnline =>
 
 export async function clearQueryCache() {
   queryClient.clear()
+  // Ana ekrandaki sayı da o hesabın verisidir.
+  clearWidget()
   await cacheStore.removeItem(PERSIST_KEY)
 }
 

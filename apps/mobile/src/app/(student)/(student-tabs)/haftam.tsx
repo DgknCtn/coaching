@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { router } from 'expo-router'
 
 import type { HaftamView } from '@iz/shared/loaders/haftam'
 import { homeworkOutsideWeek } from '@iz/shared/loaders/student-homework'
+import { widgetDays } from '@iz/shared/student-widget'
 import { countWork, dayCount, dayItems, unplannedItems, weekLine, type DayItems } from '@iz/shared/week-day'
 import { StudentTips, WelcomeCard } from '@/features/first-run'
 import { NotificationPrompt } from '@/features/notification-prompt'
@@ -37,6 +38,7 @@ import { PullToRefresh } from '@/ui/pull-to-refresh'
 import { ScreenRoot, ScreenScroll } from '@/ui/screen'
 import { Text } from '@/ui/text'
 import { WeekTrail } from '@/ui/week-trail'
+import { syncWidget } from '@/widgets/sync'
 
 // HAFTAM (docs/mobil-ux-plan.md §6.2): haftanın izi, yalnız seçili gün, tek
 // ana iş. Not, gün, soru sayısı ve geri alma kartın ayrıntı sayfasında;
@@ -58,6 +60,12 @@ export default function Haftam() {
 
   const view = week.data
   const done = useDayDone({ view, pending, streak: progress.data?.streak ?? null, studentId: student?.studentId, waiting: open !== null })
+  const streak = progress.data?.streak?.current ?? null
+  useEffect(() => {
+    if (!view) return
+    const trail = view.trail.map(d => (d.date === view.today ? { ...d, ...dayCount(dayItems(view, d.date, pending)) } : d))
+    syncWidget(widgetDays({ trail, today: view.today, waiting: countWork(unplannedItems(view, pending)), streak }))
+  }, [view, pending, streak])
   const outside = homework.data ? homeworkOutsideWeek(homework.data.batches, homework.data.activeFlowId) : []
   const day = view ? (view.days.find(d => d.date === selected) ?? view.days.find(d => d.date === view.today) ?? view.days[0]) : undefined
   const refresh = () => Promise.all([week.refetch(), homework.refetch(), progress.refetch(), due.refetch()])

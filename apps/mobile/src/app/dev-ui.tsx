@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { mascotAsset, MASCOT_POSES } from '@iz/shared/mascot'
+import { widgetDays } from '@iz/shared/student-widget'
 import type { TrailDay } from '@iz/shared/week-trail'
+import { IconPicker } from '@/features/icon-picker'
 import { space, SurfaceTone } from '@/theme/tokens'
 import { Avatar } from '@/ui/avatar'
 import { Badge, CountBadge } from '@/ui/badge'
@@ -34,6 +36,7 @@ import { TextField } from '@/ui/text-field'
 import { toast } from '@/ui/toast'
 import { WeekTrail } from '@/ui/week-trail'
 import { WorkCard } from '@/ui/work-card'
+import { clearWidget, syncWidget } from '@/widgets/sync'
 
 // BİLEŞEN GALERİSİ (mobile-app-plan §2.2, P1). Yalnız geliştirme
 // derlemesinde: kök yerleşimde `__DEV__` korumalı. Aç: iz://dev-ui
@@ -140,6 +143,12 @@ function Gallery({ tone, onTone }: { tone: 'warm' | 'neutral'; onTone: (tone: 'w
         <WorkCard now subject="Matematik" title="Problemler Soru Bankası" detail="Sayfa 42–48" done={done} onToggle={setDone} onOpen={() => {}} />
         <WorkCard subject="Fizik" title="Basınç Testleri" detail="Test 5 ve 6" done={false} onToggle={() => {}} />
         <WorkCard subject="Türkçe" title="Paragrafın Ritmi: uzun kitap adı ikinci satıra geçebilir" detail="20 soru" done onToggle={() => {}} />
+      </Section>
+
+      <Section title="Widget ve simge">
+        <Button label="Widget'a örnek gün yaz" variant="secondary" onPress={() => syncWidget(widgetDays({ trail: WEEKS['Bugün bitti'].map(d => (d.date === TODAY ? { ...d, total: 4, done: 2 } : d)), today: TODAY, waiting: 0, streak: 12 }))} />
+        <Button label="Widget'ı boşalt" variant="ghost" onPress={clearWidget} />
+        <IconPicker />
       </Section>
 
       <Section title="Kutlama">

@@ -13,6 +13,7 @@ import { prefs } from '@/lib/prefs'
 import { MIN_TOUCH, space } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
+import { IconPicker } from '@/features/icon-picker'
 import { ListGroup } from '@/ui/list-group'
 import { ListRow } from '@/ui/list-row'
 import { Screen } from '@/ui/screen'
@@ -109,6 +110,8 @@ export function AccountScreen() {
           {area === 'parent' ? null : <ListRow title={area === 'student' ? 'İpuçlarını tekrar göster' : 'Kurulum listesini tekrar göster'} arrow={null} onPress={() => void replayTour(area)} />}
         </ListGroup>
       ) : null}
+
+      <IconPicker />
 
       <ListGroup title="Güvenlik">
         <ListRow

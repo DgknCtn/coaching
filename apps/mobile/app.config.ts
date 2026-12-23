@@ -53,6 +53,11 @@ const FONTS = [
   },
 ]
 
+const ICONS = [
+  { name: 'Gece', file: 'gece', color: '#1F1712' },
+  { name: 'Seftali', file: 'seftali', color: '#FBD3BC' },
+]
+
 const config: ExpoConfig = {
   name: NAME[variant],
   slug: 'iz',
@@ -155,6 +160,24 @@ const config: ExpoConfig = {
     // yükleme beklenmez, ağırlık dosyası ada göre seçilir. Ekran adı tek:
     // iOS dosyanın kendi aile adını, Android buradaki adı kullanır.
     ['expo-font', { ios: { fonts: FONTS.flatMap(f => f.files.map(d => d.path)) }, android: { fonts: FONTS.map(f => ({ fontFamily: f.family, fontDefinitions: f.files })) } }],
+    // Öğrencinin bugünü ana ekranda (mobil-ux-plan U7); ad ve ders yazılmaz.
+    [
+      'expo-widgets',
+      {
+        enableAndroid: true,
+        widgets: [
+          {
+            name: 'BugununIzi',
+            displayName: 'Bugünün izi',
+            description: 'Bugün kaç çalışman var, kaçı bitti.',
+            ios: { supportedFamilies: ['systemSmall', 'systemMedium'], initialLayout: './src/widgets/today.ios.tsx' },
+            android: { minWidth: 110, minHeight: 110, targetCellWidth: 2, targetCellHeight: 2, resizeMode: 'both', initialLayout: './src/widgets/today.android.tsx' },
+          },
+        ],
+      },
+    ],
+    // Seçenekli simge: adlar src/features/icon-picker.tsx ile aynı.
+    ['expo-alternate-app-icons', ICONS.map(i => ({ name: i.name, ios: `./assets/images/simge/${i.file}.png`, android: { foregroundImage: './assets/images/android-icon-foreground.png', backgroundColor: i.color } }))],
     // Bildirim izni kullanım anında, ön izin ekranından sonra istenir (§6.5).
     ['expo-notifications', { color: '#B8430F' }],
     // Oturum anahtarı Keychain/Keystore'da; Android yedeğine girmez.
