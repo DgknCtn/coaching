@@ -26,7 +26,7 @@ interface Book {
 
 export function continueFrom(book: Book, count: number): { ids: string[]; what: string } | null {
   const units = book.sections.flatMap(s => s.tests.map(t => ({ ...t, sectionTitle: s.title })))
-  const last = units.findLastIndex(u => u.state !== 'not_assigned')
+  const last = units.map(u => u.state !== 'not_assigned').lastIndexOf(true)
   if (last < 0) return null
   const next = units.slice(last + 1, last + 1 + count)
   return next.length ? { ids: next.map(u => u.id), what: describeUnits(next, book.trackingMode as UnitMode) } : null

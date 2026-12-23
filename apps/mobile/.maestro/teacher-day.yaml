@@ -1,0 +1,64 @@
+appId: ${APP_ID}
+name: teacher — Bugün, onay destesi, öğrenci sayfası, üç adımda ödev (hiçbir şey kaydetmez)
+tags: [u4, teacher]
+---
+- runFlow: teacher-login.yaml
+- waitForAnimationToEnd
+- assertVisible: "Kim nerede.*"
+
+# Deste: geri gönderme sayfası açılır, vazgeçilir.
+- tapOn:
+    text: "Onaylar"
+    index: 0
+- extendedWaitUntil:
+    visible: "Onay Bekleyen"
+    timeout: 15000
+- runFlow:
+    when:
+      visible: "Geri gönder"
+    commands:
+      - tapOn: "Geri gönder"
+      - assertVisible: "Eksik kalan yer var"
+      - tapOn: "Kapat"
+      - waitForAnimationToEnd
+
+# Öğrenci sayfası: dört bölüm ve menü.
+- tapOn:
+    text: "Bugün"
+    index: 0
+- scrollUntilVisible:
+    element: ".* teslim edildi\\."
+    centerElement: true
+- tapOn:
+    text: ".* teslim edildi\\."
+    index: 0
+- extendedWaitUntil:
+    visible: "Diğer işlemler"
+    timeout: 15000
+- tapOn: "Kitaplar"
+- scrollUntilVisible:
+    element: "Kitap ata"
+- scrollUntilVisible:
+    element: "Notlar"
+    direction: UP
+- tapOn: "Notlar"
+- assertVisible: "Not ekle"
+- tapOn: "Diğer işlemler"
+- assertVisible: "Bilgileri düzenle"
+- tapOn: "Kapat"
+- waitForAnimationToEnd
+
+# Ödev ver: yayınlamadan önce durulur.
+- tapOn: "Ödev ver"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Kitap seçin|Öğrenciye atanmış kitap yok"
+    timeout: 15000
+- runFlow:
+    when:
+      visible: "Kaldığı yerden devam et"
+    commands:
+      - tapOn: "Kaldığı yerden devam et"
+      - assertVisible: "Teslim günü"
+      - tapOn: "Geri"
+      - assertVisible: "Devam \\(.*"

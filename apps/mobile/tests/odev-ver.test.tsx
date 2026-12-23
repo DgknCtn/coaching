@@ -34,7 +34,7 @@ test('kaldığı yerden devam: iki dokunuşla yayınlanır', async () => {
   expect(screen.getByText('Hücre, test 3–4')).toBeTruthy()
   await press('Kaldığı yerden devam et')
   expect(screen.getByLabelText('Adım 3 / 3: Gün')).toBeTruthy()
-  await press('2 çalışmayı yayınla')
+  await press('Yayınla (2)')
   expect(mockPublish).toHaveBeenCalledWith(
     expect.objectContaining({
       studentId: 's1',
@@ -74,7 +74,7 @@ test('yayınlanınca kart haftaya uçar, sonra sayfa kapanır', async () => {
   jest.useFakeTimers()
   await render(<AssignHomework />)
   await press('Kaldığı yerden devam et')
-  await press('2 çalışmayı yayınla')
+  await press('Yayınla (2)')
   await act(async () => mockPublish.mock.calls[0][1].onSuccess())
   expect(screen.getByText('Ada Yıldız: ödev haftasına eklendi')).toBeTruthy()
   expect(mockBack).not.toHaveBeenCalled()

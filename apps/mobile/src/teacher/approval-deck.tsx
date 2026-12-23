@@ -43,7 +43,7 @@ export function ApprovalDeck({ groups }: { groups: ApprovalGroup[] }) {
       <Text variant="small" tone="muted" accessibilityLiveRegion="polite">
         {left.length} teslim
       </Text>
-      <View>
+      <View style={left.length > 1 && styles.stack}>
         {left.length > 1 ? <View style={[styles.behind, surface]} /> : null}
         <SwipeCard
           key={g.key}
@@ -111,10 +111,11 @@ function sentLabel(iso: string | null): string | null {
 
 const styles = StyleSheet.create({
   deck: { gap: space[4] },
-  card: { padding: space[5], gap: space[3], minHeight: 200 },
+  card: { padding: space[5], gap: space[3] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   flex: { flex: 1 },
   what: { fontWeight: '600' },
+  stack: { marginBottom: space[2] },
   // Destenin alttaki kartı: yalnız ucu görünür.
   behind: { position: 'absolute', left: space[3], right: space[3], bottom: -space[2], height: 60 },
   done: { alignItems: 'center', gap: space[2], paddingVertical: space[6] },

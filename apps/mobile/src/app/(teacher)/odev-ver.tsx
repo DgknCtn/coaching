@@ -155,7 +155,7 @@ export default function AssignHomework() {
               {step === 1 ? (
                 <Button label={selected.size ? `Devam (${selected.size} seçili)` : 'Çalışma seçin'} disabled={!selected.size} onPress={() => setStep(2)} />
               ) : (
-                <Button label={due ? `${selected.size} çalışmayı yayınla` : 'Teslim günü seçin'} disabled={!selected.size || !due} loading={publish.isPending} onPress={submit} />
+                <Button label={due ? `Yayınla (${selected.size})` : 'Teslim günü seçin'} disabled={!selected.size || !due} loading={publish.isPending} onPress={submit} />
               )}
             </ActionItem>
           </ActionRow>

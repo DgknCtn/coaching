@@ -8,8 +8,8 @@ import { useApprovals, usePendingCheckIns } from '@/teacher/approval-queries'
 import { space } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { Card } from '@/ui/card'
-import { Chips } from '@/ui/chips'
 import { EmptyState } from '@/ui/empty-state'
+import { FilterRow } from '@/ui/filter-row'
 import { IconButton } from '@/ui/icon-button'
 import { PullToRefresh } from '@/ui/pull-to-refresh'
 import { ScreenRoot, ScreenScroll } from '@/ui/screen'
@@ -51,7 +51,7 @@ export default function Approvals() {
             />
           ) : null}
         </View>
-        <Chips
+        <FilterRow
           label="Liste"
           options={[
             { value: 'approval', label: COUNTER_LABEL.pendingApproval },
@@ -59,7 +59,7 @@ export default function Approvals() {
             { value: 'checkin', label: 'Haber alınamayan' },
           ]}
           value={tab}
-          onChange={v => v && setTab(v)}
+          onChange={setTab}
         />
         {q.isError ? (
           <View style={styles.block}>
@@ -84,6 +84,7 @@ export default function Approvals() {
         ) : (list.data ?? []).length === 0 ? (
           <EmptyState
             icon={{ ios: 'checkmark.seal', android: 'verified' }}
+            mascot={tab === 'approval' ? 'cheer' : undefined}
             title={tab === 'approval' ? 'Onay bekleyen çalışma yok' : 'Geciken çalışma yok'}
             description={tab === 'approval' ? 'Öğrenciler teslim ettiğinde burada görünecek.' : 'Teslim tarihi geçmiş açık çalışma görünmüyor.'}
           />

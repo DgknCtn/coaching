@@ -64,25 +64,28 @@ export default function Today() {
             {unread ? <View pointerEvents="none" style={[styles.dot, { backgroundColor: c.primary, borderColor: c.background }]} /> : null}
           </View>
         </View>
-        <WelcomeCard name={first ?? null} body="Öğrencilerinizin bugünkü durumu, onay bekleyen ödevler ve görüşmeleriniz burada. Aşağıdaki adımlarla kurulumu tamamlayın." />
-        <SetupChecklist />
-        <NotificationPrompt />
         {!d ? (
           queryFallback(q, { what: 'Bugün' })
         ) : d.studentCount === 0 ? (
-          <EmptyState
-            icon={{ ios: 'person.badge.plus', android: 'person_add' }}
-            mascot="wave"
-            title="Henüz öğrenciniz yok"
-            description="İlk öğrencinizi ekleyin; ödevleri buradan verip onaylayabilirsiniz."
-            action={{ label: 'Öğrenci ekle', onPress: () => router.push('/ogrenci-duzenle') }}
-          />
+          <>
+            <WelcomeCard name={first ?? null} body="Öğrencilerinizin bugünkü durumu, onay bekleyen ödevler ve görüşmeleriniz burada. Aşağıdaki adımlarla kurulumu tamamlayın." />
+            <SetupChecklist />
+            <EmptyState
+              icon={{ ios: 'person.badge.plus', android: 'person_add' }}
+              mascot="wave"
+              title="Henüz öğrenciniz yok"
+              description="İlk öğrencinizi ekleyin; ödevleri buradan verip onaylayabilirsiniz."
+              action={{ label: 'Öğrenci ekle', onPress: () => router.push('/ogrenci-duzenle') }}
+            />
+          </>
         ) : (
           <>
             <Focus d={d} />
             <Roster rows={d.roster} />
             <Sessions rows={d.sessions} />
             <DayNotes notes={d.notes.filter(n => !n.seen)} />
+            <SetupChecklist />
+            <NotificationPrompt />
           </>
         )}
       </ScreenScroll>

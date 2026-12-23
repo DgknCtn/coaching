@@ -14,8 +14,8 @@ export function FilterRow<T extends string>({
   onChange,
 }: {
   label: string
-  /** `spoken`: sayının ekran okuyucudaki karşılığı ("TYT Fizik, 3 kayıt"). */
-  options: { value: T; label: string; count: number; spoken: string }[]
+  /** Sayı verilirse `spoken` onun ekran okuyucudaki karşılığıdır ("TYT Fizik, 3 kayıt"). */
+  options: { value: T; label: string; count?: number; spoken?: string }[]
   value: T
   onChange: (v: T) => void
 }) {
@@ -36,7 +36,7 @@ export function FilterRow<T extends string>({
             key={o.value}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
-            accessibilityLabel={o.spoken}
+            accessibilityLabel={o.spoken ?? o.label}
             onPress={() => {
               if (on) return
               void Haptics.selectionAsync()
@@ -47,9 +47,11 @@ export function FilterRow<T extends string>({
             <Text variant="small" style={on ? { color: c.primary, fontWeight: '600' } : undefined}>
               {o.label}
             </Text>
-            <Text variant="small" tone="muted" style={styles.count}>
-              {o.count}
-            </Text>
+            {o.count === undefined ? null : (
+              <Text variant="small" tone="muted" style={styles.count}>
+                {o.count}
+              </Text>
+            )}
           </Pressable>
         )
       })}

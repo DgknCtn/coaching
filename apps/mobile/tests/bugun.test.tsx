@@ -10,7 +10,10 @@ jest.mock('@/teacher/today-queries', () => ({
 }))
 jest.mock('@/auth/session', () => ({ useAuth: () => ({ state: { status: 'signedIn', profile: { fullName: 'Deniz Aksoy' } } }) }))
 jest.mock('@/features/inbox', () => ({ useInbox: () => ({ data: [] }), unreadCount: () => 3 }))
-jest.mock('@/features/first-run', () => ({ SetupChecklist: () => null, WelcomeCard: () => null }))
+jest.mock('@/features/first-run', () => {
+  const { Text } = jest.requireActual('react-native')
+  return { SetupChecklist: () => <Text>KURULUM</Text>, WelcomeCard: () => <Text>KARŞILAMA</Text> }
+})
 jest.mock('@/features/notification-prompt', () => ({ NotificationPrompt: () => null }))
 import Today from '@/app/(teacher)/(teacher-tabs)/bugun'
 
@@ -65,4 +68,17 @@ test('gün notu "Gördüm" ile kalkar', async () => {
   await show({ notes: [{ id: 'n1', studentId: 's1', studentName: 'Ada', date: '2026-12-22', text: 'Yetişmedi', seen: false }] })
   await fireEvent.press(screen.getByRole('button', { name: 'Gördüm' }))
   expect(mockSeen).toHaveBeenCalledWith('n1')
+})
+
+test('öğrencisi olan öğretmende ana iş kurulum kartlarının üstünde', async () => {
+  await show({ approvalCount: 1, approvals: [{ studentId: 's1', name: 'Ada' }] })
+  const order = screen.getAllByText(/^(KURULUM|KARŞILAMA|Kim nerede\?|Onayla)$/).map(n => n.props.children)
+  expect(order).toEqual(['Onayla', 'Kim nerede?', 'KURULUM'])
+})
+
+test('yeni öğretmende önce karşılama ve kurulum', async () => {
+  await show({ studentCount: 0, roster: [] })
+  expect(screen.getByText('KARŞILAMA')).toBeTruthy()
+  expect(screen.getByText('KURULUM')).toBeTruthy()
+  expect(screen.getByText('Henüz öğrenciniz yok')).toBeTruthy()
 })
