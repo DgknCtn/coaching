@@ -1,25 +1,85 @@
+import { useState } from 'react'
 import { View } from 'react-native'
 
-import { counterLabel } from '@iz/shared/homework-status'
+import { formatDateTr } from '@iz/shared/format'
 import { formatNet } from '@iz/shared/mistakes/net'
 import { REASON_LABEL } from '@iz/shared/mistakes/reasons'
 import { parentStatusBanner } from '@iz/shared/parent-status'
+import { parentWeekLines } from '@iz/shared/parent-week'
+import { usePref, WelcomeCard } from '@/features/first-run'
+import { NotificationPrompt } from '@/features/notification-prompt'
+import { prefs } from '@/lib/prefs'
 import { ParentScreen } from '@/parent/parent-screen'
+import { useParentNotes, useParentStudent, useParentWeek, type LinkedStudent } from '@/parent/queries'
 import { ParentSection } from '@/parent/section'
-import { useParentStudent } from '@/parent/queries'
+import { WeekCardSheet } from '@/parent/week-card'
 import { space, useTheme } from '@/theme/tokens'
 import { BatchRow } from '@/ui/batch-row'
-import { Metrics } from '@/ui/metrics'
-import { Text } from '@/ui/text'
-import { WelcomeCard } from '@/features/first-run'
-import { NotificationPrompt } from '@/features/notification-prompt'
+import { Button } from '@/ui/button'
+import { Card } from '@/ui/card'
+import { ListGroup } from '@/ui/list-group'
+import { ListRow } from '@/ui/list-row'
 import { queryFallback } from '@/ui/query-fallback'
+import { SkeletonList } from '@/ui/skeleton'
+import { Text } from '@/ui/text'
+import { WeekTrail } from '@/ui/week-trail'
+import { WeeksChart } from '@/ui/weeks-chart'
 
-// VELİ ÖZETİ — web /parent ile aynı veri ve aynı ilke: panel yalnız
-// görüntülemedir; sorgusu düşen bölüm "alınamadı" der, boş görünmez.
-function Overview({ studentId }: { studentId: string }) {
+// VELİ ÖZETİ (docs/mobil-ux-plan.md §6.3): tek cümle, haftanın izi, 6 hafta.
+// Web /parent ile aynı veri ve aynı ilke: panel yalnız görüntülemedir;
+// sorgusu düşen bölüm "alınamadı" der, boş görünmez.
+const lessonAt = (iso: string) => new Intl.DateTimeFormat('tr-TR', { timeZone: 'Europe/Istanbul', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+
+function Week({ child }: { child: LinkedStudent }) {
+  const q = useParentWeek(child.id)
+  const [sharing, setSharing] = useState(false)
+  if (!q.data) return q.isError ? <ParentSection title="Bu hafta" unavailable /> : <SkeletonList rows={2} />
+  const w = q.data
+  const { line, compare } = parentWeekLines(child.full_name, w)
+  return (
+    <>
+      <Card style={{ gap: space[3] }}>
+        <Text variant="title">{line}</Text>
+        {w.trail ? <WeekTrail days={w.trail} today={w.today} /> : null}
+        {compare ? <Text tone="muted">{compare}</Text> : null}
+        <Button label="Haftalık kartı paylaş" variant="secondary" onPress={() => setSharing(true)} />
+      </Card>
+      {w.nextSessionAt ? (
+        <ListGroup>
+          <ListRow title="Sıradaki ders" subtitle={lessonAt(w.nextSessionAt)} />
+        </ListGroup>
+      ) : null}
+      <Card>
+        <WeeksChart counts={w.weeks.map(x => x.delivered)} />
+      </Card>
+      <WeekCardSheet visible={sharing} onClose={() => setSharing(false)} line={line} week={w} />
+    </>
+  )
+}
+
+function TeacherNotes({ studentId }: { studentId: string }) {
+  const notes = useParentNotes(studentId).data
+  if (!notes?.length) return null
+  return (
+    <ParentSection title="Öğretmeninden">
+      {notes.map(n => (
+        <View key={n.id}>
+          <Text>{n.note_text}</Text>
+          <Text variant="small" tone="muted">
+            {formatDateTr(n.created_at)}
+          </Text>
+        </View>
+      ))}
+    </ParentSection>
+  )
+}
+
+function Overview({ child }: { child: LinkedStudent }) {
   const { c } = useTheme()
+  const studentId = child.id
   const q = useParentStudent(studentId)
+  // Karşılama kartı görünen oturumda bildirim kartı beklemez (§5.4: en çok biri).
+  const [welcomed] = usePref(prefs.welcomeSeen)
   const d = q.data
   const fb = queryFallback(q, { what: 'Özet' })
   if (fb) return fb
@@ -27,9 +87,9 @@ function Overview({ studentId }: { studentId: string }) {
 
   const banner = parentStatusBanner(d.batchSummary, d.bookProgress.ok ? d.bookProgress.data.length : null)
   return (
-    <View style={{ gap: space[3] }}>
+    <View style={{ gap: space[4] }}>
       <WelcomeCard name={null} body="Çocuğunuzun haftalık ödevleri, kitap ilerlemesi ve ders ödemeleri burada. Burada yalnız izlersiniz; değişiklik yapılmaz." />
-      <NotificationPrompt message="Öğretmen ödemenizi kaydettiğinde bildirim almak ister misiniz?" />
+      <Week child={child} />
       {banner.kind === 'unknown' ? (
         <ParentSection title="Ödev durumu şu an alınamadı" description="Gecikmiş çalışma olup olmadığı şu an gösterilemiyor. Bu, gecikme olmadığı anlamına gelmez." />
       ) : banner.kind === 'overdue' ? (
@@ -44,30 +104,8 @@ function Overview({ studentId }: { studentId: string }) {
             {`${d.teacherName ? `${d.teacherName} ile` : 'Öğretmenle'} iletişime geçebilirsiniz.`}
           </Text>
         </View>
-      ) : banner.kind === 'noOverdue' ? (
-        <View style={{ borderLeftWidth: 4, borderLeftColor: c.success, paddingLeft: space[3], gap: 2 }}>
-          <Text style={{ fontWeight: '600' }}>Gecikmiş çalışma görünmüyor</Text>
-          <Text variant="small" tone="muted">
-            {banner.open > 0 ? `${banner.open} çalışma zamanında devam ediyor.` : 'Bekleyen çalışma yok.'}
-          </Text>
-        </View>
       ) : null}
-
-      <ParentSection title="Bu hafta" unavailable={!d.weekly.ok}>
-        {d.weekly.ok && d.weekly.data ? (
-          <Metrics
-            items={[
-              { label: counterLabel('assigned', 'parent'), value: Number(d.weekly.data.assigned_tests ?? 0) },
-              { label: counterLabel('completed', 'parent'), value: Number(d.weekly.data.completed_tests ?? 0) },
-              { label: counterLabel('pending', 'parent'), value: Number(d.weekly.data.pending_tests ?? 0) },
-              { label: counterLabel('pendingApproval', 'parent'), value: Number(d.weekly.data.pending_approval_tests ?? 0) },
-              { label: counterLabel('overdue', 'parent'), value: Number(d.weekly.data.overdue_tests ?? 0) },
-            ]}
-          />
-        ) : (
-          <Text variant="small" tone="muted">Bu hafta için çalışma yok.</Text>
-        )}
-      </ParentSection>
+      <TeacherNotes studentId={studentId} />
 
       <ParentSection title="Son ödevler" unavailable={!d.batches.ok}>
         {d.batches.ok && d.batches.data.length === 0 ? <Text variant="small" tone="muted">Henüz ödev yok.</Text> : null}
@@ -91,10 +129,11 @@ function Overview({ studentId }: { studentId: string }) {
           </Text>
         </ParentSection>
       ) : null}
+      {welcomed ? <NotificationPrompt message="Haftalık özet hazır olunca haber verelim mi?" /> : null}
     </View>
   )
 }
 
 export default function ParentOverview() {
-  return <ParentScreen title="Veli Paneli">{child => <Overview studentId={child.id} />}</ParentScreen>
+  return <ParentScreen title="Özet">{child => <Overview key={child.id} child={child} />}</ParentScreen>
 }

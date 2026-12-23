@@ -8,6 +8,7 @@ import { waLink } from '@iz/shared/wa-link'
 import { weekLine } from '@iz/shared/week-day'
 import { openWebPanel } from '@/features/web-only'
 import { GroupCard } from '@/teacher/approval-card'
+import { ParentNotes } from '@/teacher/parent-notes'
 import { useArchiveStudent, useRestoreStudent, useStudentDetail } from '@/teacher/student-queries'
 import { StudentNotes } from '@/teacher/student-notes'
 import { space } from '@/theme/tokens'
@@ -193,7 +194,12 @@ export default function StudentDetail() {
         </>
       ) : null}
 
-      {tab === 'not' ? <StudentNotes studentId={id!} notes={d.notes} /> : null}
+      {tab === 'not' ? (
+        <>
+          <StudentNotes studentId={id!} notes={d.notes} />
+          <ParentNotes studentId={id!} />
+        </>
+      ) : null}
 
       <Sheet visible={menu} onClose={() => setMenu(false)} title={student.full_name}>
         <ListGroup>

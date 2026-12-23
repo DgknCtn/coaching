@@ -21,7 +21,8 @@ import { Text } from '@/ui/text'
 //  - Öğretmen kurulum listesi: veriden hesaplanır, kapatılabilir.
 //  - Öğrenci ipuçları (Haftam'da 3 adım); profilde "İpuçlarını tekrar göster".
 
-function usePref(read: () => Promise<boolean>) {
+/** Açılıştaki değer: başka bileşenin yazdığı değişiklik bu oturuma yansımaz. */
+export function usePref(read: () => Promise<boolean>) {
   const [v, setV] = useState<boolean | null>(null)
   useEffect(() => {
     void read().then(setV)

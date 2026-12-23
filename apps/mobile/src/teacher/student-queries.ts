@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { useTeacher } from './use-teacher'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
+import { addParentNote, deleteParentNote, listParentNotes } from '@iz/shared/services/parent-notes'
 import { loadHaftamView } from '@iz/shared/loaders/haftam'
 import { loadPendingApprovals } from '@iz/shared/loaders/teacher-approvals'
 import { loadStudentBatches } from '@iz/shared/loaders/student-homework'
@@ -79,6 +80,15 @@ function useNoteMutation<V>(run: (v: V) => Promise<notes.NoteResult>, message: s
     onError: (e: Error) => toast.error(e.message),
   })
 }
+/** Veliye açık notlar (200). Tablo henüz yoksa hata döner, bölüm çizilmez. */
+export function useStudentParentNotes(studentId: string) {
+  return useQuery({ queryKey: ['teacher', 'parent-notes', studentId], retry: false, meta: { persist: false }, queryFn: () => listParentNotes(supabase, studentId, 20) })
+}
+export function useAddParentNote() {
+  const t = useTeacher()
+  return useNoteMutation((v: { studentId: string; text: string }) => addParentNote(supabase, { workspaceId: t?.workspaceId ?? '', authorId: t?.profileId ?? '', ...v }), 'Not veliye açıldı.')
+}
+export const useDeleteParentNote = () => useNoteMutation((id: string) => deleteParentNote(supabase, id), 'Not silindi.')
 export const useAddNote = () =>
   useNoteMutation((v: { studentId: string; text: string; pinned: boolean }) => notes.addAcademicNote(supabase, v.studentId, v.text, v.pinned), 'Not eklendi.')
 export const usePinNote = () =>

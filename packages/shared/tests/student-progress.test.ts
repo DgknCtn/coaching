@@ -66,3 +66,13 @@ describe('addDelivery: bitirilen iş sunucu beklenmeden sayılır', () => {
     expect(addDelivery({ ...p, streak: { current: 0, longest: 12 } }, 1).streak).toEqual({ current: 1, longest: 12 })
   })
 })
+
+it('geçen haftanın aynı gününe kadar biten çalışma (veli kıyası)', async () => {
+  // Bugün çarşamba: geçen haftanın pazartesi–çarşambası sayılır, perşembesi sayılmaz.
+  const p = await loadStudentProgress(
+    fakeDb([batch('2026-12-14T06:00:00Z', '2026-12-20', ['2026-12-14T10:00:00Z', 'completed'], ['2026-12-16T10:00:00Z', 'completed'], ['2026-12-17T10:00:00Z', 'completed'])]),
+    ctx,
+    NOW
+  )
+  expect(p.lastWeekSoFar).toBe(2)
+})
