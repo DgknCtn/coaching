@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { localDateString, todayDateString } from '../homework-status'
 import { statusFromOperationRow, type OperationStatusRow } from '../operation-status'
-import { STATUS_ORDER, type StudentStatus } from '../student-status'
+import { STATUS_LABEL, STATUS_ORDER, type StudentStatus } from '../student-status'
 import { firstIssue, uuidSchema } from '../validation'
 import { dbErrorToTr } from '../errors'
 import { loadStudentWorkloads, workloadOf } from './student-workload'
@@ -13,8 +13,16 @@ import { loadStudentWorkloads, workloadOf } from './student-workload'
 type Nested<T> = T | T[] | null
 const one = <T,>(v: Nested<T>): T | null => (Array.isArray(v) ? (v[0] ?? null) : v)
 
-export type TodaySession = { id: string; at: string; kind: string | null; studentName: string }
-export type AttentionRow = { studentId: string; name: string; status: StudentStatus; signals: string[] }
+export type TodaySession = { id: string; at: string; kind: string | null; studentId: string; studentName: string }
+export type RosterRow = {
+  studentId: string
+  name: string
+  status: StudentStatus
+  /** Durumun en önemli nedeni; yolunda ise "Yolunda". */
+  reason: string
+  /** Haftanın teslim edilen yüzdesi; haftası ya da ödevi yoksa null. */
+  percent: number | null
+}
 export type DayNote = { id: string; studentId: string; studentName: string; date: string; text: string; seen: boolean }
 
 export async function loadTeacherToday(db: SupabaseClient, workspaceId: string, now: Date = new Date()) {
@@ -22,7 +30,7 @@ export async function loadTeacherToday(db: SupabaseClient, workspaceId: string, 
     db.from('teacher_student_operation_view').select('*').eq('workspace_id', workspaceId),
     db
       .from('service_sessions')
-      .select('id, planned_at, current_planned_at, status, student_services(kind), students!inner(status, full_name)')
+      .select('id, planned_at, current_planned_at, status, student_id, student_services(kind), students!inner(status, full_name)')
       .eq('workspace_id', workspaceId)
       .eq('students.status', 'active')
       .eq('status', 'planlandi')
@@ -51,18 +59,24 @@ export async function loadTeacherToday(db: SupabaseClient, workspaceId: string, 
           id: s.id as string,
           at: ((s.current_planned_at ?? s.planned_at) as string) ?? '',
           kind: (one(s.student_services as Nested<{ kind: string }>)?.kind ?? null) as string | null,
+          studentId: s.student_id as string,
           studentName: one(s.students as Nested<{ full_name: string }>)?.full_name ?? '—',
         }))
         .filter(s => s.at && localDateString(new Date(s.at)) === today)
         .sort((a, b) => a.at.localeCompare(b.at))
 
   // Onay bekleyenler burada tekrarlanmaz: kendi kartları var.
-  const attention: AttentionRow[] = rows
+  const roster: RosterRow[] = rows
     .map(r => {
       const c = statusFromOperationRow(r, workloadOf(workloads, r.student_id), now)
-      return { studentId: r.student_id, name: r.student_full_name ?? '—', status: c.status, signals: c.signals as string[] }
+      return {
+        studentId: r.student_id,
+        name: r.student_full_name ?? '—',
+        status: c.status,
+        reason: c.signals[0] ?? STATUS_LABEL[c.status],
+        percent: r.weekly_flow_id && Number(r.weekly_total ?? 0) > 0 ? Number(r.weekly_submitted_percent ?? 0) : null,
+      }
     })
-    .filter(r => r.status === 'mudahale' || r.status === 'geride' || r.status === 'plan_yok')
     .sort((a, b) => STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) || a.name.localeCompare(b.name, 'tr'))
 
   const notes: DayNote[] = dayNotesRes.error
@@ -79,8 +93,11 @@ export async function loadTeacherToday(db: SupabaseClient, workspaceId: string, 
   return {
     sessions,
     approvalCount: rows.reduce((n, r) => n + Number(r.approval_pending_count ?? 0), 0),
-    approvalStudents: rows.filter(r => Number(r.approval_pending_count ?? 0) > 0).length,
-    attention,
+    approvals: rows.filter(r => Number(r.approval_pending_count ?? 0) > 0).map(r => ({ studentId: r.student_id, name: r.student_full_name ?? '—' })),
+    /** Bütün aktif öğrenciler, ilgi bekleyen önce. */
+    roster,
+    /** Müdahale, geride ya da plansız. */
+    attention: roster.filter(r => r.status === 'mudahale' || r.status === 'geride' || r.status === 'plan_yok'),
     notes,
     studentCount: rows.length,
   }
