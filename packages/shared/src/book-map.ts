@@ -485,3 +485,21 @@ export function formatSelectedUnits(
   const suffix: Record<string, string> = { section: 'Bölüm', step: 'Adım', trial: 'Deneme' }
   return `${formatRanges(ranges)}. ${suffix[trackingMode] ?? 'Test'}`
 }
+
+/**
+ * KALDIĞI YER: en son dokunulan (verilmiş, gönderilmiş ya da bitmiş) birimden
+ * sonraki ilk verilmemiş birim. Sonda kalan yoksa baştan atlananlara döner.
+ */
+export function nextUnit(book: Pick<BookMapBook, 'sections'>): { sectionTitle: string; number: number } | null {
+  const units = book.sections.flatMap(s =>
+    // Sayfa kitabında sayfa no, test kitabında haritadaki sütun numarası.
+    s.tests.map((t, i) => ({ sectionTitle: s.title, number: t.pageStart ?? i + 1, state: t.state })).filter(t => t.state !== 'no_test')
+  )
+  let last = -1
+  units.forEach((u, i) => {
+    if (u.state !== 'not_assigned') last = i
+  })
+  const free = (u: (typeof units)[number]) => u.state === 'not_assigned'
+  const hit = units.slice(last + 1).find(free) ?? units.find(free)
+  return hit ? { sectionTitle: hit.sectionTitle, number: hit.number } : null
+}
