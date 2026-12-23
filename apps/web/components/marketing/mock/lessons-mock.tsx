@@ -78,7 +78,7 @@ export function LessonsMock() {
             <span className="min-w-0 flex-1">
               <span className="font-medium">{l.student}</span>
               <span className="text-muted-foreground"> · {l.kind}</span>
-              <span className="ml-2 inline-flex items-center gap-1.5">
+              <span className="flex flex-wrap items-center gap-1.5 sm:ml-2 sm:inline-flex max-sm:*:h-auto max-sm:*:whitespace-normal">
                 <CalendarBadges row={toRow(l, i)} />
               </span>
             </span>

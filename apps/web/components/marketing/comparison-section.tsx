@@ -54,7 +54,17 @@ function Cell({ value, strong }: { value: Support; strong?: boolean }) {
   )
 }
 
-export function ComparisonSection() {
+const HOME_ROWS = [
+  'Kitap içinde test ve sayfa düzeyinde takip',
+  'İlerlemeye yalnız öğretmenin onayladığı iş sayılır',
+  'Ödevi öğrenci telefonundan teslim eder',
+  'Veli kendi ekranından onaylı ilerlemeyi görür',
+  'Ders sonucu, telafi ve öğrenci cari hesabı',
+]
+/** Ana sayfanın 5 satırı; bütün tablo /ozellikler'de. */
+export const HOME_COMPARISON = HOME_ROWS.map(f => COMPARISON.find(r => r.feature === f)!)
+
+export function ComparisonSection({ rows = COMPARISON }: { rows?: typeof COMPARISON } = {}) {
   return (
     <section id="karsilastir" className="scroll-mt-16 px-6 py-20 md:py-28">
       <div className="mx-auto max-w-4xl">
@@ -64,7 +74,7 @@ export function ComparisonSection() {
           description="Ödev takibi, veli bilgilendirme ve ders kaydı için bugün kullandığınız araçlarla yan yana."
         />
         <TableScroll className="mt-12 relative rounded-xl border bg-card">
-          <table className="w-full min-w-[560px] text-sm">
+          <table className="w-full text-sm">
             <caption className="sr-only">
               {BRAND.name}, WhatsApp + Excel + defter ve genel ödev uygulamalarının özellik karşılaştırması
             </caption>
@@ -79,8 +89,8 @@ export function ComparisonSection() {
                     scope="col"
                     className={
                       c.key === 'iz'
-                        ? 'w-28 bg-primary/5 px-3 py-3 text-center font-semibold text-primary'
-                        : 'w-32 px-3 py-3 text-center text-xs font-medium text-muted-foreground'
+                        ? 'w-14 bg-primary/5 px-1 py-3 sm:w-28 sm:px-3 text-center font-semibold text-primary'
+                        : 'w-[4.75rem] px-1 py-3 text-center text-xs sm:w-32 sm:px-3 font-medium text-muted-foreground'
                     }
                   >
                     {c.label}
@@ -89,9 +99,9 @@ export function ComparisonSection() {
               </tr>
             </thead>
             <tbody className="divide-y">
-              {COMPARISON.map(row => (
+              {rows.map(row => (
                 <tr key={row.feature}>
-                  <th scope="row" className="px-4 py-3 text-left font-normal">
+                  <th scope="row" className="py-3 pl-4 pr-2 text-left font-normal sm:pr-4">
                     {row.feature}
                   </th>
                   <td className="px-3 py-3 text-center">

@@ -1,130 +1,52 @@
 import Link from 'next/link'
-import { ArrowRight, CheckCircle2, Sparkles, Users } from 'lucide-react'
+import { ArrowRight, Check } from 'lucide-react'
+import { BOOK, NAME, studentWeek, TODAY } from '@iz/shared/demo-week'
 import { buttonVariants } from '@/components/ui/button'
-import { TRIAL_CTA_LABEL, TRIAL_DAYS } from '@/lib/plans'
-import { GuaranteeStrip } from './guarantee-strip'
-import { PhonePreview } from './phone-preview'
-import { StudentListMock } from './mock/student-list-mock'
-import { FloatingCard } from './mock/floating-card'
+import { Mascot } from '@/components/shared/mascot'
+import { WeekTrail } from '@/components/shared/week-trail'
+import { TRIAL_CTA_LABEL } from '@/lib/plans'
 import { registerHref } from '@/lib/signup-source'
 
-// HERO.
-//
-// ============================================================
-// NE ANLATIYOR
-//
-// Başlık koçun her gün sorduğu soruyu adlandırıyor: kim yaptı, kim
-// geride. Ürünün vaadi o sorunun cevabını tek bakışa indirmek. Alt
-// cümle üç rolü tek satırda kuruyor; ayrıntı aşağıdaki bölümlerde.
-//
-// KİTLE ÇİPLERİ BURADA: önceden ayrı bir "Kimler için" bölümü vardı
-// (AudienceSection, dosya duruyor). Okuyucu "bu benim için mi"
-// sorusunun cevabını ilk ekranda görmeli, üç kart aşağıda değil.
-//
-// GÖRSEL İKİ EKRAN: koçun masaüstü paneli ve öğrencinin telefonu. Öğrenci
-// ve veli ürünü telefonda kullanıyor; yalnız masaüstü göstermek bunu
-// saklıyordu. Mobilde yalnız telefon görünür (masaüstü önizlemesi küçük
-// ekranda okunmuyor); orta genişlikte ikisi yan yana sığmadığı için yalnız
-// panel.
-//
-// SAYILAR VE SATIRLAR DEMO FİKSTÜRÜNDEN (demo-students.ts), etiketler
-// ürünün durum sözlüğünden — /demo ile aynı sahne. Elle yazılmış rakam yok.
-//
-// KART İSTENMİYOR (058): deneme için kart bilgisi alınmıyor; güvence
-// şeridi bunu CTA'nın hemen altında söylüyor.
-// ============================================================
-
-const AUDIENCE = ['Özel ders öğretmenleri', 'Eğitim koçları', 'Küçük koçluk ekipleri']
+// İLK EKRAN (web-ux-plan §3, referans 1): tek mesaj, iki düğme, tek güven
+// satırı. Sağdaki sahne süstür; aynı iş bir alt bölümde gerçekten denenir.
 
 export function HeroSection() {
   return (
-    <section className="relative overflow-hidden border-b bg-background pt-28 pb-20 sm:pt-32 sm:pb-24">
-      {/* Zemin ışığı — `--primary` token'ından, koyu temada da uyumlu. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(60%_60%_at_50%_0%,var(--primary)_0%,transparent_70%)] opacity-[0.08]"
-      />
-
-      <div className="relative mx-auto max-w-6xl px-6">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="mx-auto inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
-            <Sparkles className="size-3.5 text-primary" />
-            {TRIAL_DAYS} gün ücretsiz · Kart istenmez
-          </p>
-
-          <h1 className="mt-6 text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-            Kim ödevini yaptı, kim geride kaldı? Tek bakışta görün.
+    <section className="relative overflow-hidden bg-canvas-warm">
+      <div className="mx-auto grid max-w-6xl items-center gap-8 px-6 pt-28 lg:min-h-[680px] lg:grid-cols-2 lg:pt-0">
+        <div className="relative z-10 lg:pb-20 lg:pt-32">
+          <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl lg:text-[3.5rem] lg:leading-[1.05]">
+            Kim ödevini yaptı, kim geride kaldı?
           </h1>
-          <p className="mx-auto mt-5 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Ödevi verin ve onaylayın; öğrenci telefonundan teslim etsin, veli kendi
-            ekranından görsün. Dersleriniz, ödemeleriniz ve kitap takibi de aynı yerde.
+          <p className="mt-5 max-w-md text-lg leading-relaxed text-pretty">
+            Tek bakışta görün. Öğrenci telefonundan teslim eder, veli kendi ekranından izler.
           </p>
-
-          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link href={registerHref('hero')} className={buttonVariants({ size: 'lg' })}>
+          <div className="mt-7 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Link href={registerHref('hero')} className={buttonVariants({ size: 'lg', className: 'h-12 px-6 text-base' })}>
               {TRIAL_CTA_LABEL}
               <ArrowRight />
             </Link>
-            <Link href="/demo" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
-              Kayıtsız demoyu gör
+            <Link href="/demo" className={buttonVariants({ variant: 'ghost', size: 'lg', className: 'h-12 px-6 text-base text-primary' })}>
+              Demoyu dene
             </Link>
           </div>
-
-          <GuaranteeStrip className="mt-5" />
-
-          <ul
-            aria-label="Kimler için"
-            className="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground"
-          >
-            {AUDIENCE.map((a) => (
-              <li key={a} className="rounded-full border bg-card px-3 py-1">
-                {a}
-              </li>
-            ))}
-          </ul>
+          <p className="mt-4 text-sm text-muted-foreground">Kart istemiyoruz. Otomatik yenileme yok.</p>
         </div>
 
-        {/* KATMANLI SAHNE (landing yenilemesi 27.11.2026): koç paneli +
-            öğrencinin telefonu + iki yüzen an ("teslim etti → onayla",
-            "veli onaylı ilerlemeyi gördü"). Üç rolü tek görüntüde anlatır.
-            Mobilde: telefon + tek kart; orta genişlikte panel; geniş
-            ekranda hepsi. */}
-        <div className="relative mx-auto mt-16 max-w-5xl">
-          <div className="relative mx-auto w-fit md:hidden">
-            <PhonePreview />
-            <FloatingCard
-              className="absolute -bottom-6 -left-10 w-56"
-              icon={<CheckCircle2 className="size-4" />}
-              title="Ayşe Y. teslim etti"
-              detail="Denklemler · Test 4-6"
-              action="Onayla"
-              delayMs={300}
-            />
+        <div aria-hidden className="relative mx-auto h-[330px] w-full max-w-lg sm:h-[430px] lg:h-auto lg:max-w-none lg:self-stretch">
+          <div className="absolute -bottom-40 left-1/2 size-[440px] -translate-x-1/2 rounded-full bg-brand-surface sm:size-[620px] lg:-bottom-52 lg:left-0 lg:size-[760px] lg:translate-x-0" />
+          <div className="absolute left-0 top-0 w-64 sm:left-auto -rotate-2 rounded-[20px] border bg-card p-4 shadow-lg sm:right-4 sm:w-72 lg:right-0 lg:top-28">
+            <p className="text-sm text-muted-foreground">Elif&apos;in haftası</p>
+            <WeekTrail days={studentWeek(1)} today={TODAY} className="mt-1" />
           </div>
-
-          <div className="hidden md:block lg:pr-72">
-            <StudentListMock />
+          <div className="absolute z-10 hidden w-60 -rotate-3 rounded-[20px] border bg-card p-4 shadow-lg sm:-left-6 sm:top-36 sm:block lg:-left-8 lg:top-60">
+            <p className="text-sm font-semibold">{NAME}</p>
+            <p className="text-sm text-muted-foreground">{BOOK} · sayfa 42–48</p>
+            <p className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-success px-3 py-2 text-sm font-semibold text-white dark:text-background">
+              <Check className="size-4" /> Onayla
+            </p>
           </div>
-
-          <PhonePreview className="absolute -bottom-12 right-0 hidden lg:block" />
-
-          {/* Kartlar içerik kapatmasın: biri panelin ÜST kenarında (pencere
-              çubuğu hizası), diğeri ALT kenarında, satırların dışında. */}
-          <FloatingCard
-            className="absolute -top-9 right-80 hidden xl:flex"
-            icon={<CheckCircle2 className="size-4" />}
-            title="Ayşe Y. teslim etti"
-            detail="Denklemler · Test 4-6"
-            action="Onayla"
-            delayMs={400}
-          />
-          <FloatingCard
-            className="absolute -bottom-16 left-[32%] hidden lg:flex"
-            icon={<Users className="size-4" />}
-            title="Veli paneli güncellendi"
-            detail="Bu hafta 7/8 çalışma öğretmen onaylı"
-            delayMs={900}
-          />
+          <Mascot pose="hold" height={360} priority className="absolute bottom-0 right-0 h-[200px] w-auto sm:h-[260px] lg:right-0 lg:h-[310px]" />
         </div>
       </div>
     </section>

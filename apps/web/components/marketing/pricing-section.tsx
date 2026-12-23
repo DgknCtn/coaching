@@ -44,7 +44,7 @@ import { formatPercent } from '@/lib/format'
 const STUDENT_PRESETS = [5, 10, 20] as const
 
 export function PricingSection({ pricing = DEFAULT_PRICING }: { pricing?: PricingConfig } = {}) {
-  const [studentsInput, setStudentsInput] = useState('10')
+  const [studentsInput, setStudentsInput] = useState('5')
   const [months, setMonths] = useState(12)
 
   const studentCount = Number.parseInt(studentsInput, 10)
@@ -70,7 +70,7 @@ export function PricingSection({ pricing = DEFAULT_PRICING }: { pricing?: Pricin
 
         <div className="mt-12 grid gap-6 lg:grid-cols-[1.1fr_1fr]">
           {/* HESAPLAYICI */}
-          <div className="rounded-lg border bg-card p-6">
+          <div className="rounded-[20px] border bg-card p-6">
             <div className="grid gap-5 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="pricing-students" className="flex items-center gap-1.5">
@@ -155,22 +155,18 @@ export function PricingSection({ pricing = DEFAULT_PRICING }: { pricing?: Pricin
             ) : (
               q && (
                 <div className="mt-6 border-t pt-5">
-                  <div className="flex flex-wrap items-end justify-between gap-4">
-                    <div>
-                      <p className="text-3xl font-semibold tracking-tight tabular-nums">
-                        {formatKurus(q.grossKurus)}
-                      </p>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        KDV dahil · tek çekim
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-medium tabular-nums">
-                        {formatKurus(q.perStudentPerMonthKurus)}
-                      </p>
-                      <p className="text-xs text-muted-foreground">öğrenci / ay</p>
-                    </div>
-                  </div>
+                  {/* Önce öğrenci başına aylık; toplam hemen altında aynı
+                      netlikte (§4). Toplam küçültülmez, saklanmaz. */}
+                  <p className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="text-4xl font-semibold tracking-tight tabular-nums">{formatKurus(q.perStudentPerMonthKurus)}</span>
+                    <span className="text-sm">öğrenci başına aylık</span>
+                  </p>
+                  <p className="mt-2 text-lg font-semibold tabular-nums">
+                    Toplam {formatKurus(q.grossKurus)} <span className="text-sm font-normal">KDV dahil, tek çekim</span>
+                  </p>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    {`${studentCount} öğrenciyle ${months} ay kullanırsınız, süre bitince kendiliğinden yenilenmez.`}
+                  </p>
 
                   {q.totalDiscountPercent > 0 && (
                     <p className="mt-4 flex flex-wrap items-center gap-2 text-sm">
@@ -208,19 +204,26 @@ export function PricingSection({ pricing = DEFAULT_PRICING }: { pricing?: Pricin
               Kademe olmadığı için "hangi özellik hangi pakette" sorusu da
               yok: HER ŞEY her lisansta. Bunu açıkça yazmak, kademeli
               rakiplere karşı en güçlü satış argümanı. */}
-          <div className="rounded-lg border bg-card p-6">
-            <h3 className="text-base font-semibold">Her lisansta bunların hepsi var</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Özellik kısıtlaması yok. Yalnız öğrenci sayısı ve süre değişir.
-            </p>
+          <div className="rounded-[20px] border bg-card p-6">
+            <h3 className="text-base font-semibold">Her lisansta hepsi var</h3>
+            <p className="mt-1 text-sm text-muted-foreground">Özellik kısıtlaması yok. Yalnız öğrenci sayısı ve süre değişir.</p>
             <ul className="mt-5 space-y-2.5">
-              {PLAN_INCLUDED.map((item) => (
-                <li key={item} className="flex gap-2.5 text-sm">
-                  <Check className="mt-0.5 size-4 shrink-0 text-success-foreground" />
-                  <span className="text-muted-foreground">{item}</span>
-                </li>
+              {PLAN_INCLUDED.slice(0, 5).map(item => (
+                <Included key={item}>{item}</Included>
               ))}
             </ul>
+            {PLAN_INCLUDED.length > 5 && (
+              <details className="mt-2.5">
+                <summary className="touch-target inline-flex min-h-11 cursor-pointer items-center text-sm font-medium underline underline-offset-4">
+                  Kalan {PLAN_INCLUDED.length - 5} özellik
+                </summary>
+                <ul className="mt-1 space-y-2.5">
+                  {PLAN_INCLUDED.slice(5).map(item => (
+                    <Included key={item}>{item}</Included>
+                  ))}
+                </ul>
+              </details>
+            )}
           </div>
         </div>
 
@@ -238,5 +241,14 @@ export function PricingSection({ pricing = DEFAULT_PRICING }: { pricing?: Pricin
         </p>
       </div>
     </section>
+  )
+}
+
+function Included({ children }: { children: string }) {
+  return (
+    <li className="flex gap-2.5 text-sm">
+      <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success-foreground" />
+      <span className="text-muted-foreground">{children}</span>
+    </li>
   )
 }

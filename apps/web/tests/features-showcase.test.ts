@@ -84,7 +84,10 @@ describe('/ozellikler sayfası', () => {
   })
 
   it('navbar ve footer /ozellikler’e bağlanır', () => {
-    expect(read('components/marketing/navbar.tsx').match(/href="\/ozellikler"/g)?.length).toBe(2)
+    // Tek dizi: masaüstü ve telefon menüsü aynı bağlantıları gösterir.
+    const nav = read('components/marketing/navbar.tsx')
+    expect(nav).toMatch(/\['Özellikler', '\/ozellikler'\]/)
+    expect(nav.match(/NAV_LINKS\.map/g)).toHaveLength(2)
     const footer = read('components/marketing/footer.tsx')
     for (const a of ['/ozellikler"', '/ozellikler#ogretmen', '/ozellikler#ogrenci', '/ozellikler#veli']) {
       expect(footer.includes(a), a).toBe(true)
@@ -97,10 +100,25 @@ describe('/ozellikler sayfası', () => {
   })
 })
 
+describe('büyük özelliklerin kendi sayfası (web-ux-plan §3)', () => {
+  it('her kategorinin yolu herkese açık ve site haritasında', () => {
+    for (const c of publicCategories()) expect(isPublicPath(`/ozellikler/${c.slug}`), c.slug).toBe(true)
+    expect(isPublicPath('/ozellikler/olmayan/alt')).toBe(false)
+    expect(read('app/sitemap.ts')).toMatch(/publicCategories\(\)/)
+  })
+  it('liste sayfası her kategoriye ve özelliğe eski adresiyle de ulaştırır', () => {
+    const list = read('components/marketing/features/category-list.tsx')
+    expect(list).toMatch(/id=\{c\.slug\}/)
+    expect(list).toMatch(/id=\{f\.slug\}/)
+    expect(list).toMatch(/\/ozellikler\/\$\{c\.slug\}/)
+  })
+})
+
 describe('SSS', () => {
-  it('PRD soruları yalnız /ozellikler’de; anasayfa ve FAQPage değişmedi', () => {
-    expect(FAQS.some(f => f.featuresOnly)).toBe(true)
-    expect(HOME_FAQS.some(f => f.featuresOnly)).toBe(false)
+  it('anasayfa kısa listeyi, /ozellikler bütün soruları gösterir; FAQPage görünen soruyla aynı', () => {
+    expect(HOME_FAQS.length).toBeLessThan(FAQS.length)
+    expect(HOME_FAQS.every(f => FAQS.includes(f))).toBe(true)
+    expect(read('app/ozellikler/page.tsx')).toMatch(/FAQS\.map/)
     expect(read('components/marketing/structured-data.tsx')).toMatch(/HOME_FAQS\.map/)
   })
 

@@ -54,9 +54,6 @@ export function StickyCta() {
       <Link href={registerHref('mobil')} className={buttonVariants({ className: 'w-full' })}>
         {TRIAL_CTA_LABEL}
       </Link>
-      <p className="mt-1.5 text-center text-xs text-muted-foreground">
-        Kredi kartı istemiyoruz · Otomatik yenileme yok
-      </p>
     </div>
   )
 }
