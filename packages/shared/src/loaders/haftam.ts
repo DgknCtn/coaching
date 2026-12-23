@@ -92,7 +92,7 @@ export async function loadHaftamView(
     .select(
       `id, status, submitted_at, rejected_at, planned_for_date, teacher_note,
        homework_batches!inner(id, title, due_date, created_at, weekly_flow_id, status),
-       books(id, title, tracking_mode),
+       books(id, title, subject, tracking_mode),
        book_sections(id, title, order_index),
        book_tests(title, order_index, page_start)`
     )
@@ -112,6 +112,7 @@ export async function loadHaftamView(
   // tempo hesabı ya da öğretmene giden alan onu okumaz (§14, §21).
   const windowStart = localDateString(startsAt)
   const windowEnd = localDateString(dueAt)
+  const inWindow = (d: string | null) => (d && d >= windowStart && d <= windowEnd ? d : null)
 
   const [dayNotesRes, personalItemsRes, itemNotesRes] = await Promise.all([
     db
@@ -156,7 +157,7 @@ export async function loadHaftamView(
     const batch = one(
       r.homework_batches as unknown as { id: string; title: string | null; created_at: string }
     )
-    const book = one(r.books as unknown as { id: string; title: string })
+    const book = one(r.books as unknown as { id: string; title: string; subject: string | null })
     const section = one(
       r.book_sections as unknown as { id: string; title: string; order_index: number | null }
     )
@@ -176,8 +177,11 @@ export async function loadHaftamView(
       // ilerlemeyi geriye düşürmez, iade edilen iş yeniden gönderilene
       // kadar sayılmaz.
       submittedAt: (r.submitted_at as string | null) ?? null,
+      deliveredOn: r.submitted_at ? localDateString(new Date(r.submitted_at as string)) : null,
       rejectedAt: (r.rejected_at as string | null) ?? null,
-      plannedForDate: (r.planned_for_date as string | null) ?? null,
+      // Öğretmen haftayı kısaltınca dışarıda kalan gün plan sayılmaz; iş
+      // planlanmamışlara döner, yoksa hiçbir günde görünmezdi.
+      plannedForDate: inWindow(r.planned_for_date as string | null),
       // İADE DİLİ ÖĞRENCİYE "RED" OLARAK GÖSTERİLMEZ (§11): öğretmenin
       // notu görünür, bürokratik durum adı görünmez.
       teacherNote: (r.teacher_note as string | null) ?? null,
@@ -185,6 +189,7 @@ export async function loadHaftamView(
       sectionId: section?.id ?? null,
       publishedAt: batch ? new Date(batch.created_at) : null,
       bookTitle: book?.title ?? 'Kaynaksız',
+      subject: book?.subject ?? null,
       sectionTitle: section?.title ?? '',
       testTitle: test?.title ?? '',
       sectionOrderIndex: section?.order_index ?? null,
@@ -237,10 +242,12 @@ export async function loadHaftamView(
     .map(r => ({
       id: r.id,
       bookTitle: r.bookTitle,
+      subject: r.subject,
       sectionTitle: r.sectionTitle,
       testTitle: r.testTitle,
       plannedForDate: r.plannedForDate,
       submitted: r.submittedAt !== null,
+      deliveredOn: r.deliveredOn,
       approved: r.status === 'completed',
       returned: r.rejectedAt !== null && r.status === 'pending',
       // Hafta ortasında eklenen iş: öğrencinin mevcut dağılımı bunu
@@ -252,7 +259,7 @@ export async function loadHaftamView(
       teacherNote: r.teacherNote,
     }))
 
-  return {
+  const view = {
     startsAt: startsAt.toISOString(),
     dueAt: dueAt.toISOString(),
     dueSource: (flow.due_source as 'anchor' | 'custom') ?? 'anchor',
@@ -298,10 +305,6 @@ export async function loadHaftamView(
           done: p.done as boolean,
         })),
     })),
-    trail: weekTrailDays(
-      daily.days.map(d => d.date),
-      rows.map(r => ({ plannedForDate: r.plannedForDate, deliveredOn: r.submittedAt ? localDateString(new Date(r.submittedAt)) : null }))
-    ),
     // PLANLANMAMIŞLAR (§6): öğretmenin verdiği ama öğrencinin henüz bir
     // güne koymadığı resmi çalışmalar. Haftanın en altında, tam
     // genişlikte durur.
@@ -318,4 +321,80 @@ export async function loadHaftamView(
     flowId: flow.id as string,
     courses: courses.filter(c => c.active).map(c => ({ id: c.scopeId, name: c.name })),
   }
+  return { ...view, trail: trailOf(view) }
+}
+
+type WeekWork = Pick<HaftamView, 'days' | 'unplanned' | 'poolTasks'>
+
+/** Haftanın izi: listede görünen her iş (kitap işi ve görev) bir kez sayılır. */
+function trailOf({ days, unplanned, poolTasks }: WeekWork): TrailDay[] {
+  const works = [...days.flatMap(d => d.cards), ...unplanned].flatMap(c => c.works)
+  const tasks = [...days.flatMap(d => d.tasks ?? []), ...poolTasks]
+  return weekTrailDays(
+    days.map(d => d.date),
+    [
+      ...works.map(w => ({ plannedForDate: w.plannedForDate, deliveredOn: w.deliveredOn ?? null })),
+      ...tasks.map(t => ({ plannedForDate: t.plannedForDate, deliveredOn: t.completedAt ? localDateString(new Date(t.completedAt)) : null })),
+    ]
+  )
+}
+const withTrail = (view: HaftamView): HaftamView => ({ ...view, trail: trailOf(view) })
+
+/**
+ * `ids` şimdi teslim edildi: aynı görünümün ilerletilmiş hâli. "Bitti"ye
+ * dokununca ekran sunucudan yeniden okumayı beklemez; sonraki okuma bunun
+ * yerine geçer. Sayılar yükleyicidekiyle aynı kurala uyar: gün sayacı teslim
+ * gününe, iz işin planlandığı güne (yoksa teslim gününe) yazılır.
+ */
+export function deliverWorks(view: HaftamView, ids: readonly string[]): HaftamView {
+  const wanted = new Set(ids)
+  const all = [...view.days.flatMap(d => d.cards), ...view.unplanned].flatMap(c => c.works)
+  const fresh = all.filter(w => wanted.has(w.id) && !w.submitted)
+  if (fresh.length === 0) return view
+
+  const mark = (cards: HaftamCard[]) =>
+    cards.map(card => {
+      if (!card.works.some(w => wanted.has(w.id))) return card
+      const works = card.works.map(w => (wanted.has(w.id) ? { ...w, submitted: true, returned: false, deliveredOn: w.deliveredOn ?? view.today } : w))
+      return { ...card, works, submitted: works.every(w => w.submitted), hasReturned: works.some(w => w.returned) }
+    })
+  return withTrail({
+    ...view,
+    delivered: view.delivered + fresh.length,
+    remaining: Math.max(0, view.remaining - fresh.length),
+    days: view.days.map(d => ({ ...d, delivered: d.delivered + (d.date === view.today ? fresh.length : 0), cards: mark(d.cards) })),
+    unplanned: mark(view.unplanned),
+  })
+}
+
+/** `ids` başka güne (ya da plandan dışarı, `null`) taşınmış hâli; kartlar yeniden gruplanır. */
+export function moveWorks(view: HaftamView, ids: readonly string[], date: string | null): HaftamView {
+  const wanted = new Set(ids)
+  const works = [...view.days.flatMap(d => d.cards), ...view.unplanned].flatMap(c => c.works)
+  if (!works.some(w => wanted.has(w.id) && w.plannedForDate !== date)) return view
+
+  const next = works.map(w => (wanted.has(w.id) ? { ...w, plannedForDate: date } : w))
+  return withTrail({
+    ...view,
+    days: view.days.map(d => {
+      const own = next.filter(w => w.plannedForDate === d.date)
+      return { ...d, planned: own.length, cards: sortCardsForDay(groupIntoCards(own)) }
+    }),
+    unplanned: groupIntoCards(next.filter(w => w.plannedForDate === null)),
+    distribution: distributionState({ totalUnits: view.distribution.total, plannedUnits: next.filter(w => w.plannedForDate !== null).length }),
+  })
+}
+
+/** Akademik görev değişti (bitti, süre eklendi, günü değişti): aynı görünümde yerine konur. */
+export function updateTask(view: HaftamView, id: string, change: Partial<AcademicTask>): HaftamView {
+  const tasks = [...view.days.flatMap(d => d.tasks ?? []), ...view.poolTasks].map(t => (t.id === id ? { ...t, ...change } : t))
+  const dates = new Set(view.days.map(d => d.date))
+  const pool = tasks.filter(t => t.plannedForDate === null || !dates.has(t.plannedForDate))
+  // Yeni gelen görev listenin sonuna eklenir; var olanların sırası bozulmaz.
+  const known = new Set(view.poolTasks.map(t => t.id))
+  return withTrail({
+    ...view,
+    days: view.days.map(d => ({ ...d, tasks: tasks.filter(t => t.plannedForDate === d.date) })),
+    poolTasks: [...pool.filter(t => known.has(t.id)), ...pool.filter(t => !known.has(t.id))],
+  })
 }

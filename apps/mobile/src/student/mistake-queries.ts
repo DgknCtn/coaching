@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Haptics from 'expo-haptics'
 
+import { todayDateString } from '@iz/shared/homework-status'
 import { loadMistakeData, loadMistakeFormOptions } from '@iz/shared/mistakes/load'
 import { mistakeInputSchema, type MistakeInput, type QuestionLogInput } from '@iz/shared/mistakes/schema'
 import { firstIssue } from '@iz/shared/validation'
@@ -28,6 +29,27 @@ export function useMistakes() {
       const data = await loadMistakeData(supabase, { workspaceId: ctx!.workspaceId, studentId: ctx!.studentId })
       if (!data) throw new Error('Hata Defteri yüklenemedi.')
       return data
+    },
+  })
+}
+
+/** Bugün tekrarı gelen hata sayısı. Defterin fotoğraflarını yüklemez. */
+export function useDueMistakes() {
+  const ctx = useStudent().data
+  const today = todayDateString()
+  return useQuery({
+    queryKey: ['student', 'mistakes-due', ctx?.studentId, today],
+    enabled: !!ctx,
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from('mistakes')
+        .select('id', { count: 'exact', head: true })
+        .eq('workspace_id', ctx!.workspaceId)
+        .eq('student_id', ctx!.studentId)
+        .eq('status', 'review')
+        .lte('next_review_on', today)
+      if (error) throw error
+      return count ?? 0
     },
   })
 }

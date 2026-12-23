@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native'
+import { act, render, screen } from '@testing-library/react-native'
 import NetInfo from '@react-native-community/netinfo'
 
 // Çevrimdışı bandı: bağlantı yokken ve kuyrukta işlem varken görünür.
@@ -27,4 +27,20 @@ test('çevrimiçi ve kuyruk boşken hiçbir şey göstermez', async () => {
   mockPending = []
   await render(<OutboxBanner />)
   expect(screen.queryByText('Çevrimdışısın')).toBeNull()
+})
+
+// "Bitti" çoğu zaman yarım saniyede gider: her dokunuşta bant açılıp ekranı
+// aşağı itmesin.
+describe('gönderim sürerken', () => {
+  beforeAll(() => jest.useFakeTimers())
+  afterAll(() => jest.useRealTimers())
+
+  test('bant ancak iş iki saniyedir bekliyorsa çıkar', async () => {
+    netState(true)
+    mockPending = [{}]
+    await render(<OutboxBanner />)
+    expect(screen.queryByText(/bekleyen işlem gönderiliyor/)).toBeNull()
+    await act(async () => jest.advanceTimersByTime(2100))
+    expect(screen.getByText('1 bekleyen işlem gönderiliyor…')).toBeTruthy()
+  })
 })

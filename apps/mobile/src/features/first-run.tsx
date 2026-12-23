@@ -124,7 +124,7 @@ export function SetupChecklist() {
 }
 
 export const STUDENT_TIPS = [
-  { title: 'Bitirince işaretle', body: 'Bir ödevi bitirdiğinde "Bitirdim"e dokun; öğretmenin onaylar.' },
+  { title: 'Bitirince işaretle', body: 'Çalışman bitince yanındaki daireye dokun; öğretmenin görür ve onaylar.' },
   { title: 'Soru sayını gir', body: 'Test çözdüysen doğru, yanlış ve boş sayını gir; ilerlemen buna göre hesaplanır.' },
   { title: 'Hatanı fotoğrafla', body: 'Yanlış yaptığın soruyu Hata Defteri\'ne fotoğrafla ekle; tekrar günü gelince hatırlatırız.' },
 ] as const

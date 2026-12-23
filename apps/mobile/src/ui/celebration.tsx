@@ -10,6 +10,7 @@ import { Button } from './button'
 import { Mascot } from './mascot'
 import { useReducedMotion } from './motion'
 import { Text } from './text'
+import { WindowInsets } from './window-insets'
 
 const AUTO_CLOSE_MS = 6000
 const DISK = 280
@@ -40,9 +41,11 @@ export function Celebration({ visible, title, message, children, onClose }: { vi
   return (
     <Modal visible={visible} transparent statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={onClose}>
       {visible ? (
-        <Scene title={title} message={message} onClose={onClose}>
-          {children}
-        </Scene>
+        <WindowInsets>
+          <Scene title={title} message={message} onClose={onClose}>
+            {children}
+          </Scene>
+        </WindowInsets>
       ) : null}
     </Modal>
   )

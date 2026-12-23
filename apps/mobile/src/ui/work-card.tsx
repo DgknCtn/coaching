@@ -4,14 +4,19 @@ import * as Haptics from 'expo-haptics'
 import Animated, { cubicBezier } from 'react-native-reanimated'
 import { subjectTone } from '@iz/shared/subject-tone'
 import { MIN_TOUCH, radius, space, subjectColors, useTheme } from '@/theme/tokens'
-import { Icon } from './icon'
+import { Arrow, Icon } from './icon'
 import { useReducedMotion } from './motion'
 import { PressableScale } from './pressable-scale'
 import { Text } from './text'
 
 const CIRCLE = 34
+/** Sıradaki işin dairesi: ekrandaki tek ana iş ona dokunmak. */
+const CIRCLE_NOW = 44
 const FILL_MS = 180
 const EASE_OUT = cubicBezier(0.23, 1, 0.32, 1)
+
+/** Dokunulan noktanın penceredeki yeri: palamut oradan havalanır. */
+export type TouchPoint = { x: number; y: number }
 
 /**
  * Bir iş (docs/mobil-ux-plan.md §4.3): ders şeridi, ders, kitap, sayfa ve
@@ -37,7 +42,8 @@ export function WorkCard({
   now?: boolean
   done: boolean
   disabled?: boolean
-  onToggle: (done: boolean) => void
+  /** Verilmezse daire yok: maddeli ve süreli iş ayrıntısında ilerler. */
+  onToggle?: (done: boolean, at?: TouchPoint) => void
   onOpen?: () => void
   /** Kartın altındaki ek satır: not, geri gönderme nedeni. */
   children?: ReactNode
@@ -79,34 +85,46 @@ export function WorkCard({
         ) : (
           <View style={styles.body}>{body}</View>
         )}
-        <CheckCircle done={done} disabled={disabled} label={`${name}: bitti`} onToggle={onToggle} />
+        {onToggle ? (
+          <CheckCircle now={now} done={done} disabled={disabled} label={`${name}: bitti`} onToggle={onToggle} />
+        ) : (
+          <View style={styles.touch}>
+            <Arrow to="right" />
+          </View>
+        )}
       </View>
-      {children}
+      {children ? <View style={styles.extra}>{children}</View> : null}
     </View>
   )
 }
 
 /** Onay dairesi: 34'lük daire, 48'lik dokunma alanı. */
-export function CheckCircle({ done, disabled = false, label, onToggle }: { done: boolean; disabled?: boolean; label: string; onToggle: (done: boolean) => void }) {
+export function CheckCircle({ done, disabled = false, now = false, label, onToggle }: { done: boolean; disabled?: boolean; now?: boolean; label: string; onToggle: (done: boolean, at?: TouchPoint) => void }) {
   const { c } = useTheme()
   const reduced = useReducedMotion()
+  const size = now ? CIRCLE_NOW : CIRCLE
+  const round = { width: size, height: size, borderRadius: size / 2 }
   return (
     <PressableScale
       accessibilityRole="checkbox"
       accessibilityState={{ checked: done, disabled }}
       accessibilityLabel={label}
       disabled={disabled}
-      onPress={() => {
+      onPress={e => {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-        onToggle(!done)
+        // Ekran okuyucuyla etkinleştirmede nokta gelmez.
+        const { pageX, pageY } = e?.nativeEvent ?? {}
+        if (pageX && pageY) onToggle(!done, { x: pageX, y: pageY })
+        else onToggle(!done)
       }}
       style={[styles.touch, disabled && { opacity: 0.6 }]}
     >
-      <View style={[styles.circle, { borderColor: done ? c.success : c.mutedForeground }]}>
+      <View style={[styles.circle, round, { borderColor: done ? c.success : now ? c.primary : c.mutedForeground }]}>
         <Animated.View
           style={[
             styles.fill,
             {
+              borderRadius: size / 2,
               backgroundColor: c.success,
               opacity: done ? 1 : 0,
               transform: [{ scale: done || reduced ? 1 : 0.9 }],
@@ -116,7 +134,7 @@ export function CheckCircle({ done, disabled = false, label, onToggle }: { done:
             },
           ]}
         >
-          <Icon name={{ ios: 'checkmark', android: 'check' }} size={17} color="primaryForeground" />
+          <Icon name={{ ios: 'checkmark', android: 'check' }} size={now ? 22 : 17} color="primaryForeground" />
         </Animated.View>
       </View>
     </PressableScale>
@@ -125,13 +143,15 @@ export function CheckCircle({ done, disabled = false, label, onToggle }: { done:
 
 const styles = StyleSheet.create({
   card: { paddingVertical: space[3], paddingLeft: space[3], paddingRight: space[2], gap: space[2] },
-  now: { paddingVertical: space[4] },
+  now: { paddingVertical: space[5] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   strip: { alignSelf: 'stretch', width: 5, borderRadius: radius.full },
   body: { flex: 1, minHeight: MIN_TOUCH, justifyContent: 'center', gap: 1 },
   title: { fontWeight: '600' },
   crossed: { textDecorationLine: 'line-through' },
+  // Şeridin genişliği ve boşluğu kadar içeride: ek satır başlıkla hizalı.
+  extra: { paddingLeft: 5 + space[3], paddingRight: space[2], gap: space[1] },
   touch: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  circle: { width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2, borderWidth: 2 },
-  fill: { position: 'absolute', inset: -2, borderRadius: CIRCLE / 2, alignItems: 'center', justifyContent: 'center' },
+  circle: { borderWidth: 2 },
+  fill: { position: 'absolute', inset: -2, alignItems: 'center', justifyContent: 'center' },
 })

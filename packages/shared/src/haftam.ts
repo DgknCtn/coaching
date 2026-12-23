@@ -31,12 +31,16 @@ import { formatRanges, rangesFromPages, type PageRange } from './page-ranges'
 export interface HaftamWork {
   id: string
   bookTitle: string
+  /** Kitabın dersi; kart şeridi buna göre boyanır. */
+  subject: string | null
   sectionTitle: string
   testTitle: string
   /** Öğrencinin koyduğu gün (YYYY-MM-DD) — planlanmadıysa null. */
   plannedForDate: string | null
   /** Öğrenci onaya gönderdi mi (ilerlemenin ölçütü). */
   submitted: boolean
+  /** Öğrencinin gönderdiği yerel gün (YYYY-MM-DD). */
+  deliveredOn?: string | null
   /** Öğretmen onayladı mı — nihai "Tamamlandı". */
   approved: boolean
   /** Öğretmen iade etti mi. */
@@ -55,6 +59,7 @@ export interface HaftamCard {
   /** Gruplama anahtarı; React anahtarı olarak da kullanılır. */
   key: string
   bookTitle: string
+  subject: string | null
   sectionTitle: string
   /** "Test 1-4" / "sf. 35-45" — kartın kapsadığı aralığın okunur hâli. */
   unitLabel: string
@@ -158,6 +163,7 @@ export function groupIntoCards(works: HaftamWork[]): HaftamCard[] {
     cards.push({
       key,
       bookTitle: list[0].bookTitle,
+      subject: list[0].subject,
       sectionTitle: list[0].sectionTitle,
       unitLabel: cardUnitLabel(list),
       works: list,

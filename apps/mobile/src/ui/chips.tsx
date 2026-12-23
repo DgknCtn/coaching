@@ -11,7 +11,8 @@ export function Chips<T extends string>({
   allowClear = false,
 }: {
   label: string
-  options: { value: T; label: string }[]
+  /** `spoken`: kısaltmanın ekran okuyucudaki tam hâli ("Çar" → "Çarşamba"). */
+  options: { value: T; label: string; spoken?: string }[]
   value: T | null
   onChange: (v: T | null) => void
   allowClear?: boolean
@@ -30,6 +31,7 @@ export function Chips<T extends string>({
               key={o.value}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
+              accessibilityLabel={o.spoken}
               onPress={() => onChange(on && allowClear ? null : o.value)}
               style={[styles.chip, { borderColor: on ? c.primary : c.border, backgroundColor: on ? c.muted : c.card }]}
             >

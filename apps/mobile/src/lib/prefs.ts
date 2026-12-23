@@ -9,6 +9,7 @@ const K = {
   welcome: 'pref.welcomeSeen.v1',
   setupHidden: 'pref.setupChecklistHidden.v1',
   tips: 'pref.tipsSeen.v1',
+  dayDone: 'pref.dayDone.v1',
 }
 
 async function getBool(key: string) {
@@ -33,4 +34,7 @@ export const prefs = {
   setSetupHidden: (v: boolean) => setBool(K.setupHidden, v),
   tipsSeen: () => getBool(K.tips),
   setTipsSeen: (v: boolean) => setBool(K.tips, v),
+  /** "Gün bitti" en son hangi öğrencide, hangi gün gösterildi (günde bir kez). */
+  dayDone: () => AsyncStorage.getItem(K.dayDone),
+  setDayDone: (key: string) => AsyncStorage.setItem(K.dayDone, key),
 }
