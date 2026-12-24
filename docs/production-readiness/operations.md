@@ -107,6 +107,8 @@ Yükseltme kararı tek bir ölçüye değil, **üç sorunun cevabına** bağlı:
 | Nerede duruyor | `DgknCtn/coaching-yedek` (**private**) deposunun Releases bölümü, AES-256 şifreli |
 | Geri yükleme sorumlusu | Doğukan Çetin (tek kişi) |
 | Runbook | `docs/production-readiness/yedek-geri-yukleme.md` |
+| Geri yükleme denemesi | Her ay otomatik (`yedek-tatbikat.yml`); ilk başarılı koşu 24 Aralık 2026 |
+| Kapsam dışı | **Yüklenen dosyalar (Storage) yedeklenmiyor**; yalnız veritabanı |
 
 ### Tasarımın üç kritik kararı
 

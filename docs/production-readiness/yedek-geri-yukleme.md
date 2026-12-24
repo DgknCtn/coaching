@@ -8,52 +8,40 @@
 
 ---
 
-## 1. Yedeği indir ve aç
+## 1. Yedeği indir
 
 ```bash
-# Release'ten indir (gh CLI ile)
-gh release download yedek-2026-09-27 --repo DgknCtn/coaching-yedek
-
-# Şifreyi çöz — parola sorulacak
-gpg --decrypt --output yedek.dump yedek-2026-09-27.dump.gpg
-
-# İçeriği gör: hangi tablolar, veri var mı
-pg_restore -l yedek.dump | grep -c 'TABLE DATA public'   # 50+ olmalı
-pg_restore -l yedek.dump | grep 'TABLE DATA auth users'  # hesaplar burada
+gh release list --repo DgknCtn/coaching-yedek --limit 5
+gh release download yedek-YYYY-MM-DD --repo DgknCtn/coaching-yedek
 ```
 
-## 2. AYRI bir projeye yükle — üretimin üzerine ASLA
+## 2. AYRI ve BOŞ bir projeye yükle — üretimin üzerine ASLA
+
+Yeni bir Supabase projesi açın (PostgreSQL 17), bağlantı dizesini alın (pooler, port 5432). Bilgisayarda PostgreSQL 17 istemcisi ve `gpg` gerekir.
 
 ```bash
-# Yeni bir Supabase projesi açılır, bağlantı dizesi alınır (pooler, 5432)
-HEDEF='postgresql://postgres.<yeni-ref>:<sifre>@aws-0-eu-central-1.pooler.supabase.com:5432/postgres'
-
-pg_restore --dbname="$HEDEF" \
-  --no-owner \
-  --clean --if-exists \
-  --verbose \
-  yedek.dump
+read -rs YEDEK_GPG_PAROLA && export YEDEK_GPG_PAROLA     # parola yöneticisinden
+SIFRELI=yedek-YYYY-MM-DD.dump.gpg \
+HEDEF_DB_URL='postgresql://postgres.<yeni-ref>:<sifre>@…pooler.supabase.com:5432/postgres' \
+  bash scripts/yedek/geri-yukle.sh
 ```
 
-`--no-owner` **burada** kullanılıyor (dökümde kullanılmadı): yeni projede rol adları aynı ama sahiplik `supabase_admin`'e ait nesnelerde çakışır. Yetkiler (`GRANT`) dökümde duruyor ve geri yüklenir — kritik olan o.
+Betik şifreyi çözer, yükler ve kaynakla karşılaştırır (her tablonun satır sayısı; bütün yetki, kural, dizin ve tetikleyiciler). Bir şey eksikse durur ve adını yazar. İçinde tablo olan bir hedefe yüklemeyi reddeder.
 
-Hatalar normaldir: `extension "pgcrypto" already exists`, `role "supabase_admin" does not exist` gibi satırlar Supabase'in kendi kurduğu nesnelerden gelir. **Ama `ERROR` satırlarını okumadan geçme:** `public` şemadaki bir tabloya ait hata, o tablonun geri yüklenmemiş olduğu anlamına gelir.
+**Elle `pg_restore --clean` kullanmayın.** Bu belgenin eski hâli onu öneriyordu; 24 Aralık 2026 tatbikatında 950 hata verdi ve hesapların giriş kimlikleri (`auth.identities`) gelmedi.
 
-## 3. Doğrula — "veri yerinde" yetmez
+## 3. Yedekte OLMAYANLAR — elle tamamlanır
 
-```bash
-# Tablo ve satır sayıları
-psql "$HEDEF" -c "SELECT count(*) FROM pg_tables WHERE schemaname='public'"      # 54
-psql "$HEDEF" -c "SELECT count(*) FROM students"
-psql "$HEDEF" -c "SELECT count(*) FROM auth.users"                                # 0 OLMAMALI
+| Eksik | Ne yapılır |
+|---|---|
+| **Yüklenen dosyalar** (hata fotoğrafları, deneme dosyaları) | **Yedeklenmiyor.** Döküm yalnız veritabanını alır. Eski projeye hâlâ erişiliyorsa Storage'dan kopyalanır; erişilemiyorsa bu dosyalar kaybolur |
+| Bildirim sırları (Vault) | `171_push_dispatch_cron.sql` başındaki iki `vault.create_secret` satırı; ikinci değer Vercel'de `PUSH_DISPATCH_SECRET` olur |
+| Zamanlanmış işler (pg_cron) | `171` ve `194`'teki `cron.schedule` satırları (`push-dispatch`, `session-reminders`, `review-due`) SQL Editor'de yeniden çalıştırılır |
+| Supabase Auth ayarları | Site adresi, yönlendirme adresleri, e-posta gönderimi ve şablonları panelden girilir |
+| Vercel değişkenleri | Yeni adres ve anahtarlar (§5). **`STUDENT_LOGIN_SECRET`, `STUDENT_LOGIN_EMAIL_DOMAIN` ve `CALENDAR_TOKEN_KEY` DEĞİŞTİRİLMEZ**: değişirse öğrenci PIN'leri ve takvim bağlantıları çalışmaz |
+| `iz_readonly` rolü | Girişe kapalı açılır; gerekiyorsa parola verilir |
 
-# RLS ve yetkiler — asıl kontrol burada
-psql "$HEDEF" -c "SELECT count(*) FROM pg_policies WHERE schemaname='public'"      # ~99
-psql "$HEDEF" -c "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public'"  # ~166
-psql "$HEDEF" -c "SELECT has_function_privilege('anon','public.my_workspace_ids(text[])','EXECUTE')"  # true OLMALI
-```
-
-Son satır tek başına en değerli kontrol: `false` dönerse geri yüklenen sistemde **oturumsuz her sorgu 42501 verir** — giriş, davet ve sağlık kontrolü dahil. Bu, `108`'in kapattığı kusurun aynısı ve hiçbir ekranı bozmadan aylarca sürebiliyor.
+Anahtarlar yeni olduğu için herkes bir kez yeniden giriş yapar; şifreler ve PIN'ler aynı kalır.
 
 Ardından üç test yeni projeye karşı koşulur:
 
@@ -72,12 +60,13 @@ ALLOW_LIVE_RLS_TESTS=1 \
 
 ## 4. Ölç ve yaz
 
-| Ölçü | Anlamı | Değer |
+| Ölçü | Anlamı | 24 Aralık 2026 tatbikatı |
 |---|---|---|
-| **RTO** | 1. adımın başından 3. adımın sonuna kadar geçen süre | `______` |
-| **RPO** | Olay anı ile kullanılan yedeğin alınma anı arasındaki fark | `______` |
+| **RTO** (yalnız veritabanı) | Şifre çözme, yükleme, karşılaştırma, giriş denemesi | **8 saniye** (geçici GitHub makinesinde, yerel Supabase'e) |
+| **RTO** (site ayağa kalkana kadar) | Yeni proje, §3 ve §5'teki elle adımlar dahil | **Ölçülmedi.** Süreyi bu elle adımlar belirler |
+| **RPO** | Olay anı ile kullanılan yedek arasındaki fark | En kötü durumda **24 saat** |
 
-Bu iki sayı ölçülmeden tatbikat tamamlanmış sayılmaz. Bugünkü tasarımda **RPO en kötü durumda 24 saattir** (gece yedeği; gün içi bir noktaya dönmek mümkün değil, o PITR gerektirir ve PITR Pro planın ek özelliği).
+Gün içi bir noktaya dönmek mümkün değil; o PITR gerektirir ve PITR Pro planın ek özelliği.
 
 ## 5. Üretime dönüş
 
@@ -88,11 +77,11 @@ Geri yükleme doğrulandıktan sonra iki yol var ve seçim **veri kaybının boy
 
 ---
 
-## Tatbikat — yılda en az bir kez
+## Tatbikat — her ay kendiliğinden
 
-**Denenmemiş yedek, yedek değildir.** İlk tatbikat: **2026 Aralık ilk haftası**. Yukarıdaki 1–4 adımları koşulur, RTO/RPO yazılır, bu belge güncellenir.
+**Denenmemiş yedek, yedek değildir.** `.github/workflows/yedek-tatbikat.yml` her ayın 1'inde son yedeği geçici bir makinede boş bir Supabase'e yükler; satırları ve yetkileri karşılaştırır, giriş ve okuma dener, oturumsuz yazmanın reddedildiğini sınar. Canlıya bağlanmaz, dökümü dışarı bırakmaz. Başarısız olursa GitHub depo sahibine e-posta atar. Elle: `gh workflow run yedek-tatbikat.yml`.
 
-Tatbikatta en sık atlanan şey 3. adımın ikinci yarısıdır: veri sayıları doğru çıktığı için "yedek sağlam" denip yetkilere bakılmaması. Bu depoda yetki kusurunun ne kadar sessiz olabildiği ölçülerek görüldü — `anon-endpoint-probe` testi tam bu yüzden listede.
+Bu tatbikat §3 ve §5'teki elle adımları **denemez**.
 
 ## KVKK notu
 
