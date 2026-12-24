@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { assignBook } from '../../../packages/shared/src/services/teacher-books'
 import { ensureFirstWeek, publishHomework } from '../../../packages/shared/src/services/teacher-homework'
 
 // Uydurma koç, dönem, kitap, öğrenci ve yayınlanmış bir ödev. Veri, koçun
@@ -32,7 +33,8 @@ export default async function kur() {
   const student = must('öğrenci', await db.from('students').insert({ workspace_id: ws.workspace_id, primary_teacher_profile_id: ws.profile_id, full_name: 'Ada Deneme', grade_level: '11', status: 'active' }).select('id').single())
   must('kitap', await db.rpc('create_book_with_sections_and_tests', { p_workspace_id: ws.workspace_id, p_title: 'Deneme Matematik Kitabı', p_subject: 'Matematik', p_academic_term_id: term!.id, p_publisher: null, p_level_exam: 'TYT', p_edition_year: null, p_description: null, p_sections: [{ title: 'Üslü Sayılar', test_count: 6 }], p_tracking_mode: 'test', p_video_mode: 'none', p_video_url: null }))
   const book = must('kitap kaydı', await db.from('books').select('id').eq('workspace_id', ws.workspace_id).single())
-  must('kitap atama', await db.rpc('assign_book_to_student', { p_workspace_id: ws.workspace_id, p_student_id: student.id, p_book_id: book.id, p_academic_term_id: term!.id, p_start_date: null, p_target_end_date: null, p_scope_id: null }))
+  const assigned = await assignBook(db, { workspaceId: ws.workspace_id }, { studentId: student.id, bookId: book.id, scopeId: null })
+  if (assigned.error) throw new Error(`kitap atama: ${assigned.error}`)
   const sba = must('atama kaydı', await db.from('student_book_assignments').select('id').eq('student_id', student.id).single())
   const tests = must('testler', await db.from('book_tests').select('id').eq('workspace_id', ws.workspace_id).limit(4))
 

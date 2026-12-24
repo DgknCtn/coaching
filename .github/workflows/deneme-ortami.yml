@@ -7,7 +7,7 @@ name: Deneme ortamı
 
 on:
   push:
-    branches: [master, deneme-ortami]
+    branches: [master]
     paths:
       - 'supabase/migrations/**'
       - 'packages/shared/**'

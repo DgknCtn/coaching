@@ -24,4 +24,5 @@ Note: this Next version ships no `node_modules/next/dist/docs/`; use https://nex
 - Install only from the repo root (`npm install` / `npm ci`); one lockfile, one React (19.3.0) for every app.
 - Root scripts delegate: `npm run dev|build|lint|test|e2e` → web, `npm run typecheck` → all, `npm run mobile` → Expo.
 - Web tests run from `apps/web`; reach repo-root files (migrations, `.github`) through `tests/helpers/repo.ts` (`REPO_ROOT`, `readRepo`).
+- End-to-end flows against a throwaway local Supabase (never live): `docs/deneme-ortami.md`.
 - Mobile must never contain secrets or call service-role code; server-only work goes through `/api/mobile/*` (`apps/web/tests/mobile-no-secrets.test.ts`, CI "Mobil" job scans the built bundle).

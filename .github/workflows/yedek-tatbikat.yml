@@ -8,7 +8,7 @@ on:
   schedule:
     - cron: '0 2 1 * *'
   push:
-    branches: [deneme-ortami]
+    branches: [master]
     paths: ['scripts/yedek/tatbikat.sh', 'scripts/yedek/geri-yukle.sh', '.github/workflows/yedek-tatbikat.yml']
   workflow_dispatch:
 
