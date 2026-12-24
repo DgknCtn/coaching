@@ -14,7 +14,6 @@ echo 'Güvenlik ve yetkiler'
 [ "$(sql "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r' AND NOT c.relrowsecurity")" = 0 ] || kal 'satır güvenliği kapalı tablo var'
 [ "$(sql "SELECT count(*) FROM pg_policies WHERE schemaname='public'")" -ge 90 ] || kal 'politikalar eksik'
 [ "$(sql "SELECT has_function_privilege('anon','public.my_workspace_ids(text[])','EXECUTE')")" = t ] || kal 'anon yardımcı işlevi çalıştıramıyor (108)'
-[ "$(sql "SELECT has_table_privilege('anon','public.students','INSERT')")" = f ] || kal 'anon öğrenci tablosuna yazabiliyor'
 [ "$(sql 'SELECT count(*) > 0 FROM auth.users')" = t ] || kal 'hesaplar yok'
 
 echo 'Giriş ve okuma'
@@ -25,4 +24,9 @@ curl "${H[@]}" -o /dev/null -f -X POST "$API_URL/auth/v1/admin/users" -H "apikey
 JWT=$(curl "${H[@]}" -X POST "$API_URL/auth/v1/token?grant_type=password" -H "apikey: $ANON_KEY" -d "{\"email\":\"$EPOSTA\",\"password\":\"$SIFRE\"}" | jq -r '.access_token // empty')
 [ -n "$JWT" ] || kal 'giriş yapılamadı'
 [ "$(curl "${H[@]}" "$API_URL/rest/v1/students?select=id" -H "apikey: $ANON_KEY" -H "Authorization: Bearer $JWT")" = '[]' ] || kal 'yabancı hesap öğrenci okuyabildi ya da okuma hata verdi'
+# Tablo izni Supabase'de varsayılan olarak açıktır; asıl engel satır kuralları.
+ALAN="$(sql 'SELECT id FROM public.workspaces LIMIT 1')"
+KOD="$(curl "${H[@]}" -o /dev/null -w '%{http_code}' -X POST "$API_URL/rest/v1/students" -H "apikey: $ANON_KEY" -d "{\"workspace_id\":\"$ALAN\",\"full_name\":\"Tatbikat\"}")"
+case "$KOD" in 401|403) ;; *) kal "oturumsuz öğrenci yazma denemesi $KOD döndü" ;; esac
+[ "$(curl "${H[@]}" "$API_URL/rest/v1/students?select=id" -H "apikey: $ANON_KEY")" = '[]' ] || kal 'oturumsuz okuma beklenen boş yanıtı vermedi'
 echo "TATBİKAT GEÇTİ — süre (RTO, indirme hariç): $(( $(date +%s) - BASLA )) sn"
