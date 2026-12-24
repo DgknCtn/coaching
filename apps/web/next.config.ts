@@ -175,6 +175,9 @@ const nextConfig: NextConfig = {
  * SENTRY_AUTH_TOKEN yalnız Vercel'de. Yoksa harita ÜRETİLMEZ; varsa
  * yüklendikten sonra yayından silinir. İki durumda da kaynak kod
  * tarayıcıya açılmaz.
+ *
+ * Anahtar değişince yeni DERLEME gerekir. Vercel, apps/web'e dokunmayan
+ * kaydı atlar ("Skipped - Not affected"): boş kayıt yetmez, Redeploy gerekir.
  */
 export default withSentryConfig(nextConfig, {
   org: "dogukan-cetin",
