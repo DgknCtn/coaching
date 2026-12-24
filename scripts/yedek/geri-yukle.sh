@@ -78,7 +78,7 @@ while read -r tablo _; do echo "$tablo $(psql "$HEDEF_DB_URL" -tAc "SELECT count
 FARK="$(diff "$GECICI/beklenen" "$GECICI/gelen" | awk '/^</{print $2}' || true)"
 [ -z "$FARK" ] || { echo "$FARK" | sed 's/^/    satır sayısı farklı: /'; kal 'eksik satır var'; }
 echo "    $(wc -l < "$GECICI/beklenen" | tr -d ' ') tablonun satır sayısı aynı"
-sade() { grep -E '^(GRANT|REVOKE|CREATE POLICY|CREATE TRIGGER|CREATE (UNIQUE )?INDEX|ALTER TABLE .*ROW LEVEL)' | grep -v 'supabase_admin' | sort; }
+sade() { grep -E '^(GRANT|REVOKE|CREATE POLICY|CREATE TRIGGER|CREATE (UNIQUE )?INDEX|ALTER TABLE .*ROW LEVEL)' | grep -vE 'supabase_admin| ON SCHEMA public ' | sort; } # şema kullanım izni Supabase'in
 pg_restore --no-owner --schema-only --schema=public -f - "$DOKUM" | sade > "$GECICI/k1"
 pg_dump "$HEDEF_DB_URL" --no-owner --schema-only --schema=public 2>/dev/null | sade > "$GECICI/k2"
 if ! diff "$GECICI/k1" "$GECICI/k2" > "$GECICI/yetki"; then
