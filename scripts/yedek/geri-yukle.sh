@@ -25,7 +25,7 @@ hatalar() {
     | cut -c1-200 | sort | uniq -c | sort -rn | head -25
 }
 calistir() { psql "$HEDEF_DB_URL" -v ON_ERROR_STOP=1 -q --single-transaction > /dev/null 2> "$GECICI/hata.txt" || { hatalar; kal "$1"; }; }
-dokumden() { pg_restore --no-owner -L "$1" -f - "$DOKUM"; }
+dokumden() { pg_restore --no-owner -L "$1" -f - "$DOKUM" 2> /dev/null; }
 
 DOLU="$(psql "$HEDEF_DB_URL" -tAc "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind='r'" 2>/dev/null)" || kal 'hedefe bağlanılamadı'
 [ "$DOLU" = 0 ] || kal "hedef boş değil ($DOLU tablo). Yeni bir proje açın; üretimin üzerine yüklenmez."
@@ -39,6 +39,11 @@ echo '2/6 Eklentiler ve varsayılan yetkiler'
 # döküm yalnız kaynakta verilenleri söyler. Önce kapatılmazsa anon'a kapalı
 # işlevler geri yüklenen projede açık kalırdı.
 calistir 'hazırlık' <<'SQL'
+-- İnceleme için canlıda elle açılmış salt okunur rol; dökümde yetkileri var,
+-- rolün kendisi yok. Girişe KAPALI açılır (gerekirse parola sonra verilir).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'iz_readonly') THEN CREATE ROLE iz_readonly NOLOGIN; END IF;
+END $$;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE EXTENSION IF NOT EXISTS pg_cron;
 CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;
