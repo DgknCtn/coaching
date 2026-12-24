@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { ensureFirstWeek, publishHomework } from '../../../packages/shared/src/services/teacher-homework'
 
 // Uydurma koç, dönem, kitap, öğrenci ve yayınlanmış bir ödev. Veri, koçun
 // kendi oturumuyla uygulamanın kullandığı işlevlerden açılır; servis
@@ -35,11 +36,14 @@ export default async function kur() {
   const sba = must('atama kaydı', await db.from('student_book_assignments').select('id').eq('student_id', student.id).single())
   const tests = must('testler', await db.from('book_tests').select('id').eq('workspace_id', ws.workspace_id).limit(4))
 
-  must('hafta', await db.rpc('open_weekly_flow', { p_student_id: student.id, p_starts_at: new Date().toISOString(), p_due_at: new Date(Date.now() + 5 * 86_400_000).toISOString(), p_due_source: 'custom', p_anchor_service_id: null }))
-  must('ödev', await db.rpc('create_homework_batch', {
-    p_workspace_id: ws.workspace_id, p_academic_term_id: term!.id, p_student_id: student.id, p_due_date: day(5), p_description: null, p_due_at: null, p_plan_id: null, p_title_suffix: null,
-    p_items: tests.map(t => ({ student_book_assignment_id: sba.id, book_test_id: t.id })),
-  }))
+  // Koçun ekranının kullandığı yayımlama: ilk haftayı açar, ödevi haftaya bağlar.
+  await ensureFirstWeek(db, { studentId: student.id, dueDate: day(5) })
+  const published = await publishHomework(db, ws.workspace_id, {
+    workspaceId: ws.workspace_id, termId: term!.id, studentId: student.id, dueDate: day(5),
+    items: tests.map(t => ({ student_book_assignment_id: sba.id, book_test_id: t.id })),
+  })
+  if ('error' in published && published.error) throw new Error(`ödev: ${published.error}`)
+  if ('attachFailed' in published && (published.attachFailed || published.flowWarning)) throw new Error(`ödev haftaya bağlanmadı: ${published.flowWarning}`)
 
   process.env.YEREL = JSON.stringify({ email, password, studentId: student.id, workspaceId: ws.workspace_id })
 }

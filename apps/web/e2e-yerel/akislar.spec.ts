@@ -71,6 +71,7 @@ test('öğrenci ödevine süre tutar; koç dakikayı ve işi görür', async ({ 
   await expect(page).toHaveURL(/\/student/)
   await page.goto('/student/haftam')
   await page.waitForLoadState('networkidle')
+  await expect(page.getByText('Haftaya bağlı olmayan ödevler'), 'yayımlanan ödev haftaya bağlanmalı').toHaveCount(0)
   await shot(page, 'haftam-390')
 
   await page.getByRole('button', { name: /^Süre tut: / }).first().click()
@@ -104,7 +105,7 @@ test('öğrenci işi bitirir; koçun onayına düşer', async ({ browser }) => {
   await login(page, student.username, student.pin)
   await page.goto('/student/haftam')
   await page.waitForLoadState('networkidle')
-  await page.getByRole('button', { name: /Bitirdim/ }).first().click()
+  await page.getByRole('button', { name: /bitirdim/i, disabled: false }).first().click()
   await expect.poll(async () => (await service().from('homework_items').select('id').eq('status', 'submitted')).data?.length ?? 0).toBeGreaterThan(0)
   await coach.goto('/teacher')
   await expect(coach.getByText(/çalışma onayınızı bekliyor/)).toBeVisible()
