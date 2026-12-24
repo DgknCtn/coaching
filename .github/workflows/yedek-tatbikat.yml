@@ -1,0 +1,63 @@
+name: Yedek tatbikatı
+
+# Son gece yedeğini GEÇİCİ bir makinede boş Supabase'e geri yükler ve çalıştığını
+# sınar. Canlıya bağlanmaz. Döküm makineyle birlikte silinir; artifact YÜKLENMEZ
+# (depo herkese açık). `pull_request` tetiği bilerek yok: sır kullanır.
+
+on:
+  schedule:
+    - cron: '0 2 1 * *'
+  push:
+    branches: [master]
+    paths: ['scripts/yedek/tatbikat.sh', 'scripts/yedek/geri-yukle.sh', '.github/workflows/yedek-tatbikat.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yedek-tatbikat
+  cancel-in-progress: false
+
+jobs:
+  tatbikat:
+    name: İndir, aç, geri yükle, sına
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+
+      - name: PostgreSQL 17 istemcisi
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Boş Supabase
+        run: |
+          mkdir -p "$RUNNER_TEMP/sb" && cd "$RUNNER_TEMP/sb"
+          supabase init </dev/null
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta > /dev/null
+
+      - name: Tatbikat
+        env:
+          GH_TOKEN: ${{ secrets.YEDEK_TOKEN }}
+          YEDEK_REPO: ${{ secrets.YEDEK_REPO }}
+          YEDEK_GPG_PAROLA: ${{ secrets.YEDEK_GPG_PAROLA }}
+          DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          API_URL: http://127.0.0.1:54321
+        run: |
+          set -euo pipefail
+          export CALISMA="$RUNNER_TEMP/tatbikat"; mkdir -p "$CALISMA"
+          deger() { (cd "$RUNNER_TEMP/sb" && supabase status -o env 2>/dev/null) | grep "^$1=" | cut -d= -f2- | tr -d '"'; }
+          ANON_KEY=$(deger ANON_KEY); SERVICE_ROLE_KEY=$(deger SERVICE_ROLE_KEY); export ANON_KEY SERVICE_ROLE_KEY
+          ETIKET=$(gh release list --repo "$YEDEK_REPO" --limit 1 --json tagName --jq '.[0].tagName')
+          gh release download "$ETIKET" --repo "$YEDEK_REPO" --dir "$CALISMA" --pattern '*.dump.gpg'
+          export SIFRELI="$CALISMA/$ETIKET.dump.gpg"
+          echo "Kullanılan yedek: $ETIKET"
+          bash scripts/yedek/tatbikat.sh

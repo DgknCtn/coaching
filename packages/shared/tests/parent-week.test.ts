@@ -16,6 +16,9 @@ describe('parentWeekLines', () => {
       compare: 'Geçen haftanın aynı gününden 3 çalışma fazla.',
     })
   })
+  it('geçen hafta teslim yoksa kıyas yok: ilk haftasındaki öğrencinin geçen haftası da yoktur', () => {
+    expect(parentWeekLines('Elif', week({ soFar: 4, lastSoFar: 0 })).compare).toBeNull()
+  })
   it('hepsi ve hiçbiri', () => {
     expect(parentWeekLines('Elif', week({ done: 12 })).line).toBe('Elif bu hafta 12 çalışmanın hepsini bitirdi.')
     expect(parentWeekLines('Elif', week({ done: 0 })).line).toBe('Elif bu haftanın 12 çalışmasına henüz başlamadı.')

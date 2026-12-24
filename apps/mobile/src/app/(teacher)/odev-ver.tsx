@@ -80,8 +80,8 @@ export default function AssignHomework() {
       <Screen>
         <EmptyState
           icon={{ ios: 'books.vertical', android: 'menu_book' }}
-          title="Öğrenciye atanmış kitap yok"
-          description="Önce öğrenciye bir kitap atayın."
+          title="Öğrencinin aktif kitabı yok"
+          description="Bir kitap atayın. Atadığınız kitap bekliyorsa web'deki Kitap planı'ndan Aktif'e alın."
           action={{ label: 'Kitap ata', onPress: () => router.replace({ pathname: '/kitap-ata', params: { id } }) }}
         />
       </Screen>
