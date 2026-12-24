@@ -6,6 +6,7 @@ case "${DB_URL:?DB_URL gerekli}" in
   *@127.0.0.1:*|*@localhost:*) ;;
   *) echo "Yalnız yerel veritabanında çalışır." >&2; exit 1 ;;
 esac
+GECICI="$(mktemp -d)"
 for f in supabase/migrations/*.sql; do
   name=$(basename "$f")
   if [[ "$name" == 171_* ]]; then
@@ -19,7 +20,7 @@ for f in supabase/migrations/*.sql; do
   # durur ("karşılaştırma anlamsız"). Burada yalnız o boşluk
   # koşulu kapatılır; eşdeğerlik kontrolü yerinde kalır. Desen
   # tutmazsa iş kırılır: yama sessizce eskimesin.
-  cp "$f" run.sql
+  cp "$f" "$GECICI/run.sql"
   case "$name" in
     112_*) pat='IF v_eski_toplam = 0 THEN' ;;
     113_*) pat='IF v_toplam = 0 THEN' ;;
@@ -28,18 +29,18 @@ for f in supabase/migrations/*.sql; do
     *) pat='' ;;
   esac
   if [[ -n "$pat" ]]; then
-    grep -qF "$pat" run.sql || { echo "::error file=$f::smoke yaması tutmadı: $pat"; exit 1; }
-    sed -i "s/$pat/IF FALSE THEN/" run.sql
+    grep -qF "$pat" "$GECICI/run.sql" || { echo "::error file=$f::smoke yaması tutmadı: $pat"; exit 1; }
+    sed "s/$pat/IF FALSE THEN/" "$f" > "$GECICI/run.sql"
   fi
   echo "::group::$name"
-  if ! psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f run.sql 2> err.txt; then
-    cat err.txt
+  if ! psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$GECICI/run.sql" 2> "$GECICI/err.txt"; then
+    cat "$GECICI/err.txt"
     echo "::endgroup::"
     # Hata metni annotation'da: koşu günlüğü açılmadan okunabilsin.
-    echo "::error file=$f::$name uygulanamadı: $(tr '\n' ' ' < err.txt | cut -c1-900)"
+    echo "::error file=$f::$name uygulanamadı: $(tr '\n' ' ' < "$GECICI/err.txt" | cut -c1-900)"
     exit 1
   fi
-  cat err.txt
+  cat "$GECICI/err.txt"
   echo "::endgroup::"
 done
 echo "$(ls supabase/migrations/*.sql | wc -l) migration uygulandı."

@@ -25,7 +25,8 @@ function line(name: string, { total, done }: ParentWeek): string {
 }
 
 function compare({ soFar, lastSoFar }: ParentWeek): string | null {
-  if (soFar === 0 && lastSoFar === 0) return null
+  // Geçen hafta teslim yoksa (ilk haftada geçen hafta da yoktur) kıyas söylenmez.
+  if (lastSoFar === 0) return null
   if (soFar > lastSoFar) return `Geçen haftanın aynı gününden ${soFar - lastSoFar} çalışma fazla.`
   if (soFar === lastSoFar) return 'Geçen haftanın aynı günüyle aynı.'
   return `Geçen haftanın aynı gününde ${lastSoFar} çalışma bitmişti.`

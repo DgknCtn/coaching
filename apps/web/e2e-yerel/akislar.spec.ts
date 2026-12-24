@@ -64,6 +64,21 @@ test('koç sayfasını yayınlar; ziyaretçi ön görüşme ister; koç görür 
   expect(JSON.stringify(data)).not.toMatch(/Uydurma|0500/)
 })
 
+// Sayacı başlatır, başlangıcı geriye alır (beklememek için), sayfayı yeniler.
+async function runTimer(page: Page, minutes: number) {
+  await page.getByRole('button', { name: /^Süre tut: / }).first().click()
+  await expect(page.getByRole('timer')).toBeVisible()
+  await page.evaluate(m => {
+    const key = Object.keys(localStorage).find(k => k.startsWith('iz-odak:'))!
+    const v = JSON.parse(localStorage.getItem(key)!)
+    v.startedAt -= m * 60_000
+    localStorage.setItem(key, JSON.stringify(v))
+  }, minutes)
+  await page.reload()
+  await page.waitForLoadState('networkidle')
+  await expect(page.getByRole('timer')).toHaveText(new RegExp(`^${String(minutes).padStart(2, '0')}:`))
+}
+
 test('öğrenci ödevine süre tutar; koç dakikayı ve işi görür', async ({ browser }) => {
   student = await issueStudentPin(coach, env().studentId)
   const page = await open(browser, 390)
@@ -74,17 +89,12 @@ test('öğrenci ödevine süre tutar; koç dakikayı ve işi görür', async ({ 
   await expect(page.getByText('Haftaya bağlı olmayan ödevler'), 'yayımlanan ödev haftaya bağlanmalı').toHaveCount(0)
   await shot(page, 'haftam-390')
 
-  await page.getByRole('button', { name: /^Süre tut: / }).first().click()
-  await expect(page.getByRole('timer')).toBeVisible()
-  await page.evaluate(() => {
-    const key = Object.keys(localStorage).find(k => k.startsWith('iz-odak:'))!
-    const v = JSON.parse(localStorage.getItem(key)!)
-    v.startedAt -= 12 * 60_000
-    localStorage.setItem(key, JSON.stringify(v))
-  })
-  await page.reload()
-  await page.waitForLoadState('networkidle')
-  await expect(page.getByRole('timer')).toHaveText(/^12:/)
+  await runTimer(page, 5)
+  await page.getByRole('button', { name: 'Durdur' }).click()
+  await page.getByRole('button', { name: 'Geri al' }).click()
+  await expect.poll(async () => (await service().from('student_focus_sessions').select('id')).data?.length, 'geri alınan süre silinmeli').toBe(0)
+
+  await runTimer(page, 12)
   await shot(page, 'sayac-390')
   await page.getByRole('button', { name: 'Durdur' }).click()
   await expect(page.getByText(/12 dk kaydedildi/)).toBeVisible()
@@ -100,16 +110,20 @@ test('öğrenci ödevine süre tutar; koç dakikayı ve işi görür', async ({ 
   expect(data).toEqual([{ minutes: 12, work_title: 'Deneme Matematik Kitabı' }])
 })
 
-test('öğrenci işi bitirir; koçun onayına düşer', async ({ browser }) => {
+test('öğrenci işi bitirir; koç onaylar', async ({ browser }) => {
   const page = await open(browser, 390)
   await login(page, student.username, student.pin)
   await page.goto('/student/haftam')
   await page.waitForLoadState('networkidle')
   await page.getByRole('button', { name: /bitirdim/i, disabled: false }).first().click()
-  await expect.poll(async () => (await service().from('homework_items').select('id').eq('status', 'submitted')).data?.length ?? 0).toBeGreaterThan(0)
+  await expect.poll(async () => (await service().from('homework_items').select('id').not('submitted_at', 'is', null)).data?.length ?? 0).toBeGreaterThan(0)
   await coach.goto('/teacher')
-  await expect(coach.getByText(/çalışma onayınızı bekliyor/)).toBeVisible()
+  await expect(coach.getByRole('heading', { name: /çalışma onayınızı bekliyor/ })).toBeVisible()
   await shot(coach, 'koc-bugun-1280')
+
+  await coach.waitForLoadState('networkidle')
+  await coach.getByRole('button', { name: /^Onayla: / }).first().click()
+  await expect.poll(async () => (await service().from('homework_items').select('id').eq('status', 'completed')).data?.length ?? 0, 'koçun onayı kaydedilmeli').toBeGreaterThan(0)
 })
 
 test('veli girer; çalışma süresini okuyamaz, açılan numarayı görür', async ({ browser }) => {
