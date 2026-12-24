@@ -1,0 +1,86 @@
+name: Deneme ortamı
+
+# CANLIYA BAĞLANMAYAN UÇTAN UCA DENEME. Geçici makinede boş bir Supabase
+# kurulur, bütün migration'lar uygulanır, UYDURMA koç/öğrenci/veli açılır ve
+# gerçek akışlar tarayıcıda denenir. İş bitince her şey silinir.
+# Hiçbir sır kullanmaz: canlı adresin ya da anahtarın buraya girmesi hata olur.
+
+on:
+  push:
+    branches: [master, deneme-ortami]
+    paths:
+      - 'supabase/migrations/**'
+      - 'packages/shared/**'
+      - 'apps/web/**'
+      - 'scripts/yerel/**'
+      - '.github/workflows/deneme-ortami.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deneme-ortami-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dene:
+    name: Gerçek akışlar, uydurma veri
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+
+      - name: Boş Supabase
+        run: |
+          mkdir -p "$RUNNER_TEMP/sb" && cd "$RUNNER_TEMP/sb"
+          supabase init </dev/null
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta > /dev/null
+          supabase status -o env > durum.env
+          deger() { grep "^$1=" durum.env | cut -d= -f2- | tr -d '"'; }
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(deger ANON_KEY)"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$(deger SERVICE_ROLE_KEY)"
+            echo "NEXT_PUBLIC_APP_URL=http://localhost:3100"
+            echo "STUDENT_LOGIN_SECRET=$(openssl rand -hex 32)"
+            echo "STUDENT_LOGIN_EMAIL_DOMAIN=ogrenci.example.com"
+            echo "CRON_SECRET=$(openssl rand -hex 16)"
+          } >> "$GITHUB_ENV"
+
+      - name: Migration'ları uygula
+        env:
+          PGOPTIONS: '--client-min-messages=warning'
+        run: bash scripts/yerel/migrationlari-uygula.sh
+
+      - run: npm ci
+
+      - name: Tarayıcı
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium
+
+      - name: Derleme
+        run: npm run build
+
+      - name: Akışlar
+        working-directory: apps/web
+        run: npx playwright test -c playwright.yerel.config.ts
+
+      - name: Ekran görüntüleri ve izler
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deneme-ekranlari
+          path: apps/web/test-results/
+          retention-days: 7
