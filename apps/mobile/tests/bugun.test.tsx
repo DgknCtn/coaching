@@ -14,6 +14,7 @@ jest.mock('@/features/first-run', () => {
   const { Text } = jest.requireActual('react-native')
   return { SetupChecklist: () => <Text>KURULUM</Text> }
 })
+jest.mock('@/features/purchase/moments', () => ({ TrialEndingCard: () => null }))
 jest.mock('@/features/notification-prompt', () => ({ NotificationPrompt: () => null }))
 import Today from '@/app/(teacher)/(teacher-tabs)/bugun'
 

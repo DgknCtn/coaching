@@ -19,6 +19,7 @@ type Config = {
   storeUrl: Record<'ios' | 'android', string | null>
   maintenance: string | null
   signup?: boolean
+  purchase?: { ios: string | null; android: string | null }
 }
 
 export function VersionGate({ children }: { children: ReactNode }) {

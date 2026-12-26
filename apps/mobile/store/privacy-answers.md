@@ -19,7 +19,8 @@
 | User Content | Other User Content | Ödevler, çalışma notları, destek mesajları |
 | Identifiers | User ID | Hesap kimliği |
 | Identifiers | Device ID | Bildirim (push) anahtarı |
-| Financial Info | Other Financial Info | Ders ücreti ve tahsilat kayıtları (uygulama ödeme ALMAZ) |
+| Financial Info | Other Financial Info | Ders ücreti ve tahsilat kayıtları (uygulama bu ödemeleri ALMAZ) |
+| Purchases | Purchase History | Paket aboneliği: mağaza işlem kaydı ve çalışma alanı kimliği (RevenueCat) |
 
 **Data Not Linked to You** — amaç: *App Functionality*
 

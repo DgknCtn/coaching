@@ -30,7 +30,8 @@ import { t } from '@/i18n'
 
 export type AccessState =
   | { kind: 'ok'; area: LandingArea; workspaceId: string; roles: string[] }
-  | { kind: 'closed'; isTeacher: boolean; workspaceName: string | null }
+  /** ownedId: süresi biten alanın sahibi buradan plan alabilir; askıdaysa null. */
+  | { kind: 'closed'; isTeacher: boolean; workspaceName: string | null; ownedId?: string | null }
   | { kind: 'none' }
   | { kind: 'error' }
 
@@ -70,7 +71,7 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-type AccessRow = { workspace_name: string | null; role: string; blocked_reason: string | null }
+type AccessRow = { workspace_id: string; workspace_name: string | null; role: string; blocked_reason: string | null }
 
 /** Doğrulanması gereken TOTP doğrulayıcısı; gerekmiyorsa null. */
 export async function pendingMfaFactor(): Promise<string | null> {
@@ -149,6 +150,7 @@ async function resolveAccess(session: Session): Promise<AuthState> {
       kind: 'closed',
       isTeacher: row.role === 'owner' || row.role === 'teacher',
       workspaceName: row.workspace_name,
+      ownedId: row.role === 'owner' && ['trial_expired', 'license_expired'].includes(row.blocked_reason ?? '') ? row.workspace_id : null,
     },
   }
 }

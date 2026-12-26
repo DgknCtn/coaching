@@ -61,3 +61,17 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
   const Swipeable = ({ children }: { children: unknown }) => require('react').createElement(View, null, children)
   return { __esModule: true, default: Swipeable }
 })
+
+// Mağaza SDK'sı yerel modül: testte gerçek satın alma yok.
+jest.mock('react-native-purchases', () => ({
+  __esModule: true,
+  default: {
+    configure: jest.fn(),
+    logIn: jest.fn(async () => ({})),
+    getProducts: jest.fn(async () => []),
+    purchaseStoreProduct: jest.fn(async () => ({})),
+    restorePurchases: jest.fn(async () => ({})),
+    showManageSubscriptions: jest.fn(async () => undefined),
+  },
+  PRODUCT_CATEGORY: { SUBSCRIPTION: 'SUBSCRIPTION' },
+}))

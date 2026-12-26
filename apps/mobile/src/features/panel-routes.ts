@@ -74,6 +74,7 @@ export const DETAILS: Record<Panel, DetailDef[]> = {
     { name: 'donemler', title: 'Dönemler' },
     { name: 'finans', title: 'Finans' },
     { name: 'finans-ogrenci', title: 'Öğrenci finansı' },
+    { name: 'planim', title: 'Planım' },
     { name: 'destek', title: 'Destek' },
     { name: 'destek-talep', title: 'Talep' },
     { name: 'ayarlar', title: 'Ayarlar' },
