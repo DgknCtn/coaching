@@ -6,6 +6,7 @@ import { ArrowRight, Check } from 'lucide-react'
 import { DEFAULT_PACKAGES, type LicensePackage, type PackageMonths } from '@iz/shared/license-packages'
 import { PackageOptions } from '@/components/billing/package-options'
 import { buttonVariants } from '@/components/ui/button'
+import { buyHref } from '@/lib/billing/package-choice'
 import { BRAND, contactMailto } from '@/lib/brand'
 import { PLAN_INCLUDED, TRIAL_CTA_LABEL, TRIAL_DAYS, TRIAL_STUDENT_LIMIT } from '@/lib/plans'
 import { registerHref } from '@/lib/signup-source'
@@ -25,7 +26,7 @@ export function PackagePricingSection({ packages = DEFAULT_PACKAGES }: { package
         <SectionHeading
           eyebrow="Fiyatlandırma"
           title="Öğrenci sayınıza uyan paketi seçin"
-          description={`Bütün özellikler her pakette var, yalnız öğrenci sınırı değişir. Önce ${TRIAL_DAYS} gün ücretsiz deneyin.`}
+          description={`Bütün özellikler her pakette var, yalnız öğrenci sınırı değişir. Hemen satın alın ya da önce ${TRIAL_DAYS} gün ücretsiz deneyin.`}
         />
 
         <div className="mt-12 rounded-[20px] border bg-card p-6">
@@ -43,10 +44,15 @@ export function PackagePricingSection({ packages = DEFAULT_PACKAGES }: { package
             </a>
             .
           </p>
-          <Link href={registerHref('fiyat')} className={buttonVariants({ size: 'lg', className: 'mt-6 w-full' })}>
-            {TRIAL_CTA_LABEL}
-            <ArrowRight />
-          </Link>
+          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Link href={buyHref({ studentLimit: limit, months })} className={buttonVariants({ size: 'lg', className: 'w-full' })}>
+              Hemen satın al
+              <ArrowRight />
+            </Link>
+            <Link href={registerHref('fiyat')} className={buttonVariants({ size: 'lg', variant: 'outline', className: 'w-full' })}>
+              {TRIAL_CTA_LABEL}
+            </Link>
+          </div>
         </div>
 
         <div className="mt-6 rounded-[20px] border bg-card p-6">

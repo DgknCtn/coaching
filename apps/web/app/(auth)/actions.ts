@@ -1,5 +1,6 @@
 'use server'
 
+import { choiceHref, packageChoice } from '@/lib/billing/package-choice'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { authErrorToTr } from '@/lib/auth-errors'
@@ -58,7 +59,9 @@ export async function registerAction(
   workspaceName?: string,
   partnerCode?: string,
   /** Landing ölçümü: hangi bölümün CTA'sı (lib/signup-source.ts). */
-  source?: string | null
+  source?: string | null,
+  /** "Hemen satın al" ile gelenin seçtiği paket; yoksa deneme. */
+  choice?: { paket?: string; ay?: string }
 ) {
   // Kural lib/auth/register-core.ts'te, mobil uçla ortak. Partner atfı: önce
   // FORMA ELLE GİRİLEN kod (daha yeni ve bilinçli niyet), yoksa `?ref=` çerezi.
@@ -74,9 +77,10 @@ export async function registerAction(
   // ikinci hesap da aynı partnere yazılırdı.
   await clearReferralCode()
 
-  // Kayıttan sonra lisans adımına gidiliyor. ZORUNLU DEĞİL: sayfada
-  // "önce ücretsiz deneyeceğim" bağlantısı var (058).
-  redirect('/kurulum/odeme')
+  // Ödeme ekranı yalnız "Hemen satın al" diyene çıkar; denemeyi seçen
+  // doğrudan paneline girer ve istediği an üst banttan satın alır.
+  const pkg = packageChoice(choice ?? {})
+  redirect(pkg ? choiceHref('/kurulum/odeme', pkg) : '/teacher')
 }
 
 /**

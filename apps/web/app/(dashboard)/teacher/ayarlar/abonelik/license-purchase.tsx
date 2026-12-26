@@ -3,6 +3,7 @@
 import type { LicensePackage } from '@iz/shared/license-packages'
 import { LicenseConfigurator } from '@/components/billing/license-configurator'
 import { PackagePicker } from '@/components/billing/package-picker'
+import type { PackageChoice } from '@/lib/billing/package-choice'
 import type { PartnerDiscount, PricingConfig } from '@/lib/billing/pricing'
 import { purchaseLicenseAction } from './actions'
 
@@ -17,12 +18,14 @@ export function LicensePurchase({
   partnerDiscount,
   pricing,
   packages,
+  initial = null,
 }: {
   currentStudents: number
   partnerDiscount: PartnerDiscount | null
   pricing: PricingConfig
   /** null: 204 uygulanmamış, eski seçim gösterilir. */
   packages: LicensePackage[] | null
+  initial?: PackageChoice | null
 }) {
   if (packages) {
     return (
@@ -30,6 +33,7 @@ export function LicensePurchase({
         packages={packages}
         onPurchase={purchaseLicenseAction}
         activeStudents={currentStudents}
+        initial={initial}
         partnerDiscount={partnerDiscount}
       />
     )

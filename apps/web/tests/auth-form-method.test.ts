@@ -41,7 +41,7 @@ import { join } from 'node:path'
 const KIMLIK_FORMLARI = [
   { dosya: 'components/auth/unified-login-form.tsx', tasidigi: 'e-posta + şifre ya da kullanıcı adı + PIN (/login)' },
   { dosya: 'components/auth/pin-request-form.tsx', tasidigi: 'kullanıcı adı (PIN talebi)' },
-  { dosya: 'app/(auth)/register/page.tsx', tasidigi: 'e-posta + şifre' },
+  { dosya: 'app/(auth)/register/register-form.tsx', tasidigi: 'e-posta + şifre' },
   { dosya: 'app/(auth)/update-password/page.tsx', tasidigi: 'yeni şifre' },
   { dosya: 'app/invite/[token]/invite-form.tsx', tasidigi: 'e-posta + şifre' },
   { dosya: 'app/(auth)/forgot-password/page.tsx', tasidigi: 'e-posta' },

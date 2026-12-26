@@ -1,3 +1,4 @@
+import { packageChoice, PLAN_PATH } from '@/lib/billing/package-choice'
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import type { Database } from '@/types/database'
@@ -110,7 +111,10 @@ export async function middleware(request: NextRequest) {
 
     if (user) {
       const dashboardUrl = request.nextUrl.clone()
-      dashboardUrl.pathname = '/'
+      // Girişli öğretmen vitrinde "Hemen satın al"a bastıysa plan sayfasına;
+      // öğretmen değilse o sayfa kendi paneline gönderir.
+      const buying = packageChoice(Object.fromEntries(request.nextUrl.searchParams)) !== null
+      dashboardUrl.pathname = buying ? PLAN_PATH : '/'
       return NextResponse.redirect(dashboardUrl)
     }
 
