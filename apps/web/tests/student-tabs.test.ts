@@ -58,6 +58,10 @@ describe('dört başlık (web-ux-plan §7.2)', () => {
       if (tab.items) expect(tab.href).toBe(tab.items[0].href)
     }
   })
+  it('bitiş tarihi, tempo ve ilerleme tablosu Kitaplar altında (koçun alıştığı yer)', () => {
+    expect(TABS.find((t) => t.key === 'kitaplar')?.items?.map((i) => i.href)).toEqual([`${BASE}?sekme=kitaplar`, `${BASE}/goals`])
+    expect(activeStudentTab(TABS, `${BASE}/goals`, null, BASE)).toBe('kitaplar')
+  })
   it('düzenle ve rapor sekme değil, menüde', () => {
     expect(studentMenuLinks(SID).map((l) => l.href)).toEqual([`${BASE}/edit`, `${BASE}/report`])
     expect(TABS.flatMap((t) => t.items ?? []).some((i) => i.href?.endsWith('/report'))).toBe(false)
@@ -148,7 +152,7 @@ describe('activeStudentTab — alt rotalar (en uzun yol eşleşmesi)', () => {
       ['haftalik-akis', 'genel'],
       ['homework/new', 'genel'],
       ['curriculum', 'akademik'],
-      ['goals', 'akademik'],
+      ['goals', 'kitaplar'],
       ['protection/bir-konu', 'akademik'],
       ['gorusmeler', 'notlar'],
       ['dersler', 'notlar'],
@@ -166,7 +170,7 @@ describe('activeStudentTab — alt rotalar (en uzun yol eşleşmesi)', () => {
 
   it('alt rotada sorgu parametresi yok sayılır', () => {
     // Kitap Haritası ekranları kendi ?scope= gibi parametrelerini taşıyor.
-    expect(activeStudentTab(TABS, `${BASE}/goals`, 'kitaplar', BASE)).toBe('akademik')
+    expect(activeStudentTab(TABS, `${BASE}/curriculum`, 'kitaplar', BASE)).toBe('akademik')
   })
 
   it('menüdeki ekranlarda (düzenle, rapor) hiçbir başlık işaretlenmez', () => {
