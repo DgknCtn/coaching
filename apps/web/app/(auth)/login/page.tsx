@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { AuthShell } from '@/components/shared/auth-shell'
+import { choiceHref, packageChoice, PLAN_PATH } from '@/lib/billing/package-choice'
 import { UnifiedLoginForm } from '@/components/auth/unified-login-form'
 import { PinRequestForm } from '@/components/auth/pin-request-form'
 import { studentLoginConfigured } from '@/lib/student-login'
@@ -12,7 +13,8 @@ import { TRIAL_DAYS } from '@/lib/plans'
 // karıştırıyordu. Artık tek form: koç e-posta + şifre, öğrenci ve veli
 // öğretmenin verdiği kullanıcı adı + PIN. /giris buraya yönlendirir.
 
-export default function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const choice = packageChoice(await searchParams)
   const pinEnabled = studentLoginConfigured()
 
   return (
@@ -40,7 +42,7 @@ export default function LoginPage() {
         </div>
       }
     >
-      <UnifiedLoginForm />
+      <UnifiedLoginForm next={choice ? choiceHref(PLAN_PATH, choice) : undefined} />
 
       {pinEnabled && (
         <div className="mt-5 text-center">

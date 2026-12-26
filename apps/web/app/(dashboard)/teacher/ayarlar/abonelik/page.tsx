@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { packageChoice } from '@/lib/billing/package-choice'
 import { loadPricingConfig } from '@/lib/billing/pricing-config'
 import Link from 'next/link'
 import { PageHeader } from '@/components/shared/page-header'
@@ -75,7 +76,7 @@ function formatDate(value: string | null): string {
 export default async function LicensePage({
   searchParams,
 }: {
-  searchParams: Promise<{ odeme?: string }>
+  searchParams: Promise<{ odeme?: string; paket?: string; ay?: string }>
 }) {
   const { supabase, workspaceId, role, usage: rawUsage } = await getTeacherContext()
   const params = await searchParams
@@ -331,6 +332,7 @@ export default async function LicensePage({
               partnerDiscount={partnerDiscount}
               pricing={await loadPricingConfig()}
               packages={packages}
+              initial={packageChoice(params)}
             />
           )}
         </div>

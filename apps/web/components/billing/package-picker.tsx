@@ -10,6 +10,7 @@ import { applyPartnerDiscount, formatKurus, type PartnerDiscount } from '@/lib/b
 import { formatPercent } from '@/lib/format'
 import { BRAND, contactMailto } from '@/lib/brand'
 import { PLAN_INCLUDED } from '@/lib/plans'
+import type { PackageChoice } from '@/lib/billing/package-choice'
 import { PackageOptions } from './package-options'
 
 // PAKET SATIN ALMA (204). Gösterilen tutar bilgi içindir: istek yalnız
@@ -20,16 +21,21 @@ export function PackagePicker({
   onPurchase,
   activeStudents = 0,
   partnerDiscount = null,
+  initial = null,
 }: {
   packages: LicensePackage[]
   onPurchase: (studentLimit: number, months: number) => Promise<{ error?: string; paymentPageUrl?: string }>
   activeStudents?: number
   partnerDiscount?: PartnerDiscount | null
+  /** Vitrinde seçilen paket; öğrenciler sığmıyorsa yok sayılır. */
+  initial?: PackageChoice | null
 }) {
   const fitting = packageForStudents(packages, activeStudents)
   const largest = packages[packages.length - 1].studentLimit
-  const [months, setMonths] = useState<PackageMonths>(1)
-  const [limit, setLimit] = useState(fitting?.studentLimit ?? 0)
+  const [months, setMonths] = useState<PackageMonths>(initial?.months ?? 1)
+  const [limit, setLimit] = useState(
+    initial && initial.studentLimit >= activeStudents ? initial.studentLimit : (fitting?.studentLimit ?? 0)
+  )
   const [pending, startTransition] = useTransition()
 
   const contact = (
