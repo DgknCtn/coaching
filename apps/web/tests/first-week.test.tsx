@@ -48,7 +48,7 @@ describe('kayıt ekranı', () => {
     )
     expect(html).toContain('bg-canvas-warm')
     expect(html).not.toContain('Yalnız kendi öğrencisinin')
-    expect(html.match(/<li/g)).toHaveLength(3)
+    expect(html.match(/<li[ >]/g)).toHaveLength(3)
   })
 })
 

@@ -16,6 +16,7 @@ on:
       - 'supabase/migrations/**'
       - '.github/workflows/migration-smoke.yml'
       - 'scripts/yerel/migrationlari-uygula.sh'
+      - 'scripts/yerel/paket-senaryolari.sql'
   workflow_dispatch:
 
 concurrency:
@@ -50,6 +51,9 @@ jobs:
         env:
           PGOPTIONS: '--client-min-messages=warning'
         run: bash scripts/yerel/migrationlari-uygula.sh
+
+      - name: Paket ve mağaza aboneliği senaryoları
+        run: psql "$DB_URL" -q -o /dev/null -v ON_ERROR_STOP=1 -f scripts/yerel/paket-senaryolari.sql
 
       - name: Son durum
         run: |

@@ -126,8 +126,9 @@ describe('SSS', () => {
     const src = read('components/marketing/faq-section.tsx')
     expect(src).toMatch(/\$\{TRIAL_DAYS\}/)
     expect(src).toMatch(/\$\{TRIAL_STUDENT_LIMIT\}/)
-    expect(src).toMatch(/\$\{MAX_MONTHS\}/)
-    expect(src).toMatch(/\$\{MAX_SELF_SERVICE_STUDENTS\}/)
+    // Paket sınırı ve fiyatı veritabanından gelir; SSS sayı vermez.
+    expect(src).toMatch(/\$\{REFUND_DAYS\}/)
+    expect(src).not.toMatch(/₺|\d+ TL/)
   })
 })
 

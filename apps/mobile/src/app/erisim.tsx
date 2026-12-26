@@ -1,6 +1,8 @@
 import { StyleSheet, View } from 'react-native'
 
 import { useAuth } from '@/auth/session'
+import { PlanScreen } from '@/features/purchase/plan-screen'
+import { usePurchaseKey } from '@/lib/remote-config'
 import { space } from '@/theme/tokens'
 import { Button } from '@/ui/button'
 import { Icon } from '@/ui/icon'
@@ -9,13 +11,24 @@ import { Text } from '@/ui/text'
 
 // ERİŞİM KAPALI / ÇALIŞMA ALANI YOK (docs/mobile-plan.md §4.1).
 //
-// Apple 3.1.1 gereği NÖTR: fiyat, plan, "yükselt", web'e yönlendirme ya da
-// satın almaya çağrı YOK. Tek eylem çıkış (ve ağ hatasında tekrar dene).
+// NÖTR: öğrenci, veli ve sahip olmayan öğretmen satışla ilgili hiçbir şey
+// görmez; web'e yönlendirme yok (Apple 3.1.1). Süresi biten alanın SAHİBİ
+// mağaza satışı açıksa plan ekranını burada görür.
 // apps/web/tests/mobile-store-copy.test.ts bu metinleri tarar.
 
 export default function AccessScreen() {
   const { state, signOut, refresh } = useAuth()
+  const storeOpen = !!usePurchaseKey()
   const access = state.status === 'signedIn' ? state.access : { kind: 'none' as const }
+
+  if (access.kind === 'closed' && access.ownedId && storeOpen) {
+    return (
+      <Screen>
+        <PlanScreen workspaceId={access.ownedId} onActive={() => void refresh()} />
+        <Button label="Çıkış yap" variant="ghost" onPress={() => void signOut()} />
+      </Screen>
+    )
+  }
 
   let title: string
   let body: string

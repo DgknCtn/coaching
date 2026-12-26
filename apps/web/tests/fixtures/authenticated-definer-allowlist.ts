@@ -10,6 +10,8 @@
 
 /** Gövdesinde ad bazlı rol yardımcısı görünmeyen, denetimde TEK TEK incelenenler. */
 export const INCELENMIS: Record<string, string> = {
+  admin_set_packages: 'ilk satırda is_platform_admin() (204)',
+  get_purchase_state: 'yalnız çağıranın sahibi olduğu alan: my_member_workspace_ids(owner) (204)',
   accept_ai_disclosure: 'yalnız auth.uid()\'nin kendi profili (167)',
   set_mfa_panel_skip: 'yalnız auth.uid()\'nin kendi tercihi; kapatma aal2 ister (189)',
   set_mfa_admin_skip: 'yalnız yönetici bayraklı auth.uid()\'nin kendi tercihi; kapatma aal2 ister (192)',

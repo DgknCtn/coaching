@@ -7,9 +7,15 @@
 ## İnceleyiciye not (İngilizce — App Store Connect "Notes" alanına)
 
 İZ is a study-tracking app used by private tutors/coaches, their students
-and the students' parents. Accounts are created by the teacher; there is no
-public sign-up in the app. There are no in-app purchases and no paid
-content in the app.
+and the students' parents. Teachers can create an account in the app; student
+and parent accounts are created by their teacher.
+
+Teachers can buy an auto-renewable subscription (5, 10 or 20 students,
+monthly or yearly) with In-App Purchase: "Daha" (More) → "Planım" (My plan).
+"Satın alımı geri yükle" on the same screen restores purchases. Students and
+parents never see prices or plans. New teacher accounts start with a free
+7-day trial that needs no payment details. The same subscription also works
+in our web panel.
 
 Sign-in has two tabs on the login screen:
 
@@ -37,7 +43,7 @@ What to try:
 
 Lesson payments shown to parents are fees for real-world private lessons
 between the parent and the teacher (Guideline 3.1.3(d)/(e)); the app does
-not process any payment.
+not process those payments.
 
 Account deletion: Profile/Account → "Hesabımı sil" (in-app request).
 

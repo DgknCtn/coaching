@@ -191,7 +191,7 @@ export default function PrivacyPage() {
       <LegalHeading>Mobil uygulama</LegalHeading>
       <p>
         {BRAND.name}&apos;in iOS ve Android uygulaması web ile aynı verileri işler.
-        Uygulamada satın alma, reklam ve izleme (tracking) yoktur. Ek olarak:
+        Uygulamada reklam ve izleme (tracking) yoktur. Ek olarak:
       </p>
       <ul className="list-disc space-y-1 pl-5">
         <li>
@@ -200,6 +200,13 @@ export default function PrivacyPage() {
           Apple/Google bildirim servisleri üzerinden iletmek için saklanır.
           Bildirimde öğrencinin yalnız adı yer alır; soyadı, not ve tutar yer almaz.
           Çıkış yaptığınızda anahtar silinir.
+        </li>
+        <li>
+          <strong className="text-foreground">Satın alma:</strong> yalnız çalışma alanı
+          sahibi öğretmen, isterse uygulamadan paket alabilir. Ödemeyi App Store ya da
+          Google Play alır; kart bilginizi görmeyiz. Satın almayı doğrulamak için
+          abonelik hizmeti RevenueCat&apos;e (ABD) çalışma alanınızın kimlik numarası ve
+          mağaza işlem kaydı iletilir; adınız, e-postanız ve öğrenci bilgileri iletilmez.
         </li>
         <li>
           <strong className="text-foreground">Kamera ve fotoğraflar:</strong> yalnız

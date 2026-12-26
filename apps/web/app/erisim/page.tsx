@@ -4,6 +4,10 @@ import { AuthShell } from '@/components/shared/auth-shell'
 import { buttonVariants } from '@/components/ui/button'
 import { BLOCKED_MESSAGE, type BlockedReason } from '@/lib/plans'
 import { contactMailto } from '@/lib/brand'
+import { loadPurchaseOwner } from '@/lib/billing/owner'
+import { loadPackages, loadPurchaseState } from '@/lib/billing/packages'
+import { LicensePurchase } from '@/app/(dashboard)/teacher/ayarlar/abonelik/license-purchase'
+import { DEFAULT_PRICING } from '@/lib/billing/pricing'
 import { SignOutLink } from './sign-out-link'
 
 // ERİŞİM ENGELLENDİ ekranı (Faz 4).
@@ -88,7 +92,16 @@ export default async function AccessBlockedPage() {
     )
   }
 
-  const row = rows[0]
+  // SÜRESİ BİTEN SAHİP BURADA SATIN ALIR: plan sayfası da erişim kapısının
+  // arkasında olduğu için tek seçeneği bize yazmaktı.
+  const owner = await loadPurchaseOwner(supabase)
+  const row = rows.find(r => r.workspace_id === owner?.workspaceId) ?? rows[0]
+  const canBuy =
+    owner?.workspaceId === row.workspace_id &&
+    (row.blocked_reason === 'trial_expired' || row.blocked_reason === 'license_expired')
+  const [packages, purchase] = canBuy
+    ? await Promise.all([loadPackages(), loadPurchaseState(supabase, row.workspace_id)])
+    : [null, null]
   const reason = row.blocked_reason as BlockedReason
   const message = BLOCKED_MESSAGE[reason] ?? BLOCKED_MESSAGE.suspended
   const isTeacher = row.role === 'owner' || row.role === 'teacher'
@@ -104,12 +117,21 @@ export default async function AccessBlockedPage() {
           {isTeacher ? message.teacher : message.other}
         </p>
 
+        {packages && purchase && (
+          <LicensePurchase
+            currentStudents={purchase.activeStudents}
+            partnerDiscount={purchase.partnerDiscount}
+            pricing={DEFAULT_PRICING}
+            packages={packages}
+          />
+        )}
+
         {/* İletişim yolu yalnız öğretmene gösterilir: öğrenciyi ve veliyi
             faturalama konuşmasına dahil etmek yanlış olur. */}
         {isTeacher && (
           <a
             href={contactMailto('Çalışma alanı erişimi')}
-            className={buttonVariants({ className: 'w-full' })}
+            className={buttonVariants({ variant: packages ? 'outline' : 'default', className: 'w-full' })}
           >
             Bizimle iletişime geçin
           </a>

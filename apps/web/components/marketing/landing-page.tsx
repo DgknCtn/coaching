@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { Mascot } from '@/components/shared/mascot'
+import type { LicensePackage } from '@iz/shared/license-packages'
 import type { PricingConfig } from '@/lib/billing/pricing'
 import { BRAND } from '@/lib/brand'
 import { TRIAL_CTA_LABEL } from '@/lib/plans'
@@ -15,6 +16,7 @@ import { HeroSection } from './hero-section'
 import { LiveTrial } from './live-trial'
 import { Navbar } from './navbar'
 import { PricingSection } from './pricing-section'
+import { PackagePricingSection } from './package-pricing-section'
 import { SameWeek } from './same-week'
 import { StickyCta } from './sticky-cta'
 
@@ -23,7 +25,7 @@ import { StickyCta } from './sticky-cta'
 // karşılaştırma tablosunun tamamı, ürün turu, kurulum ve bütün sorular
 // /ozellikler'de.
 
-export function LandingPage({ pricing }: { pricing?: PricingConfig } = {}) {
+export function LandingPage({ pricing, packages = null }: { pricing?: PricingConfig; packages?: LicensePackage[] | null } = {}) {
   return (
     <div className="min-h-screen">
       <Navbar />
@@ -33,7 +35,7 @@ export function LandingPage({ pricing }: { pricing?: PricingConfig } = {}) {
         <SameWeek />
         <ComparisonSection rows={HOME_COMPARISON} />
         <FounderSection />
-        <PricingSection pricing={pricing} />
+        {packages ? <PackagePricingSection packages={packages} /> : <PricingSection pricing={pricing} />}
         <Closing />
       </main>
       <Footer />

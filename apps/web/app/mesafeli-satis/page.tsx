@@ -88,8 +88,8 @@ export default function DistanceSalesPage() {
       <LegalHeading>4/A. Lisansın kapsamı ve süresi</LegalHeading>
       <p>
         ALICI, satın alma sırasında takip edeceği{' '}
-        <strong className="text-foreground">öğrenci sayısını</strong> ve{' '}
-        <strong className="text-foreground">kullanım süresini</strong> kendisi seçer.
+        <strong className="text-foreground">öğrenci sınırını</strong> ve{' '}
+        <strong className="text-foreground">kullanım süresini</strong> satıştaki seçenekler arasından kendisi seçer.
         Bedel bu iki değere göre hesaplanır ve ödemeden önce ekranda gösterilir.
       </p>
       <p>

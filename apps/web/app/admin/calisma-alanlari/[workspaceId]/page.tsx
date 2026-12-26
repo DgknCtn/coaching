@@ -68,11 +68,14 @@ export default async function AdminWorkspaceDetail({
   const supabase = await createClient()
 
   // Etkinlik ayrı sorgu: düşerse sayfa değil yalnız o bölümler "alınamadı" der.
-  const [{ data, error }, activityRes, actionsRes] = await Promise.all([
+  const [{ data, error }, activityRes, actionsRes, storeRes] = await Promise.all([
     supabase.rpc('admin_workspace_detail', { p_workspace_id: workspaceId }),
     supabase.rpc('admin_workspace_activity', { p_workspace_id: workspaceId, p_days: days }),
     supabase.rpc('admin_list_actions', { p_limit: 10, p_offset: 0, p_workspace_id: workspaceId }),
+    // 204 uygulanmadıysa hata döner, satır görünmez.
+    supabase.from('store_subscriptions').select('store, student_count, months, expires_at, will_renew, is_sandbox').eq('workspace_id', workspaceId).maybeSingle(),
   ])
+  const store = storeRes.data
   const adminActions = actionsRes.error ? null : ((actionsRes.data ?? []) as AdminActionRow[])
 
   // RPC yetkisiz çağrıda exception atıyor; layout zaten admin olmayanı
@@ -172,6 +175,12 @@ export default async function AdminWorkspaceDetail({
             <Row label="Hesap tipi" value={WORKSPACE_TYPE_LABEL[w.type] ?? w.type} />
             <Row label="Kayıt" value={formatDateTr(w.created_at)} />
             {detail.license && <Row label="Plan başlangıcı" value={formatDateTr(detail.license.starts_at)} />}
+            {store && (
+              <Row
+                label={store.store === 'app_store' ? 'App Store aboneliği' : 'Google Play aboneliği'}
+                value={`${store.student_count} öğrenci, ${store.months === 12 ? 'yıllık' : 'aylık'} · ${formatDateTr(store.expires_at)} ${store.will_renew ? 'yenilenir' : 'biter'}${store.is_sandbox ? ' · deneme satın alması' : ''}`}
+              />
+            )}
             <Row label="Partner" value={detail.partner ? `${detail.partner.name} (${detail.partner.code})` : 'Yok'} />
           </dl>
         </Section>

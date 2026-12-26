@@ -7,6 +7,7 @@ import { teacherFocus } from '@iz/shared/teacher-focus'
 import { useAuth } from '@/auth/session'
 import { SetupChecklist } from '@/features/first-run'
 import { unreadCount, useInbox } from '@/features/inbox'
+import { TrialEndingCard } from '@/features/purchase/moments'
 import { NotificationPrompt } from '@/features/notification-prompt'
 import { useMarkNoteSeen, useTeacherToday } from '@/teacher/today-queries'
 import { radius, space, useTheme } from '@/theme/tokens'
@@ -83,6 +84,7 @@ export default function Today() {
             <Roster rows={d.roster} />
             <Sessions rows={d.sessions} />
             <DayNotes notes={d.notes.filter(n => !n.seen)} />
+            <TrialEndingCard />
             <SetupChecklist />
             <NotificationPrompt />
           </>

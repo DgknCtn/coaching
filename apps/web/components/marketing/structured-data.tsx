@@ -1,6 +1,8 @@
 import { BRAND, siteUrl, absoluteUrl } from '@/lib/brand'
 import { HOME_FAQS } from './faq-section'
+import type { LicensePackage } from '@iz/shared/license-packages'
 import { loadPricingConfig } from '@/lib/billing/pricing-config'
+import { loadPackages } from '@/lib/billing/packages'
 
 /**
  * YAPILANDIRILMIŞ VERİ (JSON-LD).
@@ -16,7 +18,7 @@ import { loadPricingConfig } from '@/lib/billing/pricing-config'
  */
 export async function StructuredData() {
   // Fiyat yönetimden düzenlenir (185); yayımlanan teklif aynı satırdan.
-  const pricing = await loadPricingConfig()
+  const [pricing, packages] = await Promise.all([loadPricingConfig(), loadPackages()])
   const graph = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -46,7 +48,7 @@ export async function StructuredData() {
         description: BRAND.tagline,
         url: siteUrl(),
         publisher: { '@id': `${siteUrl()}/#organization` },
-        offers: offerFor(pricing.basePerStudentMonthKurus),
+        offers: packages ? packageOffers(packages) : offerFor(pricing.basePerStudentMonthKurus),
         // Ürün turundaki ekranlarla aynı liste (landing yenilemesi 27.11.2026).
         featureList: [
           'Öğrenci ödev takibi ve öğretmen onaylı ilerleme',
@@ -109,3 +111,14 @@ const offerFor = (basePerStudentMonthKurus: number) => ({
     },
   },
 })
+
+/** Paketler (204): her paket × dönem ayrı teklif; tutarlar sayfadakiyle aynı. */
+const packageOffers = (packages: LicensePackage[]) =>
+  packages.flatMap(p =>
+    ([['aylık', p.monthlyKurus], ['yıllık', p.yearlyKurus]] as const).map(([period, kurus]) => ({
+      '@type': 'Offer',
+      name: `${p.studentLimit} öğrenciye kadar, ${period}`,
+      priceCurrency: 'TRY',
+      price: String(kurus / 100),
+    }))
+  )

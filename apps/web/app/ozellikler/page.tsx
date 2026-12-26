@@ -10,6 +10,8 @@ import { TrackInView, TrackOnMount, TrackedLink } from '@/components/marketing/f
 import { Footer } from '@/components/marketing/footer'
 import { Navbar } from '@/components/marketing/navbar'
 import { PricingSection } from '@/components/marketing/pricing-section'
+import { PackagePricingSection } from '@/components/marketing/package-pricing-section'
+import { loadPackages } from '@/lib/billing/packages'
 import { StickyCta } from '@/components/marketing/sticky-cta'
 import { TestimonialsSection } from '@/components/marketing/testimonials-section'
 import { loadPricingConfig } from '@/lib/billing/pricing-config'
@@ -71,7 +73,7 @@ function StructuredData() {
 }
 
 export default async function FeaturesPage() {
-  const pricing = await loadPricingConfig()
+  const [pricing, packages] = await Promise.all([loadPricingConfig(), loadPackages()])
   return (
     <div id="top" className="min-h-screen">
       <StructuredData />
@@ -95,7 +97,7 @@ export default async function FeaturesPage() {
         <CommitmentsSection />
         <ComparisonSection />
         <TrackInView payload={{ event: 'feature_pricing_view', page: 'features' }} />
-        <PricingSection pricing={pricing} />
+        {packages ? <PackagePricingSection packages={packages} /> : <PricingSection pricing={pricing} />}
         <FaqSection items={FAQS} trackPage="features" />
 
         <div className="px-6 pb-24 text-center">

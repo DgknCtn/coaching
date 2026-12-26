@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { Stack, router, useLocalSearchParams } from 'expo-router'
 
 import { EXAM_TYPE_OPTIONS, LESSON_TYPE_OPTIONS, SERVICE_DRAFT_OPTIONS } from '@iz/shared/validation'
+import { StudentLimitCard } from '@/features/purchase/moments'
 import { useCreateStudent, useStudentForEdit, useUpdateStudent } from '@/teacher/student-queries'
 import { MIN_TOUCH, radius, space, useTheme } from '@/theme/tokens'
 import { Button } from '@/ui/button'
@@ -105,6 +106,7 @@ function StudentForm({ id, initial }: { id?: string; initial: Form }) {
   return (
     <Screen>
       <Stack.Screen options={{ title: isEdit ? 'Öğrenciyi düzenle' : 'Öğrenci ekle', gestureEnabled: !dirty }} />
+      {isEdit ? null : <StudentLimitCard />}
       <TextField label="Ad Soyad" value={f.fullName} onChangeText={set('fullName')} maxLength={120} autoComplete="name" textContentType="name" />
       <TextField
         label="Veli telefonu (önerilir)"

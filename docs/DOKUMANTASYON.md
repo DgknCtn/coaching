@@ -936,7 +936,7 @@ Akış: `apps/mobile/.maestro/teacher-day.yaml` (hiçbir şey kaydetmez).
 
 **İlk hafta** (`/kurulum`). Öğrencisi olmayan öğretmenin Bugün'ündeki tek iş: öğrenci (ad + sınav) → kitap → ödev → "ilk haftası hazır". Adım kaydedilmez, veriden bulunur; yarıda bırakan kaldığı yerden sürer. Kitaplar önce öğretmenin havuzundan, sonra ortak kütüphaneden önerilir (`services/book-library.ts`); kütüphane kitabı seçilince havuza kopyalanır. PIN, veli onayı gerektirdiği için kendiliğinden üretilmez; "Giriş bilgilerini gönder" onayı alıp üretir. Plandaki üç soru eklenmedi: sınav zaten öğrenciyle soruluyor, diğer ikisinin cevabı U6'daki plan ekranına kadar hiçbir şeyi değiştirmiyor. Hiç dönem yoksa öğretim yılı (`ensureFirstTerm`), öğrencinin hiç haftası yoksa teslim gününe kadar süren hafta (`ensureFirstWeek`) kendiliğinden açılır: açık hafta olmadan öğrencinin Haftam ekranı boştur. Ders planı yoksa teslim günü bir hafta sonrası önerilir.
 
-**Uygulamadan hesap açma kapalıdır.** `/kayit` ekranı ve `POST /api/mobile/auth/register` hazır; sunucuda `MOBILE_SIGNUP=1` verilmedikçe uç 404 döner, uygulama bağlantıyı göstermez. Mağaza içi satın alma (U6) bitmeden açmayın. Kayıt kuralı web formuyla ortaktır (`lib/auth/register-core.ts`).
+**Uygulamadan hesap açma kapalıdır.** `/kayit` ekranı ve `POST /api/mobile/auth/register` hazır; sunucuda `MOBILE_SIGNUP=1` verilmedikçe uç 404 döner, uygulama bağlantıyı göstermez. Mağaza anahtarlarıyla birlikte açılır (`docs/magaza-satin-alma.md`). Kayıt kuralı web formuyla ortaktır (`lib/auth/register-core.ts`).
 
 **Veli özeti.** Tek cümle, geçen haftanın aynı günüyle kıyas, haftanın izi, altı hafta, sıradaki ders (`loaders/parent-week.ts`). "Haftalık kartı paylaş" cihazda görsel üretir; kartta yalnız çocuğun ilk adı vardır.
 

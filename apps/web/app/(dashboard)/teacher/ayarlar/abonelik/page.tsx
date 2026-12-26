@@ -19,6 +19,8 @@ import { formatKurus } from '@/lib/billing/pricing'
 import { formatDateTr } from '@/lib/format'
 import { LicensePurchase } from './license-purchase'
 import { loadPartnerDiscount } from '@/lib/billing/partner-discount'
+import { loadPackages, loadPurchaseState } from '@/lib/billing/packages'
+import { StorePlanCard } from '@/components/billing/store-plan-card'
 
 export const metadata: Metadata = { title: 'Plan' }
 
@@ -101,7 +103,7 @@ export default async function LicensePage({
 
   // Partner indirimi (180) sipariş listesiyle aynı dalgada; yalnız sahip
   // satın alabildiği için yalnız sahipte sorulur.
-  const [{ data: orders }, partnerDiscount] = isOwner
+  const [{ data: orders }, partnerDiscount, purchase, packages] = isOwner
     ? await Promise.all([
         supabase
           .from('billing_orders')
@@ -110,8 +112,10 @@ export default async function LicensePage({
           .order('created_at', { ascending: false })
           .limit(10),
         loadPartnerDiscount(supabase, workspaceId),
+        loadPurchaseState(supabase, workspaceId),
+        loadPackages(),
       ])
-    : [{ data: null }, null]
+    : [{ data: null }, null, null, null]
 
   const state = licenseState(usage)
   const isTrial = state === 'trialing' || state === 'trial_expired'
@@ -143,7 +147,7 @@ export default async function LicensePage({
     <div className="max-w-6xl space-y-8 p-6 md:p-8">
       <PageHeader
         title="Plan"
-        subtitle="Planınızı görün, öğrenci sayınıza ve sürenize göre yükseltin."
+        subtitle="Planınızı görün, öğrenci sayınıza uyan paketi seçin."
       />
 
       {notice && (
@@ -317,9 +321,18 @@ export default async function LicensePage({
           <p className="mb-4 text-sm text-muted-foreground">
             {state === 'licensed'
               ? 'Yeni alım mevcut planınızın üstüne eklenir; kalan günlerinizi kaybetmezsiniz.'
-              : 'Öğrenci sayınızı ve kullanım sürenizi seçin. Uzun süreli kullanımda öğrenci başına maliyetiniz düşer.'}
+              : 'Öğrenci sayınıza uyan paketi seçin. Yıllık ödemede aylık maliyetiniz düşer.'}
           </p>
-          <LicensePurchase currentStudents={usage.activeStudents} partnerDiscount={partnerDiscount} pricing={await loadPricingConfig()} />
+          {purchase?.store?.willRenew ? (
+            <StorePlanCard store={purchase.store} />
+          ) : (
+            <LicensePurchase
+              currentStudents={usage.activeStudents}
+              partnerDiscount={partnerDiscount}
+              pricing={await loadPricingConfig()}
+              packages={packages}
+            />
+          )}
         </div>
         )}
 

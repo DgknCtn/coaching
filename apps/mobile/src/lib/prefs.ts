@@ -12,6 +12,7 @@ const K = {
   dayDone: 'pref.dayDone.v1',
   approvals: 'pref.approvals.v1',
   reviewAsked: 'pref.reviewAsked.v1',
+  planCard: 'pref.planCardHidden.v1',
 }
 
 async function getBool(key: string) {
@@ -42,6 +43,8 @@ export const prefs = {
   /** Değerlendirme isteği (lib/store-review). */
   approvals: async () => Number((await AsyncStorage.getItem(K.approvals)) ?? 0),
   setApprovals: (n: number) => AsyncStorage.setItem(K.approvals, String(n)),
+  planCardHidden: () => getBool(K.planCard),
+  setPlanCardHidden: (v: boolean) => setBool(K.planCard, v),
   reviewAsked: () => getBool(K.reviewAsked),
   setReviewAsked: (v: boolean) => setBool(K.reviewAsked, v),
 }
