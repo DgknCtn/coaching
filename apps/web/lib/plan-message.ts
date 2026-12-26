@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { fetchAllRows } from '@/lib/fetch-all'
 import { localDateString } from '@/lib/homework-status'
 import { summarizeLoad } from '@/lib/homework-load'
+import { sectionWithPart, type SectionWithPart } from '@/lib/section-label'
 import { loadStudentTasks } from '@/lib/academic-tasks-load'
 import { buildShareText, groupPublishedUnits, type PublishedShareUnit } from '@/lib/share-text'
 
@@ -47,7 +48,7 @@ export async function loadPlanMessage(
           `id, book_id, section_id,
            homework_batches!inner(plan_id, description, created_at),
            books(title, tracking_mode),
-           book_sections(title),
+           book_sections(title, book_parts(title)),
            book_tests(order_index)`
         )
         .eq('workspace_id', workspaceId)
@@ -71,7 +72,7 @@ export async function loadPlanMessage(
     section_id: string
     homework_batches: Nested<{ description: string | null; created_at: string }>
     books: Nested<{ title: string; tracking_mode: string }>
-    book_sections: Nested<{ title: string }>
+    book_sections: Nested<SectionWithPart>
     book_tests: Nested<{ order_index: number | null }>
   }
   const rows = itemsRes.data as unknown as Row[]
@@ -85,7 +86,7 @@ export async function loadPlanMessage(
       bookTitle: one(r.books)?.title ?? 'Kitap',
       trackingMode: one(r.books)?.tracking_mode ?? 'test',
       sectionId: r.section_id,
-      sectionTitle: one(r.book_sections)?.title ?? 'Bölüm',
+      sectionTitle: sectionWithPart(one(r.book_sections)) ?? 'Bölüm',
       unitNumber: order,
     })
   }

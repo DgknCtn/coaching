@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { resolvePlanScope } from '@/lib/plan-scope'
 import { flowMembership } from '@/lib/weekly-flow'
 import { formatSessionLong } from '@/lib/service-structure'
 import {
@@ -40,6 +41,7 @@ import {
   revertUnitsAction,
 } from '../../books/[bookId]/map-actions'
 import { BookMapGrid } from '@/components/shared/book-map-grid'
+import { BookPlanStrip } from '@/components/shared/book-plan-strip'
 import { BulkActionPanel } from '@/components/shared/bulk-action-panel'
 import type { BookMapBook } from '@/lib/book-map'
 import { isSelectableState, formatSelectedUnits, nextUnit } from '@/lib/book-map'
@@ -303,6 +305,7 @@ export function HomeworkBuilder({
 
   const activeBook = books.find(b => b.bookId === activeBookId) ?? books[0]
 
+  const activeScope = useMemo(() => (activeBook ? resolvePlanScope(activeBook) : null), [activeBook])
   const resume = useMemo(() => (activeBook ? nextUnit(activeBook) : null), [activeBook])
 
   // Haftalık planda hatırlatılacak video görevleri. Kitap veya bölüm
@@ -825,6 +828,11 @@ export function HomeworkBuilder({
     )
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
+    // Sepetteki iş HENÜZ yayımlanmadı. Metni gönderip yayımlamayı unutan koç,
+    // sonraki hafta ekranda önceki planın sayfalarını buluyordu (26.12.2026).
+    toast.warning('Metin kopyalandı. Ödev henüz yayımlanmadı; yayımlayana kadar öğrencinin listesinde ve kayıtlarda görünmez.', {
+      duration: 10000,
+    })
   }
 
   function focusDueDate() {
@@ -883,8 +891,8 @@ export function HomeworkBuilder({
           hazırlayabilmesi. */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-4">
-          {/* TEK SATIR (web-ux-plan C9): kitap, kalan, kaldığı yer. Sayaç
-              kutuları ve tempo kitabın kendi sayfasında; burada iş seçmek. */}
+          {/* Kitap, kalan, kaldığı yer; altında plan tek şeritte. Bitiş, yüzde
+              ve tempo buradan kalkınca koç "tablolar uçtu" dedi (26.12.2026). */}
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <BookPicker
             studentId={studentId}
@@ -904,6 +912,16 @@ export function HomeworkBuilder({
               </p>
             )}
           </div>
+          {activeBook && activeScope && (
+            <BookPlanStrip
+              title={activeBook.title}
+              startDate={activeScope.startDate}
+              targetEndDate={activeScope.targetEndDate}
+              totalUnits={activeScope.totalUnits}
+              completedUnits={activeScope.completedUnits}
+              trackingMode={activeBook.trackingMode}
+            />
+          )}
 
           {/* Harita — masaüstü. Dar ekranda gizlenir (R3 v2 "Mobil karar"). */}
           <div className="hidden space-y-3 lg:block">

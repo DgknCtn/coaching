@@ -66,6 +66,8 @@ import { calculateFlowPace, deliverySilence } from '@/lib/weekly-flow'
 import { ThisWeekCard, type ThisWeekView } from '@/components/shared/this-week-card'
 import { studentDetailNeeds, type StudentDetailTab } from '@/lib/student-detail-needs'
 import { formatPercent } from '@/lib/format'
+import { sectionWithPart, type SectionWithPart } from '@/lib/section-label'
+import { BookPlanLine } from '@/components/shared/book-plan-strip'
 
 export const metadata: Metadata = { title: 'Genel Bakış' }
 
@@ -156,7 +158,7 @@ export default async function StudentDetailPage({
             homework_items(
               id, status, book_id, section_id, submitted_at, studied_on, carried_to_item_id,
               books(title, tracking_mode),
-              book_sections(title, order_index),
+              book_sections(title, order_index, book_parts(title)),
               book_tests(order_index, title)
             )
           `)
@@ -605,7 +607,8 @@ export default async function StudentDetailPage({
         publisher: b.publisher,
         levelExam: b.levelExam ?? b.examType,
         curriculumProgram: b.curriculumProgram,
-        percentage: resolvePlanScope(b).percentage,
+        trackingMode: b.trackingMode,
+        scope: resolvePlanScope(b),
         statusLabel: bookPlanStatusLabel(b.status),
         badge: (group === 'active'
           ? 'success'
@@ -828,12 +831,19 @@ export default async function StudentDetailPage({
                                     .filter(v => v && v !== 'Belirtilmedi')
                                     .join(' · ') || '—'}
                                 </p>
+                                <BookPlanLine
+                                  startDate={item.scope.startDate}
+                                  targetEndDate={item.scope.targetEndDate}
+                                  totalUnits={item.scope.totalUnits}
+                                  completedUnits={item.scope.completedUnits}
+                                  trackingMode={item.trackingMode}
+                                />
                               </div>
                               <div className="flex shrink-0 items-center gap-3">
                                 {/* Yüksek seviyeli ilerleme oranı (§4.3):
                                     plan detayı değil, tek bir yüzde. */}
                                 <span className="text-xs tabular-nums text-muted-foreground">
-                                  {formatPercent(item.percentage)}
+                                  {formatPercent(item.scope.percentage)}
                                 </span>
                                 <Badge variant={item.badge}>{item.statusLabel}</Badge>
                               </div>
@@ -912,7 +922,7 @@ export default async function StudentDetailPage({
                         studied_on: string | null
                         carried_to_item_id: string | null
                         books: Nested<{ title: string; tracking_mode: string }>
-                        book_sections: Nested<{ title: string; order_index: number | null }>
+                        book_sections: Nested<SectionWithPart & { order_index: number | null }>
                         book_tests: Nested<{ order_index: number; title: string | null }>
                       }[]) ?? []
                     // M1.0-01 §4: aktif ödevde kalem bazlı "aktif yükten
@@ -959,7 +969,7 @@ export default async function StudentDetailPage({
                           bookTitle: one(i.books)?.title ?? null,
                           trackingMode: one(i.books)?.tracking_mode ?? null,
                           sectionId: i.section_id,
-                          sectionTitle: one(i.book_sections)?.title ?? null,
+                          sectionTitle: sectionWithPart(one(i.book_sections)),
                           orderIndex: one(i.book_tests)?.order_index ?? null,
                         }))
                     )
@@ -994,7 +1004,7 @@ export default async function StudentDetailPage({
                           status: i.status,
                           bookTitle: one(i.books)?.title ?? null,
                           trackingMode: one(i.books)?.tracking_mode ?? null,
-                          sectionTitle: one(i.book_sections)?.title ?? null,
+                          sectionTitle: sectionWithPart(one(i.book_sections)),
                           unitTitle: one(i.book_tests)?.title ?? null,
                           unitNumber: one(i.book_tests)?.order_index ?? null,
                           submittedAt: i.submitted_at,
