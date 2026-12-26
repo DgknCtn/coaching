@@ -10,6 +10,10 @@ export function usePurchaseState(workspaceId: string | undefined) {
   return useQuery({
     queryKey: ['purchase', 'state', workspaceId],
     enabled: !!key && !!workspaceId,
+    // Diske yazılmaz, her açılışta okunur: bitmiş deneme "sürüyor" görünmesin.
+    meta: { persist: false },
+    staleTime: 0,
+    refetchOnMount: 'always',
     queryFn: async (): Promise<PurchaseState | null> => {
       const { data, error } = await supabase.rpc('get_purchase_state', { p_workspace_id: workspaceId })
       if (error) throw error

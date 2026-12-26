@@ -165,7 +165,7 @@ function Offer({ s, packages, workspaceId, onActive }: { s: PurchaseState; packa
               accessibilityLabel={`${name}, ${product.priceString} ${months === 12 ? 'yıllık' : 'aylık'}`}
               disabled={small}
               onPress={() => setLimit(p.studentLimit)}
-              style={[styles.option, { borderColor: selected ? c.primary : c.border, backgroundColor: c.card, borderWidth: selected ? 2 : 1 }, small && styles.dim]}
+              style={[styles.option, { borderColor: selected ? c.primary : c.border, backgroundColor: c.card, borderWidth: selected ? 2 : 1, padding: space[4] - (selected ? 1 : 0) }, small && styles.dim]}
             >
               <View style={styles.flex}>
                 <Text style={styles.strong}>{name}</Text>
@@ -203,7 +203,7 @@ function Offer({ s, packages, workspaceId, onActive }: { s: PurchaseState; packa
         onPress={() => void run('buy')}
       />
       <Text variant="small" tone="muted">
-        Plan {months === 12 ? 'her yıl' : 'her ay'} aynı fiyatla kendiliğinden yenilenir. Bitiş tarihinden en az 24 saat önce {STORE_NAME}{' '}
+        Plan {months === 12 ? 'her yıl' : 'her ay'} kendiliğinden yenilenir. Bitiş tarihinden en az 24 saat önce {STORE_NAME}{' '}
         aboneliklerinizden iptal edebilirsiniz. Ödeme {STORE_NAME} hesabınızdan alınır.
       </Text>
       {s.store ? <Button label="Aboneliği yönet" variant="secondary" onPress={() => void manage()} /> : null}
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
   stack: { gap: space[4] },
   card: { gap: space[1] },
   options: { gap: space[3] },
-  option: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: MIN_TOUCH, padding: space[4], borderRadius: radius.lg, borderCurve: 'continuous' },
+  option: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: MIN_TOUCH, borderRadius: radius.lg, borderCurve: 'continuous' },
   dim: { opacity: 0.55 },
   flex: { flex: 1 },
   strong: { fontWeight: '600' },
