@@ -59,8 +59,8 @@ export function PackageOptions({
               />
               {p.label}
               {p.months === 12 && saving > 0 && (
-                <span className="rounded-sm bg-success-subtle px-1.5 py-0.5 text-xs font-medium text-success-foreground">
-                  {formatPercent(saving)} indirim
+                <span className="whitespace-nowrap rounded-sm bg-success-subtle px-1.5 py-0.5 text-xs font-medium text-success-foreground">
+                  {formatPercent(saving)}<span className="max-sm:sr-only"> indirim</span>
                 </span>
               )}
             </label>

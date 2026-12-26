@@ -20,14 +20,15 @@ export async function loadPurchaseOwner(db: SupabaseClient): Promise<PurchaseOwn
   const [{ data: profile }, { data: access }] = await Promise.all([
     db
       .from('profiles')
-      .select('full_name, email, default_workspace_id, workspace_members(role, workspace_id, status)')
+      .select('full_name, email, default_workspace_id')
       .eq('auth_user_id', user.id)
       .single(),
     db.rpc('get_workspace_access_state'),
   ])
   if (!profile) return null
-  const owned = ((profile.workspace_members ?? []) as { role: string; workspace_id: string; status: string }[])
-    .filter(m => m.status === 'active' && m.role === 'owner')
+  // workspace_members DEĞİL: süresi biten alanda RLS üyelik satırlarını gizler.
+  const owned = ((access ?? []) as { workspace_id: string; role: string }[])
+    .filter(m => m.role === 'owner')
     .map(m => ({ workspaceId: m.workspace_id, role: m.role }))
   const { workspaceId } = resolveActiveWorkspace(
     owned,

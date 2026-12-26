@@ -16,6 +16,8 @@
 --    aboneliği. Yalnız sunucu yazar (service_role); telefon yazamaz.
 -- 5) Denemesi/lisansı BİTMİŞ alanın sahibi de satın alabilir (önceden
 --    erişim kapısına takılıp hata alıyordu).
+-- 6) YENİ açılan denemeye 3 öğrenci sınırı yazılır (sitede yazan sınır;
+--    önceden hiçbir yerde uygulanmıyordu). Mevcut denemelere dokunulmaz.
 --
 -- GEÇMİŞ SİPARİŞLER VE SÜREN LİSANSLAR ETKİLENMEZ.
 --
@@ -23,7 +25,8 @@
 --   yeniden çalıştırılır; 180'deki
 --   workspace_partner_discount, 163'teki attach_checkout_token ve
 --   abandon_own_billing_order da; DROP FUNCTION admin_set_packages,
---   package_price_kurus, apply_store_subscription, get_purchase_state; DROP TABLE store_subscriptions, license_packages.
+--   package_price_kurus, apply_store_subscription, get_purchase_state,
+--   _trial_student_limit (CASCADE: tetikleyicisi de gider); DROP TABLE store_subscriptions, license_packages.
 -- ============================================================
 
 CREATE TABLE IF NOT EXISTS public.license_packages (
@@ -618,6 +621,28 @@ END;
 $fn$;
 REVOKE ALL ON FUNCTION public.settle_billing_order(UUID, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.settle_billing_order(UUID, TEXT, TEXT) TO service_role;
+
+
+-- ------------------------------------------------------------
+-- Yeni denemenin öğrenci sınırı (apps/web/lib/plans.ts TRIAL_STUDENT_LIMIT)
+-- ------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public._trial_student_limit()
+RETURNS TRIGGER LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $fn$
+BEGIN
+  IF NEW.plan = 'trial' AND NEW.type = 'individual' AND NEW.student_limit IS NULL THEN
+    NEW.student_limit := 3;
+  END IF;
+  RETURN NEW;
+END;
+$fn$;
+REVOKE ALL ON FUNCTION public._trial_student_limit() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS workspaces_trial_student_limit ON public.workspaces;
+CREATE TRIGGER workspaces_trial_student_limit
+  BEFORE INSERT ON public.workspaces
+  FOR EACH ROW EXECUTE FUNCTION public._trial_student_limit();
 
 
 DO $dogrulama$

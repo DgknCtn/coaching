@@ -143,7 +143,8 @@ async function resolveAccess(session: Session): Promise<AuthState> {
   if (accessError) throw accessError
   const access = (data ?? []) as AccessRow[]
   if (access.length === 0) return { ...base, access: { kind: 'none' } }
-  const row = access[0]
+  // Bireysel öğretmen aynı alanda hem sahip hem öğretmendir: sahip satırı öne.
+  const row = access.find(r => r.role === 'owner') ?? access[0]
   return {
     ...base,
     access: {
