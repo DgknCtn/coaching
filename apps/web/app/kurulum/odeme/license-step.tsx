@@ -2,8 +2,8 @@
 
 import Link from 'next/link'
 import { Check } from 'lucide-react'
-import { LicenseConfigurator } from '@/components/billing/license-configurator'
-import { purchaseLicenseAction } from '@/app/(dashboard)/teacher/ayarlar/abonelik/actions'
+import type { LicensePackage } from '@iz/shared/license-packages'
+import { LicensePurchase } from '@/app/(dashboard)/teacher/ayarlar/abonelik/license-purchase'
 import { TRIAL_DAYS } from '@/lib/plans'
 import type { PartnerDiscount, PricingConfig } from '@/lib/billing/pricing'
 
@@ -23,9 +23,17 @@ import type { PartnerDiscount, PricingConfig } from '@/lib/billing/pricing'
 // kaybetmek olurdu.
 // ============================================================
 
-export function LicenseStep({ partnerDiscount, pricing }: { partnerDiscount: PartnerDiscount | null; pricing: PricingConfig }) {
+export function LicenseStep({
+  partnerDiscount,
+  pricing,
+  packages,
+}: {
+  partnerDiscount: PartnerDiscount | null
+  pricing: PricingConfig
+  packages: LicensePackage[] | null
+}) {
   return (
-    <div className="mx-auto w-full max-w-2xl px-6 py-12">
+    <div className="mx-auto w-full max-w-3xl px-6 py-12">
       <div className="text-center">
         <p className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs font-medium text-muted-foreground">
           <Check className="size-3.5 text-success-foreground" />
@@ -35,13 +43,12 @@ export function LicenseStep({ partnerDiscount, pricing }: { partnerDiscount: Par
           Planınızı seçin
         </h1>
         <p className="mx-auto mt-3 max-w-md text-pretty text-sm leading-relaxed text-muted-foreground">
-          Kaç öğrenci takip edeceğinizi ve ne kadar süre kullanacağınızı seçin.
-          İkisi de arttıkça öğrenci başına maliyet düşer.
+          Öğrenci sayınıza uyan paketi seçin. Bütün özellikler her pakette var.
         </p>
       </div>
 
       <div className="mt-8">
-        <LicenseConfigurator onPurchase={purchaseLicenseAction} partnerDiscount={partnerDiscount} pricing={pricing} />
+        <LicensePurchase currentStudents={0} partnerDiscount={partnerDiscount} pricing={pricing} packages={packages} />
       </div>
 
       {/* İKİNCİL AMA GÖRÜNÜR. Ücretsiz deneme dururken satın

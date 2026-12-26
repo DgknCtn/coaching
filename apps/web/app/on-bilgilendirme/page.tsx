@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { loadPricingConfig } from '@/lib/billing/pricing-config'
+import { loadPackages } from '@/lib/billing/packages'
 import Link from 'next/link'
 import { LegalShell, LegalHeading } from '@/components/marketing/legal-shell'
 import { BRAND } from '@/lib/brand'
@@ -36,7 +37,7 @@ export const metadata: Metadata = {
 
 export default async function PreliminaryInfoPage() {
   // Fiyat yönetimden düzenlenir (185); form güncel tabloyu yazar.
-  const pricing = await loadPricingConfig()
+  const [pricing, packages] = await Promise.all([loadPricingConfig(), loadPackages()])
   return (
     <LegalShell title="Ön Bilgilendirme Formu" updatedAt="4 Eylül 2026">
       <p>
@@ -77,29 +78,54 @@ export default async function PreliminaryInfoPage() {
         Tutarlar <strong className="text-foreground">KDV dahildir</strong> (
         {formatPercent(Math.round(VAT_RATE * 100))}). Kargo veya teslimat bedeli yoktur.
       </p>
-      <p>
-        Fiyat, seçtiğiniz <strong className="text-foreground">öğrenci sayısı</strong>{' '}
-        ve <strong className="text-foreground">kullanım süresine</strong> göre
-        hesaplanır. Taban birim fiyat{' '}
-        <strong className="text-foreground">
-          {formatKurus(pricing.basePerStudentMonthKurus)} / öğrenci / ay
-        </strong>
-        &apos;dır; öğrenci sayısı ve süre arttıkça birim fiyat kademeli olarak düşer.
-        Süre en fazla {MAX_MONTHS} ay seçilebilir.
-      </p>
-      <p>Örnek tutarlar:</p>
-      <ul className="ml-5 list-disc space-y-2">
-        <li>
-          1 öğrenci · 1 ay — {formatKurus(quote(1, 1, pricing).grossKurus)}
-        </li>
-        <li>
-          10 öğrenci · 12 ay — {formatKurus(quote(10, 12, pricing).grossKurus)} (öğrenci başına
-          ayda {formatKurus(quote(10, 12, pricing).perStudentPerMonthKurus)})
-        </li>
-        <li>
-          {MAX_SELF_SERVICE_STUDENTS} üzeri öğrenci — fiyat görüşmeye tabidir.
-        </li>
-      </ul>
+      {packages ? (
+        <>
+          <p>
+            Fiyat, seçtiğiniz <strong className="text-foreground">pakete</strong> (aynı anda takip
+            edebileceğiniz en fazla öğrenci sayısı) ve{' '}
+            <strong className="text-foreground">süreye</strong> (1 ay ya da 12 ay) göre belirlenir:
+          </p>
+          <ul className="ml-5 list-disc space-y-2">
+            {packages.map(p => (
+              <li key={p.studentLimit}>
+                {p.studentLimit} öğrenciye kadar: 1 ay {formatKurus(p.monthlyKurus)}, 12 ay{' '}
+                {formatKurus(p.yearlyKurus)}
+              </li>
+            ))}
+            <li>{packages[packages.length - 1].studentLimit} üzeri öğrenci: fiyat görüşmeye tabidir.</li>
+          </ul>
+          <p>
+            Aynı paketler mobil uygulamadan da alınabilir. O satın almada ödemeyi, yenilemeyi ve iadeyi App Store ya da
+            Google Play kendi koşullarıyla yürütür; bu form web sitesinden yapılan satın almayı kapsar.
+          </p>
+        </>
+      ) : (
+        <>
+          <p>
+            Fiyat, seçtiğiniz <strong className="text-foreground">öğrenci sayısı</strong>{' '}
+            ve <strong className="text-foreground">kullanım süresine</strong> göre
+            hesaplanır. Taban birim fiyat{' '}
+            <strong className="text-foreground">
+              {formatKurus(pricing.basePerStudentMonthKurus)} / öğrenci / ay
+            </strong>
+            &apos;dır; öğrenci sayısı ve süre arttıkça birim fiyat kademeli olarak düşer.
+            Süre en fazla {MAX_MONTHS} ay seçilebilir.
+          </p>
+          <p>Örnek tutarlar:</p>
+          <ul className="ml-5 list-disc space-y-2">
+            <li>
+              1 öğrenci · 1 ay — {formatKurus(quote(1, 1, pricing).grossKurus)}
+            </li>
+            <li>
+              10 öğrenci · 12 ay — {formatKurus(quote(10, 12, pricing).grossKurus)} (öğrenci başına
+              ayda {formatKurus(quote(10, 12, pricing).perStudentPerMonthKurus)})
+            </li>
+            <li>
+              {MAX_SELF_SERVICE_STUDENTS} üzeri öğrenci — fiyat görüşmeye tabidir.
+            </li>
+          </ul>
+        </>
+      )}
       <p>
         Bir partner bağlantısı ya da referans koduyla kaydolduysanız, ilk lisans
         ödemenizde o partnere tanımlı oranda indirim uygulanır; indirim satın alma

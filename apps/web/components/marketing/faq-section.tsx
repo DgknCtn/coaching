@@ -1,6 +1,5 @@
 import { BRAND, contactMailto } from '@/lib/brand'
 import { REFUND_DAYS, TRIAL_DAYS, TRIAL_STUDENT_LIMIT } from '@/lib/plans'
-import { MAX_MONTHS, MAX_SELF_SERVICE_STUDENTS } from '@/lib/billing/pricing'
 import { FaqList } from './faq-list'
 import { SectionHeading } from './section-heading'
 
@@ -72,7 +71,7 @@ export const FAQS: Faq[] = [
   },
   {
     q: 'Aboneliği iptal etmem gerekir mi? Param geri döner mi?',
-    a: `Lisans otomatik yenilenmediği için iptal edilecek yinelenen bir ödeme yok — yeni bir lisans almadığınız sürece sizden başka tahsilat yapılmaz. Ayrıca her lisans alımı için ${REFUND_DAYS} gün koşulsuz iade hakkınız var.`,
+    a: `Web sitemizden aldığınız paket kendiliğinden yenilenmez; yeni bir paket almadığınız sürece başka tahsilat yapılmaz ve ${REFUND_DAYS} gün koşulsuz iade hakkınız vardır. Mobil uygulamadan aldığınız paket her dönem yenilenir; App Store ya da Google Play aboneliklerinizden istediğiniz an iptal edersiniz, iadeyi mağaza yapar.`,
   },
   {
     q: 'Ders ücretlerini ve ödemeleri de takip edebilir miyim?',
@@ -139,7 +138,7 @@ export const FAQS: Faq[] = [
   },
   {
     q: 'Lisans süresi ve öğrenci sınırı nasıl belirlenir?',
-    a: `Lisansı öğrenci sayısına ve süreye (en fazla ${MAX_MONTHS} ay) göre siz seçersiniz; fiyat aşağıdaki hesaplayıcıda anında görünür. ${MAX_SELF_SERVICE_STUDENTS} öğrencinin üzeri için bize yazın. Arşivlediğiniz öğrenciler sınıra dahil değildir.`,
+    a: 'Öğrenci sınırını ve süreyi satın alırken siz seçersiniz; güncel fiyatlar bu sayfada yazar. Listedekinden fazla öğrenciniz varsa bize yazın. Arşivlediğiniz öğrenciler sınıra dahil değildir.',
   },
 ]
 

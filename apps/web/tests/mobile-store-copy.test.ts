@@ -3,11 +3,11 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { REPO_ROOT } from './helpers/repo'
 
-// MOBİLDE SATIŞ YOK (Apple 3.1.1 / 3.1.1(a), Play Ödemeler; docs/mobile-plan.md §4.1).
+// SATIŞ DİLİ TEK YERDE (Apple 3.1.1 / 3.1.1(a); docs/mobil-ux-plan.md §9.4).
 //
-// Türkiye mağazasında uygulama ve meta verisi IAP dışı satın almaya
-// yönlendiren düğme, bağlantı ya da çağrı içeremez. Kararımız (K-01 A):
-// uygulamada fiyat, plan, abonelik, "yükselt", "web'den satın al" yok.
+// Satış yalnız mağazanın kendi ödemesiyle ve yalnız features/purchase içinde
+// yapılır. Uygulamanın geri kalanında ve mağaza metninde fiyat, abonelik ya da
+// web'den satın almaya yönlendirme yok; öğrenci ve veli satış görmez.
 // Öğretmenin öğrenciden aldığı ders ücreti (ödemeler, ödeme bildirimi)
 // gerçek dünyadaki bir hizmettir ve bu kuralın konusu değildir.
 
@@ -21,8 +21,25 @@ function files(dir: string): string[] {
   )
 }
 
-describe('mobil uygulamada satış ifadesi yok', () => {
-  const all = files(SRC)
+const PURCHASE = join(SRC, 'features/purchase')
+// Web ödemesine yönlendirme satın alma ekranında da yasak (3.1.1(a)).
+const WEB_ODEME = /kurulum\/odeme|ayarlar\/abonelik|mesafeli-satis|iyzico|web'den|webden/i
+
+describe('satış ifadesi yalnız satın alma modülünde', () => {
+  const all = files(SRC).filter(f => !f.startsWith(PURCHASE))
+
+  it('satın alma modülü web ödemesine yönlendirmez', () => {
+    const modul = files(PURCHASE)
+    expect(modul.length).toBeGreaterThan(0)
+    const satirlar = modul.flatMap(f => readFileSync(f, 'utf8').split('\n')).filter(l => !l.trim().startsWith('//') && !l.trim().startsWith('*'))
+    expect(satirlar.filter(l => WEB_ODEME.test(l))).toEqual([])
+  })
+
+  it('modülü yalnız öğretmen ekranları ve erişim ekranı kullanır', () => {
+    const kullanan = all.filter(f => /features\/purchase|react-native-purchases/.test(readFileSync(f, 'utf8'))).map(f => f.replace(SRC + '/', ''))
+    expect(kullanan.filter(f => !f.startsWith('app/(teacher)/') && f !== 'app/erisim.tsx')).toEqual([])
+  })
+
   it('taranacak dosya var', () => {
     expect(all.length).toBeGreaterThan(10)
   })

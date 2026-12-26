@@ -51,15 +51,20 @@ export default function TermsPage() {
       <LegalHeading>Lisans ve sınırlar</LegalHeading>
       <p>
         Yeni hesaplar <strong className="text-foreground">{TRIAL_DAYS} günlük</strong>{' '}
-        ücretsiz deneme ile başlar. Sonrasında, takip edeceğiniz{' '}
-        <strong className="text-foreground">öğrenci sayısını</strong> ve{' '}
-        <strong className="text-foreground">kullanım süresini</strong> kendiniz
-        seçerek lisans alırsınız. Öğrenci sayısı ve süre arttıkça öğrenci başına
-        maliyet düşer; güncel tutarı satın alma ekranında görürsünüz.
+        ücretsiz deneme ile başlar. Sonrasında{' '}
+        <strong className="text-foreground">öğrenci sayınıza</strong> uygun paketi{' '}
+        <strong className="text-foreground">aylık ya da yıllık</strong> alırsınız.
+        Güncel tutarı satın alma ekranında görürsünüz. Paketi web sitemizden ya da
+        mobil uygulamadan alabilirsiniz; üyelik iki yerde de geçerlidir.
       </p>
       <p>
-        Lisans <strong className="text-foreground">tek çekimdir ve otomatik
-        yenilenmez</strong>. Süre bitmeden hatırlatma yapılır. Süre dolduğunda
+        Web sitemizden alınan paket <strong className="text-foreground">tek çekimdir
+        ve otomatik yenilenmez</strong>; süre bitmeden hatırlatma yapılır. Mobil
+        uygulamadan alınan paket App Store ya da Google Play aboneliğidir ve siz
+        iptal edene kadar{' '}
+        <strong className="text-foreground">her dönem kendiliğinden yenilenir</strong>.
+        İptali, dönem bitmeden en az 24 saat önce mağaza hesabınızdaki abonelikler
+        bölümünden yaparsınız. Süre dolduğunda
         çalışma alanı erişime kapanır;{' '}
         <strong className="text-foreground">verileriniz silinmez</strong> ve yeni bir
         lisans aldığınızda aynı verilerle devam edersiniz.

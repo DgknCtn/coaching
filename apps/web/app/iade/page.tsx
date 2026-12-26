@@ -35,16 +35,31 @@ export default function RefundPage() {
         Ürünün işinize yarayıp yaramadığını ödeme yapmadan görürsünüz.
       </p>
 
-      <LegalHeading>İptal etmenize gerek yok</LegalHeading>
+      <LegalHeading>Web sitemizden alınan paketler</LegalHeading>
       <p>
-        Lisans <strong className="text-foreground">otomatik yenilenmez</strong>. Yeni bir
-        lisans almadığınız sürece sizden başka bir tahsilat yapılmaz — iptal etmeniz
-        gereken yinelenen bir ödeme yok.
+        Web sitemizden alınan paket <strong className="text-foreground">otomatik yenilenmez</strong>. Yeni bir
+        paket almadığınız sürece sizden başka bir tahsilat yapılmaz; iptal etmeniz
+        gereken yinelenen bir ödeme yoktur.
       </p>
       <p>
         Süre dolduğunda erişiminiz kapanır ama{' '}
         <strong className="text-foreground">verileriniz silinmez</strong>. Daha sonra
         yeni bir lisans aldığınızda aynı verilerle kaldığınız yerden devam edersiniz.
+      </p>
+
+      <LegalHeading>Mobil uygulamadan alınan paketler</LegalHeading>
+      <p>
+        App Store ya da Google Play üzerinden alınan paket siz iptal edene kadar{' '}
+        <strong className="text-foreground">kendiliğinden yenilenir</strong>. İptali
+        telefonunuzda mağaza hesabınızın abonelikler bölümünden, dönem bitmeden en az
+        24 saat önce yaparsınız; ödediğiniz dönemin sonuna kadar kullanmaya devam
+        edersiniz. Uygulamayı silmek ya da hesabınızı kapatmak aboneliği iptal etmez.
+      </p>
+      <p>
+        Bu ödemeyi mağaza tahsil ettiği için iade başvurusu da mağazaya yapılır (App
+        Store: reportaproblem.apple.com, Google Play: Play Store hesabınızdaki ödemeler
+        bölümü) ve mağazanın kuralları uygulanır. Aşağıdaki {REFUND_DAYS} günlük koşulsuz
+        iade web sitemizden alınan paketler içindir.
       </p>
 
       <LegalHeading>{REFUND_DAYS} gün koşulsuz iade</LegalHeading>

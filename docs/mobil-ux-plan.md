@@ -299,6 +299,8 @@ Yükleniyor (yerleşime uygun iskelet), boş (maskot + tek cümle + tek düğme)
 
 Kaynaklar: https://developer.apple.com/app-store/review/guidelines/ · https://blog.google/intl/tr-tr/sirket-haberleri/google-play-is-modeli-ile-ilgili-guncellemeler/
 
+> **Karar (26.12.2026).** SDK: RevenueCat. Web ve mobil aynı üç paketi (5, 10, 20 öğrenci; aylık ve yıllık) aynı fiyata satar; fiyat yalnız yönetim panelinden değişir. Kurulum ve çalışma biçimi: `docs/magaza-satin-alma.md`.
+
 ### 9.2 Model
 - **iOS:** StoreKit aboneliği. **Android:** ilk sürümde Play Billing; web/iyzico seçeneği sonra değerlendirilir.
 - Tek SDK: RevenueCat ya da Expo'nun IAP seçenekleri. Karar U6 başında güncel dokümanla.

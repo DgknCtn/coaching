@@ -1,13 +1,13 @@
 'use server'
 
 import { headers } from 'next/headers'
-import { getTeacherContext } from '@/lib/workspace'
 import { createClient } from '@/lib/supabase/server'
 import { dbErrorToTr } from '@/lib/auth-errors'
 import { trackFeature } from '@/lib/telemetry'
 import { logAudit } from '@/lib/audit'
 import { isSelfService, MAX_MONTHS } from '@/lib/billing/pricing'
 import { initializeCheckoutForm } from '@/lib/billing/iyzico'
+import { loadPurchaseOwner } from '@/lib/billing/owner'
 
 // LİSANS SATIN ALMA.
 //
@@ -29,8 +29,10 @@ export async function purchaseLicenseAction(
     return { error: 'Süre 1 ile 12 ay arasında olmalı.' }
   }
 
-  const { workspaceId, profile, workspace } = await getTeacherContext()
   const supabase = await createClient()
+  const owner = await loadPurchaseOwner(supabase)
+  if (!owner) return { error: 'Bu işlemi yalnız çalışma alanı sahibi yapabilir.' }
+  const { workspaceId } = owner
 
   const { data: order, error: orderError } = await supabase.rpc('create_billing_order', {
     p_workspace_id: workspaceId,
@@ -46,7 +48,7 @@ export async function purchaseLicenseAction(
   // öğretmenden TC kimlik ya da adres TOPLAMIYORUZ — dijital bir hizmet
   // için gereksiz kişisel veri ve KVKK'daki veri minimizasyonuna aykırı.
   // Gerçek fatura bilgisi e-arşiv tarafında, satış sonrası alınır.
-  const [name, ...rest] = (profile.full_name || 'Kullanıcı').trim().split(/\s+/)
+  const [name, ...rest] = (owner.fullName || 'Kullanıcı').trim().split(/\s+/)
   const surname = rest.join(' ') || '-'
 
   const headerList = await headers()
@@ -71,9 +73,9 @@ export async function purchaseLicenseAction(
         id: workspaceId,
         name,
         surname,
-        email: profile.email || 'bilinmiyor@example.com',
+        email: owner.email || 'bilinmiyor@example.com',
         identityNumber: '11111111111',
-        registrationAddress: (workspace as { name?: string }).name || 'Bilinmiyor',
+        registrationAddress: owner.workspaceName || 'Bilinmiyor',
         city: 'İstanbul',
         country: 'Turkey',
         ip,
