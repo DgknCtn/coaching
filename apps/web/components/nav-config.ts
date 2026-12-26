@@ -301,14 +301,23 @@ export function studentTabs(studentId: string): LinkTab[] {
         { key: 'yayinlanan-odevler', label: 'Yayınlanan Ödevler', href: panel('odevler') },
       ],
     },
-    { key: 'kitaplar', label: 'Kitaplar', href: panel('kitaplar') },
+    {
+      key: 'kitaplar',
+      label: 'Kitaplar',
+      href: panel('kitaplar'),
+      // Kitap planı (bitiş tarihi, tempo, ilerleme) kitabın yanında durur;
+      // Akademik altındayken koç tabloyu kayboldu sandı (26.12.2026).
+      items: [
+        { key: 'kitaplar', label: 'Kitaplar', href: panel('kitaplar') },
+        { key: 'kaynak-plani', label: TERMS.bookPlan, href: screen('goals') },
+      ],
+    },
     {
       key: 'akademik',
       label: 'Akademik',
       href: screen('curriculum'),
       items: [
         { key: 'akademik-akis', label: TERMS.topicFlow, href: screen('curriculum') },
-        { key: 'kaynak-plani', label: TERMS.bookPlan, href: screen('goals') },
         { key: 'koruma', label: TERMS.forgotten, href: screen('protection') },
         { key: 'sinavlar', label: 'Sınavlar', href: screen('sinavlar') },
         { key: 'hata-defteri', label: 'Hata Defteri', href: screen('hata-defteri') },
