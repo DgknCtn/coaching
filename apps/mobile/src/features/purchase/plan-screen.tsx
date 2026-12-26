@@ -16,7 +16,7 @@ import { Icon } from '@/ui/icon'
 import { SegmentedControl } from '@/ui/segmented-control'
 import { SkeletonList } from '@/ui/skeleton'
 import { Text } from '@/ui/text'
-import { canBuy, usePackages, usePurchaseState } from './queries'
+import { canBuy, isPast, usePackages, usePurchaseState } from './queries'
 import { buy, connectStore, loadProducts, manage, restore } from './store'
 
 // PLAN EKRANI (docs/mobil-ux-plan.md §9.3). Yalnız alan sahibine. Sahte geri
@@ -49,8 +49,8 @@ export function PlanScreen({ workspaceId, onActive }: { workspaceId: string; onA
 }
 
 function Status({ s }: { s: PurchaseState }) {
-  const trialOver = s.plan === 'trial' && !!s.trialEndsAt && Date.parse(s.trialEndsAt) <= Date.now()
-  const over = !s.store && !!s.licenseEndsAt && Date.parse(s.licenseEndsAt) <= Date.now()
+  const trialOver = s.plan === 'trial' && isPast(s.trialEndsAt)
+  const over = !s.store && isPast(s.licenseEndsAt)
   let title: string
   let body: string
   if (s.store) {

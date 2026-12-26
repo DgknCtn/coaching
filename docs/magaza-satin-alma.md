@@ -42,3 +42,7 @@ Yönetim paneli › Fiyatlar. Kaydedince fiyat önce tanımlı mağazalara gider
 - Sandbox'ta satın alma, iptal, yenileme, iade, geri yükleme, paket büyütme.
 - Panelden fiyat değiştirip iki mağazada da görmek; Google'daki tutarın KDV dahil olduğunu doğrulamak.
 - Webhook'un 200 döndüğü (RevenueCat › Webhooks).
+
+## Teknik not
+
+`react-native-purchases` 11'de sabit: 12. sürüm iOS'ta CocoaPods'u desteklemiyor, uygulamanın öteki yerel parçaları CocoaPods kullanıyor.

@@ -33,9 +33,11 @@ export function usePackages() {
   })
 }
 
+export const isPast = (iso: string | null, now = Date.now()) => !!iso && Date.parse(iso) <= now
+
 // Satış gösterilir mi? Web'den ya da yöneticiden gelen süren planda hayır.
 export function canBuy(s: PurchaseState, now = Date.now()): boolean {
   if (s.store) return true
   if (s.plan === 'trial') return true
-  return s.plan === 'licensed' && !!s.licenseEndsAt && Date.parse(s.licenseEndsAt) <= now
+  return s.plan === 'licensed' && isPast(s.licenseEndsAt, now)
 }
