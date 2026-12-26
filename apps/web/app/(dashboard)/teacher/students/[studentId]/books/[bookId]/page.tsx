@@ -25,8 +25,7 @@ import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/shared/empty-state'
 import { MetricTiles } from '@/components/shared/metric-tiles'
 import { PageHeader } from '@/components/shared/page-header'
-import { ProgressBar } from '@/components/shared/progress-bar'
-import { PlanTempoCard } from '@/components/shared/plan-tempo-card'
+import { BookPlanStrip } from '@/components/shared/book-plan-strip'
 import { Section } from '@/components/shared/section'
 import { TargetCard } from './target-card'
 import { VideoPreference } from './video-preference'
@@ -158,6 +157,26 @@ export default async function StudentBookDetailPage({
         }
       />
 
+      {/* PLAN TEK ŞERİTTE (26.12.2026): ilerleme kutusu ve "Plan ve tempo" kartı
+          aynı sayıları iki kez, sayfanın ortasında söylüyordu. */}
+      <BookPlanStrip
+        title={book.title}
+        startDate={scope.startDate}
+        targetEndDate={scope.targetEndDate}
+        totalUnits={totalTests}
+        completedUnits={completedTests}
+        trackingMode={book.trackingMode}
+      >
+        {/* Kapsam kitabın tamamı değilse iki yüzde ayrı gösterilir: plan
+            bitmiş olabilir ama kitap hâlâ bitmemiştir (R6-04 kabul #34). */}
+        {scope.scopeType !== 'whole_book' && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Hedef kapsamı: {scope.label} · Kitabın geneli: {scope.bookCompletedUnits} / {scope.bookTotalUnits}{' '}
+            {unitLabel(book.trackingMode)} · {formatPercent(scope.bookPercentage)}
+          </p>
+        )}
+      </BookPlanStrip>
+
       <MetricTiles
         className="xl:grid-cols-5"
         metrics={[
@@ -239,43 +258,6 @@ export default async function StudentBookDetailPage({
           </Button>
         </div>
       )}
-
-      <div className="space-y-2 rounded-lg border bg-card p-4">
-        <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">
-            {completedTests} / {totalTests} {unitLabel(book.trackingMode)} tamamlandı
-          </span>
-          <span className="font-medium tabular-nums">{formatPercent(percentage)}</span>
-        </div>
-        <ProgressBar value={percentage} label={`${book.title} ilerlemesi`} />
-        <p className="text-xs text-muted-foreground">
-          Hedef kapsamı: {scope.label}
-          {scope.targetEndDate &&
-            ` · ${new Date(scope.targetEndDate).toLocaleDateString('tr-TR')}`}
-        </p>
-        {/* Kapsam kitabın tamamı değilse iki yüzde ayrı gösterilir: plan
-            bitmiş olabilir ama kitap hâlâ bitmemiştir (R6-04 kabul #34). */}
-        {scope.scopeType !== 'whole_book' && (
-          <p className="text-xs text-muted-foreground">
-            Kitabın geneli: {scope.bookCompletedUnits} / {scope.bookTotalUnits}{' '}
-            {unitLabel(book.trackingMode)} · {formatPercent(scope.bookPercentage)}
-          </p>
-        )}
-      </div>
-
-      <Section
-        title="Plan ve tempo"
-        description="Hedef tarihe göre konum ve bugün gereken ortalama tempo."
-      >
-        <PlanTempoCard
-          bookTitle={book.title}
-          startDate={scope.startDate}
-          targetEndDate={scope.targetEndDate}
-          totalUnits={totalTests}
-          completedUnits={completedTests}
-          trackingMode={book.trackingMode}
-        />
-      </Section>
 
       <Section
         title="Kitap planı"

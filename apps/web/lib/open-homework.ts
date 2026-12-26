@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { fetchAllRows } from '@/lib/fetch-all'
 import { compareHomeworkItems, localDateString } from '@/lib/homework-status'
+import { sectionWithPart, type SectionWithPart } from '@/lib/section-label'
 import { isoWeekKeyOfDate } from '@/lib/iso-week'
 import { academicWeekNumber } from '@/lib/weekly-flow'
 
@@ -98,7 +99,7 @@ export async function loadOpenWork(
           `id, book_test_id, status, submitted_at, carry_requested_at,
            homework_batches!inner(id, title, due_date, due_at, weekly_flow_id, status, student_id, workspace_id),
            books(title, tracking_mode),
-           book_sections(title, order_index),
+           book_sections(title, order_index, book_parts(title)),
            book_tests(title, order_index)`
         )
         .eq('workspace_id', workspaceId)
@@ -133,7 +134,7 @@ export async function loadOpenWork(
     carry_requested_at: string | null
     homework_batches: Nested<Batch>
     books: Nested<{ title: string; tracking_mode: string }>
-    book_sections: Nested<{ title: string; order_index: number | null }>
+    book_sections: Nested<SectionWithPart & { order_index: number | null }>
     book_tests: Nested<{ title: string | null; order_index: number | null }>
   }
 
@@ -166,7 +167,7 @@ export async function loadOpenWork(
       status: r.status,
       bookTitle: one(r.books)?.title ?? null,
       trackingMode: one(r.books)?.tracking_mode ?? null,
-      sectionTitle: one(r.book_sections)?.title ?? null,
+      sectionTitle: sectionWithPart(one(r.book_sections)),
       unitTitle: one(r.book_tests)?.title ?? null,
       unitNumber: one(r.book_tests)?.order_index ?? null,
       submittedAt: r.submitted_at,
