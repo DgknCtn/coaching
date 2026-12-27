@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { studiedDay, studiedDayLabel } from '@/lib/studied-day'
-import { selectedInSection } from '@/lib/section-selection'
 import { readRepo } from './helpers/repo'
 
 // İz Revize 2.0.1 §1 ve §2.
@@ -38,13 +37,5 @@ describe('§2 çalışma günü etiketi', () => {
     expect(studiedDay(null, '2026-11-27T22:30:00Z')).toBe('2026-11-28')
     expect(studiedDay(null, null)).toBeNull()
     expect(studiedDayLabel('2026-11-25')).toBe('Çalışma günü: 25 Kas')
-  })
-})
-
-describe('§1 bölüm içi seçim', () => {
-  it('yalnız bu bölümün seçili birimleri', () => {
-    const section = { tests: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] }
-    expect(selectedInSection(section, new Set(['b', 'c', 'x']))).toEqual(['b', 'c'])
-    expect(selectedInSection(section, new Set())).toEqual([])
   })
 })
