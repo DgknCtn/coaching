@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { PREVIOUS_WORK_SOURCE } from '../book-map'
 import { fetchAllRows } from '../fetch-all'
 import { localDateString } from '../homework-status'
 import type { AssignmentInput, CompletionInput } from '../exam-metrics'
@@ -33,6 +34,7 @@ export async function loadUnitEvents(
         .eq('workspace_id', workspaceId)
         .eq('student_id', studentId)
         .eq('status', 'active')
+        .neq('source', PREVIOUS_WORK_SOURCE)
         .order('id')
         .range(from, to)
     ),

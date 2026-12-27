@@ -98,7 +98,9 @@ export default async function TeacherLayout({ children }: { children: React.Reac
         // gerekiyordu. Bayrak profil satırında zaten okunuyor, ek sorgu yok.
         isPlatformAdmin={profile.is_platform_admin === true}
       />
-      <main className="flex min-w-0 flex-1 flex-col overflow-auto pt-14 md:pt-0 print:overflow-visible print:pt-0">
+      {/* Kaydırma pencerede: overflow-auto, haritanın sabit çubuğunu (Revize
+          4.0) kaymayan main'e bağlardı. Yalnız o sayfada kırpmaya döner. */}
+      <main className="flex min-w-0 flex-1 flex-col overflow-auto has-[[data-sticky-map]]:overflow-x-clip has-[[data-sticky-map]]:overflow-y-visible pt-14 md:pt-0 print:overflow-visible print:pt-0">
         <TopBar
           licenseEndsAt={licenseEndsAt}
           licenseKind={licenseKind}

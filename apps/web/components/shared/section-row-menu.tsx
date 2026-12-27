@@ -2,13 +2,16 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { BookOpenCheck, Loader2, MoreVertical, Pin, PinOff, StickyNote } from 'lucide-react'
+import { BookOpenCheck, CircleMinus, CirclePlus, Loader2, MoreVertical, Pin, PinOff, StickyNote } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   addTopicContactAction,
   setTopicKeepActiveAction,
 } from '@/app/(dashboard)/teacher/students/[studentId]/protection/actions'
 import { addAcademicNoteAction } from '@/app/(dashboard)/teacher/students/[studentId]/note-actions'
+import { setStudentBookTargetAction } from '@/app/(dashboard)/teacher/students/[studentId]/books/[bookId]/target-actions'
+import type { BookMapBook, BookMapSection } from '@/lib/book-map'
+import { isSectionInTarget, targetWithSection } from '@/lib/plan-scope'
 import { todayDateString } from '@/lib/homework-status'
 import {
   DropdownMenu,
@@ -36,12 +39,10 @@ import { Textarea } from '@/components/ui/textarea'
 // demek için Koruma Havuzu ekranına gidip konuyu listede yeniden bulmak
 // zorundaydı. Eylemler zaten vardı, erişim yeri yoktu.
 //
-// MENÜDE OLMAYAN İKİ ŞEY ve nedenleri:
-//   - "Plana dahil et / Plan dışı bırak": hedef kapsamı bölüm id LİSTESİ
-//     olarak saklanıyor (set_student_book_target, replace semantiği). Tek
-//     bölümü açıp kapamak "tüm kitap" hedefini önce listeye çevirmeyi ya da
-//     birim listesi hedefinde karşılığı olmayan bir dönüşümü gerektirirdi.
-//     Kapsam düzenlemesi Hedefler kartında TEK yerde kalır.
+// PLAN DIŞI BIRAK / PLANA AL (Revize 4.0): Kaynak Hedefi kaydını değiştirir,
+// "tüm kitap" ile bölüm listesi arasındaki çeviri lib/plan-scope.ts'te.
+//
+// MENÜDE OLMAYAN:
 //   - "Koruma havuzuna al" ayrı bir eylem DEĞİLDİR: havuz temaslardan
 //     türetilir, ayrı bir "havuza al" RPC'si yoktur. Konuyu havuzun görüş
 //     alanına sokmak = "Aktif Tut" override'ını kaldırmak. Bu yüzden tek
@@ -53,24 +54,17 @@ import { Textarea } from '@/components/ui/textarea'
 
 interface Props {
   studentId: string
-  /** Not metninin bağlam ön eki için: "345 TYT Matematik / Polinomlar — ..." */
-  bookTitle: string
-  sectionTitle: string
-  /** Bölümün müfredat konusu; null ise konu bazlı eylemler kapalı. */
-  topicId: string | null
-  /** Konu şu an "Aktif Tut" ile havuz dışında mı? */
+  book: BookMapBook
+  section: BookMapSection
+  /** Konu "unutulan konular"a düşmesin diye elle aktif tutuluyor. */
   keepActive: boolean
   className?: string
 }
 
-export function SectionRowMenu({
-  studentId,
-  bookTitle,
-  sectionTitle,
-  topicId,
-  keepActive,
-  className,
-}: Props) {
+export function SectionRowMenu({ studentId, book, section, keepActive, className }: Props) {
+  const { title: bookTitle } = book
+  // topicId: bölüm bir müfredat konusuna eşlenmemişse null; konu işlemleri kapanır.
+  const { title: sectionTitle, topicId } = section
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [noteOpen, setNoteOpen] = useState(false)
@@ -122,6 +116,28 @@ export function SectionRowMenu({
     )
   }
 
+  // Kaynak Hedefi kaydının kendisi değişir; ayrı bir "plan dışı" bayrağı yok.
+  const inPlan = isSectionInTarget(section, book.target)
+  function togglePlan() {
+    const target = targetWithSection(book, section.id, !inPlan)
+    if (!target) {
+      toast.error('Planda en az bir bölüm kalmalı.')
+      return
+    }
+    run(
+      () =>
+        setStudentBookTargetAction(studentId, book.bookId, {
+          assignmentId: book.assignmentId,
+          startDate: target.startDate ?? '',
+          targetDate: target.targetDate ?? '',
+          scopeType: target.scopeType,
+          sectionIds: target.sectionIds,
+          unitIds: target.unitIds,
+        }),
+      inPlan ? `${sectionTitle} plan dışı bırakıldı.` : `${sectionTitle} plana alındı.`
+    )
+  }
+
   function submitNote() {
     const body = noteText.trim()
     if (!body) return
@@ -167,6 +183,11 @@ export function SectionRowMenu({
             )}
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
+
+          <DropdownMenuItem disabled={isPending} onClick={togglePlan}>
+            {inPlan ? <CircleMinus className="size-4 shrink-0" /> : <CirclePlus className="size-4 shrink-0" />}
+            {inPlan ? 'Plan dışı bırak' : 'Plana al'}
+          </DropdownMenuItem>
 
           <DropdownMenuItem disabled={noTopic || isPending} onClick={toggleKeepActive}>
             {keepActive ? <PinOff className="size-4 shrink-0" /> : <Pin className="size-4 shrink-0" />}

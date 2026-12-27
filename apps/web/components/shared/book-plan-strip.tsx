@@ -65,6 +65,41 @@ export function BookPlanStrip({
   )
 }
 
+/** Ödev Planlama'nın kitap satırındaki hali: yüzde, çubuk, sayı, durum, iki tempo, bitiş. */
+export function BookPlanInline({ title, ...input }: PlanTempoInput & { title: string }) {
+  const plan = bookPlanSummary(input)
+  const number = (tempo: string | null) => tempo?.split(' ')[0]
+  return (
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-muted-foreground md:min-w-[28rem]">
+      <span className="text-lg font-semibold text-foreground">{formatPercent(plan.percentage)}</span>
+      <span className="relative min-w-24 flex-1">
+        <ProgressBar value={plan.percentage} label={`${title} ilerlemesi`} className="h-1.5" />
+        {plan.expectedPercentage !== null && (
+          <span
+            className="absolute -top-1 h-3.5 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
+            style={{ left: `${plan.expectedPercentage}%` }}
+            title={`Plana göre bugün ${formatPercent(plan.expectedPercentage)}`}
+          />
+        )}
+      </span>
+      <span className="whitespace-nowrap">{input.completedUnits}/{input.totalUnits} {unitLabel(input.trackingMode)}</span>
+      <Badge variant={plan.status.tone}>{plan.status.text}</Badge>
+      {plan.pace && (
+        <span className="whitespace-nowrap">
+          Tempo:{' '}
+          {plan.initialPace && <>başta <strong className="font-semibold text-foreground">{number(plan.initialPace)}</strong> · </>}
+          şimdi <strong className="font-semibold text-foreground">{number(plan.pace)}</strong> {unitLabel(input.trackingMode)}/hafta
+        </span>
+      )}
+      {plan.end && (
+        <span className="whitespace-nowrap">
+          Bitiş <strong className="font-semibold text-foreground">{plan.end}</strong>
+        </span>
+      )}
+    </div>
+  )
+}
+
 /** Listede kitap adının altındaki tek satır; yüzde satırın sağında yazar. */
 export function BookPlanLine(input: PlanTempoInput) {
   const plan = bookPlanSummary(input)

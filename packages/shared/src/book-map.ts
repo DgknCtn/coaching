@@ -19,6 +19,7 @@ import type { FlowStatus } from './curriculum-flow'
 import { formatPageRangeLabel, formatRanges, rangesFromPages } from './page-ranges'
 import { orderLeafSections } from './book-structure'
 import { fetchAllRows } from './fetch-all'
+import { isInScope } from './plan-scope'
 
 export interface BookMapTest {
   id: string
@@ -31,7 +32,12 @@ export interface BookMapTest {
    *  pageStart === pageEnd === sayfa no. Test kitabında null. */
   pageStart: number | null
   pageEnd: number | null
+  /** Kitap atanmadan önce yapılmış (205): bitmiş sayılır, çalışma sayılmaz. */
+  previouslyDone?: boolean
 }
+
+/** test_completions.source: öğrencinin kitap atanmadan önce yaptığı iş. */
+export const PREVIOUS_WORK_SOURCE = 'before_assignment'
 
 export interface BookMapSection {
   id: string
@@ -256,7 +262,7 @@ export async function loadBookMap(
     fetchAllRows((from, to) =>
       supabase
         .from('test_completions')
-        .select('book_test_id')
+        .select('book_test_id, source')
         .in('student_book_assignment_id', assignmentIds)
         .eq('status', 'active')
         .order('id')
@@ -292,6 +298,9 @@ export async function loadBookMap(
 
   const completedIds = new Set<string>(
     ((completions ?? []) as any[]).map((c) => c.book_test_id)
+  )
+  const previousIds = new Set<string>(
+    ((completions ?? []) as any[]).filter((c) => c.source === PREVIOUS_WORK_SOURCE).map((c) => c.book_test_id)
   )
 
   const targetByAssignment = new Map<string, BookMapTarget>()
@@ -351,6 +360,7 @@ export async function loadBookMap(
               title: t.title,
               orderIndex: t.order_index,
               homeworkItemId: item?.id ?? null,
+              ...(previousIds.has(t.id) && { previouslyDone: true }),
               pageStart: t.page_start ?? null,
               pageEnd: t.page_end ?? null,
               state: deriveTestState({
@@ -460,6 +470,12 @@ export function isSelectableState(
   return state === 'not_assigned'
 }
 
+/** Kitapta BASILI numara: sayfa ya da test. Numarası bölümden bölüme devam
+ *  eden kitapta (1-5, 6-9) bölüm içindeki sıra değil, bu yazılır. */
+export function printedNumber(unit: Pick<BookMapTest, 'orderIndex' | 'pageStart'>, trackingMode: string): number {
+  return trackingMode === 'page' ? (unit.pageStart ?? unit.orderIndex) : unit.orderIndex
+}
+
 /**
  * Bir bölümden seçilen birimleri okunur tek satıra çevirir.
  *
@@ -490,10 +506,13 @@ export function formatSelectedUnits(
  * KALDIĞI YER: en son dokunulan (verilmiş, gönderilmiş ya da bitmiş) birimden
  * sonraki ilk verilmemiş birim. Sonda kalan yoksa baştan atlananlara döner.
  */
-export function nextUnit(book: Pick<BookMapBook, 'sections'>): { sectionTitle: string; number: number } | null {
+export function nextUnit(
+  book: Pick<BookMapBook, 'sections' | 'trackingMode' | 'target'>
+): { sectionTitle: string; number: number } | null {
   const units = book.sections.flatMap(s =>
-    // Sayfa kitabında sayfa no, test kitabında haritadaki sütun numarası.
-    s.tests.map((t, i) => ({ sectionTitle: s.title, number: t.pageStart ?? i + 1, state: t.state })).filter(t => t.state !== 'no_test')
+    s.tests
+      .filter(t => t.state !== 'no_test' && isInScope(s, t.id, book.target))
+      .map(t => ({ sectionTitle: s.title, number: printedNumber(t, book.trackingMode), state: t.state }))
   )
   let last = -1
   units.forEach((u, i) => {

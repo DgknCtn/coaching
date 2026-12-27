@@ -8,11 +8,10 @@ import { resolvePlanScope } from '@/lib/plan-scope'
 import { counterLabel } from '@/lib/homework-status'
 import { Badge } from '@/components/ui/badge'
 import { PageHeader } from '@/components/shared/page-header'
-import { Section } from '@/components/shared/section'
 import { MetricTiles } from '@/components/shared/metric-tiles'
 import { TempoStrip } from '@/components/shared/tempo-strip'
 import { ProgressSummary } from '@/components/shared/progress-summary'
-import { BookMapGrid, BookMapLegend } from '@/components/shared/book-map-grid'
+import { BookMapGrid } from '@/components/shared/book-map-grid'
 import { StudentBookVideos } from './book-videos'
 import { bookLevelLabel } from '@/lib/book-taxonomy'
 
@@ -117,6 +116,7 @@ export default async function StudentBookMapPage({
         targetEndDate={scope.targetEndDate}
         totalUnits={scope.totalUnits}
         completedUnits={scope.completedUnits}
+        previouslyCompleted={scope.previousUnits}
         trackingMode={book.trackingMode}
       />
 
@@ -126,36 +126,11 @@ export default async function StudentBookMapPage({
         targetEndDate={scope.targetEndDate}
         totalUnits={scope.totalUnits}
         completedUnits={scope.completedUnits}
+        previouslyCompleted={scope.previousUnits}
         label={`${book.title} ilerlemesi`}
       />
 
-      {/* Matris masaüstü içindir (R3 v2 "Mobil karar"): dar ekranda bölüm
-          bazlı sade özet gösterilir. */}
-      <div className="hidden lg:block">
-        <BookMapGrid book={book} readOnly audience="student" />
-      </div>
-
-      <div className="lg:hidden">
-        <Section
-          title="Bölümler"
-          description="Tam harita masaüstü ekranında görünür."
-          variant="card"
-        >
-          <div className="space-y-3 p-4">
-            <BookMapLegend audience="student" book={book} />
-            <ul className="divide-y">
-              {book.sections.map(section => (
-                <li key={section.id} className="flex items-center justify-between gap-3 py-2">
-                  <span className="truncate text-sm">{section.title}</span>
-                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                    {section.completedCount} / {section.tests.length}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Section>
-      </div>
+      <BookMapGrid book={book} readOnly audience="student" />
     </div>
   )
 }

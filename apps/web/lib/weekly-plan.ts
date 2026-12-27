@@ -33,6 +33,8 @@ export interface BasketUnit {
   carry?: boolean
   /** Devredilen açık kalemin id'si — hafta geçişi penceresi bunu iki kez listelemesin. */
   homeworkItemId?: string | null
+  /** false: bu arada bitti ya da ödeve girdi; sepette durmaz, yayımlanmaz. */
+  assignable?: boolean
 }
 
 export interface ResolvedBasket {
@@ -40,6 +42,8 @@ export interface ResolvedBasket {
   units: BasketUnit[]
   /** Karşılığı bulunamayan id'ler — silinmiş kitap/bölüm/atama. */
   missingIds: string[]
+  /** Sepete konduktan sonra biten ya da ödeve girenler. */
+  staleIds: string[]
 }
 
 /**
@@ -55,6 +59,7 @@ export function resolveBasketItems(
 ): ResolvedBasket {
   const units: BasketUnit[] = []
   const missingIds: string[] = []
+  const staleIds: string[] = []
   const seen = new Set<string>()
 
   for (const id of basketIds) {
@@ -62,11 +67,12 @@ export function resolveBasketItems(
     seen.add(id)
 
     const unit = testIndex.get(id)
-    if (unit) units.push(unit)
+    if (unit?.assignable === false) staleIds.push(id)
+    else if (unit) units.push(unit)
     else missingIds.push(id)
   }
 
-  return { units, missingIds }
+  return { units, missingIds, staleIds }
 }
 
 /** Yayın RPC'sinin beklediği minimal kalem listesi. */

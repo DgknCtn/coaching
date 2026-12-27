@@ -23,7 +23,7 @@ import { loadHomeworkPlans } from '@/lib/homework-plan-load'
 import { dueFromNextSession, pickDefaultDue } from '@/lib/homework-defaults'
 import { loadAssignableBooks } from '@/lib/assignable-books'
 import { loadWorkspaceScopes } from '@/lib/student-scopes'
-import type { PendingBook, PoolBook } from './book-picker'
+import type { PendingBook, PoolBook } from './book-row'
 import type { TemplateRef } from './template-control'
 
 export const metadata: Metadata = { title: 'Ödev Planlama' }
@@ -43,15 +43,15 @@ export default async function NewHomeworkPage({
   params: Promise<{ studentId: string }>
   /** R7: kitap detayındaki "Bu kitapta çalış" bağlantısı haritayı doğrudan
    *  o kaynakta açar. */
-  searchParams: Promise<{ book?: string }>
+  searchParams: Promise<{ book?: string; onceki?: string }>
 }) {
   const { studentId } = await params
-  const { book: initialBookId } = await searchParams
+  const { book: initialBookId, onceki } = await searchParams
   const { supabase, workspaceId, activeTerm, profile } = await getTeacherContext()
 
   const { data: student } = await supabase
     .from('students')
-    .select('id, full_name, status, exam_type')
+    .select('id, full_name, status, exam_type, grade_level')
     .eq('id', studentId)
     .eq('workspace_id', workspaceId)
     .single()
@@ -66,7 +66,7 @@ export default async function NewHomeworkPage({
   //
   // Taslak sorgusu haritadan bağımsız; ikisi tek dalgada çalışır. (Taslak
   // KALEMLERİ taslağın id'sine bağlı olduğu için o aşağıda sıralı kalır.)
-  const [books, keepActiveTopicIds, draftRes] = await Promise.all([
+  const [books, keepActiveTopicIds, draftRes, recentRes] = await Promise.all([
     loadBookMap(supabase, { workspaceId, studentId }),
     // Bölüm satırı menüsündeki "Aktif Tut" toggle'ının yönü (041 §6.5).
     loadKeepActiveTopicIds(supabase, { workspaceId, studentId }),
@@ -79,7 +79,16 @@ export default async function NewHomeworkPage({
       .eq('student_id', studentId)
       .eq('teacher_profile_id', profile.id)
       .maybeSingle(),
+    // Kitap satırında "son kullanılan" sırası (Revize 4.0, madde 8).
+    supabase
+      .from('homework_items')
+      .select('book_id, created_at, homework_batches!inner(student_id)')
+      .eq('workspace_id', workspaceId)
+      .eq('homework_batches.student_id', studentId)
+      .order('created_at', { ascending: false })
+      .limit(300),
   ])
+  const recentBookIds = [...new Set((recentRes.data ?? []).map(r => r.book_id as string))]
 
   // TASLAK OKUNAMADIYSA EKRAN AÇILMAZ (B01 + B05). Boş açılsaydı
   // öğretmenin ilk tıklamasındaki otomatik kayıt, kayıtlı taslağın
@@ -314,6 +323,9 @@ export default async function NewHomeworkPage({
         templates={templates}
         pendingBooks={pendingBooks}
         poolBooks={poolBooks}
+        grade={student.grade_level}
+        recentBookIds={recentBookIds}
+        askPreviousWork={onceki === '1'}
         scopes={scopeRows.map(sc => ({ id: sc.id, name: sc.name, subject: sc.subject, levelExam: sc.levelExam }))}
         initialTitle={draft?.title ?? ''}
         initialNote={draft?.note ?? ''}

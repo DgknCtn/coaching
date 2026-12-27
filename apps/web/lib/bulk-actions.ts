@@ -219,3 +219,90 @@ export function countCarryable(states: HomeworkTestState[]): number {
 export function filterCarryable<T extends { id: string; state: HomeworkTestState }>(units: T[]): string[] {
   return units.filter(u => canCarry(u.state)).map(u => u.id)
 }
+
+/* ------------------------------------------------------------------ */
+/* Seçim çubuğu (Revize 4.0, madde 1): düğmeler sayfanın durumuna göre */
+/* ------------------------------------------------------------------ */
+
+export type SelectionAction =
+  | 'assign'
+  | 'complete'
+  | 'carry_next'
+  | 'carry_current'
+  | 'release'
+  | 'approve'
+  | 'return'
+  | 'revert'
+
+const STATE_ACTIONS: Record<HomeworkTestState, SelectionAction[]> = {
+  not_assigned: ['assign', 'complete'],
+  assigned: ['complete', 'carry_next', 'release'],
+  returned: ['complete', 'carry_next', 'release'],
+  overdue: ['carry_next', 'carry_current', 'complete', 'release'],
+  pending_approval: ['approve', 'return', 'carry_next'],
+  completed: ['revert'],
+  no_test: [],
+}
+
+const ACTION_ORDER: SelectionAction[] = ['assign', 'approve', 'return', 'complete', 'carry_next', 'carry_current', 'release', 'revert']
+
+interface SelectableUnit {
+  id: string
+  state: HomeworkTestState
+  /** Zaten haftalık planın sepetinde: ikinci kez eklenmez. */
+  planned?: boolean
+}
+
+/** Karışık seçimde her işlem yalnız kendine uyan birimleri alır. */
+export function unitsForAction<T extends SelectableUnit>(action: SelectionAction, units: T[]): T[] {
+  return units.filter(u => STATE_ACTIONS[u.state].includes(action) && !(action === 'assign' && u.planned))
+}
+
+export interface SelectionActionInfo {
+  action: SelectionAction
+  count: number
+  primary: boolean
+  /** Yalnız üç nokta menüsünde durur (Tamamlanmayı geri al). */
+  menuOnly: boolean
+}
+
+/** Uymayan işlem listede HİÇ yoktur. Birincil işlem en öndedir. */
+export function selectionActions(units: SelectableUnit[]): SelectionActionInfo[] {
+  const states = new Set(units.map(u => u.state))
+  const assignable = unitsForAction('assign', units).length > 0
+  const open = [...states].filter(s => s !== 'completed' && s !== 'no_test')
+  const primary: SelectionAction | null = assignable
+    ? 'assign'
+    : states.has('pending_approval')
+      ? 'approve'
+      : open.length === 0
+        ? null
+        : open.every(s => s === 'overdue')
+          ? 'carry_next'
+          : 'complete'
+  const order = primary === 'carry_next' ? STATE_ACTIONS.overdue : ACTION_ORDER
+  return [...order, ...ACTION_ORDER.filter(a => !order.includes(a))]
+    .map(action => ({
+      action,
+      count: unitsForAction(action, units).length,
+      primary: action === primary,
+      menuOnly: action === 'revert',
+    }))
+    .filter(a => a.count > 0)
+}
+
+const SUMMARY_ORDER: [HomeworkTestState, string][] = [
+  ['completed', 'bitmiş'],
+  ['pending_approval', 'onay bekliyor'],
+  ['overdue', 'süresi geçmiş'],
+  ['assigned', 'ödevde'],
+  ['returned', 'geri gönderilmiş'],
+  ['not_assigned', 'kalan'],
+]
+
+/** "36 sayfa · 24 bitmiş, 1 süresi geçmiş, 11 kalan" */
+export function selectionSummary(units: SelectableUnit[], unit: string): string {
+  const parts = SUMMARY_ORDER.map(([state, label]) => ({ n: units.filter(u => u.state === state).length, label })).filter(p => p.n > 0)
+  const detail = parts.length === 1 ? `hepsi ${parts[0].label}` : parts.map(p => `${p.n} ${p.label}`).join(', ')
+  return `${units.length} ${unit}${units.length > 1 ? ` · ${detail}` : parts[0] ? ` · ${parts[0].label}` : ''}`
+}

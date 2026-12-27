@@ -236,9 +236,8 @@ function SectionRow({
           {studentId && (
             <SectionRowMenu
               studentId={studentId}
-              bookTitle={book.title}
-              sectionTitle={section.title}
-              topicId={section.topicId}
+              book={book}
+              section={section}
               keepActive={!!section.topicId && !!keepActiveTopicIds?.has(section.topicId)}
               className="float-right ml-2 rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted"
             />

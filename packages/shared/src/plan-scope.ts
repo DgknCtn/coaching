@@ -22,6 +22,8 @@ export interface PlanScope {
   unitIds: Set<string>
   totalUnits: number
   completedUnits: number
+  /** Kitap atanmadan önce yapılmış olanlar (completedUnits'in içinde). */
+  previousUnits: number
   /** Hedefin kendi tarihleri; yoksa atamanınkiler kullanılır. */
   startDate: string | null
   targetEndDate: string | null
@@ -43,7 +45,7 @@ export interface PlanScope {
   bookCompletedUnits: number
 }
 
-function isInScope(
+export function isInScope(
   section: BookMapSection,
   testId: string,
   target: BookMapTarget | null
@@ -81,6 +83,7 @@ export function resolvePlanScope(book: BookMapBook): PlanScope {
   const target = book.target
   const unitIds = new Set<string>()
   let completedUnits = 0
+  let previousUnits = 0
 
   for (const section of book.sections) {
     for (const test of section.tests) {
@@ -100,6 +103,7 @@ export function resolvePlanScope(book: BookMapBook): PlanScope {
 
       unitIds.add(test.id)
       if (completed) completedUnits++
+      if (completed && test.previouslyDone) previousUnits++
     }
   }
 
@@ -119,6 +123,7 @@ export function resolvePlanScope(book: BookMapBook): PlanScope {
     unitIds,
     totalUnits,
     completedUnits,
+    previousUnits,
     startDate: target?.startDate ?? book.startDate,
     targetEndDate: target?.targetDate ?? book.targetEndDate,
     scopeType: target?.scopeType ?? 'whole_book',
@@ -221,4 +226,34 @@ export function sectionPageProgress(section: BookMapSection): SectionPageProgres
     remainingRanges: subtractRanges(scopeRanges, completedRanges),
     percentage: totalPages === 0 ? 0 : Math.round((completedPages / totalPages) * 100),
   }
+}
+
+/**
+ * Bölümü plan dışı bırakır ya da plana alır: Kaynak Hedefi'nin YENİ hali.
+ * Aynı hedef kaydı değişir, ayrı bir "plan dışı" bayrağı yoktur. Bütün bölümler
+ * planda kalınca hedef yeniden "Tüm kitap" olur. Planda hiç bölüm kalmayacaksa
+ * null döner; çağıran uyarır.
+ */
+export function targetWithSection(
+  book: BookMapBook,
+  sectionId: string,
+  inPlan: boolean
+): Pick<BookMapTarget, 'startDate' | 'targetDate' | 'scopeType' | 'sectionIds' | 'unitIds'> | null {
+  const target = book.target
+  const dates = {
+    startDate: target?.startDate ?? book.startDate,
+    targetDate: target?.targetDate ?? book.targetEndDate,
+  }
+  if (target?.scopeType === 'units') {
+    const own = (book.sections.find((s) => s.id === sectionId)?.tests ?? []).map((t) => t.id)
+    const rest = target.unitIds.filter((id) => !own.includes(id))
+    const unitIds = inPlan ? [...rest, ...own] : rest
+    return unitIds.length ? { ...dates, scopeType: 'units', sectionIds: [], unitIds } : null
+  }
+  const sectionIds = book.sections
+    .filter((s) => (s.id === sectionId ? inPlan : isSectionInTarget(s, target)))
+    .map((s) => s.id)
+  if (sectionIds.length === 0) return null
+  if (sectionIds.length === book.sections.length) return { ...dates, scopeType: 'whole_book', sectionIds: [], unitIds: [] }
+  return { ...dates, scopeType: 'sections', sectionIds, unitIds: [] }
 }

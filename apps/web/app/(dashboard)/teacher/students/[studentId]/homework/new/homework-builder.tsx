@@ -8,14 +8,11 @@ import {
   Check,
   Trash2,
   Send,
-  CalendarDays,
   ChevronDown,
   ChevronUp,
-  Info,
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { resolvePlanScope } from '@/lib/plan-scope'
 import { flowMembership } from '@/lib/weekly-flow'
 import { formatSessionLong } from '@/lib/service-structure'
 import {
@@ -28,23 +25,25 @@ import {
 } from '@/lib/homework-load'
 import { createHomeworkBatchAction, retryAttachBatchToFlowAction, startNewWeekAction } from './actions'
 import { WeekTransitionDialog } from './week-transition-dialog'
-import { BookPicker, type PendingBook, type PickerScope, type PoolBook } from './book-picker'
+import { BookRow, type PendingBook, type PickerScope, type PoolBook } from './book-row'
 import { PlanCopyControl } from './plan-copy-control'
 import { TemplateControl, type TemplateRef } from './template-control'
 import { flowShortLabel, type FlowRef, type OpenWorkItem } from '@/lib/open-homework'
 import { canCarry } from '@/lib/bulk-actions'
-import { carryItemsAction } from '../../homework-actions'
+import { carryItemsAction, releaseItemsAction, returnItemsAction } from '../../homework-actions'
 import { saveWeeklyPlanDraftAction, clearWeeklyPlanDraftAction } from './draft-actions'
 import {
   approveUnitsAction,
   completeUnitsManuallyAction,
+  markDoneBeforeAction,
   revertUnitsAction,
 } from '../../books/[bookId]/map-actions'
 import { BookMapGrid } from '@/components/shared/book-map-grid'
-import { BookPlanStrip } from '@/components/shared/book-plan-strip'
-import { BulkActionPanel } from '@/components/shared/bulk-action-panel'
+import { InfoHint } from '@/components/shared/info-hint'
+import { PreviousWorkDialog } from '@/components/shared/previous-work-dialog'
+import { SelectionBar, type SelectionBarProps } from '@/components/shared/selection-bar'
 import type { BookMapBook } from '@/lib/book-map'
-import { isSelectableState, formatSelectedUnits, nextUnit } from '@/lib/book-map'
+import { isSelectableState, formatSelectedUnits, printedNumber } from '@/lib/book-map'
 import { buildShareText } from '@/lib/share-text'
 import { resolveBasketItems, toHomeworkItems, type BasketUnit } from '@/lib/weekly-plan'
 import { localDateString, todayDateString } from '@/lib/homework-status'
@@ -54,8 +53,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { NativeSelect } from '@/components/ui/native-select'
-import { bookLevelLabel } from '@/lib/book-taxonomy'
-import { formatUnitCount, unitLabel } from '@/lib/unit-labels'
+import { formatUnitCount } from '@/lib/unit-labels'
 import { cn } from '@/lib/utils'
 import { planSummary, type AcademicTask } from '@/lib/academic-tasks'
 import { publishDraftTasksAction } from '../../dersler/actions'
@@ -131,6 +129,12 @@ interface Props {
   pendingBooks?: PendingBook[]
   poolBooks?: PoolBook[]
   scopes?: PickerScope[]
+  /** Öğrencinin sınıfı: "+" penceresinin ilk listesi. */
+  grade?: string | null
+  /** Son ödev verilen kitaplar, yeniden eskiye. */
+  recentBookIds?: string[]
+  /** ?onceki=1: açılışta "daha önce yapılan var mı?" penceresi. */
+  askPreviousWork?: boolean
   initialTitle: string
   initialNote: string
   /**
@@ -181,6 +185,9 @@ export function HomeworkBuilder({
   pendingBooks = [],
   poolBooks = [],
   scopes = [],
+  grade = null,
+  recentBookIds = [],
+  askPreviousWork = false,
   initialTitle,
   initialNote,
   activeFlow,
@@ -241,7 +248,6 @@ export function HomeworkBuilder({
   const [serverError, setServerError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [panelOpen, setPanelOpen] = useState(true)
-  const dueDateRef = useRef<HTMLInputElement>(null)
 
   // Sepet kitap bileşeninin İÇİNDE değil, bu üst katmanda tutulur — eğitmen
   // kitaplar arasında dolaşırken plan kaybolmaz (R3 v2 §B) ve taslak (019)
@@ -259,7 +265,7 @@ export function HomeworkBuilder({
     const index = new Map<string, SelectedTest>()
     for (const book of books) {
       for (const section of book.sections) {
-        section.tests.forEach((test, position) => {
+        section.tests.forEach(test => {
           index.set(test.id, {
             student_book_assignment_id: book.assignmentId,
             book_test_id: test.id,
@@ -273,18 +279,14 @@ export function HomeworkBuilder({
               ? `${section.partTitle} | ${section.title}`
               : section.title,
             testTitle: test.title,
-            // Test kitabında matristeki sütun numarası (1 tabanlı); sayfa
-            // takipli kitapta birim tek bir fiziksel sayfadır (022), o zaman
-            // gösterilen numara gerçek sayfa numarasıdır.
-            orderIndex:
-              book.trackingMode === 'page' && test.pageStart != null
-                ? test.pageStart
-                : position + 1,
+            // Kitapta basılı numara: sayfa ya da test (Revize 4.0, madde 6).
+            orderIndex: printedNumber(test, book.trackingMode),
             trackingMode: book.trackingMode,
             // Revize Mini 02: açık kalemi olan birim sepete yalnız "Bu
             // haftaya aktar" ile girebilir (Ödeve Ekle not_assigned ister);
             // yayında devredilir. Taslağa yazılmaz, durumdan türer.
             carry: canCarry(test.state),
+            assignable: isSelectableState(test.state) || canCarry(test.state),
             homeworkItemId: test.homeworkItemId,
           })
         })
@@ -298,15 +300,11 @@ export function HomeworkBuilder({
   // Taslak (019) yazıldıktan sonra bir kitap havuzdan kaldırılmış veya
   // ataması silinmiş olabilir; o id'lerin haritada karşılığı yoktur ve
   // elenir (lib/weekly-plan.ts, R6-18 kabul #95).
-  const selectedTests = useMemo(
-    () => resolveBasketItems(basketIds, testIndex).units as SelectedTest[],
-    [basketIds, testIndex]
-  )
+  const { units: basketUnits, staleIds } = useMemo(() => resolveBasketItems(basketIds, testIndex), [basketIds, testIndex])
+  const selectedTests = basketUnits as SelectedTest[]
 
   const activeBook = books.find(b => b.bookId === activeBookId) ?? books[0]
 
-  const activeScope = useMemo(() => (activeBook ? resolvePlanScope(activeBook) : null), [activeBook])
-  const resume = useMemo(() => (activeBook ? nextUnit(activeBook) : null), [activeBook])
 
   // Haftalık planda hatırlatılacak video görevleri. Kitap veya bölüm
   // seviyesindeki video kaynağı, öğrenci-kitap tercihine göre mesaja
@@ -518,15 +516,12 @@ export function HomeworkBuilder({
 
   const clearMapSelection = useCallback(() => setMapSelection(new Set()), [])
 
-  /** Dar ekran listesi için: sepete ekle/çıkar. */
-  function toggleBasket(testId: string) {
-    setBasketIds(prev => {
-      const next = new Set(prev)
-      if (next.has(testId)) next.delete(testId)
-      else next.add(testId)
-      return next
-    })
-  }
+  // Sepetteki iş bu arada bittiyse ya da ödeve girdiyse ikinci kez yayımlanmaz.
+  useEffect(() => {
+    if (staleIds.length === 0) return
+    setBasketIds(prev => new Set([...prev].filter(id => !staleIds.includes(id))))
+    toast.info(`${staleIds.length} çalışma bu arada bitti; plandan çıkarıldı.`)
+  }, [staleIds])
 
   // Mini 06: "Gelecek haftaya devret" ile bekletilen, henüz sepette olmayan işler.
   const deferredItems = openWorkItems.filter(
@@ -535,6 +530,20 @@ export function HomeworkBuilder({
 
   // Mini 06: sepetten tek tek / bölüm bölüm çıkarma — veri değişmez.
   const [expandedSection, setExpandedSection] = useState<string | null>(null)
+  // Kitap ya da ders değişince seçim temizlenir; sağdaki haftalık plan durur.
+  // Yeni atanan kitap haritaya yenilemeyle gelir; pencere o zaman açılır.
+  const [previousWorkFor, setPreviousWorkFor] = useState<string | null>(askPreviousWork ? (initialBookId ?? null) : null)
+  const previousWorkBook = books.find(b => b.bookId === previousWorkFor)
+  function closePreviousWork() {
+    setPreviousWorkFor(null)
+    if (askPreviousWork) router.replace(`/teacher/students/${studentId}/homework/new?book=${previousWorkFor}`)
+  }
+
+  function openBook(bookId: string) {
+    if (bookId !== activeBook?.bookId) clearMapSelection()
+    setActiveBookId(bookId)
+  }
+
   function removeFromBasket(testIds: string[]) {
     setBasketIds(prev => {
       const next = new Set(prev)
@@ -570,23 +579,66 @@ export function HomeworkBuilder({
     })
   }
 
-  /**
-   * Yönetim işlemleri (Onayla / Tamamlandı Olarak İşle / Geri Al).
-   *
-   * Aynı RPC'leri kitap detayındaki harita da kullanıyordu; işlem sonrası
-   * router.refresh() ile harita durumları anında güncellenir (kabul R6-03.5).
-   * Geri alma geçmişi fiziksel olarak silmez — kayıt 'reverted' işaretlenir.
-   */
-  function reportBulk(verb: string) {
-    return (result: { error?: string; success?: boolean; result?: Record<string, number> }) => {
-      if (result.error) toast.error(result.error)
-      else {
-        toast.success(`Seçili çalışmalar ${verb}.`)
-        router.refresh()
+  /** Enter ya da düğme: sepete ekler, kısa süre geri alınabilir. */
+  function assignFromMap(unitIds: string[]) {
+    addToBasket(unitIds)
+    toast.success(`${formatUnitCount(unitIds.length, activeBook?.trackingMode)} plana eklendi.`, {
+      action: { label: 'Geri al', onClick: () => removeFromBasket(unitIds) },
+    })
+  }
+
+  const completeFromMap: SelectionBarProps['onComplete'] = async (units, when) => {
+    if (!activeBook) return
+    const input = { assignmentId: activeBook.assignmentId, unitIds: units.map(u => u.id) }
+    const before = when === 'before_assignment'
+    const result = before
+      ? await markDoneBeforeAction(studentId, activeBook.bookId, input)
+      : await completeUnitsManuallyAction(studentId, activeBook.bookId, { ...input, studiedOn: when.on })
+    return report(result, `${formatUnitCount(units.length, activeBook.trackingMode)} ${before ? 'önceden yapılmış' : 'tamamlandı'} olarak işlendi.`)
+  }
+
+  function report(result: { error?: string }, message: string) {
+    if (result.error) toast.error(result.error)
+    else {
+      toast.success(message)
+      router.refresh()
+    }
+    return result
+  }
+
+  const actOnMap: SelectionBarProps['onAction'] = async (action, units) => {
+    if (!activeBook) return
+    const count = formatUnitCount(units.length, activeBook.trackingMode)
+    const itemIds = units.map(u => u.homeworkItemId).filter((id): id is string => !!id)
+    const input = { assignmentId: activeBook.assignmentId, unitIds: units.map(u => u.id) }
+    switch (action) {
+      case 'carry_current':
+        addToBasket(input.unitIds)
+        toast.success(`${count} bu haftanın planına alındı; yayımlayınca aktarılır.`)
+        return
+      case 'approve':
+        return report(await approveUnitsAction(studentId, activeBook.bookId, input), `${count} onaylandı.`)
+      case 'revert':
+        return report(await revertUnitsAction(studentId, activeBook.bookId, input), `${count} için tamamlanma geri alındı.`)
+      case 'release':
+        return report(await releaseItemsAction(studentId, itemIds), `${count} ödevden çıkarıldı.`)
+      case 'return':
+        return report(await returnItemsAction(studentId, itemIds), `${count} öğrenciye geri gönderildi.`)
+      case 'carry_next': {
+        // Onay bekleyen teslim devredilemez: önce geri gönderilir, sonra devredilir.
+        const waiting = units.filter(u => u.state === 'pending_approval').map(u => u.homeworkItemId as string)
+        if (waiting.length > 0) {
+          const returned = await returnItemsAction(studentId, waiting)
+          if (returned.error) return report(returned as { error: string }, '')
+        }
+        return report(
+          await carryItemsAction(studentId, itemIds, 'next'),
+          `${count} gelecek haftaya devredilecek; yeni hafta açılırken seçili gelir.`
+        )
       }
-      return result
     }
   }
+
 
   // Sepet boş değilse yayınlanabilir: kitap çalışması, akademik görev ya
   // da ikisi birden (M1.0-03 §5 — tek haftalık plan).
@@ -835,223 +887,50 @@ export function HomeworkBuilder({
     })
   }
 
-  function focusDueDate() {
-    dueDateRef.current?.focus()
-    dueDateRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })
-  }
-
   return (
     <div className="space-y-5">
       {/* Başlık + aksiyonlar */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm text-muted-foreground">{studentName}</span>
-            <span aria-hidden className="text-muted-foreground">›</span>
-            <h1 className="truncate text-xl font-semibold tracking-tight">
-              {activeBook?.title ?? 'Ödev Planlama'}
-            </h1>
-            {activeBook && bookLevelLabel(activeBook.levelExam, activeBook.examType) && (
-              <Badge variant="info">{bookLevelLabel(activeBook.levelExam, activeBook.examType)}</Badge>
-            )}
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {[activeBook?.subject, activeBook?.publisher].filter(Boolean).join(' · ') ||
-              'Haftalık plan hazırlanıyor'}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="outline" onClick={focusDueDate}>
-            <CalendarDays />
-            {dueDate ? formatDueDateTime(dueDate, effectiveDueAt) : 'Teslim tarihi'}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={copyShareText}
-            disabled={!hasWork}
-          >
-            {copied ? <Check className="text-success" /> : <Copy />}
-            {copied ? 'Kopyalandı!' : 'Ödev metnini kopyala'}
-          </Button>
-          <Button
-            size="sm"
-            onClick={handleSubmit}
-            disabled={isPending || !canPublish}
-          >
-            {isPending ? <Loader2 className="animate-spin" /> : <Send />}
-            {targetPlan ? 'Planı güncelle' : 'Planı yayımla'}
-          </Button>
-        </div>
-      </div>
-
-      {/* R7-03: sepet artık 2xl'de değil lg'de sabitlenir. Amaç, öğretmenin
-          Kitap Haritasından kopmadan çok kitaplı bir ödev sepeti
-          hazırlayabilmesi. */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-4">
-          {/* Kitap, kalan, kaldığı yer; altında plan tek şeritte. Bitiş, yüzde
-              ve tempo buradan kalkınca koç "tablolar uçtu" dedi (26.12.2026). */}
-          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-          <BookPicker
+          <BookRow
             studentId={studentId}
-            activeBooks={books.map(b => ({ bookId: b.bookId, title: b.title }))}
-            activeBookId={activeBook?.bookId ?? null}
-            onSelectActive={setActiveBookId}
+            grade={grade}
+            books={books}
+            activeBook={activeBook ?? null}
+            recentBookIds={recentBookIds}
+            onSelect={openBook}
+            onAssigned={setPreviousWorkFor}
             pendingBooks={pendingBooks}
             poolBooks={poolBooks}
             scopes={scopes}
           />
-            {activeBook && (
-              <p className="pb-2 text-sm text-muted-foreground">
-                <span className="font-medium text-foreground">
-                  {formatUnitCount(Math.max(0, activeBook.totalTests - activeBook.completedTests), activeBook.trackingMode)} kaldı
-                </span>
-                {resume && ` · Sırada: ${resume.sectionTitle}, ${unitLabel(activeBook.trackingMode)} ${resume.number}`}
-              </p>
-            )}
-          </div>
-          {activeBook && activeScope && (
-            <BookPlanStrip
-              title={activeBook.title}
-              startDate={activeScope.startDate}
-              targetEndDate={activeScope.targetEndDate}
-              totalUnits={activeScope.totalUnits}
-              completedUnits={activeScope.completedUnits}
-              trackingMode={activeBook.trackingMode}
-            />
-          )}
 
           {/* Harita — masaüstü. Dar ekranda gizlenir (R3 v2 "Mobil karar"). */}
-          <div className="hidden space-y-3 lg:block">
-            {activeBook && (
-              <>
-                <BulkActionPanel
-                  // M1.0-03 §6: bar haritanın HEMEN ÜSTÜNDE açılır, seçim
-                  // yokken hiç görünmez; göz ve fare hareketi kısalır.
-                  className="top-2 bottom-auto shadow-md"
-
+          {activeBook && (
+            <BookMapGrid
+              book={activeBook}
+              mode="manage"
+              header={
+                <SelectionBar
+                  key={activeBook.bookId}
                   book={activeBook}
-
                   selectedIds={mapSelection}
-
-                  onClearSelection={clearMapSelection}
-
-                  onAssign={addToBasket}
-
-                  // Revize Mini 02: açık/süresi geçmiş iş sepete; yayında devir.
-                  onCarry={addToBasket}
-
-                  onCarryNext={async itemIds => {
-                    const r = await carryItemsAction(studentId, itemIds, 'next')
-                    if (r.error) return r
-                    toast.success(
-                      `${r.requested ?? itemIds.length} çalışma gelecek haftaya devredilecek; yeni hafta açılırken seçili gelir.`
-                    )
-                    router.refresh()
-                    return r
-                  }}
-
-                  onComplete={(ids, studiedOn) =>
-
-                    completeUnitsManuallyAction(studentId, activeBook.bookId, {
-
-                      assignmentId: activeBook.assignmentId,
-
-                      unitIds: ids,
-
-                      studiedOn,
-
-                    }).then(reportBulk('tamamlandı olarak işlendi'))
-
-                  }
-
-                  onApprove={ids =>
-
-                    approveUnitsAction(studentId, activeBook.bookId, {
-
-                      assignmentId: activeBook.assignmentId,
-
-                      unitIds: ids,
-
-                    }).then(reportBulk('onaylandı'))
-
-                  }
-
-                  onRevert={ids =>
-
-                    revertUnitsAction(studentId, activeBook.bookId, {
-
-                      assignmentId: activeBook.assignmentId,
-
-                      unitIds: ids,
-
-                    }).then(reportBulk('geri alındı'))
-
-                  }
-
+                  plannedIds={basketIds}
+                  onSelect={ids => setMapSelection(new Set(ids))}
+                  onAssign={assignFromMap}
+                  onComplete={completeFromMap}
+                  onAction={actOnMap}
                 />
-
-                <p className="text-xs text-muted-foreground">
-                  Çalışmaları seçmek durumlarını değiştirmez. Değişiklik yalnız
-                  seçim barından bir işlem uyguladığınızda gerçekleşir.
-                </p>
-                <BookMapGrid
-                  book={activeBook}
-                  mode="manage"
-                  selectedTestIds={mapSelection}
-                  basketTestIds={basketIds}
-                  onToggleTest={toggleTest}
-                  onToggleSection={toggleSection}
-                  onAddToHomework={(_bookId, ids) => {
-                    addToBasket(ids)
-                    toast.success(`${ids.length} sayfa ödeve eklendi.`)
-                  }}
-                  onSelectRange={selectRange}
-                  studentId={studentId}
-                  keepActiveTopicIds={keepActiveTopicSet}
-                />
-              </>
-            )}
-          </div>
-
-          {/* Dar ekran: 18 sütunluk matris yerine sade liste. */}
-          <div className="space-y-2 lg:hidden">
-            <p className="text-xs text-muted-foreground">
-              Kitap Haritası masaüstü içindir. Bu ekranda testler liste olarak seçilir.
-            </p>
-            {activeBook?.sections.map(section => (
-              <div key={section.id} className="rounded-xl border bg-card p-3">
-                <p className="mb-2 text-xs font-medium">{section.title}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {section.tests.map(test => {
-                    // Dar ekranda yönetim işlemleri gösterilmez; liste
-                    // doğrudan sepeti doldurur (R3 v2 "Mobil karar").
-                    const selectable = isSelectableState(test.state)
-                    const selected = basketIds.has(test.id)
-                    return (
-                      <button
-                        key={test.id}
-                        type="button"
-                        disabled={!selectable}
-                        onClick={() => toggleBasket(test.id)}
-                        className={cn(
-                          'rounded-md border px-2 py-1 text-xs',
-                          selected
-                            ? 'border-primary bg-primary/10 text-primary'
-                            : 'bg-card text-muted-foreground',
-                          !selectable && 'cursor-not-allowed opacity-50'
-                        )}
-                      >
-                        {test.title}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
+              }
+              selectedTestIds={mapSelection}
+              basketTestIds={basketIds}
+              onToggleTest={toggleTest}
+              onToggleSection={toggleSection}
+              onSelectRange={selectRange}
+              studentId={studentId}
+              keepActiveTopicIds={keepActiveTopicSet}
+            />
+          )}
         </div>
 
         {/* YENİ ÖDEV PLANI — tüm kaynaklar tek sepette (R7-06.09).
@@ -1061,16 +940,18 @@ export function HomeworkBuilder({
             0 kitap / 0 çalışma gösteriyor ve öğretmen haftanın
             boşaldığını sanıyordu. Yayınlanmış haftalık yük Haftalık
             Akış ekranında yaşıyor. */}
-        <aside className="lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:self-start">
+        <aside className="lg:sticky lg:top-6 lg:flex lg:max-h-[calc(100dvh-10.5rem)] lg:flex-col lg:self-start">
           {/* Panel bir dikey yığındır: başlık ve özet üstte sabit, seçim
               listesi TEK kaydırma alanı, yayınlama bloğu altta sabit. Böylece
               70 çalışmalık bir planda bile "Planı Yayınla" erişilebilir kalır
               ve sayfa aşırı uzamaz (R7-03). */}
-          <div className="flex max-h-full flex-col overflow-hidden rounded-xl border bg-card">
+          <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-card">
             <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-3">
               <div className="flex min-w-0 items-center gap-1.5">
                 <h2 className="truncate text-sm font-semibold">Haftalık Çalışma Planı</h2>
-                <Info className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                <InfoHint label="Haftalık plan hakkında">
+                  Haritadan seçtiğiniz sayfa ve testler burada toplanır. Yayımlayana kadar öğrenci görmez; kitap ya da ders değiştirince silinmez.
+                </InfoHint>
               </div>
               <button
                 type="button"
@@ -1137,6 +1018,7 @@ export function HomeworkBuilder({
 
             {panelOpen && (
               <>
+                <div className="min-h-0 flex-1 overflow-y-auto">
                 {/* MİNİ 06 — SONRAKİ PLANA BIRAKILANLAR. "Gelecek haftaya
                     devret" ile bekletilen işler yeni plan hazırlanırken burada
                     görünür. Sepete kendiliğinden girmez: taslağa gelmesi ve
@@ -1165,13 +1047,13 @@ export function HomeworkBuilder({
                     değiştirdiğinizde ve sayfayı yenilediğinizde plan korunur.
                   </p>
                 ) : (
-                  <div className="min-h-0 flex-1 divide-y overflow-y-auto">
+                  <div className="divide-y">
                     {groupedSelection.map(group => (
                       <div key={group.bookId} className="px-4 py-3">
                         <div className="flex items-center justify-between gap-2">
                           <button
                             type="button"
-                            onClick={() => setActiveBookId(group.bookId)}
+                            onClick={() => openBook(group.bookId)}
                             className="min-w-0 flex-1 text-left"
                             title="Bu kitabın haritasını göster"
                           >
@@ -1271,7 +1153,7 @@ export function HomeworkBuilder({
                   />
                 </div>
 
-                <div className="shrink-0 space-y-3 overflow-y-auto border-t px-4 py-3">
+                <div className="space-y-3 border-t px-4 py-3">
                   {/* HIZLI DOLDUR: önceki planı kopyala (görevler taslak, kitaplarda
                       aynı miktarın devamı sepete) ve ödev şablonları. */}
                   <details className="group rounded-md border">
@@ -1373,7 +1255,6 @@ export function HomeworkBuilder({
                         <div className="flex gap-2">
                           <Input
                             id="dueDate"
-                            ref={dueDateRef}
                             type="date"
                             value={dueDate}
                             onChange={e => setDueDate(e.target.value)}
@@ -1460,9 +1341,12 @@ export function HomeworkBuilder({
                     )}
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="note" className="text-xs">
-                      Ödev notu <span className="text-muted-foreground">(isteğe bağlı)</span>
-                    </Label>
+                    <div className="flex items-center gap-1">
+                      <Label htmlFor="note" className="text-xs">
+                        Ödev notu <span className="text-muted-foreground">(isteğe bağlı)</span>
+                      </Label>
+                      <InfoHint label="Ödev notu nerede görünür?">Öğrencinin ödev detayında ve WhatsApp metninde görünür.</InfoHint>
+                    </div>
                     <Textarea
                       id="note"
                       rows={3}
@@ -1471,12 +1355,8 @@ export function HomeworkBuilder({
                       value={note}
                       onChange={e => setNote(e.target.value)}
                     />
-                    <p className="text-xs text-muted-foreground">
-                      Öğrencinin ödev detayında ve WhatsApp metninde görünür.
-                    </p>
                   </div>
 
-                  {serverError && <p className="text-sm text-destructive">{serverError}</p>}
 
                   <p className="text-xs text-muted-foreground" aria-live="polite">
                     {draftStatus === 'saving' && 'Taslak kaydediliyor…'}
@@ -1495,6 +1375,16 @@ export function HomeworkBuilder({
                     )}
                   </p>
 
+                </div>
+                </div>
+
+                {/* Kopyala ve Yayımla hep görünür; yukarısı kayar (Revize 4.0, madde 11). */}
+                <div className="shrink-0 space-y-2 border-t px-4 py-3">
+                  {serverError && <p className="text-sm text-destructive">{serverError}</p>}
+                  <Button variant="outline" className="w-full" onClick={copyShareText} disabled={!hasWork}>
+                    {copied ? <Check className="text-success" /> : <Copy />}
+                    {copied ? 'Kopyalandı!' : 'Ödev metnini kopyala'}
+                  </Button>
                   <Button
                     className="w-full"
                     onClick={handleSubmit}
@@ -1520,6 +1410,10 @@ export function HomeworkBuilder({
           </div>
         </aside>
       </div>
+
+      {previousWorkBook && (
+        <PreviousWorkDialog key={previousWorkBook.bookId} studentId={studentId} book={previousWorkBook} onClose={closePreviousWork} />
+      )}
 
       <WeekTransitionDialog
         open={transitionOpen}

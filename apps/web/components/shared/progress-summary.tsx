@@ -15,6 +15,7 @@ import { formatPercent } from '@/lib/format'
 export function ProgressSummary({
   totalUnits,
   completedUnits,
+  previouslyCompleted,
   startDate,
   targetEndDate,
   label,
@@ -23,6 +24,7 @@ export function ProgressSummary({
 }: {
   totalUnits: number
   completedUnits: number
+  previouslyCompleted?: number
   startDate: string | null
   targetEndDate: string | null
   label: string
@@ -35,6 +37,7 @@ export function ProgressSummary({
     targetEndDate,
     totalUnits,
     completedUnits,
+    previouslyCompleted,
     trackingMode,
   })
   const percentage = totalUnits === 0 ? 0 : (completedUnits / totalUnits) * 100
