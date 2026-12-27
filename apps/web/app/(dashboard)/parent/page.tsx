@@ -466,6 +466,7 @@ export default async function ParentPage({
                           targetEndDate={p.target_end_date}
                           totalUnits={Number(p.total_tests ?? 0)}
                           completedUnits={Number(p.completed_tests ?? 0)}
+                          previouslyCompleted={Number(p.previous_tests ?? 0)}
                           trackingMode={p.tracking_mode}
                           bare
                         />

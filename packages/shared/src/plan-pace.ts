@@ -10,6 +10,7 @@
 
 import { formatTempo, formatUnitCount, unitLabel } from './unit-labels'
 import type { UnitMode } from './unit-labels'
+import { localDateString } from './homework-status'
 
 export type PhraseKey = 'ahead' | 'on_track' | 'behind' | 'no_target' | 'not_started'
 
@@ -20,6 +21,9 @@ export interface PlanPaceInput {
   /** Kitabın takip türü — yalnız ETİKET için (R6-01). Matematiği etkilemez. */
   trackingMode?: UnitMode
   completedUnits: number // completed_tests (sadece onaylanmış/tamamlanmış birimler)
+  /** Kitap atanmadan önce yapılmış birimler (completedUnits'in içinde). Bitmiş
+   *  sayılır; geride/ileride hesabına ve başlangıç temposuna girmez. */
+  previouslyCompleted?: number
   today?: Date // test edilebilirlik için enjekte edilebilir
 }
 
@@ -71,7 +75,8 @@ export function calculatePlanPace(input: PlanPaceInput): PlanPaceResult {
   const elapsedMs = today.getTime() - start.getTime()
   const elapsedFraction = totalDurationMs > 0 ? clamp(elapsedMs / totalDurationMs, 0, 1) : 1
 
-  const expectedCompletedUnits = Math.round(elapsedFraction * totalUnits)
+  const previous = clamp(input.previouslyCompleted ?? 0, 0, Math.min(completedUnits, totalUnits))
+  const expectedCompletedUnits = previous + Math.round(elapsedFraction * (totalUnits - previous))
   const delta = completedUnits - expectedCompletedUnits
 
   const unit = unitLabel(input.trackingMode)
@@ -125,6 +130,8 @@ export interface PlanTempoInput {
   totalUnits: number
   /** Eğitmen onaylı tamamlanan birim (C). */
   completedUnits: number
+  /** bk. PlanPaceInput.previouslyCompleted */
+  previouslyCompleted?: number
   today?: Date
 }
 
@@ -132,8 +139,8 @@ export interface PlanTempoResult {
   totalUnits: number // T
   completedUnits: number // C
   remainingUnits: number // R = T - C
-  totalWeeks: number | null // W
-  remainingWeeks: number | null // Wr
+  totalWeeks: number | null // yalnız gösterim (yuvarlanmış)
+  remainingWeeks: number | null // yalnız gösterim (yuvarlanmış)
   /** T / W — başlangıçta gerekli ortalama tempo. */
   initialPacePerWeek: number | null
   /** R / Wr — bugünkü durumda hedefe yetişmek için gereken ortalama. */
@@ -149,6 +156,14 @@ const MS_PER_WEEK = 7 * 24 * 60 * 60 * 1000
 function weeksBetween(from: Date, to: Date): number {
   return (to.getTime() - from.getTime()) / MS_PER_WEEK
 }
+
+/** Tempo böleni: HAM hafta (gün / 7), yuvarlanmaz. Yalnız bir haftadan kısa
+ *  süre bir hafta sayılır; yoksa son iki günde kalan 10 sayfa "35 sayfa/hafta"
+ *  olurdu, kalan işten büyük tempo anlamsız. */
+const paceWeeks = (raw: number) => Math.max(1, raw)
+
+/** Ekranda yazan hafta sayısı; tempo hesabında KULLANILMAZ. */
+const shownWeeks = (raw: number) => Math.max(1, Math.round(raw))
 
 export function calculatePlanTempo(input: PlanTempoInput): PlanTempoResult {
   const { startDate, targetEndDate } = input
@@ -176,27 +191,22 @@ export function calculatePlanTempo(input: PlanTempoInput): PlanTempoResult {
 
   const target = new Date(targetEndDate)
   const start = startDate ? new Date(startDate) : null
+  const previous = Math.max(0, Math.min(input.previouslyCompleted ?? 0, completedUnits))
 
-  // W yalnız başlangıç tarihi varsa anlamlı. Yuvarlama, "yaklaşık hafta"
-  // ifadesine uygun olarak yukarı yapılır: 35,2 hafta 35 değil 36 haftadır.
-  const totalWeeks = start ? Math.max(1, Math.ceil(weeksBetween(start, target))) : null
-
-  // Hedef geçmişse veya bugüne denk geliyorsa kalan hafta yoktur; kalan işin
-  // tamamı bu haftaya kalmıştır. Sıfıra bölmek yerine Wr = 0 raporlanır ve
-  // gerekli tempo kalan test sayısına eşitlenir.
-  const rawRemainingWeeks = weeksBetween(today, target)
-  const isTargetReached = rawRemainingWeeks <= 0
-  const remainingWeeks = isTargetReached ? 0 : Math.max(1, Math.ceil(rawRemainingWeeks))
+  const rawTotal = start ? weeksBetween(start, target) : null
+  // GÜN başından ölçülür: aynı gün sabah ve akşam aynı tempo yazar.
+  const rawRemaining = weeksBetween(new Date(localDateString(today)), target)
+  const isTargetReached = rawRemaining <= 0
 
   return {
     ...base,
-    totalWeeks,
-    remainingWeeks,
+    totalWeeks: rawTotal === null ? null : shownWeeks(rawTotal),
+    remainingWeeks: isTargetReached ? 0 : shownWeeks(rawRemaining),
     initialPacePerWeek:
-      totalWeeks && totalWeeks > 0 ? roundTempo(totalUnits / totalWeeks) : null,
+      rawTotal === null ? null : roundTempo((totalUnits - previous) / paceWeeks(rawTotal)),
     requiredPacePerWeek: isTargetReached
       ? remainingUnits
-      : roundTempo(remainingUnits / remainingWeeks),
+      : roundTempo(remainingUnits / paceWeeks(rawRemaining)),
     isTargetReached,
   }
 }
@@ -215,6 +225,7 @@ export function parentTempoSentence(input: {
   targetEndDate: string | null
   totalUnits: number
   completedUnits: number
+  previouslyCompleted?: number
   trackingMode?: UnitMode
 }): { sentence: string; tone: 'ok' | 'warn' | 'done' } {
   const { targetEndDate, trackingMode } = input

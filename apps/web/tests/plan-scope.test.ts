@@ -221,7 +221,7 @@ describe('kapsam + mevcut plan matematiği', () => {
     expect(tempo.completedUnits).toBe(43)
     expect(tempo.remainingUnits).toBe(13)
     expect(tempo.completionPercentage).toBe(77)
-    expect(tempo.totalWeeks).toBe(5)
+    expect(tempo.totalWeeks).toBe(4) // 29 gün = 4,1 hafta; gösterimde yuvarlanır
   })
 })
 

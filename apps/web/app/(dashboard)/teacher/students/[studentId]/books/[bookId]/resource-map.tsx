@@ -1,9 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { PenLine } from 'lucide-react'
+import { History, PenLine } from 'lucide-react'
 import type { BookMapBook } from '@/lib/book-map'
-import { BookMapGrid, BookMapLegend } from '@/components/shared/book-map-grid'
+import { BookMapGrid } from '@/components/shared/book-map-grid'
 import { Button } from '@/components/ui/button'
 
 // Kaynak Haritası — SALT GÖRÜNÜM (R7 / R6-03 güncellemesi).
@@ -33,8 +33,15 @@ export function ResourceMap({ studentId, book, keepActiveTopicIds }: Props) {
   const keepActiveTopicSet = new Set(keepActiveTopicIds)
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <BookMapLegend audience="teacher" book={book} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          render={<Link href={`/teacher/students/${studentId}/homework/new?book=${book.bookId}&onceki=1`} />}
+        >
+          <History />
+          Önceden yapılanlar
+        </Button>
         <Button
           size="sm"
           render={

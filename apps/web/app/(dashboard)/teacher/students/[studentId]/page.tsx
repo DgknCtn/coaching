@@ -467,6 +467,7 @@ export default async function StudentDetailPage({
         targetEndDate: scope.targetEndDate,
         totalUnits: scope.totalUnits,
         completedUnits: scope.completedUnits,
+        previouslyCompleted: scope.previousUnits,
         trackingMode: b.trackingMode,
       })
       return {
@@ -836,6 +837,7 @@ export default async function StudentDetailPage({
                                   targetEndDate={item.scope.targetEndDate}
                                   totalUnits={item.scope.totalUnits}
                                   completedUnits={item.scope.completedUnits}
+                                  previouslyCompleted={item.scope.previousUnits}
                                   trackingMode={item.trackingMode}
                                 />
                               </div>

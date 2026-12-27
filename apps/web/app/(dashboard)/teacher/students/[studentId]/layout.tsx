@@ -127,8 +127,11 @@ export default async function StudentWorkbenchLayout({
       {/* PRINT: Rapor ekranı yazdırılıyor. Öğrenci adı KAĞITTA KALMALI —
           artık sayfa başlığında tekrarlanmadığı için tek kaynağı bu şerit.
           Sekmeler ise kağıtta anlamsız; yalnız onlar gizleniyor. */}
-      <div className="border-b bg-card/50 print:border-0 print:bg-transparent print:px-0">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-6 pb-3 pt-6 md:px-8">
+      {/* Revize 4.0 madde 7: geniş ekranda ad ve sekmeler AYNI satırda, alt
+          menü "Hafta"nın hizasında; dar ekranda sekmeler alta iner. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] border-b bg-card/50 xl:grid-cols-[minmax(0,22rem)_minmax(0,1fr)_auto] 2xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)_auto] print:block print:border-0 print:bg-transparent print:px-0">
+        <div className="min-w-0 pb-2 pl-6 pt-4 md:pl-8 xl:border-r xl:pr-4 xl:pt-3">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h1 className="text-lg font-semibold tracking-tight">{student.full_name}</h1>
           {meta && <p className="text-sm text-muted-foreground">{meta}</p>}
           {/* Revize 3.2 S4: veli telefonu önerilir; yoksa açıkça söylenir. */}
@@ -138,14 +141,6 @@ export default async function StudentWorkbenchLayout({
               className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-700 hover:border-amber-500 dark:text-amber-300 print:hidden"
             >
               Veli telefonu eksik
-            </Link>
-          )}
-          {nextExam && examDays !== null && (
-            <Link
-              href={`/teacher/students/${studentId}/sinavlar`}
-              className="rounded-full border px-2 py-0.5 text-xs tabular-nums text-muted-foreground hover:border-foreground/30 print:hidden"
-            >
-              {[examScope, nextExam.name].filter(Boolean).join(' · ')} · {examDays === 0 ? 'bugün' : `${examDays} gün`}
             </Link>
           )}
           {focus.available && focus.minutes > 0 && (
@@ -170,24 +165,41 @@ export default async function StudentWorkbenchLayout({
           )}
           {/* R7/02: global üst şerit bu rotalarda çizilmiyor; rozetler
               öğrenci adının hizasına geçti. */}
+          <div className="2xl:hidden">
+            <StudentHeaderBadges
+              licenseHref="/teacher/ayarlar"
+              {...licenseBadgeProps(usage ?? null)}
+            />
+          </div>
+        </div>
+        {profileLine.length > 0 && (
+          // Yalnız öğretmen görür (198); yazdırılan raporda yer almaz.
+          <p className="mt-1 text-xs text-muted-foreground print:hidden">{profileLine.join(' · ')}</p>
+        )}
+        </div>
+        {/* ANA EYLEM TEK (web-ux-plan §7.2): her öğrenci ekranında aynı yerde. */}
+        <div className="flex shrink-0 flex-wrap items-start justify-end gap-2 pl-3 pr-6 pt-3.5 md:pr-8 xl:order-last xl:pt-2 2xl:items-center print:hidden">
+          <div className="max-2xl:hidden">
           <StudentHeaderBadges
             licenseHref="/teacher/ayarlar"
             {...licenseBadgeProps(usage ?? null)}
           />
-          {/* ANA EYLEM TEK (web-ux-plan §7.2): her öğrenci ekranında aynı yerde. */}
-          <div className="flex shrink-0 items-center gap-2 self-center print:hidden">
+          </div>
+          {nextExam && examDays !== null && (
+            <Link
+              href={`/teacher/students/${studentId}/sinavlar`}
+              className="self-center rounded-full border px-2 py-0.5 max-md:hidden text-xs tabular-nums text-muted-foreground hover:border-foreground/30 print:hidden"
+            >
+              {[examScope, nextExam.name].filter(Boolean).join(' · ')} · {examDays === 0 ? 'bugün' : `${examDays} gün`}
+            </Link>
+          )}
             <Button size="sm" render={<Link href={`/teacher/students/${studentId}/homework/new`} />}>
               <Plus />
               Ödev ver
             </Button>
             <StudentMenu studentId={studentId} name={student.full_name} />
-          </div>
         </div>
-        {profileLine.length > 0 && (
-          // Yalnız öğretmen görür (198); yazdırılan raporda yer almaz.
-          <p className="-mt-1 px-6 pb-3 text-xs text-muted-foreground md:px-8 print:hidden">{profileLine.join(' · ')}</p>
-        )}
-        <div className="print:hidden">
+        <div className="col-span-2 min-w-0 xl:col-span-1 print:hidden">
           {/* Suspense: StudentTabs useSearchParams okuyor (aktif sekme
               Genel Bakış rotasında ?sekme= ile belirleniyor) ve Next bunu
               bir sınır olmadan prerender etmeyi reddediyor. Yedek olarak

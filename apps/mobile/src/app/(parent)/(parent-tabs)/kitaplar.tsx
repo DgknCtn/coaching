@@ -22,6 +22,8 @@ type Progress = {
   completion_percentage: number | null
   total_tests: number | null
   completed_tests: number | null
+  /** 205 öncesi görünümde yok. */
+  previous_tests?: number | null
   start_date: string | null
   target_end_date: string | null
   tracking_mode: string | null
@@ -56,6 +58,7 @@ function Books({ studentId }: { studentId: string }) {
             targetEndDate: p.target_end_date,
             totalUnits: Number(p.total_tests ?? 0),
             completedUnits: Number(p.completed_tests ?? 0),
+            previouslyCompleted: Number(p.previous_tests ?? 0),
             trackingMode: (p.tracking_mode ?? undefined) as never,
           })
           return (

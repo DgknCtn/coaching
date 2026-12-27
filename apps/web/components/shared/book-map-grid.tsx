@@ -1,33 +1,26 @@
 'use client'
 
-import { Fragment } from 'react'
-import { Check, Circle, Clock3, AlertTriangle, Undo2, Hourglass, Lightbulb } from 'lucide-react'
-import type { BookMapBook } from '@/lib/book-map'
-import { isSelectableState, type BookMapMode } from '@/lib/book-map'
+import { Fragment, useState, type ReactNode } from 'react'
+import { AlertTriangle, Check, ChevronRight, Circle, Clock3, Hourglass, Undo2, Video } from 'lucide-react'
+import { isSelectableState, printedNumber, type BookMapBook, type BookMapMode, type BookMapSection, type BookMapTest } from '@/lib/book-map'
 import { SECTION_SELECT_OPTIONS, selectByState } from '@/lib/bulk-actions'
-import { SectionTitle } from '@/components/shared/section-title'
-import { hasActiveSignal } from '@/lib/curriculum-signal'
-import { isSectionInTarget } from '@/lib/plan-scope'
-import {
-  testStateLabel,
-  type HomeworkTestState,
-  type StatusAudience,
-} from '@/lib/homework-status'
-import { BookPageMap } from '@/components/shared/book-page-map'
+import { hasActiveSignal, signalLabel } from '@/lib/curriculum-signal'
+import { isOutOfPlan, mapRows, stripSegments } from '@/lib/book-map-rows'
+import { testStateLabel, type HomeworkTestState, type StatusAudience } from '@/lib/homework-status'
+import { formatPercent } from '@/lib/format'
+import { unitLabel, unitTitle } from '@/lib/unit-labels'
 import { SectionRowMenu } from '@/components/shared/section-row-menu'
 import { cn } from '@/lib/utils'
 
-// Masaüstü Kitap Haritası (R3 v2 §1). Bölüm satır, test sütun.
-// Ağır grid kütüphanesi yok: normal table + sticky bölüm sütunu + yatay kaydırma.
-// Hücreler pastel zemin + ikon taşır; yalnız renge güvenilmez.
-
+/** Durum renkleri tek yerde. Turuncu burada YOK: yalnız düğme ve seçim. */
 export const STATE_STYLE: Record<HomeworkTestState, string> = {
   completed: 'bg-success-subtle text-success-foreground border-success-border',
   pending_approval: 'bg-info-subtle text-info-foreground border-info-border',
   assigned: 'bg-warning-subtle text-warning-foreground border-warning-border',
   returned: 'bg-warning-subtle text-warning-foreground border-warning-border',
   overdue: 'bg-destructive-subtle text-destructive-foreground border-destructive-border',
-  not_assigned: 'bg-card text-muted-foreground/60 border-border',
+  // Verilmemiş = koyu çerçeveli boş kutu: verilebilecek işi gösterir.
+  not_assigned: 'bg-card text-foreground border-foreground/40',
   no_test: 'bg-muted/50 text-muted-foreground/40 border-transparent',
 }
 
@@ -41,84 +34,30 @@ export const STATE_ICON: Record<HomeworkTestState, typeof Check | null> = {
   no_test: null,
 }
 
-/** Lejant — renk tek başına anlam taşımadığı için her zaman gösterilir. */
-const LEGEND: HomeworkTestState[] = [
-  'completed',
-  'assigned',
-  'pending_approval',
-  'overdue',
-  'not_assigned',
-  'no_test',
+const SELECTED_STYLE = 'border-primary bg-primary/15 text-primary ring-1 ring-primary'
+
+const LEGEND: [HomeworkTestState, string][] = [
+  ['completed', 'Yapılan'],
+  ['assigned', 'Ödevde'],
+  ['overdue', 'Süresi geçen'],
+  ['pending_approval', 'Onay bekleyen'],
+  ['not_assigned', 'Kalan'],
 ]
 
-const LEGEND_LABEL: Partial<Record<HomeworkTestState, string>> = {
-  no_test: 'Bu konumda test yok',
-}
-
-export function BookMapLegend({
-  className,
-  audience = 'teacher',
-  book,
-}: {
-  className?: string
-  audience?: StatusAudience
-  /**
-   * Verilirse lejant bu kitapta GERÇEKTEN görünen bölüm işaretlerini de
-   * açıklar. Bölüm başlığındaki ● ve "Plan dışı" bugüne kadar hiçbir yerde
-   * tanımlanmıyordu: kullanıcı işareti görüyor ama karşılığını bilmiyordu.
-   *
-   * Koşullu gösterilirler — müfredat eşlemesi olmayan ya da hedefi tüm kitap
-   * olan bir kaynakta o satırlar hiç çizilmez ve lejantta yer kaplamamalı.
-   */
-  book?: BookMapBook
-}) {
+export function BookMapLegend({ className, book }: { className?: string; book?: BookMapBook }) {
   const hasSignal = !!book?.sections.some(s => hasActiveSignal(s.curriculumStatus))
-  const hasOutOfScope = !!book?.sections.some(s => !isSectionInTarget(s, book.target))
-
   return (
-    <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-1.5', className)}>
-      {LEGEND.map(state => (
-        <span key={state} className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span
-            aria-hidden
-            className={cn('size-3 shrink-0 rounded-sm border', STATE_STYLE[state])}
-          />
-          {LEGEND_LABEL[state] ?? testStateLabel(state, audience)}
+    <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-1', className)}>
+      {LEGEND.map(([state, label]) => (
+        <span key={state} className="flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
+          <span aria-hidden className={cn('size-2.5 shrink-0 rounded-[3px] border', STATE_STYLE[state])} />
+          {label}
         </span>
       ))}
-
-      {/* Bölüm işaretleri hücre durumlarından AYRI bir kavramdır: konuya
-          aittir, teste değil. Ayırıcı çizgiyle ayrılırlar. */}
-      {(hasSignal || hasOutOfScope) && (
-        <span aria-hidden className="h-3 w-px shrink-0 bg-border" />
-      )}
-
-      {/* Sinyalin GÖRÜNÜMÜ iki haritada farklı: test haritasında ● (bkz.
-          section-title.tsx), sayfa haritasında kalın bölüm adı. Lejant
-          örneği hangisi çiziliyorsa onu göstermeli, yoksa kullanıcı
-          olmayan bir işareti arar. */}
       {hasSignal && (
-        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          {book?.trackingMode === 'page' ? (
-            <span aria-hidden className="shrink-0 text-xs font-semibold text-foreground">
-              Konu
-            </span>
-          ) : (
-            <Circle aria-hidden className="size-2 shrink-0 fill-primary text-primary" />
-          )}
-          Müfredat sinyali (konunun zamanı geldi)
-        </span>
-      )}
-
-      {hasOutOfScope && (
-        <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span
-            aria-hidden
-            className="shrink-0 rounded border px-1 text-xs leading-4 text-muted-foreground"
-          >
-            Plan dışı
-          </span>
-          Hedef kapsamının dışında
+        <span className="flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
+          <Circle aria-hidden className="size-2 shrink-0 fill-primary text-primary" />
+          Müfredatta zamanı geldi
         </span>
       )}
     </div>
@@ -127,353 +66,296 @@ export function BookMapLegend({
 
 interface Props {
   book: BookMapBook
-  /** Salt okunur modda boş geçilebilir. */
   selectedTestIds?: Set<string>
-  /**
-   * R7 (R6-03 güncellemesi): haftalık plan sepetine ALINMIŞ birimler.
-   *
-   * Seçimden ayrı bir kavramdır: seçim yapılacak işlemin hedefidir, sepet
-   * ise "Ödeve Ekle" ile o işlemin sonucudur. Harita ikisini ayrı gösterir
-   * ki öğretmen neyin plana girdiğini seçimi kaybetmeden görebilsin.
-   */
+  /** Haftalık planın sepetindekiler: kesik çerçeveyle ayrılır. */
   basketTestIds?: Set<string>
   onToggleTest?: (bookId: string, testId: string) => void
   onToggleSection?: (bookId: string, testIds: string[]) => void
-  /** Sayfa bazlı kitapta aralığı doğrudan ödeve ekler (BookPageMap). */
-  onAddToHomework?: (bookId: string, testIds: string[]) => void
-  /** Shift+tık: son tıklanan hücreden buraya kadar seçilebilir testleri seçer. */
+  /** Shift ile tıklanınca son tıklanandan buraya kadar. */
   onSelectRange?: (bookId: string, testId: string) => void
-  /**
-   * Öğrenci ve veli haritayı yalnız okur: hücreler tıklanamaz, seçim ve
-   * ipucu çubuğu gösterilmez. Ödev atama tek yerde kalır (öğretmen ekranı).
-   */
+  /** Öğrenci, veli ve kitap sayfası: seçim yok. */
   readOnly?: boolean
-  /** Etiket dili: öğretmende "Reddedildi", öğrenci/velide "İade Edildi". */
   audience?: StatusAudience
-  /**
-   * plan   — sepet doldurma (varsayılan, bugünkü davranış)
-   * manage — eğitmenin akademik kayıt yönetimi (R6-03): tüm durumlar seçilebilir
-   */
   mode?: BookMapMode
-  /**
-   * Bölüm satırı menüsü. studentId VERİLMEZSE menü hiç çizilmez.
-   *
-   * Menü `readOnly`ye bağlanmadı bilerek: readOnly "hücre seçilemez"
-   * demektir (ödev atama tek yüzeyde, R7), oysa menüdeki eylemler konu
-   * bazlıdır ve öğretmenin salt okunur Kaynak Haritasında da anlamlıdır.
-   * Öğrenci ve veli sayfaları bu alanı GEÇMEZ; menü orada görünmez.
-   */
+  /** Verilirse bölümün üç nokta menüsü çıkar (yalnız eğitmen). */
   studentId?: string
-  /** "Aktif Tut" override'ı olan konular (lib/topic-overrides.ts). */
   keepActiveTopicIds?: Set<string>
+  /** Harita başlığının yerinde duran sabit seçim çubuğu; yoksa düz başlık. */
+  header?: ReactNode
 }
 
-const EMPTY_SELECTION: Set<string> = new Set()
+const EMPTY: Set<string> = new Set()
 
-export function BookMapGrid({
+/**
+ * KİTAP HARİTASI (Revize 4.0). Her bölüm tek satır: ad, sayfa şeridi ya da test
+ * kutuları, yapılan/toplam ve yüzde. Yan yana biten bölümler tek satıra
+ * katlanır. Dar ekranda şerit adın altına iner; yatay kaydırma yoktur.
+ */
+export function BookMapGrid(props: Props) {
+  const { book, header } = props
+  const [open, setOpen] = useState<ReadonlySet<string>>(EMPTY)
+  const toggle = (id: string) =>
+    setOpen(prev => {
+      const next = new Set(prev)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+
+  let previous: BookMapSection | null = null
+  const headings = (section: BookMapSection) => {
+    const newPart = !!section.partTitle && section.partTitle !== previous?.partTitle
+    const newParent = !!section.parentTitle && (newPart || section.parentTitle !== previous?.parentTitle)
+    previous = section
+    return (
+      <>
+        {newPart && <p className="border-b bg-muted/60 px-3 py-1 text-xs font-medium text-muted-foreground">{section.partTitle}</p>}
+        {newParent && <p className="border-b bg-muted/30 px-3 py-1 text-xs font-medium">{section.parentTitle}</p>}
+      </>
+    )
+  }
+  const sectionRow = (section: BookMapSection, nested = false) => (
+    <Fragment key={section.id}>
+      {headings(section)}
+      <SectionRow {...props} section={section} open={open.has(section.id)} onToggleOpen={() => toggle(section.id)} nested={nested} />
+    </Fragment>
+  )
+
+  return (
+    <div className="@container rounded-xl border bg-card">
+      {header ?? (
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 border-b px-3 py-2.5">
+          <h2 className="text-sm font-semibold">Kitap Haritası</h2>
+          <BookMapLegend book={book} />
+        </div>
+      )}
+      <div className="[&>*:last-child]:border-b-0">
+        {mapRows(book).map(row => {
+          if (row.kind === 'section') return sectionRow(row.section)
+          const isOpen = open.has(row.key + ':bitti')
+          return (
+            <Fragment key={row.key + ':bitti'}>
+              <div className={cn(ROW, 'bg-muted/30')}>
+                <button type="button" aria-expanded={isOpen} onClick={() => toggle(row.key + ':bitti')} className={cn(NAME, 'hover:underline')}>
+                  <Chevron open={isOpen} />
+                  <span className="min-w-0">
+                    <span className="font-medium">{row.sections.length} bölüm bitti</span>{' '}
+                    <span className="text-xs text-muted-foreground">{row.label}</span>
+                  </span>
+                </button>
+                <div className={STRIP}>
+                  <span className={cn(SEGMENT, 'grow', STATE_STYLE.completed, hasSelected(row.sections, props.selectedTestIds) && SELECTED_STYLE)}>
+                    <Check aria-hidden className="size-3 shrink-0" />
+                    {row.range || `${row.done} ${unitLabel(book.trackingMode)}`}
+                  </span>
+                </div>
+                <Stats done={row.done} total={row.done} />
+              </div>
+              {isOpen && row.sections.map(s => sectionRow(s, true))}
+            </Fragment>
+          )
+        })}
+      </div>
+      {/* Sabit çubukta yer yoksa renk açıklaması haritanın altındadır. */}
+      {header && <BookMapLegend book={book} className="border-t px-3 py-2 @min-[62rem]:hidden" />}
+    </div>
+  )
+}
+
+const hasSelected = (sections: BookMapSection[], selected?: Set<string>) =>
+  !!selected?.size && sections.some(s => s.tests.some(t => selected.has(t.id)))
+
+const ROW = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b px-2 py-1.5 md:grid-cols-[minmax(9rem,14rem)_minmax(0,1fr)_auto] 2xl:grid-cols-[minmax(9rem,18rem)_minmax(0,1fr)_auto]'
+const NAME = 'flex min-w-0 items-center gap-1.5 text-left text-sm'
+const STRIP = 'order-last col-span-2 flex min-w-0 flex-wrap gap-0.5 pl-5 md:order-none md:col-span-1 md:pl-0'
+const SEGMENT = 'inline-flex h-6 min-w-7 items-center justify-center gap-0.5 rounded border px-0.5 text-xs font-medium tabular-nums max-md:h-9'
+const CLICKABLE = 'cursor-pointer transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
+
+function Chevron({ open }: { open: boolean }) {
+  return <ChevronRight aria-hidden className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
+}
+
+function Stats({ done, total, menu }: { done: number; total: number; menu?: ReactNode }) {
+  return (
+    <div className="flex items-center justify-end gap-2 text-xs tabular-nums">
+      <span className="min-w-12 text-right text-muted-foreground">{done}/{total}</span>
+      <span className="min-w-9 text-right font-semibold">{formatPercent(total === 0 ? 0 : Math.round((done / total) * 100))}</span>
+      <span className="flex w-5 justify-center">{menu}</span>
+    </div>
+  )
+}
+
+function SectionRow({
   book,
-  selectedTestIds = EMPTY_SELECTION,
-  basketTestIds,
+  section,
+  open,
+  onToggleOpen,
+  nested,
+  selectedTestIds = EMPTY,
+  basketTestIds = EMPTY,
   onToggleTest,
   onToggleSection,
-  onAddToHomework,
   onSelectRange,
   readOnly = false,
   audience = 'teacher',
   mode = 'plan',
   studentId,
   keepActiveTopicIds,
-}: Props) {
-  // Sayfa takipli kitapta birim tek bir fiziksel sayfadır (022): 400 sayfa
-  // = 400 hücre olurdu. R4 §4 bunun yerine bölüm bazlı bir tablo istiyor.
-  // Ayrım tek yerde, burada yapılır; çağıran ekranların (öğretmen, öğrenci,
-  // veli) hiçbiri hangi görünümü çizeceğini bilmek zorunda değil.
-  if (book.trackingMode === 'page') {
+}: Props & { section: BookMapSection; open: boolean; onToggleOpen: () => void; nested: boolean }) {
+  const isPage = book.trackingMode === 'page'
+  const outOfPlan = isOutOfPlan(section, book)
+  const active = hasActiveSignal(section.curriculumStatus)
+  const signal = signalLabel(section.curriculumStatus)
+  const meta = [section.groupLabel, section.themeLabel].filter(Boolean).join(' · ')
+  const hasSelection = section.tests.some(t => selectedTestIds.has(t.id))
+  // Salt okunur haritada açılacak bir şey yoksa ok da yok.
+  const canOpen = section.tests.length > 0 && (!readOnly || isPage || !!meta || !!section.note)
+
+  const unitBox = (unit: BookMapTest) => {
+    const number = printedNumber(unit, book.trackingMode)
+    const selected = selectedTestIds.has(unit.id)
+    const planned = basketTestIds.has(unit.id)
+    const label = `${section.title}, ${unitLabel(book.trackingMode)} ${number}: ${testStateLabel(unit.state, audience)}${planned ? ', planda' : ''}`
+    const className = cn(SEGMENT, STATE_STYLE[unit.state], planned && 'border-dashed', selected && SELECTED_STYLE)
+    const content = (
+      <>
+        {unit.state === 'completed' && <Check aria-hidden className="size-3 shrink-0" />}
+        {number}
+      </>
+    )
+    if (readOnly || !isSelectableState(unit.state, mode))
+      return (
+        <span key={unit.id} role="img" aria-label={label} title={label} className={className}>
+          {content}
+        </span>
+      )
     return (
-      <BookPageMap
-        book={book}
-        selectedTestIds={selectedTestIds}
-        basketTestIds={basketTestIds}
-        onToggleSection={onToggleSection}
-        onAddToHomework={onAddToHomework}
-        readOnly={readOnly}
-        mode={mode}
-        studentId={studentId}
-        keepActiveTopicIds={keepActiveTopicIds}
-      />
+      <button
+        key={unit.id}
+        type="button"
+        aria-pressed={selected}
+        aria-label={label}
+        title={label}
+        className={cn(className, CLICKABLE)}
+        onClick={e => (e.shiftKey && onSelectRange ? onSelectRange(book.bookId, unit.id) : onToggleTest?.(book.bookId, unit.id))}
+      >
+        {content}
+      </button>
     )
   }
 
-  const columns = Array.from({ length: book.maxTestsPerSection }, (_, i) => i)
+  const strip = () =>
+    stripSegments(section, book.trackingMode, selectedTestIds, basketTestIds).map(segment => {
+      const label = `${section.title}, ${unitLabel(book.trackingMode)} ${segment.label}: ${testStateLabel(segment.state, audience)}${segment.planned ? ', planda' : ''}`
+      const className = cn(SEGMENT, STATE_STYLE[segment.state], segment.planned && 'border-dashed', segment.selected && SELECTED_STYLE)
+      const style = { flexGrow: segment.units.length }
+      const content = (
+        <>
+          {segment.state === 'completed' && <Check aria-hidden className="size-3 shrink-0" />}
+          {segment.label}
+        </>
+      )
+      if (readOnly)
+        return (
+          <span key={segment.units[0].id} role="img" aria-label={label} title={label} className={className} style={style}>
+            {content}
+          </span>
+        )
+      return (
+        <button
+          key={segment.units[0].id}
+          type="button"
+          aria-pressed={segment.selected}
+          aria-label={label}
+          title={label}
+          className={cn(className, CLICKABLE)}
+          style={style}
+          onClick={() => onToggleSection?.(book.bookId, segment.units.map(u => u.id))}
+        >
+          {content}
+        </button>
+      )
+    })
+
+  const name = (
+    <>
+      {canOpen ? <Chevron open={open} /> : <span aria-hidden className="w-3.5 shrink-0" />}
+      {active && (
+        <span title={signal ?? undefined} className="inline-flex shrink-0">
+          <Circle aria-hidden className="size-2 fill-primary text-primary" />
+          <span className="sr-only">{signal}</span>
+        </span>
+      )}
+      <span className={cn('min-w-0 break-words', active && 'font-semibold')}>
+        {section.title}
+        {outOfPlan && <span className="ml-1.5 text-xs font-normal text-muted-foreground">Plan dışı</span>}
+      </span>
+    </>
+  )
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-card">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b px-4 py-3">
-        <h2 className="text-sm font-semibold">Kitap Haritası</h2>
-        <BookMapLegend audience={audience} book={book} />
+    <>
+      <div className={cn(ROW, nested && 'md:pl-6', hasSelection && 'bg-primary/5')}>
+        <div className={cn('flex min-w-0 items-center gap-1.5', outOfPlan && 'opacity-60')}>
+          {canOpen ? (
+            <button type="button" aria-expanded={open} onClick={onToggleOpen} className={cn(NAME, 'hover:underline')}>
+              {name}
+            </button>
+          ) : (
+            <span className={NAME}>{name}</span>
+          )}
+          {section.videoUrl && (
+            <a href={section.videoUrl} target="_blank" rel="noreferrer" aria-label={`${section.title}: bölüm videoları`} title="Bölüm videoları" className="shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground">
+              <Video aria-hidden className="size-3.5" />
+            </a>
+          )}
+        </div>
+        <div className={cn(STRIP, outOfPlan && 'opacity-50')}>{isPage ? strip() : section.tests.filter(t => t.state !== 'no_test').map(unitBox)}</div>
+        <Stats
+          done={section.completedCount}
+          total={section.tests.length}
+          menu={
+            studentId && (
+              <SectionRowMenu
+                studentId={studentId}
+                book={book}
+                section={section}
+                keepActive={!!section.topicId && !!keepActiveTopicIds?.has(section.topicId)}
+                className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted max-md:p-2"
+              />
+            )
+          }
+        />
       </div>
-
-      <div className="relative overflow-x-auto">
-        <table className="w-max border-separate border-spacing-0 text-sm">
-          <thead>
-            <tr>
-              <th
-                scope="col"
-                className="sticky left-0 z-20 min-w-56 border-b border-r bg-card px-4 py-2.5 text-left text-xs font-medium text-muted-foreground"
-              >
-                Bölümler
-              </th>
-              {/* Sütun başlıkları artık sıra numarasıdır, basılı test
-                  numarası DEĞİL. R7-03 ile numara en alt takip birimine
-                  göre yerel oldu: "Üslü Sayılar" 44'ten başlar, aynı
-                  ızgaradaki "TÜMEVARIM I" 1'den. Tek bir sütun başlığı
-                  ikisini birden doğru gösteremez; gerçek numara satır
-                  etiketindeki aralıkta ve hücrenin kendi başlığındadır. */}
-              {columns.map(i => (
-                <th
-                  key={i}
-                  scope="col"
-                  className="border-b bg-card px-1 py-2.5 text-center text-xs font-medium tabular-nums text-muted-foreground"
-                >
-                  {i + 1}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {book.sections.map((section, sectionIndex) => {
-              const selectableIds = section.tests
-                .filter(t => isSelectableState(t.state, mode))
-                .map(t => t.id)
-              const allSelected =
-                selectableIds.length > 0 && selectableIds.every(id => selectedTestIds.has(id))
-
-              // R7-02 §6.4: çok parçalı kaynakta bölümler parça başlığı
-              // altında toplanır. Parça değiştiğinde tek bir ayırıcı satır
-              // yeterli; parçasız kaynakta hiç görünmez ve harita bugünkü
-              // düz listesini korur.
-              const previousPart = book.sections[sectionIndex - 1]?.partTitle ?? null
-              const startsNewPart = !!section.partTitle && section.partTitle !== previousPart
-
-              // R7-03 §3: satır artık EN ALT takip birimidir (alt bölüm),
-              // Bölüm adı onun üstünde ayırıcı başlık olarak çizilir. Parça
-              // ile aynı desen; ikisi de varsa parça üstte kalır çünkü daha
-              // geniş bir gruplamadır.
-              const previousParent = book.sections[sectionIndex - 1]?.parentTitle ?? null
-              const startsNewParent =
-                !!section.parentTitle &&
-                (section.parentTitle !== previousParent || startsNewPart)
-
-              return (
-                <Fragment key={section.id}>
-                {startsNewPart && (
-                  <tr>
-                    <th
-                      scope="colgroup"
-                      colSpan={columns.length + 1}
-                      className="sticky left-0 border-b bg-muted/60 px-4 py-1.5 text-left text-xs font-medium text-muted-foreground"
-                    >
-                      {section.partTitle}
-                    </th>
-                  </tr>
-                )}
-                {startsNewParent && (
-                  <tr>
-                    <th
-                      scope="colgroup"
-                      colSpan={columns.length + 1}
-                      className="sticky left-0 border-b bg-muted/40 px-4 py-1.5 pl-6 text-left text-xs font-medium text-foreground"
-                    >
-                      {section.parentTitle}
-                    </th>
-                  </tr>
-                )}
-                <tr className="group">
-                  <th
-                    scope="row"
-                    className="sticky left-0 z-10 min-w-56 max-w-72 border-b border-r bg-card px-4 py-1.5 text-left font-normal group-hover:bg-muted/40"
+      {open && (
+        <div className="space-y-2 border-b bg-muted/30 px-3 py-2.5 md:pl-7">
+          {(meta || section.note) && (
+            <p className="text-xs text-muted-foreground">
+              {[meta, section.note].filter(Boolean).join(' · ')}
+            </p>
+          )}
+          {!readOnly && mode === 'manage' && (
+            <div className="flex flex-wrap gap-1.5">
+              {SECTION_SELECT_OPTIONS.map(option => ({ option, ids: selectByState(option.kind, section.tests) }))
+                .filter(({ ids }) => ids.length > 0)
+                .map(({ option, ids }) => (
+                  <button
+                    key={option.kind}
+                    type="button"
+                    onClick={() => onToggleSection?.(book.bookId, ids)}
+                    className="rounded-md border bg-card px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted max-md:py-2"
                   >
-                    {/* Başlık ve menü tek satırda: menü sağ uçta durur ve
-                        bölüm adı uzun olsa da yerini korur. */}
-                    <span className="flex items-start gap-1">
-                    <span className="min-w-0 flex-1">
-                    {readOnly ? (
-                      <span className="flex w-full items-center justify-between gap-2">
-                        <SectionTitle
-                          section={section}
-                          outOfScope={!isSectionInTarget(section, book.target)}
-                        />
-                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                          {section.completedCount}/{section.tests.length}
-                        </span>
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => onToggleSection?.(book.bookId, selectableIds)}
-                        disabled={selectableIds.length === 0}
-                        className="flex w-full items-center justify-between gap-2 rounded text-left disabled:cursor-default"
-                        title={
-                          selectableIds.length === 0
-                            ? 'Bu bölümde seçilebilir test yok'
-                            : allSelected
-                              ? 'Bölüm seçimini kaldır'
-                              : 'Bölümdeki seçilebilir testleri seç'
-                        }
-                      >
-                        <SectionTitle
-                          section={section}
-                          outOfScope={!isSectionInTarget(section, book.target)}
-                        />
-                        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                          {section.completedCount}/{section.tests.length}
-                        </span>
-                      </button>
-                    )}
-                    </span>
-
-                    {studentId && (
-                      <SectionRowMenu
-                        studentId={studentId}
-                        bookTitle={book.title}
-                        sectionTitle={section.title}
-                        topicId={section.topicId}
-                        keepActive={
-                          !!section.topicId && !!keepActiveTopicIds?.has(section.topicId)
-                        }
-                        className="mt-0.5 shrink-0 rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted"
-                      />
-                    )}
-                    </span>
-
-                    {/* Durum bazlı toplu seçim yalnız yönetim modunda; plan
-                        modunda bölüm başlığına tıklamak bugünkü gibi
-                        seçilebilir testleri toplar (R6-03 §5). */}
-                    {!readOnly && mode === 'manage' && (
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {SECTION_SELECT_OPTIONS.filter(o => o.kind !== 'all').map(option => {
-                          const ids = selectByState(option.kind, section.tests)
-                          if (ids.length === 0) return null
-                          return (
-                            <button
-                              key={option.kind}
-                              type="button"
-                              onClick={() => onToggleSection?.(book.bookId, ids)}
-                              title={`${section.title} · ${option.label}`}
-                              className="rounded border px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted"
-                            >
-                              {option.shortLabel}
-                              <span className="ml-0.5 tabular-nums">{ids.length}</span>
-                            </button>
-                          )
-                        })}
-                      </div>
-                    )}
-                  </th>
-
-                  {columns.map(i => {
-                    const test = section.tests[i]
-
-                    if (!test) {
-                      return (
-                        <td key={i} className="border-b px-0.5 py-1">
-                          <span
-                            className={cn(
-                              'flex size-7 items-center justify-center rounded-md border',
-                              STATE_STYLE.no_test
-                            )}
-                          >
-                            <span aria-hidden>–</span>
-                            <span className="sr-only">
-                              {LEGEND_LABEL.no_test}
-                            </span>
-                          </span>
-                        </td>
-                      )
-                    }
-
-                    const Icon = STATE_ICON[test.state]
-                    const selectable = isSelectableState(test.state, mode)
-                    const selected = selectedTestIds.has(test.id)
-                    const inBasket = basketTestIds?.has(test.id) ?? false
-                    const label =
-                      section.title +
-                      ' / ' +
-                      test.title +
-                      ' — ' +
-                      testStateLabel(test.state, audience) +
-                      (basketTestIds?.has(test.id) ? ' · plana eklendi' : '')
-
-                    if (readOnly) {
-                      return (
-                        <td key={test.id} className="border-b px-0.5 py-1">
-                          <span
-                            role="img"
-                            title={label}
-                            aria-label={label}
-                            className={cn(
-                              'flex size-7 items-center justify-center rounded-md border',
-                              STATE_STYLE[test.state]
-                            )}
-                          >
-                            {Icon ? <Icon className="size-3" /> : <span aria-hidden>–</span>}
-                          </span>
-                        </td>
-                      )
-                    }
-
-                    return (
-                      <td key={test.id} className="border-b px-0.5 py-1">
-                        <button
-                          type="button"
-                          disabled={!selectable}
-                          aria-pressed={selectable ? selected : undefined}
-                          onClick={event => {
-                            if (event.shiftKey) onSelectRange?.(book.bookId, test.id)
-                            else onToggleTest?.(book.bookId, test.id)
-                          }}
-                          title={label}
-                          aria-label={label}
-                          className={cn(
-                            'flex size-7 items-center justify-center rounded-md border transition-colors',
-                            STATE_STYLE[test.state],
-                            selectable && 'cursor-pointer hover:brightness-95',
-                            !selectable && 'cursor-not-allowed',
-                            selected &&
-                              'border-primary bg-primary/10 text-primary ring-1 ring-primary',
-                            // Sepettekiler kesik çerçeveyle ayrılır: seçili
-                            // olmasalar da plana girecekleri görünür kalmalı.
-                            !selected && inBasket && 'border-dashed border-primary text-primary'
-                          )}
-                        >
-                          {selected ? (
-                            <Check className="size-3.5" />
-                          ) : Icon ? (
-                            <Icon className="size-3" />
-                          ) : (
-                            <span aria-hidden>–</span>
-                          )}
-                        </button>
-                      </td>
-                    )
-                  })}
-                </tr>
-                </Fragment>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      {!readOnly && (
-      <div className="flex items-start gap-2 border-t bg-muted/40 px-4 py-2.5">
-        <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-        <p className="text-xs text-muted-foreground">
-          İpucu: Haritada bir teste tıklayarak o testi planınıza ekleyebilirsiniz. Aralık seçmek
-          için Shift tuşuyla tıklayın, tüm bölümü seçmek için bölüm adına tıklayın.
-        </p>
-      </div>
+                    {option.shortLabel} <span className="tabular-nums">({ids.length})</span>
+                  </button>
+                ))}
+            </div>
+          )}
+          {isPage && (
+            <div aria-label={`${section.title}: ${unitTitle(book.trackingMode).toLocaleLowerCase('tr')}lar`} role="group" className="flex flex-wrap gap-0.5">
+              {section.tests.map(unitBox)}
+            </div>
+          )}
+        </div>
       )}
-    </div>
+    </>
   )
 }

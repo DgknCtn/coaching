@@ -46,7 +46,7 @@ function revalidate(studentId: string, bookId: string) {
 }
 
 async function callBulkRpc(
-  fn: 'complete_units_manually' | 'approve_units_bulk' | 'revert_units_completion',
+  fn: 'mark_units_done_before' | 'complete_units_manually' | 'approve_units_bulk' | 'revert_units_completion',
   studentId: string,
   bookId: string,
   input: BulkInput
@@ -69,6 +69,8 @@ async function callBulkRpc(
 
   const { data, error } = await supabase.rpc(fn, args)
 
+  // 205 uygulanmadan önce işlev yok; neyin eksik olduğu söylenir.
+  if (error?.code === 'PGRST202') return { error: 'Önceden yapılmış kaydı henüz kullanılamıyor; veritabanı güncellemesi bekleniyor.' }
   if (error) return { error: dbErrorToTr(error.message) }
 
   revalidate(studentId, bookId)
@@ -103,4 +105,10 @@ export async function approveUnitsAction(studentId: string, bookId: string, inpu
  */
 export async function revertUnitsAction(studentId: string, bookId: string, input: BulkInput) {
   return callBulkRpc('revert_units_completion', studentId, bookId, input)
+}
+
+/** Kitap atanmadan önce yapılmış: bitmiş sayılır, haftalık çalışmaya ve tempoya
+ *  girmez. Birim ödevdeyse ödevden düşer (205). */
+export async function markDoneBeforeAction(studentId: string, bookId: string, input: BulkInput) {
+  return callBulkRpc('mark_units_done_before', studentId, bookId, input)
 }

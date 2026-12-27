@@ -17,7 +17,7 @@ describe('bookPlanSummary: bitiş, yüzde ve tempo tek bakışta', () => {
     expect(s.status).toEqual({ text: '10 sayfa geride', tone: 'warning' })
     expect(s.end).toBe('24.02.2027')
     expect(s.weeksLeft).toBe('9 hafta kaldı')
-    expect(s.pace).toBe('7,8 sayfa/hafta')
+    expect(s.pace).toBe('8,2 sayfa/hafta')
   })
   it('önde, bitmiş, tarihi geçmiş ve tarihsiz kitap', () => {
     expect(bookPlanSummary({ ...base, completedUnits: 30 }).status).toEqual({ text: '10 sayfa önde', tone: 'success' })
@@ -36,10 +36,11 @@ describe('bookPlanSummary: bitiş, yüzde ve tempo tek bakışta', () => {
 describe('BookPlanStrip', () => {
   it('yüzde, bitiş ve gereken tempoyu yazar', () => {
     const html = renderToStaticMarkup(<BookPlanStrip title="Kondisyon" {...base} completedUnits={10} />)
-    for (const t of ['%13', '10 sayfa geride', '24.02.2027', '7,8 sayfa/hafta', '10 / 80 sayfa', 'plana göre bugün %25']) expect(html).toContain(t)
+    for (const t of ['%13', '10 sayfa geride', '24.02.2027', '8,2 sayfa/hafta', '10 / 80 sayfa', 'plana göre bugün %25']) expect(html).toContain(t)
   })
   it('kitap sayfasında, ödev planlamada ve Kitaplar listesinde var', () => {
-    for (const f of ['books/[bookId]/page.tsx', 'homework/new/homework-builder.tsx']) expect(readFileSync(`${STUDENT}/${f}`, 'utf8'), f).toContain('<BookPlanStrip')
+    expect(readFileSync(`${STUDENT}/books/[bookId]/page.tsx`, 'utf8')).toContain('<BookPlanStrip')
+    expect(readFileSync(`${STUDENT}/homework/new/book-row.tsx`, 'utf8')).toContain('<BookPlanInline')
     expect(readFileSync(`${STUDENT}/page.tsx`, 'utf8')).toContain('<BookPlanLine')
   })
 })

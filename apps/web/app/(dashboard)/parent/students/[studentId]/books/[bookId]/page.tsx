@@ -74,6 +74,7 @@ export default async function ParentBookMapPage({
         targetEndDate={scope.targetEndDate}
         totalUnits={scope.totalUnits}
         completedUnits={scope.completedUnits}
+        previouslyCompleted={scope.previousUnits}
         trackingMode={book.trackingMode}
       />
 

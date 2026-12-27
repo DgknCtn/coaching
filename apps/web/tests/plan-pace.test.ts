@@ -72,7 +72,7 @@ describe('calculatePlanTempo', () => {
     expect(r.completionPercentage).toBe(25)
     expect(r.totalWeeks).toBe(35)
     expect(r.remainingWeeks).toBe(20)
-    expect(r.initialPacePerWeek).toBeCloseTo(4.7, 1)
+    expect(r.initialPacePerWeek).toBeCloseTo(4.8, 1)
     expect(r.requiredPacePerWeek).toBeCloseTo(6.2, 1)
   })
 

@@ -74,7 +74,13 @@ describe('resolveBasketItems · sepet geri yükleme', () => {
   })
 
   it('boş sepet boş sonuç verir', () => {
-    expect(resolveBasketItems([], new Map())).toEqual({ units: [], missingIds: [] })
+    expect(resolveBasketItems([], new Map())).toEqual({ units: [], missingIds: [], staleIds: [] })
+  })
+
+  it('bu arada biten birim yayımlanacaklardan düşer (Revize 4.0)', () => {
+    const index = new Map([['a', { book_test_id: 'a', assignable: false }], ['b', { book_test_id: 'b', assignable: true }]]) as never
+    const r = resolveBasketItems(['a', 'b'], index)
+    expect([r.units.map(u => u.book_test_id), r.staleIds]).toEqual([['b'], ['a']])
   })
 })
 

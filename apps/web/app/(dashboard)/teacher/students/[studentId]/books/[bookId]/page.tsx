@@ -165,6 +165,7 @@ export default async function StudentBookDetailPage({
         targetEndDate={scope.targetEndDate}
         totalUnits={totalTests}
         completedUnits={completedTests}
+        previouslyCompleted={scope.previousUnits}
         trackingMode={book.trackingMode}
       >
         {/* Kapsam kitabın tamamı değilse iki yüzde ayrı gösterilir: plan

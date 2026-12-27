@@ -220,7 +220,7 @@ export function AssignBookDialog({
                   variant="outline"
                   render={
                     <Link
-                      href={`/teacher/students/${studentId}/homework/new?book=${assigned.bookId}`}
+                      href={`/teacher/students/${studentId}/homework/new?book=${assigned.bookId}&onceki=1`}
                       onClick={closeDialog}
                     />
                   }
