@@ -60,10 +60,10 @@ export function StudentTabs({ studentId }: { studentId: string }) {
         tabs={tabs.map(({ key, label, href }) => ({ key, label, href }))}
         activeKey={activeKey}
         ariaLabel="Öğrenci sayfası başlıkları"
-        className="px-6 md:px-8 xl:px-3"
+        className="px-6 md:px-8"
       />
       {screens.length > 0 && (
-        <nav aria-label="Öğrenci ekranları" className="flex gap-1 overflow-x-auto px-6 py-1.5 md:px-8 xl:px-3">
+        <nav aria-label="Öğrenci ekranları" className="flex gap-1 overflow-x-auto border-b px-6 py-2 md:px-8">
           {screens.map((s) => (
             <Link
               key={s.key}
