@@ -28,7 +28,7 @@ export function StudentHeaderBadges(props: LicenseBadgeProps) {
   }, [])
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5 self-center max-md:order-last print:hidden">
+    <div className="flex flex-wrap items-center gap-1.5 print:hidden">
       <ExamBadges now={now} compact {...props} />
       <div className="hidden md:block">
         <ThemeToggle className="size-7 px-1.5" />

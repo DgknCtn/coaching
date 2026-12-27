@@ -940,7 +940,7 @@ export function HomeworkBuilder({
             0 kitap / 0 çalışma gösteriyor ve öğretmen haftanın
             boşaldığını sanıyordu. Yayınlanmış haftalık yük Haftalık
             Akış ekranında yaşıyor. */}
-        <aside className="lg:sticky lg:top-6 lg:flex lg:max-h-[calc(100dvh-10.5rem)] lg:flex-col lg:self-start">
+        <aside className="lg:sticky lg:top-6 lg:flex lg:max-h-[calc(100dvh-11.5rem)] lg:flex-col lg:self-start">
           {/* Panel bir dikey yığındır: başlık ve özet üstte sabit, seçim
               listesi TEK kaydırma alanı, yayınlama bloğu altta sabit. Böylece
               70 çalışmalık bir planda bile "Planı Yayınla" erişilebilir kalır
