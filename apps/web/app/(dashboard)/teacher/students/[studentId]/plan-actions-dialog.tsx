@@ -116,7 +116,7 @@ export function PlanActionsDialog({
           {result && (
             <p className="rounded-md border bg-muted/40 px-3 py-2 tabular-nums">
               {closed ? 'Kapanış sonucu: ' : 'Güncel sonuç: '}
-              {planResultLine(result)}
+              {planResultLine(result, plan.dueAt)}
             </p>
           )}
 

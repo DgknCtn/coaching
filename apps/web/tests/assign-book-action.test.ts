@@ -31,7 +31,7 @@ describe('assignBookAction', () => {
     const { assignBookAction } = await import('@/app/(dashboard)/teacher/students/actions')
     const r = await assignBookAction(STUDENT, BOOK, null)
     expect(r).toEqual({ success: true, assignmentId: 'asg', status: 'active' })
-    expect(rpc.mock.calls.map(c => c[0])).toEqual(['assign_book_to_student', 'set_student_book_plan'])
+    expect(rpc.mock.calls.map(c => c[0])).toEqual(['assign_book_to_student', 'set_student_book_plan', 'undo_ready'])
     expect(rpc.mock.calls[1][1]).toMatchObject({ p_assignment_id: 'asg', p_status: 'active' })
   })
 
@@ -39,7 +39,7 @@ describe('assignBookAction', () => {
     const { assignBookAction } = await import('@/app/(dashboard)/teacher/students/actions')
     const r = await assignBookAction(STUDENT, BOOK, null, 'pending')
     expect(r).toEqual({ success: true, assignmentId: 'asg', status: 'pending' })
-    expect(rpc).toHaveBeenCalledTimes(1)
+    expect(rpc.mock.calls.map(c => c[0])).toEqual(['assign_book_to_student', 'undo_ready'])
   })
 
   it('Aktif yapma düşerse atama korunur, açık uyarı döner', async () => {

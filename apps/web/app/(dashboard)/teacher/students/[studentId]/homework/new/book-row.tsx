@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useLayoutEffect, useRef, useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -16,6 +16,7 @@ import { nextUnit, type BookMapBook } from '@/lib/book-map'
 import { shortBookTitles, suggestedPoolBooks, visibleBooks } from '@/lib/book-row'
 import { filterPoolBooks, suggestScopeForBook } from '@/lib/homework-defaults'
 import { resolvePlanScope } from '@/lib/plan-scope'
+import { actionToast } from '@/lib/undo-toast'
 import { formatUnitCount, unitLabel } from '@/lib/unit-labels'
 import { cn } from '@/lib/utils'
 import { assignBookAction } from '../../../actions'
@@ -76,6 +77,15 @@ export function BookRow({
   scopes: PickerScope[]
 }) {
   const [adding, setAdding] = useState(false)
+  // Yeni kitabın adresi, kitap listeye GELİNCE yazılır: işlem yanıtı yoldayken
+  // adresi değiştirmek o yanıtı iptal ettiriyor, kitap ekrana geç geliyordu.
+  const [arriving, setArriving] = useState<string | null>(null)
+  const arrived = arriving !== null && books.some(b => b.bookId === arriving)
+  useEffect(() => {
+    if (!arrived) return
+    window.history.replaceState(null, '', `/teacher/students/${studentId}/homework/new?book=${arriving}`)
+    setArriving(null)
+  }, [arrived, arriving, studentId])
   const subjects = [...new Set(books.map(subjectOf))]
   const subject = activeBook ? subjectOf(activeBook) : null
   const mine = books.filter(b => subjectOf(b) === subject)
@@ -84,6 +94,20 @@ export function BookRow({
   const scope = activeBook ? resolvePlanScope(activeBook) : null
   const next = activeBook ? nextUnit(activeBook) : null
 
+  // Seçim çubuğu bu satırın hemen altında sabit kalır (Revize 4.1 D3); satırın
+  // boyu kitap sayısına göre değiştiği için ölçülür.
+  const box = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = box.current
+    const column = el?.parentElement
+    if (!el || !column) return
+    const measure = () => column.style.setProperty('--book-row-h', `${el.offsetHeight}px`)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
   function changeSubject(to: string) {
     const list = books.filter(b => subjectOf(b) === to)
     const recent = recentBookIds.find(id => list.some(b => b.bookId === id))
@@ -91,9 +115,10 @@ export function BookRow({
   }
 
   return (
+    <div ref={box} className="sticky top-0 z-30 bg-background pb-2 max-md:top-14">
     <section aria-label="Kitap ve ilerleme" className="rounded-xl border bg-card px-3 py-2">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-1">
+        <div className="flex min-w-0 items-center gap-1 max-md:w-full md:flex-wrap">
           {subjects.length > 1 && (
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button size="sm" variant="ghost" className="font-semibold max-md:h-11" />} aria-label={`Ders: ${subject}`}>
@@ -110,7 +135,7 @@ export function BookRow({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          <div role="group" aria-label="Kitaplar" className="flex min-w-0 flex-wrap items-center gap-1">
+          <div role="group" aria-label="Kitaplar" className="flex min-w-0 items-center gap-1 max-md:flex-1 max-md:overflow-x-auto md:flex-wrap">
             {shown.map(b => (
               <button
                 key={b.bookId}
@@ -119,7 +144,7 @@ export function BookRow({
                 aria-pressed={b.bookId === activeBook?.bookId}
                 onClick={() => onSelect(b.bookId)}
                 className={cn(
-                  'max-w-56 truncate rounded-md px-2.5 py-1 text-sm transition-colors max-md:py-2.5',
+                  'shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-sm transition-colors max-md:py-2.5',
                   b.bookId === activeBook?.bookId ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 )}
               >
@@ -138,7 +163,7 @@ export function BookRow({
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-            <Button size="icon-xs" variant="outline" aria-label="Kitap ekle" title="Kitap ekle" onClick={() => setAdding(true)} className="max-md:size-11">
+            <Button size="icon-xs" variant="outline" aria-label="Kitap ekle" title="Kitap ekle" onClick={() => setAdding(true)} className="shrink-0 max-md:size-11">
               <Plus />
             </Button>
           </div>
@@ -170,11 +195,15 @@ export function BookRow({
           poolBooks={poolBooks}
           scopes={scopes}
           onClose={() => setAdding(false)}
-          onOpen={onSelect}
+          onOpen={id => {
+            onSelect(id)
+            setArriving(id)
+          }}
           onAssigned={onAssigned}
         />
       )}
     </section>
+    </div>
   )
 }
 
@@ -201,7 +230,19 @@ function AddBookDialog({
   onAssigned: (bookId: string) => void
 }) {
   const router = useRouter()
-  const [isPending, startTransition] = useTransition()
+  // useTransition DEĞİL: pencere işlem bitmeden kapandığında React, sunucudan
+  // gelen sayfayı bir sonraki güncellemeye (bildirimin kapanmasına) dek bekletiyordu.
+  const [isPending, setPending] = useState(false)
+  async function run(work: () => Promise<void>) {
+    setPending(true)
+    try {
+      await work()
+    } catch {
+      toast.error('İşlem tamamlanamadı. Lütfen tekrar deneyin.')
+    } finally {
+      setPending(false)
+    }
+  }
   const [query, setQuery] = useState('')
   const [pick, setPick] = useState<PoolBook | null>(null)
   const [scopeId, setScopeId] = useState('')
@@ -212,13 +253,11 @@ function AddBookDialog({
   function open(bookId: string, fresh: boolean) {
     onOpen(bookId)
     if (fresh) onAssigned(bookId)
-    router.replace(`/teacher/students/${studentId}/homework/new?book=${bookId}`)
-    router.refresh()
     onClose()
   }
 
   function activate(book: PendingBook) {
-    startTransition(async () => {
+    void run(async () => {
       const r = await setStudentBookPlanAction(studentId, book.bookId, book.assignmentId, { status: 'active' })
       if (r.error) {
         toast.error(r.error)
@@ -230,14 +269,14 @@ function AddBookDialog({
   }
 
   function assign(book: PoolBook) {
-    startTransition(async () => {
+    void run(async () => {
       const r = await assignBookAction(studentId, book.id, scopeId || null, 'active')
       if (r.error && !r.assignmentId) {
         toast.error(r.error)
         return
       }
       if (r.error) toast.warning(r.error)
-      else toast.success(`${book.title} atandı ve Aktif yapıldı.`)
+      else actionToast(`${book.title} atandı ve Aktif yapıldı.`, studentId, r.undoId, () => router.refresh())
       open(book.id, true)
     })
   }

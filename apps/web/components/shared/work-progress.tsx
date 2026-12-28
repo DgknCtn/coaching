@@ -10,10 +10,13 @@ export function WorkProgress({
   summary,
   label,
   className,
+  action,
 }: {
   summary: WorkSummary
   label: string
   className?: string
+  /** Cümlenin yanındaki küçük düğme (Kopyala). */
+  action?: React.ReactNode
 }) {
   const sentence = workSentence(summary)
   if (!sentence) return null
@@ -24,7 +27,14 @@ export function WorkProgress({
         submitted={summary.submittedPercent}
         label={`${label} ilerlemesi`}
       />
-      <p className="text-sm text-muted-foreground">{sentence}</p>
+      {action ? (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <p className="text-sm text-muted-foreground">{sentence}</p>
+          {action}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">{sentence}</p>
+      )}
     </div>
   )
 }

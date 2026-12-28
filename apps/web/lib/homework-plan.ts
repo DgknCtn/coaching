@@ -110,13 +110,16 @@ export function planPercent(r: Pick<PlanResult, 'given' | 'done'>): number | nul
   return Math.round((r.done / r.given) * 1000) / 10
 }
 
-/** "2/6 · %33,3 · 2 devredildi · 1 onay bekliyor" */
-export function planResultLine(r: PlanResult): string {
+/** "2/6 · %33,3 · 2 devredildi · 1 onay bekliyor". Teslimi geçmiş ödevden
+ *  başka haftaya taşınan iş o haftada yapılmamıştır: "2 zamanında yapılmadı"
+ *  (Revize 4.1 D1). */
+export function planResultLine(r: PlanResult, dueAt?: string | null, now: Date = new Date()): string {
+  const past = !!dueAt && new Date(dueAt) < now
   const pct = planPercent(r)
   return [
     `${r.done}/${r.given}`,
     pct !== null ? formatPercent(pct) : null,
-    r.carried > 0 ? `${r.carried} devredildi` : null,
+    r.carried > 0 ? `${r.carried} ${past ? 'zamanında yapılmadı' : 'devredildi'}` : null,
     r.released > 0 ? `${r.released} aktif yükten çıkarıldı` : null,
     r.pendingApproval > 0 ? `${r.pendingApproval} onay bekliyor` : null,
   ]

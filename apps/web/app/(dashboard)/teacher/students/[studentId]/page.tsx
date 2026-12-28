@@ -1,3 +1,5 @@
+import { loadCourseLayout } from '@/lib/academic-tasks-load'
+import { compareForReview, reviewCourseName, reviewCourses } from '@/lib/homework-review-order'
 import type { Metadata } from 'next'
 import { StudentLoginSection } from './student-login-section'
 import { studentLoginConfigured } from '@/lib/student-login'
@@ -140,6 +142,7 @@ export default async function StudentDetailPage({
     studentScopes,
     workspaceScopes,
     focus,
+    courseLayoutMap,
   ] = await Promise.all([
     // student_book_progress_view SORGUSU BURADAN KALKTI (R7 §4.4):
     // yalnız 'active' atamaları döndürdüğü için envanteri eksik
@@ -157,7 +160,8 @@ export default async function StudentDetailPage({
             id, title, description, due_date, due_at, status, weekly_flow_id, plan_id,
             homework_items(
               id, status, book_id, section_id, submitted_at, studied_on, carried_to_item_id,
-              books(title, tracking_mode),
+              books(title, subject, tracking_mode),
+              student_book_assignments(scope_id),
               book_sections(title, order_index, book_parts(title)),
               book_tests(order_index, title)
             )
@@ -296,10 +300,12 @@ export default async function StudentDetailPage({
       : Promise.resolve([]),
     // Ders/kapsam listesi Akademik Kapsam'dan gelir, kitaplardan DEĞİL
     // (R7 §7). Kaynağı olmayan alan da görünmek zorunda.
-    need.inventory ? loadStudentScopes(supabase, { workspaceId, studentId }) : Promise.resolve([]),
+    need.inventory || need.homeworkBatches ? loadStudentScopes(supabase, { workspaceId, studentId }) : Promise.resolve([]),
     need.inventory ? loadWorkspaceScopes(supabase, { workspaceId }) : Promise.resolve([]),
     tab ? Promise.resolve(null) : loadStudentFocus(studentId),
+    need.homeworkBatches ? loadCourseLayout(supabase, { studentId }) : new Map(),
   ])
+  const courses = reviewCourses(studentScopes, courseLayoutMap)
 
   const academicNotes: AcademicNote[] = ((academicNoteRows ?? []) as unknown as {
     id: string
@@ -923,7 +929,8 @@ export default async function StudentDetailPage({
                         submitted_at: string | null
                         studied_on: string | null
                         carried_to_item_id: string | null
-                        books: Nested<{ title: string; tracking_mode: string }>
+                        books: Nested<{ title: string; subject: string | null; tracking_mode: string }>
+                        student_book_assignments: Nested<{ scope_id: string | null }>
                         book_sections: Nested<SectionWithPart & { order_index: number | null }>
                         book_tests: Nested<{ order_index: number; title: string | null }>
                       }[]) ?? []
@@ -987,24 +994,26 @@ export default async function StudentDetailPage({
                       detail,
                       status: batch.status,
                       weeklyFlowId: (batch.weekly_flow_id as string | null) ?? null,
-                      // Sağ panel kalemleri — sıra detaydakiyle aynı.
-                      items: [...items]
-                        .sort((a, b) =>
-                          compareHomeworkItems(
-                            {
-                              sectionOrderIndex: one(a.book_sections)?.order_index ?? null,
-                              unitOrderIndex: one(a.book_tests)?.order_index ?? null,
-                            },
-                            {
-                              sectionOrderIndex: one(b.book_sections)?.order_index ?? null,
-                              unitOrderIndex: one(b.book_tests)?.order_index ?? null,
-                            }
-                          )
-                        )
+                      // Sağ panel: ders, kitap, kitabın kendi sırası (Revize 4.1 D4).
+                      items: items
                         .map((i) => ({
+                          i,
+                          key: {
+                            scopeId: one(i.student_book_assignments)?.scope_id ?? null,
+                            subject: one(i.books)?.subject ?? null,
+                            bookId: i.book_id,
+                            bookTitle: one(i.books)?.title ?? null,
+                            sectionOrderIndex: one(i.book_sections)?.order_index ?? null,
+                            unitOrderIndex: one(i.book_tests)?.order_index ?? null,
+                          },
+                        }))
+                        .sort((a, b) => compareForReview(courses)(a.key, b.key))
+                        .map(({ i, key }) => ({
                           id: i.id,
                           status: i.status,
-                          bookTitle: one(i.books)?.title ?? null,
+                          bookId: i.book_id,
+                          course: reviewCourseName(key, courses),
+                          bookTitle: key.bookTitle,
                           trackingMode: one(i.books)?.tracking_mode ?? null,
                           sectionTitle: sectionWithPart(one(i.book_sections)),
                           unitTitle: one(i.book_tests)?.title ?? null,

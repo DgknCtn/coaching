@@ -44,6 +44,8 @@ export type AuditAction =
   | 'homework.complete_manually'
   | 'homework.release_items'
   | 'homework.carry_items'
+  // Son işlemi geri al (206)
+  | 'action.undo'
   | 'weekly_flow.transition'
   | 'homework_plan.due_change'
   | 'homework_plan.rename'
@@ -129,6 +131,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   'homework.complete_manually': 'Çalışmaları tamamlandı işaretledi',
   'homework.release_items': 'Çalışmaları aktif yükten çıkardı',
   'homework.carry_items': 'Açık çalışmaları haftaya devretti',
+  'action.undo': 'Son işlemini geri aldı',
   'weekly_flow.transition': 'Haftayı kapatıp yeni haftayı açtı',
   'homework_plan.due_change': 'Ödev planının teslimini değiştirdi',
   'homework_plan.rename': 'Ödev planının açıklamasını değiştirdi',

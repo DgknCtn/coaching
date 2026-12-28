@@ -7,6 +7,7 @@ import { getTeacherContext } from '@/lib/workspace'
 import { uuidSchema, firstIssue } from '@/lib/validation'
 import { dbErrorToTr } from '@/lib/auth-errors'
 import { logAudit } from '@/lib/audit'
+import { undoableClient } from '@/lib/undo'
 import { rejectSelected } from '@iz/shared/services/teacher-approvals'
 
 // ============================================================
@@ -34,7 +35,7 @@ export async function releaseFromActiveLoadAction(studentId: string, batchIds: s
   if (!parsed.success) return { error: firstIssue(parsed.error) }
 
   const { workspaceId } = await getTeacherContext()
-  const supabase = await createClient()
+  const { supabase, ready } = await undoableClient()
 
   const { data, error } = await supabase.rpc('release_batch_from_active_load', {
     p_batch_ids: parsed.data.batchIds,
@@ -51,7 +52,7 @@ export async function releaseFromActiveLoadAction(studentId: string, batchIds: s
   })
 
   revalidateStudentHomework(parsed.data.studentId)
-  return { success: true, released: Number(data ?? 0) }
+  return { success: true, released: Number(data ?? 0), undoId: await ready() }
 }
 
 const restoreSchema = z.object({
@@ -137,7 +138,7 @@ export async function approveItemsAction(studentId: string, itemIds: string[], s
   if (!day.success) return { error: 'Geçersiz çalışma günü.' }
 
   const { workspaceId } = await getTeacherContext()
-  const supabase = await createClient()
+  const { supabase, ready } = await undoableClient()
 
   // Revize 2.0.1 §2: öğretmen günü düzelttiyse onaydan ÖNCE kalemlere
   // yazılır; onay fonksiyonları kalemin gününü tamamlamaya taşır (037).
@@ -164,18 +165,20 @@ export async function approveItemsAction(studentId: string, itemIds: string[], s
   })
 
   revalidateStudentHomework(parsed.data.studentId)
-  return { success: true, count: approved }
+  return { success: true, count: approved, undoId: await ready() }
 }
 
 /** Seçili teslimler öğrenciye geri döner; notu öğrenci görür. */
-export async function returnItemsAction(studentId: string, itemIds: string[], note?: string) {
+export async function returnItemsAction(studentId: string, itemIds: string[], note?: string, undoId?: string) {
   const parsed = uuidSchema.safeParse(studentId)
   if (!parsed.success) return { error: firstIssue(parsed.error) }
 
   const { workspaceId } = await getTeacherContext()
-  const result = await rejectSelected(await createClient(), workspaceId, itemIds, note)
-  if (result.success) revalidateStudentHomework(parsed.data)
-  return result
+  const { supabase, ready } = await undoableClient(undoId)
+  const result = await rejectSelected(supabase, workspaceId, itemIds, note)
+  if (result.error !== undefined) return result
+  revalidateStudentHomework(parsed.data)
+  return { ...result, undoId: await ready() }
 }
 
 export async function completeItemsManuallyAction(studentId: string, itemIds: string[]) {
@@ -183,7 +186,7 @@ export async function completeItemsManuallyAction(studentId: string, itemIds: st
   if (!parsed.success) return { error: firstIssue(parsed.error) }
 
   const { workspaceId } = await getTeacherContext()
-  const supabase = await createClient()
+  const { supabase, ready } = await undoableClient()
 
   const { data, error } = await supabase.rpc('complete_homework_items_manually', {
     p_item_ids: parsed.data.itemIds,
@@ -200,7 +203,7 @@ export async function completeItemsManuallyAction(studentId: string, itemIds: st
   })
 
   revalidateStudentHomework(parsed.data.studentId)
-  return { success: true, count: completed }
+  return { success: true, count: completed, undoId: await ready() }
 }
 
 const releaseItemsSchema = itemIdsSchema.extend({
@@ -212,7 +215,7 @@ export async function releaseItemsAction(studentId: string, itemIds: string[], r
   if (!parsed.success) return { error: firstIssue(parsed.error) }
 
   const { workspaceId } = await getTeacherContext()
-  const supabase = await createClient()
+  const { supabase, ready } = await undoableClient()
 
   const { data, error } = await supabase.rpc('release_homework_items', {
     p_item_ids: parsed.data.itemIds,
@@ -235,7 +238,7 @@ export async function releaseItemsAction(studentId: string, itemIds: string[], r
   })
 
   revalidateStudentHomework(parsed.data.studentId)
-  return { success: true, count: Number(result.released ?? 0) }
+  return { success: true, count: Number(result.released ?? 0), undoId: await ready() }
 }
 
 // ============================================================
@@ -254,13 +257,14 @@ const carrySchema = itemIdsSchema.extend({
 export async function carryItemsAction(
   studentId: string,
   itemIds: string[],
-  target: 'current' | 'next'
+  target: 'current' | 'next',
+  undoId?: string
 ) {
   const parsed = carrySchema.safeParse({ studentId, itemIds, target })
   if (!parsed.success) return { error: firstIssue(parsed.error) }
 
   const { workspaceId } = await getTeacherContext()
-  const supabase = await createClient()
+  const { supabase, ready } = await undoableClient(undoId)
 
   const { data, error } = await supabase.rpc('carry_homework_items', {
     p_item_ids: parsed.data.itemIds,
@@ -283,6 +287,7 @@ export async function carryItemsAction(
     carried: Number(result.carried ?? 0),
     requested: Number(result.requested ?? 0),
     skipped: Number(result.skipped ?? 0),
+    undoId: await ready(),
   }
 }
 

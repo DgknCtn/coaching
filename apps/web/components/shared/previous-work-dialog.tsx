@@ -12,6 +12,7 @@ import { bookPlanSummary } from '@/lib/book-plan-summary'
 import { printedNumber, type BookMapBook } from '@/lib/book-map'
 import { resolvePlanScope } from '@/lib/plan-scope'
 import { canMark, markSection, previousWorkUnits, sectionMark, withPreviousWork, type MarkKind } from '@/lib/previous-work'
+import { actionToast } from '@/lib/undo-toast'
 import { describeSelection, parseUnitInput } from '@/lib/unit-input'
 import { formatUnitCount, unitLabel } from '@/lib/unit-labels'
 import { cn } from '@/lib/utils'
@@ -72,15 +73,18 @@ export function PreviousWorkDialog({ studentId, book, onClose }: { studentId: st
     const removed = [...saved].filter(id => !done.has(id))
     if (added.length === 0 && removed.length === 0) return onClose()
     startTransition(async () => {
+      const undoId = crypto.randomUUID()
+      let undoable: string | undefined
       for (const [ids, action] of [[added, markDoneBeforeAction], [removed, revertUnitsAction]] as const) {
         if (ids.length === 0) continue
-        const r = await action(studentId, book.bookId, { assignmentId: book.assignmentId, unitIds: ids })
+        const r = await action(studentId, book.bookId, { assignmentId: book.assignmentId, unitIds: ids }, undoId)
         if (r.error) {
           toast.error(r.error)
           return
         }
+        undoable = r.undoId ?? undoable
       }
-      toast.success(`${formatUnitCount(done.size, book.trackingMode)} önceden yapılmış olarak kaydedildi.`)
+      actionToast(`${formatUnitCount(done.size, book.trackingMode)} önceden yapılmış olarak kaydedildi.`, studentId, undoable, () => router.refresh())
       router.refresh()
       onClose()
     })

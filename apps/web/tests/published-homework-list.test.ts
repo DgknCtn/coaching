@@ -72,7 +72,8 @@ describe('yayınlanan ödevler', () => {
     ]
     const out = text(batch({ completed: 2, pending: 2 }, { result: planResult(items) }))
     expect(out).toContain("4 sayfanın 2'si tamamlandı. 2 sayfa gecikti.")
-    expect(out).toContain('Plan sonucu: 2/6 · %33,3 · 2 devredildi')
+    expect(out).toContain('Plan sonucu: 2/6 · %33,3 · 2 zamanında yapılmadı')
+    expect(out).toContain('Kopyala')
   })
 
   it('kapanış sonucu, sonradan onaylanan işle değişmez', () => {

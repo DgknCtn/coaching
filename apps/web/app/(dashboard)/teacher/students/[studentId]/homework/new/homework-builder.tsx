@@ -30,6 +30,7 @@ import { PlanCopyControl } from './plan-copy-control'
 import { TemplateControl, type TemplateRef } from './template-control'
 import { flowShortLabel, type FlowRef, type OpenWorkItem } from '@/lib/open-homework'
 import { canCarry } from '@/lib/bulk-actions'
+import { actionToast, showUndo } from '@/lib/undo-toast'
 import { carryItemsAction, releaseItemsAction, returnItemsAction } from '../../homework-actions'
 import { saveWeeklyPlanDraftAction, clearWeeklyPlanDraftAction } from './draft-actions'
 import {
@@ -282,9 +283,8 @@ export function HomeworkBuilder({
             // Kitapta basılı numara: sayfa ya da test (Revize 4.0, madde 6).
             orderIndex: printedNumber(test, book.trackingMode),
             trackingMode: book.trackingMode,
-            // Revize Mini 02: açık kalemi olan birim sepete yalnız "Bu
-            // haftaya aktar" ile girebilir (Ödeve Ekle not_assigned ister);
-            // yayında devredilir. Taslağa yazılmaz, durumdan türer.
+            // Açık kalemi olan birim de sepete girer (Revize 4.1 D1); yayında
+            // eski haftadan devredilir, kopyalanmaz. Taslağa yazılmaz, durumdan türer.
             carry: canCarry(test.state),
             assignable: isSelectableState(test.state) || canCarry(test.state),
             homeworkItemId: test.homeworkItemId,
@@ -302,6 +302,12 @@ export function HomeworkBuilder({
   // elenir (lib/weekly-plan.ts, R6-18 kabul #95).
   const { units: basketUnits, staleIds } = useMemo(() => resolveBasketItems(basketIds, testIndex), [basketIds, testIndex])
   const selectedTests = basketUnits as SelectedTest[]
+  // Hedef ödevde zaten duran çalışma o ödeve ikinci kez eklenmez.
+  const targetBatchId = targetPlan?.batchId ?? null
+  const unavailableIds = useMemo(
+    () => new Set([...basketIds, ...openWorkItems.filter(i => targetBatchId && i.batchId === targetBatchId).map(i => i.bookTestId)]),
+    [basketIds, openWorkItems, targetBatchId]
+  )
 
   const activeBook = books.find(b => b.bookId === activeBookId) ?? books[0]
 
@@ -582,9 +588,11 @@ export function HomeworkBuilder({
   /** Enter ya da düğme: sepete ekler, kısa süre geri alınabilir. */
   function assignFromMap(unitIds: string[]) {
     addToBasket(unitIds)
-    toast.success(`${formatUnitCount(unitIds.length, activeBook?.trackingMode)} plana eklendi.`, {
-      action: { label: 'Geri al', onClick: () => removeFromBasket(unitIds) },
-    })
+    showUndo(
+      `${formatUnitCount(unitIds.length, activeBook?.trackingMode)} ödeve eklendi`,
+      () => removeFromBasket(unitIds),
+      'Yayımlayınca öğrenci görür.'
+    )
   }
 
   const completeFromMap: SelectionBarProps['onComplete'] = async (units, when) => {
@@ -597,10 +605,10 @@ export function HomeworkBuilder({
     return report(result, `${formatUnitCount(units.length, activeBook.trackingMode)} ${before ? 'önceden yapılmış' : 'tamamlandı'} olarak işlendi.`)
   }
 
-  function report(result: { error?: string }, message: string) {
+  function report(result: { error?: string; undoId?: string }, message: string) {
     if (result.error) toast.error(result.error)
     else {
-      toast.success(message)
+      actionToast(message, studentId, result.undoId, () => router.refresh())
       router.refresh()
     }
     return result
@@ -612,10 +620,6 @@ export function HomeworkBuilder({
     const itemIds = units.map(u => u.homeworkItemId).filter((id): id is string => !!id)
     const input = { assignmentId: activeBook.assignmentId, unitIds: units.map(u => u.id) }
     switch (action) {
-      case 'carry_current':
-        addToBasket(input.unitIds)
-        toast.success(`${count} bu haftanın planına alındı; yayımlayınca aktarılır.`)
-        return
       case 'approve':
         return report(await approveUnitsAction(studentId, activeBook.bookId, input), `${count} onaylandı.`)
       case 'revert':
@@ -626,13 +630,14 @@ export function HomeworkBuilder({
         return report(await returnItemsAction(studentId, itemIds), `${count} öğrenciye geri gönderildi.`)
       case 'carry_next': {
         // Onay bekleyen teslim devredilemez: önce geri gönderilir, sonra devredilir.
+        const undoId = crypto.randomUUID()
         const waiting = units.filter(u => u.state === 'pending_approval').map(u => u.homeworkItemId as string)
         if (waiting.length > 0) {
-          const returned = await returnItemsAction(studentId, waiting)
+          const returned = await returnItemsAction(studentId, waiting, undefined, undoId)
           if (returned.error) return report(returned as { error: string }, '')
         }
         return report(
-          await carryItemsAction(studentId, itemIds, 'next'),
+          await carryItemsAction(studentId, itemIds, 'next', undoId),
           `${count} gelecek haftaya devredilecek; yeni hafta açılırken seçili gelir.`
         )
       }
@@ -915,7 +920,7 @@ export function HomeworkBuilder({
                   key={activeBook.bookId}
                   book={activeBook}
                   selectedIds={mapSelection}
-                  plannedIds={basketIds}
+                  plannedIds={unavailableIds}
                   onSelect={ids => setMapSelection(new Set(ids))}
                   onAssign={assignFromMap}
                   onComplete={completeFromMap}
@@ -1043,7 +1048,7 @@ export function HomeworkBuilder({
                 )}
                 {selectedTests.length === 0 ? (
                   <p className={cn('px-4 py-4 text-xs text-muted-foreground', draftTasks.length > 0 && 'hidden')}>
-                    Haritadan çalışma seçip &quot;Ödeve Ekle&quot; deyin. Kitap
+                    Haritadan çalışma seçip &quot;Bu haftanın ödevine ekle&quot; deyin. Kitap
                     değiştirdiğinizde ve sayfayı yenilediğinizde plan korunur.
                   </p>
                 ) : (

@@ -12,13 +12,14 @@ function must<R extends { data: unknown; error: { message: string } | null }>(wh
   return r.data
 }
 
-export default async function kur() {
+/** Kendi koçu, öğrencisi ve ödevi olan yeni bir alan; akışlar birbirinin verisine değmez. */
+export async function alanKur() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
   if (!['127.0.0.1', 'localhost'].includes(new URL(url).hostname)) throw new Error('Yalnız yerel Supabase ile çalışır.')
   const options = { auth: { persistSession: false, autoRefreshToken: false } }
   const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!, options)
 
-  const email = 'koc@example.com'
+  const email = `koc-${randomUUID().slice(0, 8)}@example.com`
   const password = `Deneme-${randomUUID()}`
   const user = must('koç hesabı', await admin.auth.admin.createUser({ email, password, email_confirm: true })).user!
 
@@ -47,5 +48,9 @@ export default async function kur() {
   if ('error' in published && published.error) throw new Error(`ödev: ${published.error}`)
   if ('attachFailed' in published && (published.attachFailed || published.flowWarning)) throw new Error(`ödev haftaya bağlanmadı: ${published.flowWarning}`)
 
-  process.env.YEREL = JSON.stringify({ email, password, studentId: student.id, workspaceId: ws.workspace_id })
+  return { email, password, studentId: student.id as string, workspaceId: ws.workspace_id }
+}
+
+export default async function kur() {
+  process.env.YEREL = JSON.stringify(await alanKur())
 }

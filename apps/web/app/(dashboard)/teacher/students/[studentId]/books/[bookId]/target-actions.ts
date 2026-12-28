@@ -9,6 +9,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
+import { undoableClient } from '@/lib/undo'
 import { getTeacherContext } from '@/lib/workspace'
 import { uuidSchema, firstIssue } from '@/lib/validation'
 import { dbErrorToTr } from '@/lib/auth-errors'
@@ -186,6 +187,7 @@ export async function setStudentBookPlanAction(
 
   revalidatePath(`/teacher/students/${studentId}/books/${bookId}`)
   revalidatePath(`/teacher/students/${studentId}/goals`)
+  revalidatePath(`/teacher/students/${studentId}/homework/new`)
   revalidatePath(`/teacher/students/${studentId}`)
   return { success: true }
 }
@@ -266,7 +268,7 @@ export async function assignmentCleanupAction(
   if (!['delete', 'archive', 'unarchive'].includes(kind)) return { error: 'Geçersiz işlem.' }
 
   const { workspaceId } = await getTeacherContext()
-  const supabase = await createClient()
+  const { supabase, ready } = await undoableClient()
 
   const rpc = {
     delete: 'delete_unused_assignment',
@@ -286,5 +288,5 @@ export async function assignmentCleanupAction(
   })
 
   revalidateResource(studentId, bookId)
-  return { success: true }
+  return { success: true, undoId: kind === 'unarchive' ? undefined : await ready() }
 }

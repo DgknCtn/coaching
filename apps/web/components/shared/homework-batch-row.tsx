@@ -1,13 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { Check, ChevronDown, ChevronRight, Copy } from 'lucide-react'
+import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { WorkProgress } from '@/components/shared/work-progress'
 import type { HomeworkDetailBook } from '@/lib/homework-detail'
 import { formatUnitCount } from '@/lib/unit-labels'
 import { cn } from '@/lib/utils'
-import type { WorkSummary } from '@iz/shared/work-summary'
+import { workSentence, type WorkSummary } from '@iz/shared/work-summary'
 
 interface HomeworkBatchRowProps {
   title: string | null
@@ -17,6 +18,8 @@ interface HomeworkBatchRowProps {
    * ödevde verilmez: o iş artık beklenmiyor, "gecikti" de denmez.
    */
   summary?: WorkSummary
+  /** Cümlenin yanında "Kopyala" (yalnız koçta, Revize 4.1 D6). */
+  copySummary?: boolean
   /** Özetin altında tek satır (öğretmende plan sonucu). */
   footer?: React.ReactNode
   /** Başlık yokken tarihin hangi biçimde yazılacağı. */
@@ -50,6 +53,7 @@ export function HomeworkBatchRow({
   title,
   dueDate,
   summary,
+  copySummary = false,
   footer,
   dateStyle = defaultDateStyle,
   detail,
@@ -81,7 +85,7 @@ export function HomeworkBatchRow({
           {isOverdue && <Badge variant="warning">Süresi geçti</Badge>}
           {isComplete && <Badge variant="success">Tamamlandı</Badge>}
         </div>
-        {summary && <WorkProgress summary={summary} label={label} className="mt-3 max-w-md" />}
+        {summary && <WorkProgress summary={summary} label={label} className="mt-3 max-w-md" action={copySummary && <CopySentence text={workSentence(summary)} />} />}
         {footer && (
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground tabular-nums">{footer}</div>
         )}
@@ -93,17 +97,23 @@ export function HomeworkBatchRow({
 
   return (
     <div>
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        aria-expanded={open}
-        className={cn(
-          'w-full text-left transition-colors hover:bg-muted/40',
-          open && 'bg-muted/20'
-        )}
-      >
-        {header}
-      </button>
+      {copySummary ? (
+        // Düğme içinde düğme olmaz: satırı açan düğme başlığın üstüne serilir,
+        // "Kopyala" onun da üstünde durur.
+        <div className={cn('relative transition-colors hover:bg-muted/40', open && 'bg-muted/20')}>
+          {header}
+          <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={`${label}: içindekiler`} className="absolute inset-0 w-full" />
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          aria-expanded={open}
+          className={cn('w-full text-left transition-colors hover:bg-muted/40', open && 'bg-muted/20')}
+        >
+          {header}
+        </button>
+      )}
 
       {open && (
         <div className="space-y-3 border-t bg-muted/20 px-4 py-3">
@@ -138,5 +148,30 @@ export function HomeworkBatchRow({
         </div>
       )}
     </div>
+  )
+}
+
+function CopySentence({ text }: { text: string | null }) {
+  const [copied, setCopied] = useState(false)
+  if (!text) return null
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text!)
+    } catch {
+      toast.error('Metin kopyalanamadı.')
+      return
+    }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      className="relative z-10 inline-flex items-center gap-1 rounded-md border bg-card px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground max-md:py-2"
+    >
+      {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
+      <span aria-live="polite">{copied ? 'Kopyalandı' : 'Kopyala'}</span>
+    </button>
   )
 }

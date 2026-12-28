@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/dialog'
 import { CURRICULUM_PROGRAM_OPTIONS } from '@/lib/book-taxonomy'
 import type { StudentScope } from '@/lib/student-scopes'
+import { actionToast } from '@/lib/undo-toast'
 
 // Kitap Ata (R4 + R6-15 + R7 Kaynak Mimarisi §4.2).
 //
@@ -153,6 +154,7 @@ export function AssignBookDialog({
         setLevel('')
         setProgram('')
         setAssigned({ bookId: data.bookId, status: result?.status ?? 'pending' })
+        if (result.undoId) actionToast('Kitap atandı.', studentId, result.undoId, closeDialog)
       }
     })
   }
