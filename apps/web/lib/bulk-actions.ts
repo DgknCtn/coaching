@@ -197,8 +197,8 @@ export function selectByState<T extends { id: string; state: HomeworkTestState }
 // ============================================================
 // SEPETE DEVİR — Revize Mini 02 (09.11.2026)
 //
-// Kitap Haritası'nda açık ya da süresi geçmiş çalışma "Bu haftaya aktar"
-// ile plan sepetine düşer (veri değişmez; yayında create_homework_batch
+// Kitap Haritası'nda açık ya da süresi geçmiş çalışma "Bu haftanın ödevine
+// ekle" ile plan sepetine düşer (veri değişmez; yayında create_homework_batch
 // `carry` ile devreder, 155). "Gelecek haftaya devret" kalemi işaretler
 // (carry_homework_items 'next', 152).
 //
@@ -228,7 +228,6 @@ export type SelectionAction =
   | 'assign'
   | 'complete'
   | 'carry_next'
-  | 'carry_current'
   | 'release'
   | 'approve'
   | 'return'
@@ -236,20 +235,22 @@ export type SelectionAction =
 
 const STATE_ACTIONS: Record<HomeworkTestState, SelectionAction[]> = {
   not_assigned: ['assign', 'complete'],
-  assigned: ['complete', 'carry_next', 'release'],
-  returned: ['complete', 'carry_next', 'release'],
-  overdue: ['carry_next', 'carry_current', 'complete', 'release'],
+  // Verilmiş ama yapılmamış iş de bu haftanın ödevine eklenir (Revize 4.1 D1):
+  // yayında eski haftadan TAŞINIR, ikinci kez sayılmaz.
+  assigned: ['complete', 'assign', 'carry_next', 'release'],
+  returned: ['complete', 'assign', 'carry_next', 'release'],
+  overdue: ['assign', 'complete', 'carry_next', 'release'],
   pending_approval: ['approve', 'return', 'carry_next'],
   completed: ['revert'],
   no_test: [],
 }
 
-const ACTION_ORDER: SelectionAction[] = ['assign', 'approve', 'return', 'complete', 'carry_next', 'carry_current', 'release', 'revert']
+const ACTION_ORDER: SelectionAction[] = ['assign', 'approve', 'return', 'complete', 'carry_next', 'release', 'revert']
 
 interface SelectableUnit {
   id: string
   state: HomeworkTestState
-  /** Zaten haftalık planın sepetinde: ikinci kez eklenmez. */
+  /** Sepette ya da hedef ödevin içinde: ikinci kez eklenmez. */
   planned?: boolean
 }
 
@@ -269,19 +270,19 @@ export interface SelectionActionInfo {
 /** Uymayan işlem listede HİÇ yoktur. Birincil işlem en öndedir. */
 export function selectionActions(units: SelectableUnit[]): SelectionActionInfo[] {
   const states = new Set(units.map(u => u.state))
-  const assignable = unitsForAction('assign', units).length > 0
+  const assignable = unitsForAction('assign', units)
   const open = [...states].filter(s => s !== 'completed' && s !== 'no_test')
-  const primary: SelectionAction | null = assignable
+  const primary: SelectionAction | null = assignable.some(u => u.state === 'not_assigned')
     ? 'assign'
     : states.has('pending_approval')
       ? 'approve'
       : open.length === 0
         ? null
-        : open.every(s => s === 'overdue')
-          ? 'carry_next'
+        : assignable.length > 0 && open.every(s => s === 'overdue')
+          ? 'assign'
           : 'complete'
-  const order = primary === 'carry_next' ? STATE_ACTIONS.overdue : ACTION_ORDER
-  return [...order, ...ACTION_ORDER.filter(a => !order.includes(a))]
+  return [...ACTION_ORDER]
+    .sort((a, b) => Number(b === primary) - Number(a === primary))
     .map(action => ({
       action,
       count: unitsForAction(action, units).length,

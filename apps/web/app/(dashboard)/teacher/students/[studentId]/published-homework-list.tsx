@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import { actionToast } from '@/lib/undo-toast'
 import {
   Archive,
   ArrowRightToLine,
@@ -75,7 +76,10 @@ export interface PublishedItem {
   id: string
   /** pending | pending_approval | completed | cancelled */
   status: string
+  bookId?: string | null
   bookTitle: string | null
+  /** Kontrol panelinin ders başlığı; kalemler ders ve kitap sırasıyla gelir (D4). */
+  course?: string
   trackingMode: string | null
   sectionTitle: string | null
   unitTitle: string | null
@@ -109,6 +113,9 @@ export interface PublishedBatch {
 /** Kitap partisi olmayan (yalnız görevli) açık plan — kartı yok, satırı var. */
 export type TaskOnlyPlan = HomeworkPlanRef & { message: string | null }
 
+/** Eski kayıtta saat yok: o günün sonu. */
+const dueOf = (b: PublishedBatch) => b.dueAt ?? `${b.dueDate}T23:59:59+03:00`
+
 const OPEN_STATUSES = new Set(['pending', 'pending_approval'])
 
 /**
@@ -139,6 +146,7 @@ function carryActions({
         const res = await carryItemsAction(studentId, ids, 'current')
         if (res.error) return { error: res.error }
         return {
+          undo: { studentId, undoId: res.undoId },
           message: `${res.carried ?? 0} çalışma ${flowShortLabel(activeFlow).toLocaleLowerCase('tr-TR')}ya devredildi; eski haftanın sonucu değişmedi.`,
         }
       },
@@ -154,6 +162,7 @@ function carryActions({
       const res = await carryItemsAction(studentId, ids, 'next')
       if (res.error) return { error: res.error }
       return {
+        undo: { studentId, undoId: res.undoId },
         message: `${res.requested ?? 0} çalışma gelecek haftaya devredilecek; yeni hafta açılırken seçili gelir.`,
       }
     },
@@ -258,10 +267,10 @@ export function PublishedHomeworkList({
         return
       }
       setSelected(new Set())
-      toast.success(
-        ids.length === 1
-          ? 'Ödev aktif yükten çıkarıldı.'
-          : `${ids.length} ödev aktif yükten çıkarıldı.`
+      actionToast(
+        ids.length === 1 ? 'Ödev aktif yükten çıkarıldı.' : `${ids.length} ödev aktif yükten çıkarıldı.`,
+        studentId,
+        res.undoId
       )
     })
   }
@@ -447,7 +456,7 @@ function PublishedRow({ batch, summary }: { batch: PublishedBatch; summary: Work
   const closed = plan?.status === 'closed'
   const planLine =
     result && (closed || result.carried > 0 || result.released > 0)
-      ? `Plan sonucu: ${planResultLine(closed ? result : { ...result, pendingApproval: 0 })}`
+      ? `Plan sonucu: ${planResultLine(closed ? result : { ...result, pendingApproval: 0 }, dueOf(batch))}`
       : null
   const stillOpen = plan?.status === 'open' && !!plan.dueAt && new Date(plan.dueAt) < new Date() && summary.overdue === 0
 
@@ -456,6 +465,7 @@ function PublishedRow({ batch, summary }: { batch: PublishedBatch; summary: Work
       title={batch.title}
       dueDate={batch.dueDate}
       summary={summary}
+      copySummary
       detail={batch.detail}
       note={batch.description}
       footer={
@@ -511,7 +521,7 @@ function BatchActionPanel({
   const items: BulkDrawerItem[] = open.map(i => ({
     id: i.id,
     primary: [i.sectionTitle, itemLabel(i)].filter(Boolean).join(' · '),
-    secondary: i.bookTitle,
+    group: { course: i.course ?? 'Diğer', bookId: i.bookId ?? '', book: i.bookTitle ?? 'Kitap' },
     badge:
       i.status === 'pending_approval'
         ? { label: 'Teslim edildi', variant: 'info' }
@@ -554,7 +564,7 @@ function BatchActionPanel({
             const res = await approveItemsAction(studentId, ids, date)
             if (res.error) return { error: res.error }
             onCompleted(ids)
-            return { message: `${res.count ?? ids.length} çalışma onaylandı.` }
+            return { message: `${res.count ?? ids.length} çalışma onaylandı.`, undo: { studentId, undoId: res.undoId } }
           },
         },
         {
@@ -568,6 +578,7 @@ function BatchActionPanel({
             if (res.error) return { error: res.error }
             onCompleted(ids)
             return {
+              undo: { studentId, undoId: res.undoId },
               message: `${res.count ?? ids.length} çalışma öğretmen tarafından tamamlandı olarak işaretlendi.`,
             }
           },
@@ -582,6 +593,7 @@ function BatchActionPanel({
             const res = await releaseItemsAction(studentId, ids, reason)
             if (res.error) return { error: res.error }
             return {
+              undo: { studentId, undoId: res.undoId },
               message: `${res.count ?? ids.length} çalışma aktif yükten çıkarıldı; kayıtlar silinmedi.`,
             }
           },
@@ -664,6 +676,7 @@ function OpenWorkPanel({
             const res = await releaseItemsAction(studentId, ids, reason)
             if (res.error) return { error: res.error }
             return {
+              undo: { studentId, undoId: res.undoId },
               message: `${res.count ?? ids.length} çalışma aktif yükten çıkarıldı; kayıtlar silinmedi, yeniden aktifleştirilebilir.`,
             }
           },
@@ -748,7 +761,7 @@ function ReleasedBlock({
                     note={batch.description}
                     footer={
                       <>
-                        {batch.result && `Plan sonucu: ${planResultLine(batch.result)}`}
+                        {batch.result && `Plan sonucu: ${planResultLine(batch.result, dueOf(batch))}`}
                         <Badge variant="neutral">Aktif yükten çıkarıldı</Badge>
                       </>
                     }

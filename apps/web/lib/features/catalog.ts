@@ -215,7 +215,7 @@ export const FEATURES: Feature[] = [
     shortDescription: 'Haftanın yükü, tempo ve tek son teslim.',
     benefit: 'Ödevi tek ekranda verir, haftanın yükünü ve son teslimi bir arada görürsünüz.',
     bullets: [
-      'Kitabı seçin, sayfa aralığını yazın (ör. 2-10), “Ödeve ekle” deyin, yayımlayın.',
+      'Kitabı seçin, sayfa aralığını yazın (ör. 2-10), “Bu haftanın ödevine ekle” deyin, yayımlayın.',
       'Son teslim öğrencinin sıradaki dersine göre kendiliğinden gelir.',
       'Kapanmamış hafta yayımlarken sorulur; ödev yanlış haftaya bağlanmaz.',
     ],

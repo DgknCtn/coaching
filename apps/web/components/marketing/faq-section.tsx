@@ -87,7 +87,7 @@ export const FAQS: Faq[] = [
   },
   {
     q: 'Bir ödevi vermek ne kadar sürüyor?',
-    a: 'Tek ekranda: kitabı seçin, sayfa aralığını (ör. 2-10) yazıp “Ödeve ekle” deyin ve yayımlayın. Kitap henüz atanmamışsa aynı ekrandan atanır; son teslim öğrencinin sıradaki dersine göre kendiliğinden gelir.',
+    a: 'Tek ekranda: kitabı seçin, sayfa aralığını (ör. 2-10) yazıp “Bu haftanın ödevine ekle” deyin ve yayımlayın. Kitap henüz atanmamışsa aynı ekrandan atanır; son teslim öğrencinin sıradaki dersine göre kendiliğinden gelir.',
   },
   {
     q: 'Hesabımı ve verilerimi silebilir miyim?',

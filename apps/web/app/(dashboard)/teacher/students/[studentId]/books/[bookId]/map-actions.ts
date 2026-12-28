@@ -12,7 +12,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
-import { createClient } from '@/lib/supabase/server'
+import { undoableClient } from '@/lib/undo'
 import { getTeacherContext } from '@/lib/workspace'
 import { uuidSchema, firstIssue } from '@/lib/validation'
 import { dbErrorToTr } from '@/lib/auth-errors'
@@ -49,13 +49,14 @@ async function callBulkRpc(
   fn: 'mark_units_done_before' | 'complete_units_manually' | 'approve_units_bulk' | 'revert_units_completion',
   studentId: string,
   bookId: string,
-  input: BulkInput
+  input: BulkInput,
+  undoId?: string
 ) {
   const parsed = bulkSchema.safeParse(input)
   if (!parsed.success) return { error: firstIssue(parsed.error) }
 
   await getTeacherContext()
-  const supabase = await createClient()
+  const { supabase, ready } = await undoableClient(undoId)
 
   // studied_on yalnız manuel tamamlamada anlamlı: onay ve geri alma
   // tarihlerini kalemin kendi beyanından alır.
@@ -74,7 +75,7 @@ async function callBulkRpc(
   if (error) return { error: dbErrorToTr(error.message) }
 
   revalidate(studentId, bookId)
-  return { success: true, result: (data ?? {}) as Record<string, number> }
+  return { success: true, result: (data ?? {}) as Record<string, number>, undoId: await ready() }
 }
 
 /**
@@ -103,12 +104,12 @@ export async function approveUnitsAction(studentId: string, bookId: string, inpu
  * kaydını kontrollü biçimde geri alır. Hard delete yapılmaz; kayıt
  * 'reverted' işaretlenir ve geçmiş izi korunur.
  */
-export async function revertUnitsAction(studentId: string, bookId: string, input: BulkInput) {
-  return callBulkRpc('revert_units_completion', studentId, bookId, input)
+export async function revertUnitsAction(studentId: string, bookId: string, input: BulkInput, undoId?: string) {
+  return callBulkRpc('revert_units_completion', studentId, bookId, input, undoId)
 }
 
 /** Kitap atanmadan önce yapılmış: bitmiş sayılır, haftalık çalışmaya ve tempoya
  *  girmez. Birim ödevdeyse ödevden düşer (205). */
-export async function markDoneBeforeAction(studentId: string, bookId: string, input: BulkInput) {
-  return callBulkRpc('mark_units_done_before', studentId, bookId, input)
+export async function markDoneBeforeAction(studentId: string, bookId: string, input: BulkInput, undoId?: string) {
+  return callBulkRpc('mark_units_done_before', studentId, bookId, input, undoId)
 }

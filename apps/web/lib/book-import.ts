@@ -221,7 +221,8 @@ function cleanTitle(text: string): string {
   return text
     .replace(/\.{2,}/g, ' ')          // "Temel Kavramlar......" dolgusu
     .replace(/^[\s\-–—•*]+/, '')      // baştaki madde imleri
-    .replace(/^\d{1,3}\s*[.)\]-]\s*/, '') // "01. ", "3) ", "12-"
+    // "01. ", "3) ", "12-"; "10. Sınıf" ve "1. Tema"da sayı adın parçasıdır.
+    .replace(/^\d{1,3}\s*[.)\]-](?!\s*(?:s[ıi]n[ıi]f|tema)(?!\p{L}))\s*/iu, '')
     .replace(/[\s\-–—:]+$/, '')       // sondaki ayraçlar
     .replace(/\s{2,}/g, ' ')
     .trim()

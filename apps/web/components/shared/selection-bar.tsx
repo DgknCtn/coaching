@@ -2,7 +2,6 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react'
 import {
-  ArrowRightToLine,
   CalendarClock,
   Check,
   CheckCheck,
@@ -50,10 +49,9 @@ export interface SelectionBarProps {
 }
 
 const ACTION: Record<SelectionAction, { label: string; icon: LucideIcon }> = {
-  assign: { label: 'Ödeve ekle', icon: Plus },
+  assign: { label: 'Bu haftanın ödevine ekle', icon: Plus },
   complete: { label: 'Tamamlandı işle', icon: Check },
   carry_next: { label: 'Gelecek haftaya devret', icon: CalendarClock },
-  carry_current: { label: 'Bu haftaya aktar', icon: ArrowRightToLine },
   release: { label: 'Ödevden çıkar', icon: ListMinus },
   approve: { label: 'Onayla', icon: CheckCheck },
   return: { label: 'Geri gönder', icon: Reply },
@@ -159,18 +157,20 @@ export function SelectionBar({ book, selectedIds, plannedIds, onSelect, onAssign
   const message = text.trim() && parsed.kind === 'error' ? parsed.message : null
 
   return (
-    <div data-sticky-map className="sticky top-0 z-20 rounded-t-xl border-b bg-card shadow-sm max-md:top-14">
-      <div className="flex h-28 flex-col justify-center gap-1.5 px-3 md:h-12 md:flex-row md:items-center md:justify-start md:gap-3">
+    <div data-sticky-map className="sticky top-[var(--book-row-h,0px)] z-20 rounded-t-xl border-b bg-card shadow-sm max-md:top-[calc(3.5rem+var(--book-row-h,0px))]">
+      {/* Düzen ekranın değil SÜTUNUN genişliğine bağlı: 1024 pikselde yan plan
+          açıkken sütun telefon kadar dardır. */}
+      <div className="flex h-28 flex-col justify-center gap-1.5 px-3 @min-[40rem]:h-12 @min-[40rem]:flex-row @min-[40rem]:items-center @min-[40rem]:justify-start @min-[40rem]:gap-3">
         <div className="flex min-w-0 shrink-0 items-center gap-2">
-          <h2 className={cn('flex shrink-0 items-center gap-1 text-sm font-semibold', units.length > 0 && 'max-md:hidden xl:hidden')}>
+          <h2 className={cn('flex shrink-0 items-center gap-1 text-sm font-semibold', units.length > 0 && '@max-[40rem]:hidden xl:hidden')}>
             <span className={cn(units.length > 0 && 'sr-only')}>Kitap Haritası</span>
             {units.length === 0 && (
-              <InfoHint label="Kitap haritası hakkında" className="max-md:p-1">
+              <InfoHint label="Kitap haritası hakkında" className="@max-[40rem]:p-1">
                 Seçmek durum değiştirmez; değişiklik yalnız bir işleme basınca olur. Yüzde onaylanmış işten hesaplanır.
               </InfoHint>
             )}
           </h2>
-          <div className="relative min-w-0 flex-1 md:w-44 md:flex-none @min-[62rem]:w-56">
+          <div className="relative min-w-0 flex-1 @min-[40rem]:w-44 @min-[40rem]:flex-none @min-[62rem]:w-56">
             <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={text}
@@ -186,18 +186,18 @@ export function SelectionBar({ book, selectedIds, plannedIds, onSelect, onAssign
               aria-describedby="selection-bar-status"
               autoComplete="off"
               placeholder={placeholderFor(book)}
-              className={cn('h-8 pl-8 text-sm max-md:h-11', units.length > 0 && 'border-primary')}
+              className={cn('h-8 pl-8 text-sm @max-[40rem]:h-11', units.length > 0 && 'border-primary')}
             />
           </div>
           {units.length > 0 && (
-            <Button size="sm" variant="ghost" onClick={clear} disabled={busy} className="md:hidden">
+            <Button size="sm" variant="ghost" onClick={clear} disabled={busy} className="@min-[40rem]:hidden">
               <X /> Temizle
             </Button>
           )}
         </div>
 
-        <div className="flex min-w-0 items-center gap-x-2 gap-y-1 max-md:flex-wrap md:flex-1">
-          <p id="selection-bar-status" role="status" className={cn('min-w-0 truncate text-xs tabular-nums', message ? 'text-destructive' : 'font-medium', !message && !summary && 'hidden', summary && 'max-w-[45%] shrink-0 max-md:max-w-none max-md:basis-full')} title={message ?? summary}>
+        <div className="flex min-w-0 items-center gap-x-2 gap-y-1 @max-[40rem]:flex-wrap @min-[40rem]:flex-1">
+          <p id="selection-bar-status" role="status" className={cn('min-w-0 truncate text-xs tabular-nums', message ? 'text-destructive' : 'font-medium', !message && !summary && 'hidden', summary && 'max-w-[45%] shrink-0 @max-[40rem]:max-w-none @max-[40rem]:basis-full')} title={message ?? summary}>
             {message ?? summary}
           </p>
           {parsed.kind === 'ask' && (
@@ -215,14 +215,16 @@ export function SelectionBar({ book, selectedIds, plannedIds, onSelect, onAssign
           {units.length > 0 ? (
             <FittingActions key={actions.map(a => a.action + a.count).join()} actions={actions} busy={busy} onRun={run} />
           ) : (
-            <>
+            /* Uyarılar SAĞDA (Revize 4.1 D8): dokununca satırın solunda
+               "Onayla" belirir; ikinci dokunuş yanlışlıkla onaylamamalı. */
+            <div className="ml-auto flex min-w-0 items-center gap-2 @max-[40rem]:flex-wrap @max-[40rem]:justify-end">
+              <BookMapLegend book={book} className="hidden flex-nowrap @min-[62rem]:flex" />
               <Alert units={overdue} text="süresi geçti" className="border-destructive-border bg-destructive-subtle text-destructive-foreground" onSelect={onSelect} />
               <Alert units={waiting} text="onay bekliyor" className="border-info-border bg-info-subtle text-info-foreground" onSelect={onSelect} />
-              <BookMapLegend book={book} className="ml-auto hidden flex-nowrap @min-[62rem]:flex" />
-            </>
+            </div>
           )}
           {units.length > 0 && (
-            <Button size="sm" variant="ghost" onClick={clear} disabled={busy} className="shrink-0 max-md:hidden">
+            <Button size="sm" variant="ghost" onClick={clear} disabled={busy} className="shrink-0 @max-[40rem]:hidden">
               <X /> Temizle
             </Button>
           )}

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { undoableClient } from '@/lib/undo'
 import { getTeacherContext } from '@/lib/workspace'
 import { uuidSchema, firstIssue } from '@/lib/validation'
 import { dbErrorToTr } from '@/lib/auth-errors'
@@ -93,13 +94,15 @@ export async function assignBookAction(
   bookId: string,
   scopeId: string | null,
   status: 'active' | 'pending' = 'active'
-): Promise<AssignResult> {
+): Promise<AssignResult & { undoId?: string }> {
   // Mantık @iz/shared/services/teacher-books'ta; mobil aynısını kullanır.
   const { workspaceId, activeTerm } = await getTeacherContext()
-  const r = await assignBook(await createClient(), { workspaceId, activeTermId: activeTerm?.id ?? null }, { studentId, bookId, scopeId, status })
+  const { supabase, ready } = await undoableClient()
+  const r = await assignBook(supabase, { workspaceId, activeTermId: activeTerm?.id ?? null }, { studentId, bookId, scopeId, status })
   if (r.assignmentId) {
     revalidatePath(`/teacher/students/${studentId}`)
     revalidatePath(`/teacher/students/${studentId}/homework/new`)
+    return { ...r, undoId: await ready() }
   }
   return r
 }

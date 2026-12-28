@@ -16,6 +16,7 @@ import {
   setStudentBookScopeAction,
 } from './target-actions'
 import type { StudentScope } from '@/lib/student-scopes'
+import { actionToast } from '@/lib/undo-toast'
 import { UNASSIGNED_SCOPE_LABEL } from '@/lib/student-scopes'
 import { ConfirmActionDialog } from '@/components/shared/confirm-action-dialog'
 import { Button } from '@/components/ui/button'
@@ -44,6 +45,12 @@ interface Props {
 
 export function ResourcePlanCard({ studentId, book, scopes, isUsed, backHref }: Props) {
   const router = useRouter()
+
+  async function remove(kind: 'archive' | 'delete', message: string) {
+    const r = await assignmentCleanupAction(studentId, book.bookId, book.assignmentId, kind)
+    if (r.error) return { error: r.error }
+    actionToast(message, studentId, r.undoId)
+  }
   const [isPending, startTransition] = useTransition()
 
   // 'paused' ve 'archived' gibi geriye dönük değerler seçenek listesinde
@@ -198,10 +205,7 @@ export function ResourcePlanCard({ studentId, book, scopes, isUsed, backHref }: 
                 </div>
               }
               confirmLabel="Arşivle"
-              onConfirm={() =>
-                assignmentCleanupAction(studentId, book.bookId, book.assignmentId, 'archive')
-              }
-              successMessage="Kaynak arşivlendi."
+              onConfirm={() => remove('archive', 'Kaynak arşivlendi.')}
               onDone={() => router.push(backHref)}
             />
           ) : (
@@ -222,10 +226,7 @@ export function ResourcePlanCard({ studentId, book, scopes, isUsed, backHref }: 
               }
               confirmLabel="Sil"
               destructive
-              onConfirm={() =>
-                assignmentCleanupAction(studentId, book.bookId, book.assignmentId, 'delete')
-              }
-              successMessage="Kaynak silindi."
+              onConfirm={() => remove('delete', 'Kaynak silindi.')}
               onDone={() => router.push(backHref)}
             />
           )}

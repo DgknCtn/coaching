@@ -77,7 +77,7 @@ export default async function StudentWorkbenchLayout({
   const [{ data: student }, tagData, { data: nextExam }, focus, teacherProfile] = await Promise.all([
     supabase
       .from('students')
-      .select('id, full_name, grade_level, exam_type, status, guardian_phone')
+      .select('id, full_name, grade_level, exam_type, status')
       .eq('id', studentId)
       .eq('workspace_id', workspaceId)
       .maybeSingle(),
@@ -134,15 +134,6 @@ export default async function StudentWorkbenchLayout({
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1.5">
           <h1 className="text-lg font-semibold tracking-tight">{student.full_name}</h1>
           {meta && <p className="text-sm text-muted-foreground">{meta}</p>}
-          {/* Revize 3.2 S4: veli telefonu önerilir; yoksa açıkça söylenir. */}
-          {!student.guardian_phone && (
-            <Link
-              href={`/teacher/students/${studentId}/edit`}
-              className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs text-amber-700 hover:border-amber-500 dark:text-amber-300 print:hidden"
-            >
-              Veli telefonu eksik
-            </Link>
-          )}
           {nextExam && examDays !== null && (
             <Link
               href={`/teacher/students/${studentId}/sinavlar`}

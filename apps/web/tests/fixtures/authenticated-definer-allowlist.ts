@@ -10,6 +10,8 @@
 
 /** Gövdesinde ad bazlı rol yardımcısı görünmeyen, denetimde TEK TEK incelenenler. */
 export const INCELENMIS: Record<string, string> = {
+  undo_ready: 'yalnız çağıranın kendi işleminin kaydı var mı; current_profile_id() (206)',
+  undo_action: 'kaydı yazan profil + her çalışma alanı için has_workspace_role owner/teacher, 2 dakika (206)',
   admin_set_packages: 'ilk satırda is_platform_admin() (204)',
   get_purchase_state: 'yalnız çağıranın sahibi olduğu alan: my_member_workspace_ids(owner) (204)',
   accept_ai_disclosure: 'yalnız auth.uid()\'nin kendi profili (167)',

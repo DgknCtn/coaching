@@ -13,6 +13,7 @@ import { overdueDays } from '@/lib/homework-status'
 import { formatRelativeTime } from '@/lib/student-attention'
 import { studiedDay, studiedDayLabel } from '@/lib/studied-day'
 import { isTypingTarget } from '@/lib/shortcuts'
+import { actionToast } from '@/lib/undo-toast'
 import { formatUnitCount } from '@/lib/unit-labels'
 import { Initial } from './student-updates'
 import { approveItemsAction, returnItemsAction } from './students/[studentId]/homework-actions'
@@ -90,21 +91,21 @@ function Row({ group, mode, showStudent, now }: { group: ApprovalGroup; mode: 'a
 
   async function approve(itemIds: string[], date?: string) {
     const r = await approveItemsAction(group.studentId, itemIds, date)
-    return r.error ? { error: r.error } : { message: `${group.studentName}: ${units(r.count ?? itemIds.length)} onaylandı.` }
+    return r.error ? { error: r.error } : { message: `${group.studentName}: ${units(r.count ?? itemIds.length)} onaylandı.`, undo: { studentId: group.studentId, undoId: r.undoId } }
   }
 
   async function giveBack(itemIds: string[], text?: string) {
     const r = await returnItemsAction(group.studentId, itemIds, text)
     if (r.error !== undefined) return { error: r.error }
     if (r.failed > 0) return { error: `${units(r.returned)} geri gönderildi, ${units(r.failed)} gönderilemedi. Tekrar deneyin.` }
-    return { message: `${group.studentName}: ${units(r.returned)} geri gönderildi.` }
+    return { message: `${group.studentName}: ${units(r.returned)} geri gönderildi.`, undo: { studentId: group.studentId, undoId: r.undoId } }
   }
 
-  function run(action: () => Promise<{ error?: string; message?: string }>) {
+  function run(action: () => Promise<{ error: string } | { error?: undefined; message: string; undo: { studentId: string; undoId?: string } }>) {
     startTransition(async () => {
       const r = await action()
-      if (r.error) toast.error(r.error)
-      else toast.success(r.message)
+      if (r.error !== undefined) toast.error(r.error)
+      else actionToast(r.message, r.undo.studentId, r.undo.undoId)
     })
   }
 
