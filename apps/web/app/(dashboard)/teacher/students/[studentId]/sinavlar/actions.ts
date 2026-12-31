@@ -11,17 +11,11 @@ import * as mockSvc from '@iz/shared/services/mock-exams'
 
 const path = (studentId: string) => `/teacher/students/${studentId}/sinavlar`
 
-export async function createExamAction(input: Parameters<typeof svc.createExam>[2]) {
+/** Sınav ekle / düzenle (Revize 5.0): dönem, yazılı, dağılım ve konu satırları. */
+export async function saveExamPlanAction(input: svc.ExamPlanInput) {
   const { workspaceId, profile } = await getTeacherContext()
-  const r = await svc.createExam(await createClient(), { workspaceId, profileId: profile.id as string }, input)
+  const r = await svc.saveExamPlan(await createClient(), { workspaceId, profileId: profile.id as string }, input)
   if (r.success) revalidatePath(path(input.studentId), 'layout')
-  return r
-}
-
-export async function setExamScopeAction(studentId: string, examId: string, topicIds: string[]) {
-  const { workspaceId } = await getTeacherContext()
-  const r = await svc.setExamScope(await createClient(), workspaceId, examId, topicIds)
-  if (r.success) revalidatePath(path(studentId))
   return r
 }
 
@@ -59,14 +53,6 @@ export async function createMockExamAction(input: mockSvc.MockExamInputArg) {
 export async function deleteMockExamAction(studentId: string, examId: string) {
   await getTeacherContext()
   const r = await mockSvc.deleteMockExam(await createClient(), examId)
-  if (r.success) revalidatePath(path(studentId))
-  return r
-}
-
-/** Sınavın resmî müfredat temaları (188). */
-export async function setExamThemesAction(studentId: string, examId: string, themeIds: string[]) {
-  const { workspaceId } = await getTeacherContext()
-  const r = await svc.setExamThemes(await createClient(), workspaceId, examId, themeIds)
   if (r.success) revalidatePath(path(studentId))
   return r
 }

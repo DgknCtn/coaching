@@ -131,3 +131,8 @@ export function possessive(name: string): string {
   const suffix = SUFFIX[vowels?.at(-1) ?? 'e']
   return `${name}’${/[aıeiouöü]$/.test(name.toLocaleLowerCase('tr')) ? 'n' : ''}${suffix}`
 }
+
+/** "12 Ocak": yılı belli olan dar yerlerde (YYYY-MM-DD alır). */
+export function formatDayMonthTr(date: string): string {
+  return new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
+}

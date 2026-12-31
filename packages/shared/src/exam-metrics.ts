@@ -1,4 +1,4 @@
-// SINAV TABLOSU METRİKLERİ — konu tablosu (exam-topic-table) ve müfredat
+// SINAV TABLOSU METRİKLERİ — yazılı hazırlığı (exam-prep) ve müfredat
 // tablosu (exam-curriculum-table) aynı sayım kurallarını kullanır:
 // olay tarihi esas, birim bir kez sayılır, boş sıfır değildir.
 
@@ -7,6 +7,14 @@ export interface AssignmentInput {
   batchId: string
   /** Ödevin verildiği gün (YYYY-MM-DD, Europe/Istanbul). */
   date: string
+  /**
+   * Aktif yükten çıkarılan kalem (Revize 5.0): öğrenciye VERİLMİŞ sayılır,
+   * yoksa yapılmayan iş hesaptan düşüp oran yüksek görünüyordu. Tekrar ve
+   * ödev sayılarına girmez: çıkarıp yeniden vermek aynı iştir.
+   */
+  released?: boolean
+  /** Şu an öğrencinin üstünde: yapılacak ya da onay bekliyor. */
+  open?: boolean
 }
 
 export interface CompletionInput {
@@ -34,6 +42,10 @@ export interface Metrics {
   assignmentDates: string[]
   completed: number
   completedAfter: number
+  /** Verilen birimlerden sınava kadar çözülen. */
+  assignedDone: number
+  /** Şu an ödevde olan birim. */
+  openNow: number
   /** completed / assigned; hiç verilmediyse null. */
   rate: number | null
 }
@@ -50,6 +62,8 @@ export function metrics(
   let repeatedUnits = 0
   let completed = 0
   let completedAfter = 0
+  let assignedDone = 0
+  let openNow = 0
   const dates = new Set<string>()
   const batches = new Set<string>()
   for (const u of units) {
@@ -57,9 +71,10 @@ export function metrics(
     const before = a.filter(x => x.date <= examDate)
     if (before.length) {
       assigned++
-      assignedTimes += before.length
-      if (new Set(before.map(x => x.batchId)).size > 1) repeatedUnits++
-      for (const x of before) {
+      const kept = before.filter(x => !x.released)
+      assignedTimes += kept.length
+      if (new Set(kept.map(x => x.batchId)).size > 1) repeatedUnits++
+      for (const x of kept) {
         dates.add(x.date)
         batches.add(x.batchId)
       }
@@ -67,8 +82,11 @@ export function metrics(
       assignedAfter++
     }
     const d = byUnitDone.get(u) ?? []
-    if (d.some(x => x.date <= examDate)) completed++
-    else if (d.length) completedAfter++
+    if (a.some(x => x.open)) openNow++
+    if (d.some(x => x.date <= examDate)) {
+      completed++
+      if (before.length) assignedDone++
+    } else if (d.length) completedAfter++
   }
   return {
     bookUnits: units.size,
@@ -80,6 +98,8 @@ export function metrics(
     assignmentDates: [...dates].sort(),
     completed,
     completedAfter,
+    assignedDone,
+    openNow,
     rate: assigned === 0 ? null : completed / assigned,
   }
 }

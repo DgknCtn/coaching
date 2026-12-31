@@ -114,7 +114,7 @@ export function ResourcePlanCard({ studentId, book, scopes, isUsed, backHref }: 
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-xs text-muted-foreground">
-          Bu kaynağın öğrencinin planındaki yeri. İkisi de ilerleme hesabına girmez.
+          Bu kaynağın öğrencinin planındaki yeri. Kitabın kendi ilerlemesini değiştirmez. Yazılı hazırlığında kapsamı o ders olan kitap yüzdeye girer; rolü Pekiştirme ya da Yeniden Temas ise girmez, altta ayrı görünür.
         </p>
 
         <div className="space-y-1.5">

@@ -30,41 +30,6 @@ const examSchema = z.object({
   themeIds: z.array(uuidSchema).max(30).optional(),
 })
 
-/** Sınavı ve kapsamını kaydeder. Aynı sınav (öğrenci, ders, tarih, ad) varsa yenisi açılmaz. */
-export async function createExam(
-  db: SupabaseClient,
-  ctx: { workspaceId: string; profileId: string },
-  input: z.input<typeof examSchema>
-): Promise<Ok<{ examId: string }>> {
-  const parsed = examSchema.safeParse(input)
-  if (!parsed.success) return { error: firstIssue(parsed.error) }
-  const v = parsed.data
-  const { data, error } = await db
-    .from('student_exams')
-    .insert({
-      workspace_id: ctx.workspaceId,
-      student_id: v.studentId,
-      scope_id: v.scopeId,
-      name: v.name,
-      exam_date: v.examDate,
-      created_by_profile_id: ctx.profileId,
-    })
-    .select('id')
-    .single()
-  if (error) {
-    if (error.code === '23505') return { error: 'Bu sınav zaten kayıtlı; sonucu mevcut kayda ekleyin.' }
-    return { error: dbErrorToTr(error.message) }
-  }
-  const examId = (data as { id: string }).id
-  const scope = await setExamScope(db, ctx.workspaceId, examId, v.topicIds)
-  if (scope.error) return scope
-  if (v.themeIds?.length) {
-    const themes = await setExamThemes(db, ctx.workspaceId, examId, v.themeIds)
-    if (themes.error) return themes
-  }
-  return { success: true, examId }
-}
-
 /** Sınavın kapsamı: öğretmenin onayladığı konular (tamamı yeniden yazılır). */
 export async function setExamScope(db: SupabaseClient, workspaceId: string, examId: string, topicIds: string[]): Promise<Ok> {
   const ids = z.array(uuidSchema).max(100).safeParse(topicIds)
@@ -180,4 +145,91 @@ export async function deleteExam(db: SupabaseClient, examId: string): Promise<Ok
   const { error } = await db.from('student_exams').delete().eq('id', examId)
   if (error) return { error: dbErrorToTr(error.message) }
   return { success: true }
+}
+
+// ── YAZILI KAYDI (Revize 5.0) ───────────────────────────────────────
+const rowSchema = z.object({
+  label: z.string().trim().min(1, 'Konu adı boş olamaz.').max(300),
+  themeId: uuidSchema.nullable(),
+  outcomeId: uuidSchema.nullable(),
+  outcomeCode: z.string().max(20).nullable(),
+  topicId: uuidSchema.nullable(),
+  questions: z.number().int('Soru sayısı tam sayı olmalı.').min(0).max(200).nullable(),
+  scenarioHits: z.number().int().min(0).nullable(),
+  scenarioTotal: z.number().int().positive().nullable(),
+})
+
+const planSchema = examSchema.extend({
+  /** Doluysa var olan sınav düzenlenir; sonucu ve dökümü değişmez. */
+  examId: uuidSchema.nullable().optional(),
+  term: z.union([z.literal(1), z.literal(2)]).nullable(),
+  examNo: z.number().int().min(1).max(5).nullable(),
+  makeupOf: uuidSchema.nullable(),
+  distributionId: uuidSchema.nullable(),
+  rowsMode: z.enum(['dagilim', 'bilinmiyor', 'elle']).nullable(),
+  rowsSource: z.string().max(200).nullable(),
+  rows: z.array(rowSchema).max(100, 'En çok 100 konu satırı.'),
+})
+export type ExamPlanInput = z.input<typeof planSchema>
+
+const missing207 = (code: string | undefined) => code === 'PGRST204' || code === 'PGRST202' || code === '42703'
+const planError = (e: { code?: string; message: string }) => {
+  if (e.code === '23505') return 'Bu sınav zaten kayıtlı; mevcut kaydı düzenleyin.'
+  return missing207(e.code) ? 'Bu özellik için 207 numaralı güncelleme gerekiyor.' : dbErrorToTr(e.message)
+}
+
+/**
+ * Yazılıyı dönemi, dağılımı ve KENDİ konu satırlarıyla kaydeder. Satırlar
+ * dağılımdan kopyadır: burada değişen sayı yalnız bu sınavda değişir.
+ */
+export async function saveExamPlan(
+  db: SupabaseClient,
+  ctx: { workspaceId: string; profileId: string },
+  input: ExamPlanInput
+): Promise<Ok<{ examId: string }>> {
+  const parsed = planSchema.safeParse(input)
+  if (!parsed.success) return { error: firstIssue(parsed.error) }
+  const v = parsed.data
+  const fields = {
+    scope_id: v.scopeId,
+    name: v.name,
+    exam_date: v.examDate,
+    term: v.term,
+    exam_no: v.examNo,
+    makeup_of: v.makeupOf,
+    distribution_id: v.distributionId,
+    rows_mode: v.rowsMode,
+    rows_source: v.rowsSource,
+  }
+  const saved = v.examId
+    ? await db.from('student_exams').update(fields).eq('id', v.examId).eq('student_id', v.studentId).select('id').single()
+    : await db
+        .from('student_exams')
+        .insert({ ...fields, workspace_id: ctx.workspaceId, student_id: v.studentId, created_by_profile_id: ctx.profileId })
+        .select('id')
+        .single()
+  if (saved.error) return { error: planError(saved.error) }
+  const examId = (saved.data as { id: string }).id
+
+  const rows = await db.rpc('replace_exam_rows', {
+    p_exam_id: examId,
+    p_rows: v.rows.map(r => ({
+      label: r.label,
+      theme_id: r.themeId,
+      outcome_id: r.outcomeId,
+      outcome_code: r.outcomeCode,
+      topic_id: r.topicId,
+      questions: r.questions,
+      scenario_hits: r.scenarioHits,
+      scenario_total: r.scenarioTotal,
+    })),
+  })
+  if (rows.error) return { error: planError(rows.error) }
+  const scope = await setExamScope(db, ctx.workspaceId, examId, v.topicIds)
+  if (scope.error) return scope
+  // Satırların temaları sınavın teması olur: sonuç ve veli ekranı oradan okur.
+  const themes = v.rows.length ? v.rows.map(r => r.themeId).filter((x): x is string => !!x) : (v.themeIds ?? [])
+  const linked = await setExamThemes(db, ctx.workspaceId, examId, [...new Set(themes)])
+  if (linked.error) return linked
+  return { success: true, examId }
 }

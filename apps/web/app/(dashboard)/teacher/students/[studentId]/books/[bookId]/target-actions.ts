@@ -146,8 +146,9 @@ export async function clearStudentBookTargetAction(
  * Kitap Durumu ve Kaynak Rolü (R5.1 §3.1).
  *
  * Rol kitabın değil ÖĞRENCİ-KİTAP İLİŞKİSİNİN özelliğidir ve süreç içinde
- * değişir. İkisi de yalnız meta bilgidir; hiçbir ilerleme hesabına girmez
- * (KP-06). Yeni kaynağa geçiş için kilit/koşul motoru yoktur.
+ * değişir. Kitabın kendi ilerlemesine girmez (KP-06). Yazılı hazırlığında
+ * (Revize 5.0) kapsam ve rol, kitabın yüzdeye girip girmediğini belirler
+ * (shared/exam-prep bookPart). Yeni kaynağa geçiş için kilit/koşul motoru yoktur.
  */
 export async function setStudentBookPlanAction(
   studentId: string,
