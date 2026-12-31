@@ -72,6 +72,7 @@ export const ADMIN_ACTION_LABEL: Record<string, string> = {
   'partner.discount': 'Partner indirim oranı değişti',
   'pricing.update': 'Fiyatlar güncellendi',
   'curriculum.save': 'Resmî müfredat güncellendi',
+  'exam_distribution.import': 'Sınav konu dağılımları güncellendi',
 }
 
 export function adminActionLabel(action: string): string {

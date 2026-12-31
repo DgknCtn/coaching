@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { dbErrorToTr } from '@/lib/auth-errors'
+import type { ImportItem } from '@iz/shared/exam-distribution'
 import { normalizeTymmUrl, parseTymmCoursePage, parseTymmThemePage, themesToPasteText } from '@/lib/tymm-html'
 
 // Resmî müfredat (186). Yetki, kod kuralları ve yönetim kaydı RPC'nin
@@ -45,6 +46,24 @@ export async function saveCurriculumCourseAction(draft: CourseDraft, reason: str
   if (error) return { error: dbErrorToTr(error.message) }
   revalidatePath('/admin/mufredat')
   return { id: data as unknown as string }
+}
+
+/**
+ * SINAV KONU DAĞILIMLARI (207). Aynı yazılının eski dağılımı silinmez,
+ * pasife alınır; kayıtlı sınavların kendi satırları değişmez.
+ */
+export async function importExamDistributionsAction(items: ImportItem[], reason: string): Promise<{ error?: string; count?: number }> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc('admin_import_exam_distributions' as never, {
+    p_reason: reason,
+    p_items: items.map(i => ({
+      name: i.name, kind: i.kind, school_year: i.schoolYear, grade: i.grade, subject: i.subject, term: i.term, exam_no: i.examNo,
+      scenario_no: i.scenarioNo, exam_date: i.examDate, source: i.source, source_date: i.sourceDate, rows: i.rows,
+    })),
+  } as never)
+  if (error) return { error: dbErrorToTr(error.message) }
+  revalidatePath('/admin/mufredat')
+  return { count: data as unknown as number }
 }
 
 /**

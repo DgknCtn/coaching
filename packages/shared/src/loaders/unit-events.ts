@@ -42,12 +42,14 @@ export async function loadUnitEvents(
   if (hw.error || done.error) throw new Error((hw.error ?? done.error)!.message)
 
   const assignments = hw.data
-    // Serbest bırakılan (iptal) kalem öğrenciye verilmiş yük sayılmaz.
-    .filter(h => h.book_test_id && unitSet.has(h.book_test_id) && h.status !== 'cancelled')
+    // Aktif yükten çıkarılan kalem de VERİLMİŞ sayılır (Revize 5.0).
+    .filter(h => h.book_test_id && unitSet.has(h.book_test_id))
     .map(h => ({
       unitId: h.book_test_id!,
       batchId: h.homework_batch_id,
       date: localDateString(new Date(one(h.homework_batches)!.created_at)),
+      released: h.status === 'cancelled',
+      open: h.status === 'pending' || h.status === 'pending_approval',
     }))
   const completions = done.data
     .filter(c => unitSet.has(c.book_test_id))

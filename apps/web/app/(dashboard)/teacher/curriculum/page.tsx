@@ -86,9 +86,14 @@ export default async function CurriculumTemplatesPage() {
         title="Müfredat Şablonları"
         subtitle="Ders bazlı konu sırası ve süreleri. Şablonda tarih yoktur; tarihler öğrenciye atarken hesaplanır."
         action={
-          <Button variant="outline" size="sm" render={<Link href="/teacher/curriculum/resmi" />}>
-            Resmî müfredat bağları
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" render={<Link href="/teacher/curriculum/dagilimlar" />}>
+              Sınav konu dağılımları
+            </Button>
+            <Button variant="outline" size="sm" render={<Link href="/teacher/curriculum/resmi" />}>
+              Resmî müfredat bağları
+            </Button>
+          </div>
         }
       />
 
